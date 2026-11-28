@@ -32,6 +32,12 @@ and current fabricated native/evidence generations govern support. Corrections,
 clears, dismissal/undo and reconciliation use existing ledger code. Playback padding
 does not itself invalidate observed action support. Independent reviewed identity
 can survive a native reassignment while the dependent native claim becomes stale.
+Active authorized video events whose source version no longer matches are retained
+in `unmatched_or_unknown` and `coverage.source_version_mismatched_events`, with
+`status=partial` in both local and simulated projection views. This accounting does
+not require any support claim. Denied rows remain absent; dismissed and superseded
+rows remain intentionally excluded from query candidates. A complete response
+describes the bounded stored-query scope, never semantic completeness of the video.
 
 A simulated projection compares complete current source/event scope and withholds
 matches whose required action **or linked outcome** is missing/stale. Its scope and
@@ -63,13 +69,29 @@ an independent reproduction and 21 tests/16 subtests. The challenger rechecked a
 fixes and independently passed 26 tests/25 subtests before the final DNS guard was
 added. These intermediate reviews are not exact-head approval or semantic evidence.
 
-Final owner verification: **51 tests and 45 subtests passed, zero failures/skips**,
+Initial committed verification at `215abf39`: **51 tests and 45 subtests passed, zero failures/skips**,
 including the new adapter plus existing ledger and reconciliation tests. Coverage
 for the new module: **100% of 224 statements and 60 branches**. Black check passed.
 The run emitted a pytest-asyncio configuration deprecation warning and a SQLite
 unclosed-connection ResourceWarning during the existing compatibility suite; those
 warnings were retained, not reported as absent or silently fixed outside this slice.
 No full repository/PG suite or live service verification was run under this scope.
+
+Manager G5 review independently reproduced those results and verified the initial
+archive, then found a further P2: source-version-mismatched events disappeared from
+local query accounting, producing an apparently complete empty result. The initial
+exact-head mentor/KI reviews did not cover that gap and are not approval of this
+revision. Added tests reproduced **five failing subtests** before the fix. The
+adapter now separates active rows from current-version eligible rows and includes
+the version gaps in unknown/coverage accounting even without claims or a projection.
+Regression cases cover Q2–Q4, no-claim and supported rows, an otherwise current
+simulated projection, restored source version, and denied/dismissed/superseded rows.
+
+Revised owner verification: **53 tests and 50 subtests passed, zero failures/skips**;
+**226 statements and 60 branches, 100% coverage** for the new module. Black check
+passed. The same warning categories remain in the saved run. The guarded actual-path
+trace was repeated with ten zero-call guards and the same 1→0 correction result.
+This fixes local response accounting only; no production interface was introduced.
 
 Reproduce from the repository root with an existing environment containing pytest
 and pytest-cov:
@@ -106,6 +128,20 @@ No private media or real ledger/claims were read or copied for this slice.
 The receipt pins both Python source hashes. The linked-endpoint failed-before
 reproduction is reviewer/chat evidence, not falsely presented as an automatically
 captured earlier log. Failure versions/results remain separate from final success.
+
+The G5 source-version revision has a separate private archive at
+`~/Library/Application Support/photo-memory-acceptance/cricket-discovery/2026-11-28/g4-s1-source-gap/`;
+the initial archive above is unchanged. Its receipt pins the revised source/test
+hashes, with the failed-before and final logs kept separately:
+
+| Revised artifact | SHA-256 |
+| --- | --- |
+| `receipt.json` | `ac128fe0188fc493e958f9916ff5b7929b7742537655a5e8b403bf8feedf63e8` |
+| `manifest.json` | `b7e150832dd840a4754c39f4bcd93889995e66a24ce24e2d83a226b7f9119dd6` |
+| `before-source-gap-fix.log` | `9edf7c9485ae398864d85f90e94635c0962bfa9104bad8d1ff219a30c473068e` |
+| `final-source-gap-contract.log` | `eadd3220a521957df92454fcb2d10577ff18778889b59dc173497e8a987f10c3` |
+
+The repeated `trace-guards.json` retains the hash listed in the initial table.
 
 Mechanically verified: supplied Q2–Q4 predicates, correction membership/dependency
 behavior, native/evidence invalidation, projection coverage/freshness, bounded

@@ -262,6 +262,79 @@ class SyntheticQueryTests(unittest.TestCase):
         self.provider.retain("evidence")
         self.assertEqual(self.query()["matches"], [])  # A new generation needs review.
 
+    def test_local_source_version_gap_is_accounted_with_or_without_claims(self) -> None:
+        for claims in (False, True):
+            with self.subTest(claims=claims):
+                with self.db.connect(write=True) as db:
+                    db.execute(
+                        "UPDATE assets SET fingerprint='synthetic-v1' WHERE owner=?",
+                        (OWNER,),
+                    )
+                if claims:
+                    self.reviewed_wicket()
+                before = self.db.get(OWNER, self.event)
+                with self.db.connect(write=True) as db:
+                    db.execute(
+                        "UPDATE assets SET fingerprint='synthetic-v2' WHERE owner=?",
+                        (OWNER,),
+                    )
+                self.assertEqual(self.db.get(OWNER, self.event), before)
+                for policy in ("Q2", "Q3", "Q4"):
+                    result = self.query(policy)
+                    self.assertEqual(result["status"], "partial")
+                    self.assertEqual(result["matches"], [])
+                    self.assertEqual(result["unmatched_or_unknown"], [self.event])
+                    self.assertEqual(
+                        result["coverage"]["source_version_mismatched_events"],
+                        [self.event],
+                    )
+                    self.assertIn(self.event, result["scope"]["events"])
+                    projected = self.query(policy, projection=result["scope"])
+                    self.assertEqual(projected["status"], "partial")
+                    self.assertEqual(
+                        projected["coverage"]["source_version_mismatched_events"],
+                        [self.event],
+                    )
+                if not claims:
+                    self.assertEqual(result["claim_states"], [])
+                with self.db.connect(write=True) as db:
+                    db.execute(
+                        "UPDATE assets SET fingerprint='synthetic-v1' WHERE owner=?",
+                        (OWNER,),
+                    )
+                restored = self.query()
+                self.assertEqual(restored["status"], "complete")
+                self.assertEqual(restored["matches"], [self.event] if claims else [])
+
+    def test_source_version_gap_preserves_intentional_exclusions(self) -> None:
+        with self.db.connect(write=True) as db:
+            db.execute(
+                "UPDATE assets SET fingerprint='synthetic-v2' WHERE owner=?",
+                (OWNER,),
+            )
+        for exclusion in ("denied", "dismissed", "superseded"):
+            with self.subTest(exclusion=exclusion):
+                self.provider.permit("source", exclusion != "denied")
+                with self.db.connect(write=True) as db:
+                    db.execute(
+                        "UPDATE events SET dismissed=?, review_state=? WHERE id=?",
+                        (
+                            int(exclusion == "dismissed"),
+                            "superseded" if exclusion == "superseded" else "suggested",
+                            self.event,
+                        ),
+                    )
+                result = self.query()
+                self.assertEqual(result["status"], "complete")
+                self.assertEqual(result["matches"], [])
+                self.assertEqual(result["unmatched_or_unknown"], [])
+                self.assertEqual(
+                    result["coverage"]["source_version_mismatched_events"], []
+                )
+                self.assertEqual(
+                    self.event in result["scope"]["events"], exclusion != "denied"
+                )
+
     def test_projection_scope_detects_new_source_manual_event_and_stale_receipt(
         self,
     ) -> None:

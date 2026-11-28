@@ -329,13 +329,22 @@ class SyntheticQuery:
             allowed = set(first_access["access"]) & sources.keys()
             sources = {key: value for key, value in sources.items() if key in allowed}
             rows = {row["id"]: row for row in all_rows if row["asset"] in allowed}
-            eligible = {
+            active = {
                 key: row
                 for key, row in rows.items()
                 if not row["dismissed"]
                 and row["review_state"] != "superseded"
-                and row["fingerprint"] == row["source_fingerprint"]
                 and sources[row["asset"]]["kind"] == "video"
+            }
+            source_version_gaps = sorted(
+                key
+                for key, row in active.items()
+                if row["fingerprint"] != row["source_fingerprint"]
+            )
+            eligible = {
+                key: row
+                for key, row in active.items()
+                if row["fingerprint"] == row["source_fingerprint"]
             }
             stage("support")
             state = self.authorities.snapshot()
@@ -371,7 +380,7 @@ class SyntheticQuery:
             stage("predicate_grouping")
             matched = []
             match_paths: dict[str, list[set[str]]] = {}
-            unknown = []
+            unknown = list(source_version_gaps)
             for key, row in eligible.items():
                 check()
                 data, supported = row["data"], support[key]
@@ -417,6 +426,7 @@ class SyntheticQuery:
                 },
             }
             coverage = {
+                "source_version_mismatched_events": source_version_gaps,
                 "missing_sources": [],
                 "stale_sources": [],
                 "missing_events": [],
