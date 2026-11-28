@@ -4,6 +4,12 @@ Date: 2026-11-28 (America/Los_Angeles). Issue: [#250](https://github.com/homeiac
 Status: **resubmitted for G1 review; approval pending**. This is discovery
 registration, not a G2 implementation plan or runtime authorization.
 
+Later user amendment G1-F5 is covered by the dated
+[hardware, readiness and integration record](cricket-discovery-hardware-20261128.md):
+physical resources, current assignment/ownership, purpose-built runtime candidates,
+service/feed alternatives and explicit interruption boundaries. This addition
+postdates the initial `6903ad5d` F1–F4 submission. It grants no trial capacity.
+
 The manager requested four revisions: traceable outcomes, a source-backed gap and
 fixture inventory, accurate replay scope, and retained-output/query/lifecycle
 obligations. This record addresses those revisions without changing PR #301 code,
@@ -18,6 +24,7 @@ running a model or extraction experiment, merging, or deploying anything.
 | R1: original discovery and bounded implementation | [Research/challenge record](cricket-discovery-research-20261128.md), originally committed in [PR #301](https://github.com/homeiac/home/pull/301) at `d4e98561b0c58a001a5972aa545b24d6dd04f957`; E27 in that revision of `docs/plans/cricket-shared-workload-checklist.md` records the replay and tests |
 | A1: later contract amendment | Published [PR #302](https://github.com/homeiac/home/pull/302), master `90c59ffa7bd051d3af4d24cc52fc57e725eccdcf`: [generic acceptance derivation](../methodology/distributed-ai-performance.md#derive-acceptance-from-the-analysis-outcome), [durable evidence/query design](../architecture/media-evidence-storage.md), [S01–S13 gates](../plans/shared-vision-evidence.md#durable-storage-and-query-acceptance) |
 | A2: manager checkpoint | G1 changes requested against `d4e98561`; manager chat `01a22334-71a9-75b1-a461-a7f40301aa39`, record designated `docs/reviews/cricket-discovery-g1-20261128.md` on its separate branch. Only discovery revision and read-only existing-evidence inspection/playback authorized. That review file is not part of this submission. |
+| A3: later user hardware/integration amendment | G1-F5 requests physical hardware including Coral, stage/runtime compatibility, existing-service/feed reuse and concrete ownership/interruption requirements. User confirms Coral physically on piglet USB; this confirms location, not availability or permission to change services. See linked F5 receipts and H1–H6. |
 
 The outcome IDs below are newly registered stable references to existing requirements
 or explicitly marked later additions. Registration does not imply verification.
@@ -147,6 +154,7 @@ This deliberately tests the original requested outcome; it selects no model.
 | D6 later domain analyses / O10–O12 | A1 adds direction/technique/audio query examples; original B1 requested highlights, not a measured coaching or cheering system. | Consumer scope, rubric/units/reference frame, retained sufficient evidence, same-event joins and applicable S07/S11–S13 fixtures. | I carries deferral, M/K/G review as relevant. Revisit when selected into a bounded stage or an existing highlight cannot be answered without that evidence. These are not universal prerequisites. |
 | D7 optional representations / O07–O09 | No selected pose/trajectory or semantic-similarity consumer yet; A1 permits physical-layout measurement and conditional projections. | Versioned skeleton/coordinate adapters if pose selected; Parquet/DuckDB equivalence if a consumer needs export; compatible embedding space, encoding versus ingestion/index/retrieval only if similarity needed. | I, K/G review. Revisit on selected consumer need/volume/query evidence; no pgvector/index/model tournament now. Index tuning must reuse vectors. |
 | D8 raw-answer recovery / O07 | Mentor's final PR #301 review notes derived interpretations do not bind a replaceable raw-answer digest; current operation assumes immutable originals. | An explicit replacement/recovery path must bind or invalidate derived output by raw-response digest and preserve original context/anchor lineage. | I. Revisit before introducing any raw-answer replacement or accepting repaired partial caches; no silent replacement in the interim. |
+| D9 physical readiness and integration / O07–O09, A3 | F5 finds stale Coral/Frigate/node inventory, duplicate USB config, guest AMD driver gap and DEGRADED still-fawn pool; incumbent allocations remain protected. | Source-backed physical deduplication, runtime/model compatibility, same-source service/feed mapping, actual ownership and bounded interruption/rollback requirements. | I; K/G review, incumbent service/repair owners to be acknowledged before action. H1–H6 register triggers. No model/device test, repair or service change under G1. |
 
 ## Retained outputs, consumer queries and lifecycle mapping
 
