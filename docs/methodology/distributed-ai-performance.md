@@ -7,6 +7,15 @@ Use actual service budgets when they are tighter than the trial defaults.
 
 ## 0. Let the outcome determine the decomposition
 
+For managed implementation, use the
+[stage deliverables and approval contract](implementation-stage-gates.md).
+Research/discovery plus registered outcomes is the first submission; approval
+permits the plan stage, followed by architecture, design and implementation
+checkpoints. Keep exact artifact versions and a fresh-agent audit index. The
+manager's technical approval and any required user/resource authorization are
+distinct. Existing work is mapped honestly into these gates, not retrospectively
+given approvals it never received.
+
 Do not default to CPU, GPU, LLM, VLM, computer vision, vectors or any other tool
 family. Establish what the user must be able to do, then research how to divide
 that problem. Select methods for those subproblems; choose hardware and tune
@@ -68,6 +77,63 @@ negative examples. Permit bounded exploratory prototypes before selecting a desi
 No measured winner means a provisional decision with explicit gaps, not “best.”
 For an established approach, reuse its decision record while its assumptions hold;
 new outcomes, repeated misses or a failed resource trial can reopen decomposition.
+
+### Inventory hardware during discovery
+
+Include a dated resource inventory in G1, before selecting a model/runtime route.
+Start from `proxmox/inventory.txt`, local machine facts and read-only host/guest/
+workload metadata. Enumerate CPUs, GPUs, TPUs/other accelerators, hardware decode,
+memory, storage/data locality and interconnects, including pools without serving
+endpoints. Map physical resources through passthrough/guest/container ownership;
+do not count host, VM and pod views as independent capacity.
+
+| Inventory field | Required evidence |
+| --- | --- |
+| Physical identity/topology | Host/pool/device, type/model, CPU/memory limits, bus/interconnect, guest/container mapping and inventory source |
+| Observation/freshness | As-of time, method, observed versus historically listed state, offline/inaccessible/unverified gaps |
+| Ownership and headroom | Current consumer/owner, reservations/leases, competing demand, memory/storage/network limits; idle is not permission |
+| Runtime compatibility | Installed/available runtime/driver/compiler versions, supported formats/operators/precision and known host-fallback stages; unavailable checks stay explicit |
+| Stage feasibility | Candidate fetch/decode/preparation/detection/pose/association/audio/publication placement, data-transfer costs and unresolved quality/readiness evidence |
+| Next decision | Measured candidate, evidence-backed incompatibility, or owned readiness/deferred task with revisit trigger and required authorization |
+
+Hardware widens the feasible choices and exposes constraints; it does not replace
+outcome decomposition or justify running every candidate. Keep technical feasibility,
+current availability and empirical end-to-end suitability separate. Review runtime
+support and existing implementations before proposing custom ports. Refresh occupancy
+and reservations before any later admitted test; discovery inventory cannot confer
+future headroom or substitute for stage timings and quality evidence.
+
+Inventory the integration effort as well as the hardware: current service/device
+owner, supported API/feed or existing-output reuse, model contract, data-source fit,
+contention and transfer overhead. Compare an isolated worker, supported service/feed
+reuse and any proposed temporary reassignment against the outcome. A feed carrying
+video is not proof that its detector produces the required pose/action evidence.
+If a proposal affects an incumbent service, make the affected recording/detection
+coverage, duration, recovery checks and rollback concrete. Obtain required user and
+service-owner approval before stopping it, changing its feed/configuration or
+reassigning its hardware. Discovery permission covers investigation, not disruption.
+
+The static repository inventory lists a Coral USB TPU on still-fawn's VM 108, but
+on 2026-11-28 the user verified attachment to pumped-piglet USB and discovery
+metadata reported enumeration on pumped-piglet/VM105. Preserve this discrepancy:
+physical attachment, configured passthrough, active ownership and usable capacity
+are separate facts. The listed AMD VAAPI capability likewise requires current
+readiness evidence. Coral's official
+[PoseNet implementation](https://github.com/google-coral/project-posenet) provides
+Edge-TPU-optimized pose models; that repository is archived, so pinned runtime/model
+readiness must be checked rather than assuming a current package works. Edge TPU
+requires a compatible quantized, compiled model and supported operators; inspect
+the [compiler/model constraints](https://www.coral.withgoogle.com/docs/edgetpu/models-intro/)
+and CPU fallback. Do not presume arbitrary YOLO/pose models or tracking association
+run on the TPU. A detector/pose stage may use it while association, decode and other
+work remain on the host; measure the complete path before claiming acceleration.
+
+Preserve device ownership during discovery. For the passed-through Coral, never
+open/test it from the Proxmox host while a guest owns it; repository guidance warns
+that this can corrupt device state. Inventory metadata is allowed, but claiming,
+rebinding, resetting, installing runtimes or benchmarking is separate work. Test
+only through the verified owning guest/container after its owner and resource gates
+permit it. Use the repository's guest-exec helpers for K3s VMs, not direct VM SSH.
 
 ### Derive acceptance from the analysis outcome
 
@@ -341,9 +407,9 @@ flowchart TD
 
 ### Discover capacity beyond the current routes
 
-**Required whenever queued work remains and a user asks to scale, tune or find spare capacity.** Start with `proxmox/inventory.txt`, the local Mac and currently observed guests and pods. Enumerate physical CPU pools and accelerators, including nodes without a model endpoint. Map fetch, decode, preview, inference, transcription, OCR and publication stages as applicable. Deduplicate host, VM and pod capacity and identify shared memory, storage and network dependencies.
+**Start during discovery and refresh whenever queued work remains and the user asks to scale, tune or find spare capacity.** Use the [G1 inventory contract](#inventory-hardware-during-discovery), `proxmox/inventory.txt`, the local Mac and currently observed guests and pods. Enumerate physical CPU pools and accelerators, including nodes without a model endpoint. Map fetch, decode, preview, inference, transcription, OCR and publication stages as applicable. Deduplicate host, VM and pod capacity and identify shared memory, storage and network dependencies.
 
-Use the existing `scripts/perf/plan-compute-trials.py POLICY --inventory` to expand stage-by-pool candidates. The policy must include the Mac CPU and accelerators and point `proxmox_inventory` at the repository inventory so newly listed physical CPUs receive rows. Every missing row of evidence gets a readiness probe. Record each candidate's next action, owner and evidence in the workload checklist.
+Use the existing `scripts/perf/plan-compute-trials.py POLICY --inventory` to expand stage-by-pool candidates. The policy must include the Mac CPU and accelerators and point `proxmox_inventory` at the repository inventory so newly listed physical CPUs receive rows. Every missing row of evidence gets an owned readiness task under the applicable authorization/gate; inventory output itself does not authorize device-opening tests. Record each candidate's next action, owner and evidence in the workload checklist.
 
 Occupied GPU slots establish that pool's current allowance. Continue with independent CPU pools or other devices. CPU inference, a different model and CPU preparation each require their own measured result. A CPU can contribute useful parallel throughput even when its individual request takes longer. Measure added verified output and reduced queue drain time after transfer, startup and peer costs. Different models or quantizations must pass the same reviewed quality checks.
 

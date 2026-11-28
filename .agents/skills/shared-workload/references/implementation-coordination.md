@@ -12,6 +12,7 @@ responsibilities even when one chat holds multiple roles.
 
 | Role | Responsibility |
 | --- | --- |
+| Manager / checkpoint owner | Require stage deliverables and registered outcomes, arrange independent review, record exact-revision decisions and the next permitted scope; keep a fresh-agent audit index ready. May share a chat with the playbook/architecture owner but does not replace independent review. |
 | Implementation owner / mentee | Own the implementation branch, next-step decisions, tests and delivery. Reconcile research and reviews; coordinate any authorized deployment through the current resource owner. |
 | Previous implementation mentor | Supply prior decisions, failures, validated evidence, compatibility readers and open gates. Review proposed changes without opening a competing implementation or silently retaining runtime ownership. |
 | Domain / integration mentor | Explain downstream semantics and consumer constraints; review identity, corrections, provenance, reuse and publication implications. Multiple domain mentors may participate. |
@@ -24,6 +25,12 @@ ownership, active worktrees/readers, protected allocations and current leases.
 Distinguish historical measured settings from current permission to use resources.
 A mentor handoff does not transfer an actuator lease implicitly. Preserve the
 single-owner resource coordination contract in the main skill.
+
+Apply the [manager stage checkpoints](../../../../docs/methodology/implementation-stage-gates.md):
+discovery/outcomes before plan, then architecture, detailed design, implementation,
+release admission and verification. The implementer owns decisions within approved
+scope; the manager owns advancement. A fresh agent must be able to audit the current
+submission from the playbook and recorded evidence without inherited conclusions.
 
 ## Preserve independent discovery
 
@@ -40,12 +47,13 @@ path from source to user outcome, including evidence preparation and reuse, rath
 than only model choice. Established purpose-built methods are credible baselines
 when they fit; model availability is not a reason to select them.
 
-When the user requests observation without steering, read progress and artifacts
-without sending hints, priorities or review questions that reveal the desired
-answer. Do not enlist another mentor to convey them. Wait for the independently
-chosen next step, then audit its reasoning and implementation. Respect any user-set
-condition on when feedback may be sent. Do not change the observed chat's active
-instructions to influence the decision under observation.
+When the user requests observation without steering, respect the specified boundary
+while independent discovery proceeds. Do not send solution hints or relay them
+through a mentor. An authorized manager may request the independently produced
+artifacts and state checkpoint status; after submission, return substantive review
+findings and required deliverables. If the user explicitly requests no messages,
+keep observation read-only until that condition ends. Do not equate avoiding early
+solution steering with withholding later manager coordination or approval decisions.
 
 Distinguish a capability that was never considered from one rejected with evidence,
 deferred behind an explicit dependency, already implemented, or selected but not

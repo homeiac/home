@@ -11,7 +11,7 @@ workload/run/stage/resource IDs.
 
 For implementation across chats, read
 [implementation coordination](references/implementation-coordination.md). Name one
-implementation owner, historical/domain mentors, an architecture/design owner and
+manager, implementation owner, historical/domain mentors, an architecture/design owner and
 a playbook/skill owner; one chat may hold explicitly combined guidance roles.
 Mentors preserve context and review evidence while the implementation owner makes
 the next-step decision. Keep outcome research and independent challenge ahead of
@@ -27,6 +27,18 @@ actor/event relationships, retained evidence, unknowns and counterexamples from 
 outcome and domain research; do not wait for the user to supply each criterion.
 Require researcher/challenger reconciliation and a traceable acceptance matrix.
 Domain examples illustrate the method; they are not a mandatory model pipeline.
+
+For managed implementation, follow the
+[stage checkpoints](../../../docs/methodology/implementation-stage-gates.md).
+Discovery plus registered outcomes is the first approval package; plan, architecture,
+design and implementation follow recorded manager decisions at exact revisions.
+G1 also includes a dated physical-resource inventory and stage/runtime feasibility
+map, including accelerators without endpoints. Verify ownership/passthrough and
+separate hardware presence, compatibility, availability and measured suitability;
+do not open a passed-through device or benchmark it merely to fill an inventory row.
+Maintain a restartable audit index so a fresh agent can independently check any
+stage from the playbook and artifacts. An artifact request is not approval, and
+process coordination after independent discovery is not premature solution steering.
 
 Before scaling, expand stage-by-physical-pool coverage with `plan-compute-trials.py
 POLICY --inventory`. Include CPUs without endpoints and deduplicate hosts/guests.
