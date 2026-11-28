@@ -1,0 +1,11 @@
+duckdb==1.5.6
+Pillow==12.0.0
+pillow-heif==1.1.1
+numpy==2.2.6
+opencv-python-headless==4.12.0.88
+psycopg[binary]==3.2.13
+psycopg-pool==3.3.3
+opentelemetry-api==1.45.2
+opentelemetry-sdk==1.45.2
+opentelemetry-exporter-otlp-proto-http==1.45.2
+opentelemetry-instrumentation-logging==0.66b2

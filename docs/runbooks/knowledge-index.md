@@ -88,20 +88,22 @@ index files first.
 
 Spec and design: `openspec/changes/add-media-summaries-enricher/` (OpenSpec; `npx @fission-ai/openspec@1.16.0 validate --strict`).
 `scripts/knowledge-index/enrichers/media_summary.py` reads photos and videos read-only on the Proxmox host, asks an
-OpenAI-compatible vision server on the LAN (Ollama / llama.cpp serving Qwen2.5-VL on the RTX 3070 in the GPU VM) for a summary
-and tags, and writes `summaries/<enricher>/<batch>.parquet` (tmp + rename; ~200 files per batch, so a stop loses little).
+vision server (Bonsai served by Ollama on the RTX 3070 in the GPU VM) for a summary
+and tags, and writes `summaries/<enricher>/<batch>.parquet` (temporary file and atomic rename, 16 items per Bonsai batch).
 Photo = one image (long edge 1024) + context (date, album, people, has-GPS). Video = up to 8 frames across the clip + a
 faster-whisper transcript when that package is installed and the clip has audio. A file that cannot be decoded or answered gets
 a `status='error'` row and stays queued.
 
 ```bash
-export CB_HOST=root@<host> KI_ENDPOINT=http://<gpu-vm>:11434     # model server on the LAN (no IPs in the repo)
+export CB_HOST=root@<host> KI_ENDPOINT=http://<existing-ollama-service> KI_MODEL=bonsai-27b KI_API=ollama
 scripts/knowledge-index/knowledge-index-ctl.sh enrich sample 20   # print 20 summaries, write nothing: judge quality first
-scripts/knowledge-index/knowledge-index-ctl.sh enrich start       # background unit knowledge-index-enrich (nice, idle I/O)
 scripts/knowledge-index/knowledge-index-ctl.sh enrich status      # unit state, last log lines, rows per enricher/status
-scripts/knowledge-index/knowledge-index-ctl.sh enrich stop
 ```
-Prerequisites: `ffmpeg` on the host (`apt-get install ffmpeg`: not installed by the scripts), the model pulled on the GPU VM.
+Worker installation, start/stop, reboot recovery and drift repair are managed by the
+[caption Job + ConfigMap workflow](../../scripts/knowledge-index/caption-gitops/README.md).
+Set `enabled` in its `config.json`, regenerate and push; the old transient `enrich start/stop` commands are retired.
+
+Prerequisites: `ffmpeg` for video on the host, the pinned HEIC decoder in the Python environments, and the model assets on the GPU VM.
 Re-run with a better model or prompt by changing `KI_ENRICHER` (e.g. `qwen25vl-7b-p2`): the whole library is queued again and the old
 summaries stay under their own id. **GPU sharing with Frigate:** the 3070 (8 GB) also runs Frigate's detector. The guard
 (`--min-free-mib`, via `nvidia-smi`) only works where `nvidia-smi` exists; the host has no driver access (GPU is passed to the VM), so it warns and
@@ -112,7 +114,45 @@ summary, tags[], frames_sampled, duration_s, status (`ok`/`error`), error, creat
 Queue: `SELECT path FROM gphotos_to_summarize('qwen25vl-3b-p1') LIMIT 500` (a table macro, so a brand-new enricher id works).
 Search: `SELECT f.path, s.summary FROM media_summaries s JOIN gphotos_media f USING (path) WHERE s.summary ILIKE '%birthday%'`.
 
+### Bonsai deployment and rollback
+
+Ollama owns one of Piglet's four GPU scheduling shares. Both photo workers send
+native requests to the same `bonsai-27b` model, and other Ollama callers keep their
+existing model names. A share grants access to the RTX 3070, whose VRAM is shared
+with Frigate and the Immich GPU services. Ollama keeps one model resident to fit
+within that memory budget, so switching models can incur a cold load.
+
+The private GPU test used the verified PrismML model and projector. Ollama
+correctly captioned a synthetic green photo and an eight-frame video from red to
+blue. The photo took 147 seconds including cold start, and the warm video took
+6.5 seconds. Ollama reported all 4,724,893,940 allocated model bytes in VRAM. The
+promotion Job linked the tested model into the shared store alongside existing
+models. The test and promotion manifests can be rendered with
+`gen-ollama-bonsai-canary.py --gpu` and `--promote` as needed.
+
+Use `switch-photo-bonsai.py ollama-summary` and `ollama-context` to switch running
+standalone consumers separately. The summary queue identity and context seed
+fingerprint preserve completed work. For standalone rollback, return the GPU
+share to `photo-bonsai` through Flux, check its private loopback bridge, then
+restore each consumer's backed-up `standalone-service.conf` drop-in and restart
+that worker. `fix-heic-summary` and `fix-heic-context` apply the decoder to older
+host releases.
+
 ## Metrics, dashboard and alerts (as code)
+
+The **Work remaining & bottleneck** section separates local GPU, Luna and either-model
+completion. Each shows photos and videos counted once after excluding presumed
+album copies, and all file copies covered if one caption is reused across the group.
+The copy assumption is matching filename and byte size against a year-folder file;
+it is not content-hash verification. Multiple year-folder paths remain separate.
+Current-file results match path and byte size; repeated results and multiple local
+models do not multiply completion. The local worker queue is separate from this
+coverage: it can include copies and files already described by Luna.
+
+The exporter and `caption_completion.py` now travel in the caption-worker GitOps
+bundle. Exporter-only changes do not restart inference; the existing metrics timer
+loads them on its next five-minute run. Update the restricted allow-list with
+`caption-gitops/bootstrap.py --installer-only` before the first expanded bundle.
 
 `export-metrics.py` runs on the host every 5 minutes (systemd timer `knowledge-index-metrics`, installed by `ctl install`) and writes
 `/var/lib/prometheus/node-exporter/knowledge_index.prom`; the host's node-exporter (already scraped by Prometheus, job
@@ -120,7 +160,7 @@ Search: `SELECT f.path, s.summary FROM media_summaries s JOIN gphotos_media f US
 selection (also by year taken, UTC), pending units, ingest ledger/last run, enrichment rows/queue/last batch, backfill/enricher unit state,
 and SMART health per USB/SATA disk (labelled by model: Linux device letters change between boots).
 
-- Dashboard: Grafana > Homelab > **Knowledge Index** (ConfigMap `infrastructure/monitoring/dashboards/knowledge-index.yaml`).
+- Dashboard: Grafana > Homelab > **Knowledge Index** (ConfigMap `apps/photo-enrichment/knowledge-index-dashboard.yaml`).
   It is GENERATED: edit `scripts/knowledge-index/gen-dashboard.py`, then `python3 scripts/knowledge-index/gen-dashboard.py > <that yaml>`.
 - **Value delivered** (top row): files indexed per minute, summaries per minute, how long the quota question takes now versus the ~38 min
   sidecar scan it replaced (`baseline_s`), index size versus library size, photos and video minutes described, and an **illustrative**
@@ -173,7 +213,7 @@ identity recognition readiness. Existing panel IDs and the summary-count line gr
   rename. Normal batching creates bursts in the saved line. Counters reset when the worker restarts; queries use
   `rate()` to handle resets. No per-file paths, transcripts, prompts or summaries enter metric labels.
 
-`enrich start` now supplies `--prom /var/lib/prometheus/node-exporter/knowledge_index_pipeline.prom`.
+The permanent GitOps service supplies `KI_PIPELINE_PROM=/var/lib/prometheus/node-exporter/knowledge_index_pipeline.prom`.
 `enrichers/pipeline_metrics.py` writes that file atomically at stage boundaries and every five seconds, independently
 of the five-minute index scan. Publication failures log an error and leave summary processing running. The node-exporter
 directory must already exist and be writable by the worker. `enrich sample` writes no metrics, even with `--prom`.
@@ -246,3 +286,132 @@ Test with `python3 scripts/knowledge-index/test-summary-cache.py` and
 `scripts/knowledge-index/test-enricher.sh`. The approved preview installer accepts
 `--worker-only` to preserve concurrent dashboard changes; it validates the old
 worker hash, backs up code and settings, and rolls back on startup failure.
+
+# Immich migration pilot (November 2026, issue #217)
+
+Immich is the target photo UI and authority for people, albums and editable
+photo metadata. The earlier decision to build a summary worker addressed video
+and audio descriptions; it did not establish a reason to replace Immich's gallery.
+
+The isolated pilot is at `https://immich.app.home.panderosystems.com`, deployed by
+the existing `photo-enrichment-preview` Flux source. It uses the official Helm
+chart 0.12.0 with explicitly pinned Immich v3.4.2 images, a dedicated VectorChord
+PostgreSQL database, persistent Valkey/model caches, and copied managed media on
+pumped-piglet's Kubernetes VM 105. The existing `gphotos` virtiofs device exposes
+the ZFS dataset at `/mnt/gphotos`; the pod mounts its library read-only at
+`/external/gphotos`. That path is available for a future external-library import;
+the pilot still consists of uploaded copies. The original Photos route and workers
+continue operating. The pilot storage template is `YYYY/MM/DD`.
+
+The compatibility boundary is the Immich API, never direct writes to its schema:
+
+```mermaid
+flowchart LR
+  A[Archive ingest] --> B[Parquet inventory]
+  B --> C[DuckDB selection and deduplication]
+  C --> D[Immich API and managed library]
+  D --> E[Immich face detection and people]
+  D --> F[Local caption and landmark enrichment]
+  E --> F
+  F -->|Descriptions, tags, provenance| D
+  D --> G[Parquet export and DuckDB analytics]
+```
+
+The installed v3.4.2 workflow triggers are `AssetCreate`,
+`AssetMetadataExtraction`, `AssetOcrExtraction`, and `AssetTagged`. Its core
+`immich-plugin-core#webhook` action can POST/PUT an `AssetV1` event to a private
+enrichment receiver. Use metadata extraction as the normal enqueue trigger, then
+fetch current faces through the API. This release has no face-completion/person
+rename workflow trigger. Keep reconciliation for late person changes, existing
+assets and missed events. The core webhook ignores HTTP error status and the queue
+defaults to one attempt, so successful workflow status alone is not delivery proof.
+The receiver must commit a durable job before acknowledgement. The integration
+is planned; no enrichment workflow has been enabled against a missing receiver.
+
+Preserve user descriptions: store machine output/provenance separately and only
+replace a description under an explicit ownership policy. Native workflow changes
+do not supply an atomic human-edit guard.
+
+Use a durable writable queue for claims/retries. DuckDB queries immutable
+inventory/snapshot files; it is not a shared transactional job database. Existing
+face embeddings remain archived, but Immich computes its own embeddings. Transfer
+human-confirmed labels by asset identity and unambiguous normalized box overlap;
+preserve missed detections as manual boxes. Do not promote old automatic matches
+to human-confirmed annotations. Frigate remains the NVR; the legacy photo worker
+uses YuNet/SFace, not Frigate recognition.
+
+`scripts/knowledge-index/immich-pilot.py` provides resumable `initialize`, `export`,
+`upload`, `annotate`, `preserve-missing`, `tags`, `verify`, `verify-bytes`, and `health` steps.
+Set `CB_HOST=root@192.168.4.175` for export, per inventory. The exporter runs a
+read-only repeatable-read PostgreSQL transaction and copies at most 16 selected
+photos (25 MiB per file). Private archives and the selected photos’ legacy face embeddings
+remain on the source host under `photo-enrichment/migrations/immich-pilot`.
+Local credentials, copied samples, target-ID ledger and verification report are
+under `/private/tmp/immich-pilot`, outside Git. Preserve these private files before
+cleaning temporary storage. The pilot credential is not a production account plan.
+
+The sample test copied 12 photos, transferred 20 human-confirmed faces (19 detected
+matches, one manual box), six named people, two albums, captions, GPS and tags.
+API read-back checks and browser inspection passed. No full-library cutover has
+occurred. Motion-photo metadata in several source JPEGs pointed to invalid video
+payloads; still images imported, but motion-video parity needs separate validation.
+
+The storage move is managed by `move-immich-pilot.py`: mount the existing virtiofs
+device, quiesce server/ML via GitOps, dump PostgreSQL and archive managed media plus
+Valkey, restore into fresh `/var/lib/immich-pilot/{library,postgres,valkey,cache}`
+directories, switch to Retain local PVs on piglet, restore the empty database, then
+resume through GitOps. The original still-fawn PVCs are retained. Private backups
+are in `/private/tmp/immich-pilot/move-to-piglet` and on pumped-piglet at
+`/local-3TB-backup/gphotos/.immich-pilot-migration`, outside the source library.
+VM fstab was backed up before adding the read-only virtiofs mount. No VM restart,
+Frigate pause, or Ollama change is required. The model cache can be regenerated.
+
+Before a production switch, validate a stable source-to-asset ledger at library
+scale, backups of both media and database, video/rotation/rescan behavior, automatic
+label and rejection provenance, API-based enrichment with human-edit precedence,
+and the analytics export plus Grafana value stream map. Pilot metadata writes are
+explicit migration operations; do not run `annotate` as a recurring enrichment job
+because it deliberately restores source descriptions.
+
+Metrics use Immich's native OTel/Prometheus endpoints. The ServiceMonitor must carry
+`release: kube-prometheus-stack`. Immich v3.4.2's OTel exporter 0.300 constructs an
+invalid metrics base URL with the default `::` bind address; `IMMICH_HOST=0.0.0.0`
+avoids HTTP 400 on this IPv4 cluster. JSON server logging is enabled. Keep metrics
+internal and expose only the application through private Traefik TLS.
+
+### Existing-photo visibility
+
+Mounting originals does not register them in Immich. Run
+`python3 scripts/knowledge-index/immich-library.py register` to back up the current
+Immich database, register the actual `Google Photos/Photos from YYYY` folders,
+validate every path, and enqueue the external-library scan. The script reuses the
+private pilot credentials and refuses to alter an existing library's import scope.
+Use its `status` action to inspect imported photo/video counts. The initial scope
+contains 31 year folders; album-only files, Archive, Trash, and Locked Folder are
+not included. The originals stay read-only at `/external/gphotos`.
+
+The library belongs to the existing pilot account and appears in its main Photos
+timeline. Scanning and thumbnail generation continue asynchronously in Immich's
+queues. This makes existing media visible; it does not migrate the remaining
+legacy face confirmations, descriptions, or groups. Those records remain in the
+original PostgreSQL database; the 12-photo pilot remains separately preserved.
+
+### Missing thumbnails during the initial import
+
+An original opening successfully does not establish thumbnail health. Compare the
+original, preview and thumbnail HTTP endpoints with `immich-thumbnail.py`. A 404
+for derived images plus a large active queue means the thumbnail is still missing;
+zero failed jobs alone is not a reason to promise a short wait.
+
+The initial 2-CPU/4Gi server limit was heavily throttled, with about 34k generated
+thumbnails and 52k still waiting after 11 hours. The server now requests 1 CPU/2Gi
+and can burst to 4 CPUs/6Gi. Node CPU remains shared with other workloads.
+
+`python3 scripts/knowledge-index/immich-prioritize-thumbnails.py` previews a bounded
+selection of missing thumbnails from the newest normal timeline items. Add
+`--apply` to move their **existing waiting jobs** forward using BullMQ's supported
+`changePriority` operation. It does not create/drop jobs or write to Immich tables.
+Default 60 items, hard maximum 100; use sparingly to avoid starving the bulk scan.
+It authenticates using the existing kubeconfig, not the temporary pilot credential
+file. Verify rendered thumbnails in the browser after processing; remaining bulk
+work continues asynchronously.

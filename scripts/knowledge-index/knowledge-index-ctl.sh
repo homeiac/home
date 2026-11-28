@@ -11,9 +11,9 @@
 #                                                    (also live in Grafana > Knowledge Index > Backfill progress)
 #                                                    (systemd unit knowledge-index-backfill, nice + idle I/O); clears _index_pending.tsv
 #   ./knowledge-index-ctl.sh enrich sample [N]       summarize N (default 10) queued photos/videos, print them, write nothing
-#   ./knowledge-index-ctl.sh enrich start|status|stop   run the summary enricher as systemd unit knowledge-index-enrich
+#   ./knowledge-index-ctl.sh enrich status          inspect the GitOps-managed knowledge-index-enrich service
 #                                                    needs KI_ENDPOINT (OpenAI-compatible vision server on the LAN, e.g. http://<gpu-vm>:11434);
-#                                                    KI_MODEL (default gemma4:e2b), KI_ENRICHER id (default gemma4-e2b-p1), KI_MIN_FREE_MIB (default 3000)
+#                                                    KI_API (ollama or openai), KI_MODEL, KI_ENRICHER id (default gemma4-e2b-p1)
 #   ./knowledge-index-ctl.sh quota-diff              diff `SELECT path FROM gphotos_quota` against gphotos-quota-list.py on the real library
 # Prerequisite: scripts/knowledge-index/install-duckdb.sh (pinned DuckDB venv).
 # Layout on the host: /opt/knowledge-index/{venv,adapters/gphotos.py,kidx.py,knowledge.sql,index-unit.sh}; data in the dataset
@@ -30,7 +30,12 @@ MOUNTS="IDX=\$(zfs get -H -o value mountpoint $IDX_DATASET); PH=\$(zfs get -H -o
 
 install_files() {
   cb_ssh "mkdir -p $KI/adapters $KI/enrichers $KI/oracle"
-  ( cd "$HERE" && tar -cf - adapters/gphotos.py enrichers/media_summary.py enrichers/pipeline_metrics.py enrichers/summary_cache.py kidx.py progress.py export-metrics.py knowledge.sql index-unit.sh ) | cb_ssh "tar -xf - -C $KI && chmod 0755 $KI/index-unit.sh $KI/kidx.py $KI/export-metrics.py $KI/adapters/gphotos.py $KI/enrichers/media_summary.py"
+  local worker_files=()
+  # A metrics/index refresh must not overwrite the GitOps-managed worker.
+  if ! cb_ssh "test -f $KI/caption-gitops/applied.json"; then
+    worker_files=(enrichers/canon_raw.py enrichers/media_summary.py enrichers/pipeline_metrics.py enrichers/summary_cache.py)
+  fi
+  ( cd "$HERE" && tar -cf - adapters/gphotos.py "${worker_files[@]}" kidx.py progress.py export-metrics.py caption_completion.py knowledge.sql index-unit.sh ) | cb_ssh "tar -xf - -C $KI && chmod 0755 $KI/index-unit.sh $KI/kidx.py $KI/export-metrics.py $KI/adapters/gphotos.py $KI/enrichers/media_summary.py"
   cb_ssh "cat > $KI/oracle/gphotos-quota-list.py" < "$HERE/../backup/host/gphotos-quota-list.py"
   # Prometheus textfile exporter: systemd timer every 5 min (node-exporter on the host already reads /var/lib/prometheus/node-exporter)
   for u in knowledge-index-metrics.service knowledge-index-metrics.timer; do
@@ -72,21 +77,30 @@ case "${1:-}" in
     esac
     ;;
   enrich)
+    if [[ "${2:-}" == start || "${2:-}" == stop ]]; then
+      echo 'Caption service lifecycle is GitOps-managed. Edit caption-gitops/config.json enabled, regenerate and push.' >&2
+      exit 2
+    fi
     KI_MODEL="${KI_MODEL:-gemma4:e2b}"; KI_ENRICHER="${KI_ENRICHER:-gemma4-e2b-p1}"; KI_MIN_FREE_MIB="${KI_MIN_FREE_MIB:-3000}"
-    run_cmd() {   # runs on the host: reads the photos dataset read-only, calls the model server over the LAN
+    KI_API="${KI_API:-ollama}"
+    case "$KI_API" in
+      ollama) KI_EXTRA='{"think":false}'; KI_BATCH=200;;
+      openai) KI_EXTRA='{"chat_template_kwargs":{"enable_thinking":false},"max_tokens":384}'; KI_BATCH=16;;
+      *) echo 'KI_API must be ollama or openai' >&2; exit 1;;
+    esac
+    if [[ "$KI_API" == ollama && "$KI_MODEL" == bonsai-27b ]]; then
+      KI_EXTRA='{"think":false,"options":{"num_ctx":8192,"num_predict":384,"temperature":0.2}}'
+      KI_BATCH=16
+    fi
+    run_cmd() {   # runs on the host beside the read-only photo library
       echo "$KI/venv/bin/python $KI/enrichers/media_summary.py run --index \"\$IDX\" --library \"\$PH/library\" --endpoint '${KI_ENDPOINT:?set KI_ENDPOINT}' \
-            --model '$KI_MODEL' --api ollama --extra-json '{\"think\": false}' --enricher '$KI_ENRICHER' --min-free-mib $KI_MIN_FREE_MIB \
+            --model '$KI_MODEL' --api '$KI_API' --extra-json '$KI_EXTRA' --batch-size $KI_BATCH --enricher '$KI_ENRICHER' --min-free-mib $KI_MIN_FREE_MIB \
             --prom /var/lib/prometheus/node-exporter/knowledge_index_pipeline.prom $*"; }
     case "${2:-}" in
       sample) install_files
               cb_ssh "command -v ffmpeg >/dev/null || { echo 'ffmpeg missing on the host: apt-get install ffmpeg (ask first)'; exit 1; }; $MOUNTS; $(run_cmd --dry-run --limit "${3:-10}")";;
-      start)  install_files
-              cb_ssh "command -v ffmpeg >/dev/null || { echo 'ffmpeg missing on the host: apt-get install ffmpeg (ask first)'; exit 1; }; \
-                      systemctl is-active -q knowledge-index-enrich && { echo 'already running'; exit 0; }; systemctl reset-failed knowledge-index-enrich 2>/dev/null; \
-                      $MOUNTS; systemd-run --unit=knowledge-index-enrich --collect -p Nice=10 -p IOSchedulingClass=idle bash -c \"$(run_cmd | sed 's/"/\\"/g')\" && echo started";;
       status) cb_ssh "systemctl is-active knowledge-index-enrich 2>/dev/null || true; journalctl -u knowledge-index-enrich --no-pager -n 6 2>/dev/null || true; \
                       $MOUNTS; $KI/venv/bin/python $KI/kidx.py query \"\$IDX\" \"SELECT enricher, status, count(*) n FROM media_summaries GROUP BY ALL ORDER BY 1,2\"";;
-      stop)   cb_ssh "systemctl stop knowledge-index-enrich && echo stopped";;
       *) sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//'; exit 1;;
     esac
     ;;

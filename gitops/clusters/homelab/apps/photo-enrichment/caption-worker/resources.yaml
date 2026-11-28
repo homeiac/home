@@ -1,0 +1,1031 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: caption-worker-dbd99796a008
+  namespace: monitoring
+data:
+  bundle.json: '{"canon_raw.py": "\"\"\"Read Canon RAW caption inputs on the index host. Never upload a derivative.\"\"\"\nimport
+    base64\nfrom functools import lru_cache\nimport hashlib\nimport io\nimport json\nfrom pathlib import Path, PurePosixPath\nimport
+    subprocess\nimport time\n\nfrom PIL import Image, ImageOps\n\nEXTERNAL = ''/external/gphotos/''\n\n\ndef guest(*command:
+    str) -> str:\n    \"\"\"Use the index host''s existing VM guest agent read path.\"\"\"\n    for attempt in range(3):\n        result
+    = subprocess.run([''qm'', ''guest'', ''exec'', ''105'', ''--timeout'', ''60'', ''--'', *command],\n                                capture_output=True,
+    check=True, text=True, timeout=70)\n        report = json.loads(result.stdout)\n        if report.get(''exited'') and
+    report.get(''exitcode'') == 0 and not report.get(''out-truncated''):\n            return report.get(''out-data'', '''')\n        transient
+    = any(code in report.get(''err-data'', '''') for code in (''502 Bad Gateway'', ''503 Service Unavailable''))\n        if
+    not transient or attempt == 2:\n            raise RuntimeError(''Immich guest read failed or was truncated'')\n        time.sleep(2
+    ** attempt)\n\n\ndef query(sql: str) -> list:\n    rows = guest(''/usr/local/bin/k3s'', ''kubectl'', ''-n'', ''immich-pilot'',
+    ''exec'', ''deploy/immich-postgres'',\n                 ''--'', ''psql'', ''-XAt'', ''-v'', ''ON_ERROR_STOP=1'', ''-U'',
+    ''immich'', ''-d'', ''immich'', ''-c'', sql)\n    return [json.loads(line) for line in rows.splitlines()]\n\n\n@lru_cache(maxsize=1)\ndef
+    unavailable(recheck_period: int) -> list:\n    \"\"\"Refresh reversible Immich exclusions once per five-minute period.\"\"\"\n    return
+    query(\"\"\"SELECT json_build_object(''path'',substr(a.\"originalPath\",length(''/external/gphotos/'')+1),\n                                              ''size_bytes'',e.\"fileSizeInByte\")\n        FROM
+    asset a JOIN library l ON l.id=a.\"libraryId\" AND l.\"ownerId\"=a.\"ownerId\"\n        JOIN asset_exif e ON e.\"assetId\"=a.id\n        LEFT
+    JOIN asset_metadata h ON h.\"assetId\"=a.id AND h.key=''home.media-health.v1''\n        WHERE l.name=''Existing Google
+    Photos'' AND a.\"isExternal\" AND a.\"originalPath\" LIKE ''/external/gphotos/%''\n          AND lower(right(a.\"originalPath\",4))=''.cr2''\n        GROUP
+    BY a.\"originalPath\",e.\"fileSizeInByte\"\n        HAVING bool_and(a.\"deletedAt\" IS NOT NULL OR a.\"isOffline\" OR\n                        coalesce(h.value->>''excludeFromProcessing'',''false'')=''true'')\"\"\")\n\n\ndef
+    lookup(path: str, size: int) -> dict:\n    \"\"\"Match the exact external path and owner of the configured library.\"\"\"\n    relative
+    = PurePosixPath(path)\n    if relative.is_absolute() or ''..'' in relative.parts or relative.suffix.lower() != ''.cr2'':\n        raise
+    ValueError(''Invalid external CR2 path'')\n    # Only hex enters the query. Takeout paths may contain quotes or newlines.\n    encoded
+    = (EXTERNAL + path).encode().hex()\n    sql = f\"\"\"\n      SELECT json_build_object(''id'',a.id,''size'',e.\"fileSizeInByte\",''native'',e.description,\n        ''unavailable'',a.\"deletedAt\"
+    IS NOT NULL OR a.\"isOffline\" OR a.type<>''IMAGE'',\n        ''excluded'',h.value->>''excludeFromProcessing'',''packet'',json_build_object(\n          ''summary'',m.value->>''summary'',''summaryModel'',m.value->>''summaryModel'',\n          ''contentSha256'',m.value->>''contentSha256'',''tags'',m.value->''tags''),\n        ''preview'',f.path)\n      FROM
+    asset a JOIN library l ON l.id=a.\"libraryId\" AND l.\"ownerId\"=a.\"ownerId\"\n      LEFT JOIN asset_exif e ON e.\"assetId\"=a.id\n      LEFT
+    JOIN asset_metadata m ON m.\"assetId\"=a.id AND m.key=''home.knowledge-index.v1''\n      LEFT JOIN asset_metadata h ON
+    h.\"assetId\"=a.id AND h.key=''home.media-health.v1''\n      LEFT JOIN asset_file f ON f.\"assetId\"=a.id AND f.type=''preview''\n      WHERE
+    l.name=''Existing Google Photos'' AND a.\"isExternal\"\n        AND a.\"originalPath\"=convert_from(decode(''{encoded}'',''hex''),''UTF8'')\"\"\"\n    rows
+    = query(sql)\n    if not rows:\n        return {}\n    active = [asset for asset in rows if not asset[''unavailable'']
+    and asset[''excluded''] != ''true'']\n    if not active:\n        return {''skip'': ''Immich asset is trashed, offline
+    or excluded''}\n    if len(active) != 1 or active[0][''size''] != size:\n        raise ValueError(''Immich RAW mapping
+    is ambiguous or its original size changed'')\n    asset = active[0]\n    return asset\n\n\ndef original_path(library:
+    str, path: str, size: int) -> Path:\n    \"\"\"Verify that the source still resolves inside the same library.\"\"\"\n    root
+    = Path(library).resolve(strict=True)\n    original = (root / path).resolve(strict=True)\n    if not original.is_relative_to(root)
+    or original.stat().st_size != size:\n        raise ValueError(''RAW original changed since import'')\n    return original\n\n\ndef
+    sha256(original: Path) -> str:\n    with original.open(''rb'') as stream:\n        return hashlib.file_digest(stream,
+    ''sha256'').hexdigest()\n\n\ndef album_copies(index: str, library: str, cache) -> list:\n    \"\"\"Only omit album paths
+    when a current year-folder original has identical bytes.\"\"\"\n    import duckdb\n    with duckdb.connect(str(Path(index)
+    / ''knowledge.duckdb''), read_only=True) as con:\n        rows = con.execute(\"\"\"SELECT a.path, y.path, a.size_bytes\n            FROM
+    gphotos_album_dup a JOIN gphotos_media y\n            ON y.album IS NULL AND y.name=a.name AND y.size_bytes=a.size_bytes\n            WHERE
+    lower(a.ext)=''cr2''\"\"\").fetchall()\n    duplicates = {}\n    fingerprint = cache.file_digest if cache is not None
+    else sha256\n    for album, annual, size in rows:\n        if album in duplicates:\n            continue\n        try:\n            first
+    = original_path(library, album, size)\n            second = original_path(library, annual, size)\n            if fingerprint(first)
+    == fingerprint(second):\n                duplicates[album] = {''path'': album, ''size_bytes'': size}\n        except (FileNotFoundError,
+    PermissionError, ValueError):\n            continue\n    return list(duplicates.values())\n\n\ndef match_catalog(index:
+    str, library: str, row: dict, enricher: str, fingerprint: str) -> tuple | None:\n    \"\"\"Reuse a machine caption only
+    after the candidate original matches byte-for-byte.\"\"\"\n    import duckdb\n    with duckdb.connect(str(Path(index)
+    / ''knowledge.duckdb''), read_only=True) as con:\n        candidates = con.execute(\"\"\"SELECT path, summary, tags, model
+    FROM media_summaries\n            WHERE source=''gphotos'' AND size_bytes=? AND enricher=? AND path<>?\n              AND
+    status=''ok'' AND length(trim(summary))>0 AND model<>''immich-description''\n            ORDER BY path\"\"\", [row[''size_bytes''],
+    enricher, row[''path'']]).fetchall()\n    for path, summary, tags, model in candidates:\n        try:\n            candidate
+    = original_path(library, path, row[''size_bytes''])\n            if sha256(candidate) == fingerprint:\n                return
+    summary, tags or [], model\n        except (OSError, ValueError):\n            continue\n    return None\n\n\ndef saved_caption(asset:
+    dict, original: Path, fingerprint: str | None = None) -> tuple | None:\n    \"\"\"Prefer user text and validate any saved
+    model caption against original bytes.\"\"\"\n    native = (asset.get(''native'') or '''').strip()\n    packet = asset.get(''packet'')
+    or {}\n    summary = (packet.get(''summary'') or '''').strip()\n    if native and native != summary:\n        return native,
+    [], ''immich-description''\n    if not summary:\n        return None\n    digest = packet.get(''contentSha256'')\n    if
+    digest:\n        if (fingerprint or sha256(original)) != digest:\n            raise ValueError(''Saved caption belongs
+    to different RAW bytes'')\n    return summary, packet.get(''tags'') or [], packet.get(''summaryModel'') or ''immich-description''\n\n\ndef
+    jpeg(image: Image.Image, edge: int) -> bytes:\n    \"\"\"Return an oriented, bounded RGB JPEG in memory.\"\"\"\n    frame
+    = ImageOps.exif_transpose(image)\n    frame.thumbnail((edge, edge), Image.Resampling.LANCZOS)\n    result = io.BytesIO()\n    frame.convert(''RGB'').save(result,
+    format=''JPEG'', quality=88)\n    return result.getvalue()\n\n\ndef preview_bytes(path: str) -> bytes:\n    \"\"\"Read
+    the actual Immich preview, bounded before the guest-agent transfer.\"\"\"\n    location = PurePosixPath(path)\n    if
+    not location.is_relative_to(''/data/thumbs'') or ''..'' in location.parts:\n        raise ValueError(''Unexpected Immich
+    preview location'')\n    # The deployment mounts this VM directory at /data. Resolve again inside the VM\n    # and stream
+    bounded chunks so large previews survive guest-agent output limits.\n    program = \"\"\"import base64,json,os,sys\nfrom
+    pathlib import Path\nroot=Path(''/var/lib/immich-pilot/library/thumbs'').resolve(strict=True)\npath=(root / sys.argv[1]).resolve(strict=True)\nif
+    not path.is_relative_to(root): raise ValueError(''outside preview directory'')\nwith path.open(''rb'') as f:\n    stat=os.fstat(f.fileno())\n    if
+    not 0 < stat.st_size <= 32*1024*1024: raise ValueError(''invalid preview size'')\n    f.seek(int(sys.argv[2]))\n    print(json.dumps([stat.st_size,stat.st_mtime_ns,base64.b64encode(f.read(196608)).decode()]))\n\"\"\"\n    data
+    = bytearray()\n    revision = None\n    while True:\n        size, mtime, chunk = json.loads(guest(''python3'', ''-c'',
+    program,\n            str(location.relative_to(''/data/thumbs'')), str(len(data))))\n        if revision is not None and
+    revision != (size, mtime):\n            raise ValueError(''Immich preview changed during read'')\n        revision = size,
+    mtime\n        block = base64.b64decode(chunk, validate=True)\n        if not block or len(data) + len(block) > size:\n            raise
+    ValueError(''Incomplete Immich preview'')\n        data.extend(block)\n        if len(data) == size:\n            return
+    bytes(data)\n\n\ndef frame(original: Path, preview: str | None, edge: int = 1024) -> tuple[bytes, str]:\n    \"\"\"Use
+    Immich''s rendered image first, then develop the sensor data with LibRaw.\"\"\"\n    if preview:\n        try:\n            data
+    = preview_bytes(preview)\n            with Image.open(io.BytesIO(data)) as image:\n                image.load()\n                if
+    image.format == ''JPEG'' and max(image.size) <= edge:\n                    return data, ''immich-preview''\n                return
+    jpeg(image, edge), ''immich-preview''\n        except (OSError, ValueError, RuntimeError, subprocess.SubprocessError):\n            pass\n    #
+    Google Takeout can preserve the camera filename on a converted JPEG.\n    with original.open(''rb'') as stream:\n        if
+    stream.read(3) == bytes.fromhex(''ff d8 ff''):\n            stream.seek(0)\n            with Image.open(stream) as image:\n                return
+    jpeg(image, edge), ''original-jpeg''\n    import rawpy\n    with rawpy.imread(str(original)) as raw:\n        pixels =
+    raw.postprocess(use_camera_wb=True, half_size=True, output_bps=8)\n    return jpeg(Image.fromarray(pixels), edge), ''libraw''\n",
+    "caption_completion.py": "\"\"\"Caption coverage with the existing Takeout filename/size copy assumption.\n\nKeep year-folder
+    files and standalone album files. Map an album copy to the\nlexically first matching year-folder path. This preserves
+    the existing exclusion\ncount without merging separate year-folder files. A caption on any mapped copy\ncovers its group;
+    it does not imply that every copy was sent to a model.\n\"\"\"\nimport glob\nfrom pathlib import Path\n\n\ndef completion_counts(con,
+    index: str, luna_dir: str) -> list[tuple]:\n    \"\"\"Return kind, model, scope, total and complete from current media
+    versions.\"\"\"\n    local = str(Path(index) / ''summaries/*/*.parquet'')\n    luna = str(Path(luna_dir) / ''*.parquet'')\n    empty
+    = ''SELECT NULL::VARCHAR AS path, NULL::BIGINT AS size_bytes WHERE false''\n    local_sql = (\"SELECT DISTINCT path,size_bytes
+    FROM read_parquet(?,union_by_name=true) \"\n                 \"WHERE source=''gphotos'' AND status=''ok''\") if glob.glob(local)
+    else empty\n    luna_sql = (\"SELECT DISTINCT source_path AS path,size_bytes FROM read_parquet(?,union_by_name=true) \"\n                \"WHERE
+    state=''ok''\") if glob.glob(luna) else empty\n    params = ([local] if glob.glob(local) else []) + ([luna] if glob.glob(luna)
+    else [])\n    return con.execute(\"\"\"\n        WITH inventory AS (\n            SELECT DISTINCT path,size_bytes,name,\n                CASE
+    WHEN lower(ext) IN (''mp4'',''mov'',''3gp'',''avi'',''mpg'',''m4v'')\n                     THEN ''video'' ELSE ''photo''
+    END AS kind,\n                regexp_matches(path, ''/Photos from [0-9]{4}/'') AS annual\n            FROM gphotos_files
+    WHERE kind=''media''\n        ), annual AS (\n            SELECT name,size_bytes,min(path) AS representative\n            FROM
+    inventory WHERE annual GROUP BY name,size_bytes\n        ), local_saved AS (\"\"\" + local_sql + \"\"\"), luna_saved AS
+    (\"\"\" + luna_sql + \"\"\"),\n        mapped AS (\n            SELECT i.*,\n                CASE WHEN i.annual THEN i.path
+    ELSE coalesce(a.representative,i.path) END AS canonical,\n                l.path IS NOT NULL AS local_ok, c.path IS NOT
+    NULL AS luna_ok\n            FROM inventory i LEFT JOIN annual a USING(name,size_bytes)\n            LEFT JOIN local_saved
+    l ON l.path=i.path AND l.size_bytes=i.size_bytes\n            LEFT JOIN luna_saved c ON c.path=i.path AND c.size_bytes=i.size_bytes\n        ),
+    groups AS (\n            SELECT canonical,size_bytes,kind,count(*) AS copies,\n                bool_or(local_ok) AS local_ok,
+    bool_or(luna_ok) AS luna_ok\n            FROM mapped GROUP BY canonical,size_bytes,kind\n        ), coverage AS (\n            SELECT
+    g.*, m.model,\n                CASE m.model WHEN ''local'' THEN local_ok WHEN ''luna'' THEN luna_ok\n                     ELSE
+    local_ok OR luna_ok END AS complete\n            FROM groups g CROSS JOIN (VALUES (''local''),(''luna''),(''either''))
+    m(model)\n        ) SELECT kind,model,s.scope,\n            sum(CASE s.scope WHEN ''deduplicated'' THEN 1 ELSE copies
+    END)::BIGINT AS total,\n            sum(CASE WHEN complete THEN CASE s.scope WHEN ''deduplicated'' THEN 1 ELSE copies
+    END\n                     ELSE 0 END)::BIGINT AS complete\n        FROM coverage CROSS JOIN (VALUES (''deduplicated''),(''including_copies''))
+    s(scope)\n        GROUP BY kind,model,s.scope ORDER BY kind,model,s.scope\n    \"\"\", params).fetchall()\n", "config.json":
+    "{\n  \"enabled\": true,\n  \"index\": \"/local-3TB-backup/knowledge-index\",\n  \"library\": \"/local-3TB-backup/gphotos/library\",\n  \"model\":
+    \"bonsai-27b\",\n  \"enricher\": \"gemma4-e2b-p1\",\n  \"api\": \"ollama\",\n  \"parallel\": 2,\n  \"batch_size\": 16,\n  \"mac_assist\":
+    true,\n  \"min_free_mib\": 3000,\n  \"extra\": {\n    \"think\": false,\n    \"options\": {\n      \"num_ctx\": 8192,\n      \"num_predict\":
+    384,\n      \"temperature\": 0.2\n    }\n  },\n  \"frames\": 8,\n  \"video_edge\": 768,\n  \"video_prompt\": \"story\",\n  \"video_tokens\":
+    256,\n  \"mac_video_parallel\": 1,\n  \"video_decode_threads\": 2\n}\n", "dispatch-policy.json": "{\n  \"mode\": \"continuous\",\n  \"page_size\":
+    48,\n  \"mac_routing\": \"photo-first\",\n  \"queue_order\": \"photos-first\"\n}\n", "export-metrics.py": "#!/usr/bin/env
+    python3\n\"\"\"Prometheus textfile metrics for the knowledge index (issue #212). Runs on the Proxmox host, scraped via
+    node-exporter.\n\nUsage: export-metrics.py [--index DIR] [--photos DIR] [--out FILE] [--enrichers a,b] [--list-metrics]\n  --index    knowledge-index
+    dataset mount (default: from `zfs get mountpoint local-3TB-backup/knowledge-index`)\n  --photos   photos dataset mount            (default:
+    from `zfs get mountpoint local-3TB-backup/gphotos`)\n  --out      textfile (default /var/lib/prometheus/node-exporter/knowledge_index.prom;
+    written atomically, tmp + rename)\n  --enrichers  extra enricher ids to report queue size for (also KI_ENRICHERS env,
+    comma separated); enrichers that already have rows are always reported\n  --list-metrics  print the metric names this
+    exporter can emit and exit (used by the dashboard/alert consistency test)\n\nMetrics: ollama_* (loaded model, GPU share),
+    knowledge_index_* (files, bytes, sidecars, units, parquet, pending units, exporter health), gphotos_* (quota, ingest ledger),\nmedia_summaries_*
+    (rows by status, queue, last batch time), knowledge_index_{backfill,enrich}_active, smart_* (USB/SATA disks: pending\nsectors
+    etc., since a failing disk showed up on 2026-11-17). Missing tools (zfs, systemctl, smartctl) only omit their metrics.\n\"\"\"\nimport
+    argparse\nimport glob\nimport json\nimport os\nimport subprocess\nimport sys\nimport time\n\nimport duckdb\n\nsys.path.insert(0,
+    os.path.dirname(os.path.abspath(__file__)))\nfrom progress import BACKFILL_HELP  # noqa: E402\nfrom enrichers.pipeline_metrics
+    import PIPELINE_HELP  # noqa: E402\nfrom caption_completion import completion_counts  # noqa: E402\n\nOUT_DEFAULT = \"/var/lib/prometheus/node-exporter/knowledge_index.prom\"\nINDEX_DATASET
+    = \"local-3TB-backup/knowledge-index\"\nPHOTOS_DATASET = \"local-3TB-backup/gphotos\"\n\nHELP = {\n    \"knowledge_index_exporter_success\":
+    (\"gauge\", \"1 if the last export read the index without error\"),\n    \"knowledge_index_exporter_duration_seconds\":
+    (\"gauge\", \"seconds the last export took\"),\n    \"knowledge_index_last_run_timestamp_seconds\": (\"gauge\", \"unix
+    time of the last export\"),\n    \"knowledge_index_files\": (\"gauge\", \"library files in the index by source and kind
+    (media/sidecar/other)\"),\n    \"knowledge_index_bytes\": (\"gauge\", \"bytes of library files in the index by source
+    and kind\"),\n    \"knowledge_index_versions_files\": (\"gauge\", \"older replaced copies kept under .versions\"),\n    \"knowledge_index_versions_bytes\":
+    (\"gauge\", \"bytes of .versions copies\"),\n    \"knowledge_index_sidecars\": (\"gauge\", \"Takeout sidecar rows\"),\n    \"knowledge_index_sidecar_parse_errors\":
+    (\"gauge\", \"sidecars that could not be parsed\"),\n    \"knowledge_index_units\": (\"gauge\", \"distinct ingest/backfill
+    units in the index\"),\n    \"knowledge_index_parquet_files\": (\"gauge\", \"parquet files per table directory\"),\n    \"knowledge_index_dataset_bytes\":
+    (\"gauge\", \"bytes of index files (parquet + duckdb)\"),\n    \"knowledge_index_pending_units\": (\"gauge\", \"ingested
+    units whose indexing failed (index_pending)\"),\n    \"knowledge_index_backfill_active\": (\"gauge\", \"1 while the backfill
+    systemd unit runs\"),\n    \"knowledge_index_enrich_active\": (\"gauge\", \"1 while the summary enricher systemd unit
+    runs\"),\n    \"gphotos_media_without_sidecar\": (\"gauge\", \"media files with no usable Takeout sidecar\"),\n    \"gphotos_quota_files\":
+    (\"gauge\", \"files counting against Google quota by kind\"),\n    \"gphotos_quota_bytes\": (\"gauge\", \"bytes counting
+    against Google quota by kind\"),\n    \"gphotos_quota_media_files_by_year\": (\"gauge\", \"counted files (non-sidecar)
+    per Photos-from-YYYY folder\"),\n    \"gphotos_quota_media_bytes_by_year\": (\"gauge\", \"counted bytes (non-sidecar)
+    per Photos-from-YYYY folder\"),\n    \"gphotos_album_dup_files\": (\"gauge\", \"album copies skipped as duplicates\"),\n    \"gphotos_album_dup_bytes\":
+    (\"gauge\", \"bytes of skipped album duplicates\"),\n    \"gphotos_ingest_archives\": (\"gauge\", \"Takeout archives in
+    the ingest ledger\"),\n    \"gphotos_ingest_last_ok\": (\"gauge\", \"1 if the last ingest run finished ok\"),\n    \"gphotos_ingest_last_finished_timestamp_seconds\":
+    (\"gauge\", \"unix time the last ingest run finished\"),\n    \"knowledge_index_caption_coverage\": (\"gauge\", \"Current
+    distinct media versions by published local and Luna caption coverage\"),\n    \"knowledge_index_caption_completion\":
+    (\"gauge\", \"Caption coverage using presumed Takeout copies by filename and size; complete captions cover matching copies\"),\n    \"knowledge_index_caption_first_saved_last_ten_minutes\":
+    (\"gauge\", \"Current media versions whose earliest retained successful caption timestamp falls in the last ten minutes\"),\n    \"media_summaries_rows\":
+    (\"gauge\", \"summary rows by enricher and status (ok/error)\"),\n    \"media_summaries_queue\": (\"gauge\", \"media files
+    still to summarize per enricher\"),\n    \"ollama_up\": (\"gauge\", \"1 if the Ollama API answered\"),\n    \"ollama_models_pulled\":
+    (\"gauge\", \"models stored in Ollama (/api/tags)\"),\n    \"ollama_model_loaded\": (\"gauge\", \"1 for each model currently
+    loaded (/api/ps)\"),\n    \"ollama_model_size_bytes\": (\"gauge\", \"memory a loaded model uses in total\"),\n    \"ollama_model_vram_bytes\":
+    (\"gauge\", \"part of a loaded model that sits in GPU memory\"),\n    \"ollama_model_gpu_fraction\": (\"gauge\", \"share
+    of a loaded model in GPU memory (1 = fully on GPU; low = slow, runs on CPU)\"),\n    \"ollama_model_expires_timestamp_seconds\":
+    (\"gauge\", \"unix time Ollama will unload the model\"),\n    \"knowledge_index_query_seconds\": (\"gauge\", \"seconds
+    a representative question took against the index (quota = the Google-quota selection)\"),\n    \"media_summaries_ok_items\":
+    (\"gauge\", \"successfully summarized items by enricher and kind (photo/video)\"),\n    \"media_summaries_video_seconds\":
+    (\"gauge\", \"total duration of summarized videos by enricher\"),\n    \"media_summaries_last_batch_timestamp_seconds\":
+    (\"gauge\", \"unix time of the newest summary batch per enricher\"),\n    \"smart_pending_sectors\": (\"gauge\", \"SMART
+    Current_Pending_Sector per disk\"),\n    \"smart_offline_uncorrectable\": (\"gauge\", \"SMART Offline_Uncorrectable per
+    disk\"),\n    \"smart_reallocated_sectors\": (\"gauge\", \"SMART Reallocated_Sector_Ct per disk\"),\n    \"smart_power_cycles\":
+    (\"gauge\", \"SMART Power_Cycle_Count per disk\"),\n    \"smart_passed\": (\"gauge\", \"1 if the SMART overall health
+    assessment passed\"),\n}\n\nHELP.update({k: v for k, v in BACKFILL_HELP.items() if k.startswith(\"knowledge_index_backfill_process_\")})\nPROGRESS_HELP
+    = BACKFILL_HELP   # written live by adapters/gphotos.py --prom (progress.py); listed here so --list-metrics covers them\n\n\nclass
+    Out:\n    def __init__(self):\n        self.rows = {}\n\n    def add(self, name, value, **labels):\n        self.rows.setdefault(name,
+    []).append((labels, value))\n\n    def render(self):\n        lines = []\n        for name in sorted(self.rows):\n            typ,
+    hlp = HELP[name]\n            lines += [\"# HELP %s %s\" % (name, hlp), \"# TYPE %s %s\" % (name, typ)]\n            for
+    labels, v in self.rows[name]:\n                lab = \",\".join(''%s=\"%s\"'' % (k, str(x).replace(\"\\\\\", \"\\\\\\\\\").replace(''\"'',
+    ''\\\\\"'')) for k, x in sorted(labels.items()))\n                lines.append(\"%s%s %s\" % (name, \"{%s}\" % lab if
+    lab else \"\", repr(float(v)) if isinstance(v, float) else int(v)))\n        return \"\\n\".join(lines) + \"\\n\"\n\n\ndef
+    run(cmd, timeout=30):\n    try:\n        return subprocess.run(cmd, capture_output=True, text=True, timeout=timeout).stdout\n    except
+    (OSError, subprocess.SubprocessError):\n        return \"\"\n\n\ndef mountpoint(dataset):\n    out = run([\"zfs\", \"get\",
+    \"-H\", \"-o\", \"value\", \"mountpoint\", dataset]).strip()\n    return out if out.startswith(\"/\") else None\n\n\ndef
+    dir_bytes(path):\n    return sum(os.path.getsize(os.path.join(d, f)) for d, _, fs in os.walk(path) for f in fs if os.path.isfile(os.path.join(d,
+    f)))\n\n\ndef collect_coverage(o, con, index, luna_dir):\n    \"\"\"Use published datasets only. A path and current byte
+    size identify a library item.\"\"\"\n    local_files = os.path.join(index, \"summaries\", \"*\", \"*.parquet\")\n    luna_files
+    = os.path.join(luna_dir, \"*.parquet\")\n    if not glob.glob(luna_files):\n        return\n    rows = con.execute(\"\"\"\n        WITH
+    catalog AS (SELECT DISTINCT path, size_bytes FROM gphotos_files WHERE kind=''media''),\n        local_results AS (\n            SELECT
+    path, size_bytes, min(created_at) AS first_local\n            FROM read_parquet(?, union_by_name=true)\n            WHERE
+    source=''gphotos'' AND status=''ok'' GROUP BY path, size_bytes\n        ), cloud_results AS (\n            SELECT source_path
+    AS path, size_bytes, min(finished_at) AS first_cloud\n            FROM read_parquet(?, union_by_name=true)\n            WHERE
+    state=''ok'' GROUP BY source_path, size_bytes\n        ), assets AS (\n            SELECT CASE WHEN l.path IS NOT NULL
+    AND c.path IS NOT NULL THEN ''both''\n                        WHEN l.path IS NOT NULL THEN ''local_only''\n                        WHEN
+    c.path IS NOT NULL THEN ''luna_only'' ELSE ''neither'' END AS coverage,\n                   least(first_local, first_cloud)
+    AS first_caption\n            FROM catalog LEFT JOIN local_results l USING(path, size_bytes)\n            LEFT JOIN cloud_results
+    c USING(path, size_bytes)\n        ) SELECT coverage, count(*), count(*) FILTER (WHERE\n                 first_caption
+    BETWEEN timezone(''UTC'', current_timestamp) - INTERVAL ''10 minutes''\n                                   AND timezone(''UTC'',
+    current_timestamp))\n          FROM assets GROUP BY coverage\n    \"\"\", [local_files, luna_files]).fetchall()\n    counts
+    = {coverage: count for coverage, count, _ in rows}\n    for coverage in (\"local_only\", \"luna_only\", \"both\", \"neither\"):\n        o.add(\"knowledge_index_caption_coverage\",
+    counts.get(coverage, 0), coverage=coverage)\n    o.add(\"knowledge_index_caption_first_saved_last_ten_minutes\", sum(n
+    for _, _, n in rows))\n\n\ndef collect_index(o, index, enrichers):\n    db = os.path.join(index, \"knowledge.duckdb\")\n    con
+    = duckdb.connect(db, read_only=True)\n    q = lambda sql, *p: con.execute(sql, list(p)).fetchall()\n    for kind, n, b
+    in q(\"SELECT kind, count(*), coalesce(sum(size_bytes),0) FROM gphotos_files GROUP BY 1\"):\n        o.add(\"knowledge_index_files\",
+    n, source=\"gphotos\", kind=kind)\n        o.add(\"knowledge_index_bytes\", b, source=\"gphotos\", kind=kind)\n    n,
+    b = q(\"SELECT count(*), coalesce(sum(size_bytes),0) FROM gphotos_versions\")[0]\n    o.add(\"knowledge_index_versions_files\",
+    n); o.add(\"knowledge_index_versions_bytes\", b)\n    n, e = q(\"SELECT count(*), coalesce(sum(CASE WHEN parse_error IS
+    NOT NULL THEN 1 ELSE 0 END),0) FROM gphotos_sidecars\")[0]\n    o.add(\"knowledge_index_sidecars\", n); o.add(\"knowledge_index_sidecar_parse_errors\",
+    e)\n    o.add(\"knowledge_index_units\", q(\"SELECT count(DISTINCT unit) FROM files\")[0][0])\n    o.add(\"gphotos_media_without_sidecar\",
+    q(\"SELECT count(*) FROM gphotos_media WHERE kind = ''media'' AND upload_ts IS NULL\")[0][0])\n    for kind, n, b in q(\"SELECT
+    kind, count(*), coalesce(sum(size_bytes),0) FROM gphotos_quota GROUP BY 1\"):\n        o.add(\"gphotos_quota_files\",
+    n, kind=kind); o.add(\"gphotos_quota_bytes\", b, kind=kind)\n    # per \"Photos from YYYY\" folder, every non-sidecar
+    file (same definition as the owner''s per-year table / gphotos-quota-by-year.sh)\n    for y, n, b in q(\"SELECT regexp_extract(path,
+    ''Photos from ([0-9]{4})'', 1), count(*), sum(size_bytes) FROM gphotos_quota \"\n                     \"WHERE kind <>
+    ''sidecar'' AND regexp_matches(path, ''/Photos from [0-9]{4}/'') GROUP BY 1\"):\n        o.add(\"gphotos_quota_media_files_by_year\",
+    n, year=y); o.add(\"gphotos_quota_media_bytes_by_year\", b, year=y)\n    t = time.time()   # value metric: how long the
+    \"what counts against Google quota\" question takes now (it took ~38 min of reading sidecars before the index)\n    q(\"SELECT
+    count(*) FROM gphotos_quota\")\n    o.add(\"knowledge_index_query_seconds\", round(time.time() - t, 3), query=\"quota\")\n    n,
+    b = q(\"SELECT count(*), coalesce(sum(size_bytes),0) FROM gphotos_album_dup\")[0]\n    o.add(\"gphotos_album_dup_files\",
+    n); o.add(\"gphotos_album_dup_bytes\", b)\n    vids = \"(''mp4'',''mov'',''3gp'',''avi'',''mpg'',''m4v'')\"\n    for enr,
+    kind, n, secs in q(\"SELECT s.enricher, CASE WHEN f.ext IN %s THEN ''video'' ELSE ''photo'' END, count(*), coalesce(sum(s.duration_s),
+    0) \"\n                                \"FROM media_summaries s JOIN gphotos_files f ON f.path = s.path WHERE s.status
+    = ''ok'' GROUP BY 1, 2\" % vids):\n        o.add(\"media_summaries_ok_items\", n, enricher=enr, kind=kind)\n        if
+    kind == \"video\":\n            o.add(\"media_summaries_video_seconds\", secs, enricher=enr)\n    seen = set()\n    for
+    enr, status, n in q(\"SELECT enricher, status, count(*) FROM media_summaries GROUP BY ALL\"):\n        o.add(\"media_summaries_rows\",
+    n, enricher=enr, status=status); seen.add(enr)\n    for enr in sorted(seen | set(e for e in enrichers if e)):\n        o.add(\"media_summaries_queue\",
+    q(\"SELECT count(*) FROM gphotos_to_summarize(?)\", enr)[0][0], enricher=enr)\n        batches = glob.glob(os.path.join(index,
+    \"summaries\", enr, \"*.parquet\"))\n        if batches:\n            o.add(\"media_summaries_last_batch_timestamp_seconds\",
+    max(os.path.getmtime(b) for b in batches), enricher=enr)\n    luna_dir = os.environ.get(\"KI_LUNA_PARQUET\", os.path.join(os.path.dirname(index),
+    \"photo-enrichment\", \"luna-backfill\", \"luna_codex_captions\"))\n    collect_coverage(o, con, index, luna_dir)\n    for
+    kind, model, scope, total, complete in completion_counts(con, index, luna_dir):\n        for state, count in ((\"complete\",
+    complete), (\"remaining\", total - complete)):\n            o.add(\"knowledge_index_caption_completion\", count, kind=kind,
+    model=model, scope=scope, state=state)\n    con.close()\n\n\ndef collect_files(o, index, photos):\n    for table in sorted(os.listdir(index))
+    if os.path.isdir(index) else []:\n        p = os.path.join(index, table)\n        if os.path.isdir(p):\n            n
+    = len(glob.glob(os.path.join(p, \"**\", \"*.parquet\"), recursive=True))\n            o.add(\"knowledge_index_parquet_files\",
+    n, table=table)\n    o.add(\"knowledge_index_dataset_bytes\", dir_bytes(index))\n    if photos:\n        pend = os.path.join(photos,
+    \"_index_pending.tsv\")\n        o.add(\"knowledge_index_pending_units\", sum(1 for ln in open(pend) if ln.strip()) if
+    os.path.exists(pend) else 0)\n        ledger = os.path.join(photos, \"_ingested.tsv\")\n        o.add(\"gphotos_ingest_archives\",
+    sum(1 for ln in open(ledger) if ln.strip()) if os.path.exists(ledger) else 0)\n        last = os.path.join(photos, \"_last-run.json\")\n        if
+    os.path.exists(last):\n            try:\n                d = json.load(open(last))\n                o.add(\"gphotos_ingest_last_ok\",
+    1 if d.get(\"status\") == \"ok\" else 0)\n                o.add(\"gphotos_ingest_last_finished_timestamp_seconds\", time.mktime(time.strptime(d[\"finished\"][:19],
+    \"%Y-%m-%dT%H:%M:%S\")))\n            except (ValueError, KeyError, OSError):\n                pass\n\n\ndef collect_units(o):\n    for
+    unit, metric in ((\"knowledge-index-backfill\", \"knowledge_index_backfill_active\"), (\"knowledge-index-enrich\", \"knowledge_index_enrich_active\")):\n        state
+    = run([\"systemctl\", \"is-active\", unit]).strip()\n        if state:\n            o.add(metric, 1 if state == \"active\"
+    else 0)\n\n\ndef collect_backfill_process(o):\n    \"\"\"Process-level stats of the running backfill (works for any run,
+    instrumented or not): elapsed, bytes read from disk, CPU.\"\"\"\n    cg = run([\"systemctl\", \"show\", \"-p\", \"ControlGroup\",
+    \"--value\", \"knowledge-index-backfill\"]).strip()\n    procs = os.path.join(\"/sys/fs/cgroup\", cg.lstrip(\"/\"), \"cgroup.procs\")
+    if cg else \"\"\n    if not procs or not os.path.exists(procs):\n        return\n    tck = os.sysconf(\"SC_CLK_TCK\")\n    uptime
+    = float(open(\"/proc/uptime\").read().split()[0])\n    for pid in open(procs).read().split():\n        try:\n            if
+    b\"gphotos.py\" not in open(\"/proc/%s/cmdline\" % pid, \"rb\").read():\n                continue\n            st = open(\"/proc/%s/stat\"
+    % pid).read().rsplit(\")\", 1)[1].split()\n            io = dict(ln.split(\": \") for ln in open(\"/proc/%s/io\" % pid).read().splitlines())\n        except
+    OSError:\n            continue\n        o.add(\"knowledge_index_backfill_process_elapsed_seconds\", round(uptime - int(st[19])
+    / tck))\n        o.add(\"knowledge_index_backfill_process_read_bytes\", int(io[\"read_bytes\"]))\n        o.add(\"knowledge_index_backfill_process_cpu_seconds\",
+    round((int(st[11]) + int(st[12])) / tck, 1))\n        return\n\n\ndef collect_ollama(o, url):\n    \"\"\"Ollama has no
+    /metrics: read /api/ps (loaded models, GPU share) and /api/tags (pulled models).\"\"\"\n    import urllib.request\n    get
+    = lambda path: json.load(urllib.request.urlopen(url.rstrip(\"/\") + path, timeout=5))\n    try:\n        ps, tags = get(\"/api/ps\"),
+    get(\"/api/tags\")\n    except Exception:\n        o.add(\"ollama_up\", 0)\n        return\n    o.add(\"ollama_up\", 1)\n    o.add(\"ollama_models_pulled\",
+    len(tags.get(\"models\", [])))\n    for m in ps.get(\"models\", []):\n        name, size, vram = m.get(\"name\", \"?\"),
+    int(m.get(\"size\", 0)), int(m.get(\"size_vram\", 0))\n        o.add(\"ollama_model_loaded\", 1, model=name)\n        o.add(\"ollama_model_size_bytes\",
+    size, model=name)\n        o.add(\"ollama_model_vram_bytes\", vram, model=name)\n        o.add(\"ollama_model_gpu_fraction\",
+    round(vram / size, 4) if size else 0, model=name)\n        exp = m.get(\"expires_at\", \"\")\n        try:\n            o.add(\"ollama_model_expires_timestamp_seconds\",
+    time.mktime(time.strptime(exp[:19], \"%Y-%m-%dT%H:%M:%S\")) if exp else 0, model=name)\n        except ValueError:\n            pass\n\n\ndef
+    collect_smart(o):\n    scan = run([\"smartctl\", \"--scan\", \"-j\"])\n    try:\n        devices = json.loads(scan).get(\"devices\",
+    [])\n    except ValueError:\n        return\n    for dev in devices:\n        if dev.get(\"type\") == \"nvme\":      #
+    nvme-metrics.prom already covers NVMe\n            continue\n        d = json.loads(run([\"smartctl\", \"-A\", \"-H\",
+    \"-i\", \"-j\", \"-d\", dev[\"type\"], dev[\"name\"]]) or \"{}\")\n        lab = {\"device\": os.path.basename(dev[\"name\"]),
+    \"model\": d.get(\"model_name\", \"unknown\")}\n        if \"smart_status\" in d:\n            o.add(\"smart_passed\",
+    1 if d[\"smart_status\"].get(\"passed\") else 0, **lab)\n        want = {\"Current_Pending_Sector\": \"smart_pending_sectors\",
+    \"Offline_Uncorrectable\": \"smart_offline_uncorrectable\",\n                \"Reallocated_Sector_Ct\": \"smart_reallocated_sectors\",
+    \"Power_Cycle_Count\": \"smart_power_cycles\"}\n        for a in (d.get(\"ata_smart_attributes\") or {}).get(\"table\",
+    []):\n            if a[\"name\"] in want:\n                o.add(want[a[\"name\"]], a[\"raw\"][\"value\"], **lab)\n\n\ndef
+    main(argv):\n    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)\n    ap.add_argument(\"--index\");
+    ap.add_argument(\"--photos\"); ap.add_argument(\"--out\", default=OUT_DEFAULT)\n    ap.add_argument(\"--enrichers\", default=os.environ.get(\"KI_ENRICHERS\",
+    \"\"))\n    ap.add_argument(\"--ollama-url\", default=os.environ.get(\"KI_OLLAMA_URL\", \"\"), help=\"Ollama base URL
+    (env KI_OLLAMA_URL); empty = skip Ollama metrics\")\n    ap.add_argument(\"--list-metrics\", action=\"store_true\")\n    a
+    = ap.parse_args(argv)\n    if a.list_metrics:\n        print(\"\\n\".join(sorted(set(HELP) | set(PROGRESS_HELP) | set(PIPELINE_HELP))))\n        return
+    0\n    t0 = time.time()\n    index = a.index or mountpoint(INDEX_DATASET)\n    photos = a.photos or mountpoint(PHOTOS_DATASET)\n    o
+    = Out()\n    ok = 0\n    try:\n        if not index or not os.path.exists(os.path.join(index, \"knowledge.duckdb\")):\n            raise
+    RuntimeError(\"no knowledge.duckdb under %s\" % index)\n        collect_index(o, index, a.enrichers.split(\",\"))\n        ok
+    = 1\n    except Exception as exc:  # exporter must never fail the timer: report health instead\n        print(\"export
+    error: %s\" % exc, file=sys.stderr)\n    if index and os.path.isdir(index):\n        collect_files(o, index, photos)\n    collect_units(o)\n    collect_backfill_process(o)\n    if
+    a.ollama_url:\n        collect_ollama(o, a.ollama_url)\n    collect_smart(o)\n    o.add(\"knowledge_index_exporter_success\",
+    ok)\n    o.add(\"knowledge_index_exporter_duration_seconds\", round(time.time() - t0, 2))\n    o.add(\"knowledge_index_last_run_timestamp_seconds\",
+    int(time.time()))\n    tmp = a.out + \".tmp\"\n    with open(tmp, \"w\", encoding=\"utf-8\") as fh:\n        fh.write(o.render())\n    os.chmod(tmp,
+    0o644)\n    os.replace(tmp, a.out)\n    return 0\n\n\nif __name__ == \"__main__\":\n    sys.exit(main(sys.argv[1:]))\n",
+    "gphotos.py": "#!/usr/bin/env python3\n\"\"\"Google Photos adapter for the knowledge index (issue #212).\n\nUsage:\n  gphotos.py
+    emit <unit> <root> <out_dir> [--paths-from FILE] [--versions DIR] [--prom FILE] [--expected N]\n\n  root       library
+    root, read-only: the folder that holds \"Google Photos/\" (<dataset>/library)\n  out_dir    the knowledge-index dataset;
+    this adapter writes only below it:\n               files/gphotos/<unit>.parquet             one row per file (common `files`
+    schema)\n               gphotos_sidecars/<unit>.parquet          one row per Takeout .json sidecar\n               files/gphotos/<unit>.versions.parquet    only
+    with --versions (rows under \".versions/\")\n  --paths-from FILE   index only these library-relative paths (one per line)
+    instead of walking root\n                      (the ingest hook passes the files an archive just delivered)\n  --prom
+    FILE         write live progress metrics (Prometheus textfile, updated every ~2 s; see progress.py)\n  --expected N        files
+    the ledger says exist (progress ratio while listing)\n  --versions DIR      also index DIR (<dataset>/.versions); paths
+    are stored as \".versions/<rel>\"\n\nAdapter contract (docs/runbooks/knowledge-index.md): emit(unit, root, out_dir) is
+    idempotent (parquet is\nwritten to <name>.tmp and renamed, so re-running a unit replaces its file), reads only from root,
+    writes\nonly below out_dir, and prints one summary line: \"rows=N bytes=B seconds=S\".\n\nSidecar matching is NOT done
+    here: a photo and its sidecar can come from different archives. This adapter\nrecords, per sidecar, `target_name` (the
+    media file name it describes, with the \"(n)\" duplicate suffix\nre-inserted before the extension, as gphotos-quota-list.py
+    does) and knowledge.sql joins across the library.\n\"\"\"\nimport datetime\nimport json\nimport os\nimport re\nimport
+    sys\nimport time\n\nsys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))\nfrom progress import
+    Progress  # noqa: E402\n\nMEDIA_EXTS = {\"cr2\", \"jpg\", \"jpeg\", \"heic\", \"png\", \"gif\", \"webp\", \"mp4\", \"mov\",
+    \"3gp\", \"avi\", \"mpg\", \"m4v\"}\nDUP = re.compile(r\"\\((\\d+)\\)\\.json$\")\n\nFILES_SCHEMA = (\n    \"source VARCHAR,
+    unit VARCHAR, path VARCHAR, name VARCHAR, ext VARCHAR, size_bytes BIGINT, \"\n    \"mtime TIMESTAMP, kind VARCHAR, hash_algo
+    VARCHAR, hash VARCHAR, origin_id VARCHAR, ingested_at TIMESTAMP\"\n)\nSIDECAR_SCHEMA = (\n    \"path VARCHAR, title VARCHAR,
+    target_name VARCHAR, description VARCHAR, upload_ts BIGINT, taken_ts BIGINT, \"\n    \"geo_lat DOUBLE, geo_lon DOUBLE,
+    geo_alt DOUBLE, url VARCHAR, device_type VARCHAR, device_folder VARCHAR, \"\n    \"app_package VARCHAR, views INTEGER,
+    favorited BOOLEAN, people VARCHAR[], parse_error VARCHAR\"\n)\n\n\ndef sidecar_target(jname, title):\n    \"\"\"Media
+    file name a sidecar describes (same rule as gphotos-quota-list.py).\"\"\"\n    m = DUP.search(jname)\n    if m and title:\n        stem,
+    ext = os.path.splitext(title)\n        return \"%s(%s)%s\" % (stem, m.group(1), ext)\n    return title\n\n\ndef file_kind(name):\n    ext
+    = os.path.splitext(name)[1][1:].lower()\n    if ext == \"json\":\n        return \"sidecar\"\n    return \"media\" if
+    ext in MEDIA_EXTS else \"other\"\n\n\ndef _int(v):\n    try:\n        return int(float(v))\n    except (TypeError, ValueError):\n        return
+    None\n\n\ndef _float(v):\n    try:\n        return float(v)\n    except (TypeError, ValueError):\n        return None\n\n\ndef
+    parse_sidecar(abs_path, rel_path):\n    \"\"\"One gphotos_sidecars row (tuple in SIDECAR_SCHEMA order); unparseable ->
+    NULLs + parse_error.\"\"\"\n    jname = os.path.basename(rel_path)\n    try:\n        with open(abs_path, encoding=\"utf-8\")
+    as fh:\n            meta = json.load(fh)\n        if not isinstance(meta, dict):\n            raise ValueError(\"top level
+    is not an object\")\n    except (OSError, ValueError) as exc:\n        return (rel_path,) + (None,) * 15 + (\"%s: %s\"
+    % (type(exc).__name__, exc),)\n    title = meta.get(\"title\")\n    geo = meta.get(\"geoData\") or {}\n    origin = (meta.get(\"googlePhotosOrigin\")
+    or {}).get(\"mobileUpload\") or {}\n    people = [p.get(\"name\") for p in (meta.get(\"people\") or []) if isinstance(p,
+    dict) and p.get(\"name\")]\n    fav = meta.get(\"favorited\")\n    return (\n        rel_path, title, sidecar_target(jname,
+    title), meta.get(\"description\"),\n        _int((meta.get(\"creationTime\") or {}).get(\"timestamp\")),\n        _int((meta.get(\"photoTakenTime\")
+    or {}).get(\"timestamp\")),\n        _float(geo.get(\"latitude\")), _float(geo.get(\"longitude\")), _float(geo.get(\"altitude\")),\n        meta.get(\"url\"),
+    origin.get(\"deviceType\"), (origin.get(\"deviceFolder\") or {}).get(\"localFolderName\"),\n        (meta.get(\"appSource\")
+    or {}).get(\"androidPackageName\"),\n        _int(meta.get(\"imageViews\")), fav if isinstance(fav, bool) else None, people,
+    None,\n    )\n\n\ndef _walk(base, on_count=None):\n    n = 0\n    for d, _, files in os.walk(base):\n        for f in
+    files:\n            n += 1\n            if on_count and n % 500 == 0:\n                on_count(n)\n            yield
+    os.path.relpath(os.path.join(d, f), base)\n\n\ndef _file_row(source, unit, rel, abs_path, now):\n    st = os.stat(abs_path)\n    name
+    = os.path.basename(rel)\n    return (source, unit, rel, name, os.path.splitext(name)[1][1:].lower(), st.st_size,\n            datetime.datetime.fromtimestamp(st.st_mtime,
+    datetime.timezone.utc).replace(tzinfo=None),\n            file_kind(name), None, None, None, now)\n\n\ndef _write_parquet(con,
+    schema, rows, target):\n    \"\"\"Write rows to <target>.tmp as Parquet, then atomically rename (idempotent re-runs).\"\"\"\n    os.makedirs(os.path.dirname(target),
+    exist_ok=True)\n    tmp = target + \".tmp\"\n    con.execute(\"DROP TABLE IF EXISTS t\")\n    con.execute(\"CREATE TEMP
+    TABLE t (%s)\" % schema)\n    if rows:\n        ph = \",\".join(\"?\" * (schema.count(\",\") + 1))\n        con.executemany(\"INSERT
+    INTO t VALUES (%s)\" % ph, rows)\n    con.execute(\"COPY t TO ''%s'' (FORMAT parquet, COMPRESSION zstd)\" % tmp.replace(\"''\",
+    \"''''\"))\n    os.replace(tmp, target)\n\n\ndef emit(unit, root, out_dir, paths=None, versions=None, prom=None, expected=0):\n    \"\"\"Index
+    `root` (or only `paths`, library-relative) as `unit`. Returns (rows, bytes).\"\"\"\n    t0 = time.time()\n    root = root.rstrip(\"/\")\n    now
+    = datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None)\n    prog = Progress(unit, prom, expected)\n    try:\n        return
+    _emit(unit, root, out_dir, paths, versions, prog, now, t0)\n    except BaseException:\n        prog.finish(ok=False)\n        raise\n\n\ndef
+    _emit(unit, root, out_dir, paths, versions, prog, now, t0):\n    import duckdb\n    rels = sorted(set(paths)) if paths
+    is not None else sorted(_walk(root, lambda n: prog.update(listed=n)))\n    prog.update(force=True, phase=\"reading\",
+    listed=len(rels), total=len(rels))\n    files, sidecars, nbytes_seen, nerr = [], [], 0, 0\n    for i, rel in enumerate(rels,
+    1):\n        ap = os.path.join(root, rel)\n        if not os.path.isfile(ap):\n            continue  # listed but gone
+    (replaced later): skip, never fail the unit\n        row = _file_row(\"gphotos\", unit, rel, ap, now)\n        files.append(row)\n        nbytes_seen
+    += row[5]\n        if rel.endswith(\".json\"):\n            sc = parse_sidecar(ap, rel)\n            sidecars.append(sc)\n            nerr
+    += 1 if sc[-1] else 0\n        if i % 200 == 0:\n            prog.update(done=i, sidecars=len(sidecars), bytes=nbytes_seen,
+    errors=nerr)\n    prog.update(force=True, phase=\"writing\", done=len(rels), sidecars=len(sidecars), bytes=nbytes_seen,
+    errors=nerr)\n    con = duckdb.connect()\n    _write_parquet(con, FILES_SCHEMA, files, os.path.join(out_dir, \"files\",
+    \"gphotos\", unit + \".parquet\"))\n    _write_parquet(con, SIDECAR_SCHEMA, sidecars, os.path.join(out_dir, \"gphotos_sidecars\",
+    unit + \".parquet\"))\n    nrows, nbytes = len(files), sum(r[5] for r in files)\n    if versions:\n        prog.update(force=True,
+    phase=\"versions\")\n        vers = [_file_row(\"gphotos\", unit, \".versions/\" + rel, os.path.join(versions, rel), now)\n                for
+    rel in sorted(_walk(versions.rstrip(\"/\")))]\n        _write_parquet(con, FILES_SCHEMA, vers, os.path.join(out_dir, \"files\",
+    \"gphotos\", unit + \".versions.parquet\"))\n        nrows += len(vers)\n        nbytes += sum(r[5] for r in vers)\n    prog.finish(ok=True)\n    print(\"rows=%d
+    bytes=%d seconds=%.1f\" % (nrows, nbytes, time.time() - t0))\n    return nrows, nbytes\n\n\ndef main(argv):\n    if len(argv)
+    < 5 or argv[1] != \"emit\":\n        sys.exit(__doc__)\n    unit, root, out_dir = argv[2:5]\n    opts = argv[5:]\n    paths
+    = versions = prom = None\n    expected = 0\n    if \"--prom\" in opts:\n        prom = opts[opts.index(\"--prom\") + 1]\n    if
+    \"--expected\" in opts:\n        expected = int(opts[opts.index(\"--expected\") + 1])\n    if \"--paths-from\" in opts:\n        with
+    open(opts[opts.index(\"--paths-from\") + 1], encoding=\"utf-8\") as fh:\n            paths = [ln.rstrip(\"\\n\") for ln
+    in fh if ln.strip()]\n    if \"--versions\" in opts:\n        versions = opts[opts.index(\"--versions\") + 1]\n    emit(unit,
+    root, out_dir, paths, versions, prom, expected)\n\n\nif __name__ == \"__main__\":\n    main(sys.argv)\n", "knowledge-index-enrich.service":
+    "[Unit]\nDescription=GitOps photo and video caption worker\nWants=network-online.target\nAfter=network-online.target zfs-mount.service\nRequiresMountsFor=/local-3TB-backup/knowledge-index
+    /local-3TB-backup/gphotos\nStartLimitIntervalSec=0\n\n[Service]\nType=simple\nEnvironmentFile=/etc/default/knowledge-index\nEnvironment=PYTHONUNBUFFERED=1\nEnvironment=KI_PIPELINE_PROM=/var/lib/prometheus/node-exporter/knowledge_index_pipeline.prom\nEnvironment=KI_GPU_DISPATCH_POLICY_FILE=/opt/knowledge-index/caption-gitops/dispatch-policy.json\nExecStart=/opt/knowledge-index/venv/bin/python
+    /opt/knowledge-index/caption-gitops/run.py\nRestart=always\nRestartSec=60\nRestartPreventExitStatus=75\nTimeoutStopSec=45\nKillMode=control-group\nNice=10\nIOSchedulingClass=idle\n\n[Install]\nWantedBy=multi-user.target\n",
+    "knowledge.sql": "-- Knowledge index views (issue #212). Applied by kidx.py rebuild; @INDEX@ = the index dataset mount
+    point.\n-- No data lives in knowledge.duckdb: every view reads the immutable Parquet below @INDEX@, so a rule\n-- change
+    (e.g. the quota cutoff) never needs a re-ingest.\n\n-- ---- common facts: latest row wins when a later unit re-delivers
+    a path (a re-exported, replaced file)\nCREATE OR REPLACE VIEW files AS\nSELECT * FROM read_parquet(''@INDEX@/files/*/*.parquet'',
+    union_by_name = true)\nQUALIFY row_number() OVER (PARTITION BY source, path ORDER BY ingested_at DESC, unit DESC) = 1;\n\n--
+    ---- Photos raw sidecar fields (one row per .json), same latest-wins rule (the newer unit''s file name sorts later: units
+    are archive names / backfill-YYYYMMDD)\nCREATE OR REPLACE VIEW gphotos_sidecars AS\nSELECT * EXCLUDE (filename) FROM read_parquet(''@INDEX@/gphotos_sidecars/*.parquet'',
+    union_by_name = true, filename = true)\nQUALIFY row_number() OVER (PARTITION BY path ORDER BY filename DESC) = 1;\n\n--
+    ---- mutable per-location inventory (Phase 2 fills it; empty and typed until then)\nCREATE OR REPLACE VIEW copies AS\nSELECT
+    * FROM read_parquet(''@INDEX@/copies/*.parquet'', union_by_name = true);\n\n-- ---- Photos: library files vs. replaced
+    older copies kept under .versions/\nCREATE OR REPLACE VIEW gphotos_files AS\n-- Older inventory partitions predate CR2
+    support. Reclassify without rescanning originals.\nSELECT * REPLACE (CASE WHEN kind=''other'' AND lower(ext)=''cr2'' THEN
+    ''media'' ELSE kind END AS kind)\nFROM files WHERE source = ''gphotos'' AND path NOT LIKE ''.versions/%'';\n\nCREATE OR
+    REPLACE VIEW gphotos_versions AS\nSELECT * FROM files WHERE source = ''gphotos'' AND path LIKE ''.versions/%'';\n\n--
+    ---- sidecars that carry a title AND an upload time (the only ones that identify a photo''s upload date),\n-- ---- each
+    with the two file names it can describe: the title itself and \"<stem>-edited<ext>\"\nCREATE OR REPLACE VIEW gphotos_sidecar_targets
+    AS\nSELECT s.*,\n       regexp_replace(path, ''/[^/]+$'', '''') AS folder,\n       CASE WHEN regexp_matches(target_name,
+    ''^.+\\.[^.]*$'')\n            THEN regexp_replace(target_name, ''^(.+)(\\.[^.]*)$'', ''\\1-edited\\2'')\n            ELSE
+    target_name || ''-edited'' END AS edited_name\nFROM gphotos_sidecars s\nWHERE title IS NOT NULL AND upload_ts IS NOT NULL;\n\n--
+    ---- every non-sidecar library file (kind media or other, as gphotos-quota-list.py: it treats every\n-- ---- non-.json
+    file as media) joined to its sidecar by (folder, title incl. \"(n)\" suffix, \"-edited\")\nCREATE OR REPLACE VIEW gphotos_media
+    AS\nWITH m AS (\n  SELECT f.*, regexp_replace(f.path, ''/[^/]+$'', '''') AS folder FROM gphotos_files f WHERE f.kind <>
+    ''sidecar''\n), cand AS (\n  SELECT m.path AS media_path, t.path AS sidecar_path,\n         CASE WHEN m.name = t.target_name
+    THEN 1 ELSE 2 END AS prio\n  FROM m JOIN gphotos_sidecar_targets t\n    ON t.folder = m.folder AND (m.name = t.target_name
+    OR m.name = t.edited_name)\n), best AS (\n  SELECT media_path, sidecar_path FROM cand\n  QUALIFY row_number() OVER (PARTITION
+    BY media_path ORDER BY prio, sidecar_path) = 1\n)\nSELECT m.path, m.name, m.ext, m.kind, m.size_bytes, m.mtime, m.unit,
+    m.folder,\n       regexp_extract(m.folder, ''[^/]+$'') AS folder_name,\n       b.sidecar_path,\n       t.upload_ts, t.taken_ts,
+    t.url, t.description, t.device_type, t.favorited, t.people,\n       NOT (coalesce(t.geo_lat, 0) = 0 AND coalesce(t.geo_lon,
+    0) = 0) AS has_geo,\n       CASE WHEN regexp_matches(regexp_extract(m.folder, ''[^/]+$''), ''^Photos from [0-9]{4}$'')
+    THEN NULL\n            ELSE regexp_extract(m.folder, ''[^/]+$'') END AS album,\n       regexp_matches(m.name, ''-edited(\\.[^.]*)?$'')
+    AS is_edited\nFROM m\nLEFT JOIN best b ON b.media_path = m.path\nLEFT JOIN gphotos_sidecar_targets t ON t.path = b.sidecar_path;\n\n--
+    ---- album duplicate: a media file in an album folder with the same (name, size) as one in a \"Photos from YYYY\" folder\nCREATE
+    OR REPLACE VIEW gphotos_album_dup AS\nSELECT a.* FROM gphotos_media a\nWHERE a.album IS NOT NULL\n  AND EXISTS (SELECT
+    1 FROM gphotos_media y WHERE y.album IS NULL AND y.name = a.name AND y.size_bytes = a.size_bytes);\n\n-- ---- counts against
+    Google quota: uploaded on/after 2021-06-01 UTC (epoch 1622505600) or no sidecar, minus album\n-- ---- duplicates; the
+    matched sidecar files ride along (kind = ''sidecar''), exactly the set gphotos-quota-list.py prints\nCREATE OR REPLACE
+    VIEW gphotos_quota AS\nWITH sel AS (\n  SELECT m.*, CASE WHEN m.upload_ts IS NULL THEN ''no-sidecar'' ELSE ''uploaded-on-or-after-cutoff''
+    END AS quota_reason\n  FROM gphotos_media m\n  WHERE (m.upload_ts IS NULL OR m.upload_ts >= 1622505600)\n    AND NOT EXISTS
+    (SELECT 1 FROM gphotos_album_dup d WHERE d.path = m.path)\n)\nSELECT path, name, kind, size_bytes, taken_ts, upload_ts,
+    quota_reason FROM sel\nUNION\nSELECT s.path, f.name, ''sidecar'', f.size_bytes, NULL, NULL, s.quota_reason\nFROM (SELECT
+    DISTINCT sidecar_path AS path, quota_reason FROM sel WHERE sidecar_path IS NOT NULL) s\nJOIN gphotos_files f ON f.path
+    = s.path;\n\n-- ---- AI enrichment (photo/video summaries from a local GPU model): written by enrichers, one Parquet per\n--
+    ---- (enricher, batch) under summaries/<enricher>/; typed and empty until the first enricher runs.\n-- ---- Latest row
+    wins per (source, path, enricher); `size_bytes` records which bytes were summarized.\nCREATE OR REPLACE VIEW media_summaries
+    AS\nSELECT * FROM read_parquet(''@INDEX@/summaries/*/*.parquet'', union_by_name = true)\nQUALIFY row_number() OVER (PARTITION
+    BY source, path, enricher ORDER BY created_at DESC) = 1;\n\n-- ---- work queue for an enricher: media with no successful
+    summary for their current bytes, with the context the\n-- ---- prompt needs. A table macro (not a view) so a brand-new
+    enricher id works before it has any rows:\n-- ----   SELECT path FROM gphotos_to_summarize(''qwen25vl-3b-p1'') ORDER BY
+    taken_ts DESC LIMIT 500\nCREATE OR REPLACE MACRO gphotos_to_summarize(enr) AS TABLE\nSELECT m.path, m.name, m.ext, m.size_bytes,
+    m.taken_ts, m.album, m.has_geo, m.people, m.description\nFROM gphotos_media m\nLEFT JOIN media_summaries s\n  ON s.source
+    = ''gphotos'' AND s.path = m.path AND s.enricher = enr AND s.size_bytes = m.size_bytes AND s.status = ''ok''\nWHERE m.kind
+    = ''media'' AND s.path IS NULL;\n", "media_summary.py": "#!/usr/bin/env python3\n\"\"\"Photo/video summary enricher for
+    the knowledge index (issue #212, OpenSpec change add-media-summaries-enricher).\n\nUsage:\n  media_summary.py run --index
+    DIR --library DIR --endpoint URL --model NAME --enricher ID\n                       [--limit N] [--batch-size 50] [--parallel
+    1] [--frames 8] [--min-free-mib 3000] [--dry-run]\n\n  --index      knowledge-index dataset mount (reads knowledge.duckdb,
+    writes summaries/<enricher>/<batch>.parquet)\n  --library    photos library root, read-only: the folder that holds \"Google
+    Photos/\" (<dataset>/library)\n  --endpoint   OpenAI-compatible server on the home network, e.g. http://<gpu-vm>:11434
+    (Ollama) or a llama.cpp server\n  --enricher   id of this model+prompt combination, e.g. qwen25vl-3b-p1 (bump it to re-summarize
+    with a new model/prompt)\n  --api ollama       use Ollama native /api/chat (recommended with Ollama: honors think:false;
+    --num-ctx sets the context)\n  --extra-json JSON  extra chat-request fields, e.g. ''{\"think\": false}'' (thinking models:
+    10x slower and wasteful otherwise)\n  --dry-run    summarize --limit files, print them, write nothing (the \"sample\"
+    mode)\n  --prom FILE  publish live stage / Ollama timings for node-exporter (ignored in sample mode)\n  --min-free-mib  refuse
+    to start when the GPU has less free memory (nvidia-smi); 0 disables; --smi-cmd overrides the binary\n\nQueue: SELECT ...
+    FROM gphotos_to_summarize(<enricher>): media with no `ok` row for their current bytes (errors are retried).\nPhoto: one
+    image (long edge 1024). Video: --frames frames across the clip + audio transcript (faster-whisper, if installed).\nReads
+    media read-only, writes summaries below <index>/summaries and optional telemetry to --prom,\nsends nothing outside the
+    given endpoint. Telemetry never contains media paths or contents.\n\"\"\"\nimport argparse\nimport base64\nimport datetime\nimport
+    fcntl\nimport json\nimport os\nfrom pathlib import Path\nimport re\nimport subprocess\nimport sys\nimport time\nimport
+    urllib.request\nfrom collections import deque\nfrom concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait\nfrom
+    copy import copy\nfrom contextlib import nullcontext\nfrom functools import partial\n\nimport duckdb\nfrom pipeline_metrics
+    import PipelineMetrics\nfrom summary_cache import SummaryCache\n\nVIDEO_EXTS = {\"mp4\", \"mov\", \"3gp\", \"avi\", \"mpg\",
+    \"m4v\"}\nSCHEMA = (\"source VARCHAR, path VARCHAR, size_bytes BIGINT, enricher VARCHAR, model VARCHAR, prompt_version
+    VARCHAR, \"\n          \"summary VARCHAR, tags VARCHAR[], frames_sampled INTEGER, duration_s DOUBLE, status VARCHAR, error
+    VARCHAR, \"\n          \"created_at TIMESTAMP\")\nPROMPT_VERSION = \"p1\"\n\n\ndef free_gpu_mib(smi_cmd):\n    \"\"\"Free
+    GPU memory in MiB (minimum over GPUs), or None when nvidia-smi is unavailable.\"\"\"\n    try:\n        out = subprocess.run([smi_cmd,
+    \"--query-gpu=memory.free\", \"--format=csv,noheader,nounits\"],\n                             capture_output=True, text=True,
+    timeout=20, check=True).stdout\n        return min(int(x) for x in out.split())\n    except (OSError, subprocess.SubprocessError,
+    ValueError):\n        return None\n\n\ndef _ffmpeg(args, timeout=120):\n    return subprocess.run([\"ffmpeg\", \"-v\",
+    \"error\", \"-nostdin\"] + args, capture_output=True, timeout=timeout)\n\n\ndef jpeg_frame(path, t=None, edge=1024, threads=0):\n    \"\"\"One
+    JPEG (long edge <= 1024) from an image or from second `t` of a video; raises RuntimeError when undecodable.\"\"\"\n    if
+    t is None and os.path.splitext(path)[1].lower() in {''.heic'', ''.heif'', ''.hif''}:\n        import io\n        from
+    PIL import Image, ImageOps\n        from pillow_heif import register_heif_opener\n\n        register_heif_opener()\n        with
+    Image.open(path) as source:\n            image = ImageOps.exif_transpose(source)\n            image.thumbnail((edge, edge),
+    Image.Resampling.LANCZOS)\n            result = io.BytesIO()\n            image.convert(''RGB'').save(result, ''JPEG'',
+    quality=88)\n            return result.getvalue()\n    scale = \"scale=''if(gt(iw,ih),min(%d,iw),-2)'':''if(gt(iw,ih),-2,min(%d,ih))''\"
+    % (edge, edge)\n    pre = [\"-ss\", \"%.2f\" % t] if t is not None else []\n    decode = [''-threads'', str(threads),
+    ''-filter_threads'', ''1'', ''-filter_complex_threads'', ''1''] if threads and t is not None else []\n    encode = [''-threads'',
+    ''1''] if decode else []\n    r = _ffmpeg(decode + pre + [\"-i\", path, \"-vf\", scale, \"-frames:v\", \"1\"] + encode
+    + [\"-f\", \"image2pipe\", \"-vcodec\", \"mjpeg\", \"-\"])\n    if r.returncode != 0 or not r.stdout:\n        raise RuntimeError(\"cannot
+    decode %s: %s\" % (os.path.basename(path), \" \".join(r.stderr.decode(errors=\"replace\").split())[:200]))\n    return
+    r.stdout\n\n\ndef video_preview(raw, edge):\n    \"\"\"Use the same JPEG resize as the matched trials, preserving 1024
+    previews.\"\"\"\n    if edge == 1024:\n        return raw\n    import io\n    from PIL import Image\n    with Image.open(io.BytesIO(raw))
+    as image:\n        image.thumbnail((edge, edge))\n        result = io.BytesIO()\n        image.save(result, format=''JPEG'',
+    quality=88)\n        return result.getvalue()\n\n\ndef video_duration(path):\n    r = subprocess.run([\"ffprobe\", \"-v\",
+    \"error\", \"-show_entries\", \"format=duration\", \"-of\", \"default=nw=1:nk=1\", path],\n                       capture_output=True,
+    text=True, timeout=60)\n    try:\n        return float(r.stdout.strip())\n    except ValueError:\n        raise RuntimeError(\"cannot
+    read duration of %s\" % os.path.basename(path))\n\n\ndef transcript(path):\n    \"\"\"Speech transcript via faster-whisper
+    when installed and the video has audio; '''' otherwise.\"\"\"\n    try:\n        from faster_whisper import WhisperModel\n    except
+    ImportError:\n        return \"\"\n    r = subprocess.run([\"ffprobe\", \"-v\", \"error\", \"-select_streams\", \"a\",
+    \"-show_entries\", \"stream=index\", \"-of\", \"csv=p=0\", path],\n                       capture_output=True, text=True,
+    timeout=60)\n    if not r.stdout.strip():\n        return \"\"\n    model = WhisperModel(os.environ.get(\"KI_WHISPER_MODEL\",
+    \"small\"), compute_type=\"int8\")\n    segs, _ = model.transcribe(path)\n    return \" \".join(s.text.strip() for s in
+    segs)[:4000]\n\n\ndef build_prompt(row, is_video, nframes, speech):\n    ctx = []\n    if row[\"taken_ts\"]:\n        ctx.append(\"taken
+    \" + datetime.datetime.fromtimestamp(row[\"taken_ts\"], datetime.timezone.utc).strftime(\"%Y-%m-%d\"))\n    if row[\"album\"]:\n        ctx.append(\"album
+    ''%s''\" % row[\"album\"])\n    if row[\"has_geo\"]:\n        ctx.append(\"it has GPS location\")\n    if row[\"people\"]:\n        ctx.append(\"people
+    tagged: \" + \", \".join(row[\"people\"]))\n    what = (\"%d frames sampled evenly across a video clip\" % nframes) if
+    is_video else \"a photo\"\n    p = [\"You are given %s. Context: %s.\" % (what, \"; \".join(ctx) or \"none\"),\n         \"Describe
+    what is happening: who or what is shown, the setting, the activity\" + (\", and how it changes over the clip\" if is_video
+    else \"\") + \".\",\n         \"Be factual; say ''unclear'' instead of guessing.\"]\n    if speech:\n        p.append(\"Audio
+    transcript: \" + speech)\n    p.append(''Answer ONLY with JSON: {\"summary\": \"<2-3 sentences>\", \"tags\": [\"<up to
+    8 short keywords>\"]}'')\n    return \"\\n\".join(p)\n\n\ndef video_positions(duration, frames, *, end_weighted=False):\n    \"\"\"Keep
+    early/late evidence in four-frame mode; otherwise sample uniformly.\"\"\"\n    if frames == 4 and end_weighted:\n        return
+    [duration * fraction for fraction in (.0625, .3125, .6875, .9375)]\n    return [duration * (i + .5) / frames for i in
+    range(frames)]\n\n\ndef story_prompt(row, duration, positions, speech=''''):\n    \"\"\"Preserve a moment''s observable
+    story without invented connections.\"\"\"\n    hints = {k: row.get(k) for k in (''album'', ''people'', ''description'')
+    if row.get(k)}\n    if row.get(''taken_ts''):\n        hints[''date''] = datetime.datetime.fromtimestamp(row[''taken_ts''],
+    datetime.timezone.utc).strftime(''%Y-%m-%d'')\n    context = json.dumps(hints, ensure_ascii=False)[:2000]\n    prompt
+    = (''These chronological frames sample a '' + str(round(duration, 1)) + '' second video at seconds ''\n              +
+    '', ''.join(str(round(t, 1)) for t in positions) + ''. ''\n              ''Tell the small story of the clip: the main
+    subject, setting, activity, and meaningful change ''\n              ''from beginning to end when the frames support one.
+    If there is no clear change, describe the scene. ''\n              ''Keep distinctive visible details useful for remembering
+    this moment. Do not invent actions between ''\n              ''frames, dialogue, names, relationships, emotions or events.
+    Metadata is a hint, not visual proof. ''\n              ''Omit uncertain incidental details. Context: '' + context + ''.
+    '')\n    if speech:\n        prompt += ''Audio transcript (may contain errors): '' + speech[:2000] + ''. ''\n    return
+    prompt + ''Return only JSON: {\"summary\":\"2-3 concise sentences\",\"tags\":[\"up to 6 useful keywords\"]}.''\n\n\n\ndef
+    parse_answer(text):\n    \"\"\"Extract {\"summary\",\"tags\"} from a model reply (tolerates code fences / chatter around
+    the JSON).\"\"\"\n    m = re.search(r\"\\{.*\\}\", text, re.S)\n    if not m:\n        raise ValueError(\"no JSON in model
+    reply\")\n    d = json.loads(m.group(0))\n    summary = str(d.get(\"summary\", \"\")).strip()\n    if not summary:\n        raise
+    ValueError(\"empty summary\")\n    tags = [str(t).strip() for t in (d.get(\"tags\") or []) if str(t).strip()][:8]\n    return
+    summary, tags\n\n\ndef ask_model(endpoint, model, prompt, jpegs, timeout=600, extra=None, api=\"openai\", num_ctx=8192,
+    keep_alive=\"30m\", metrics=None, kind=\"photo\", headers=None):\n    \"\"\"One chat request with all images. api=\"ollama\"
+    uses Ollama''s native /api/chat: it honors `think: false`\n    (the OpenAI-compatible /v1 endpoint did not on 2026-11-16:
+    reasoning models then spent ~500 hidden tokens, 18-45 s/item instead of ~2-5 s).\"\"\"\n    b64 = [base64.b64encode(j).decode()
+    for j in jpegs]\n    if api == \"ollama\":\n        body = {\"model\": model, \"stream\": False, \"keep_alive\": keep_alive,
+    \"options\": {\"num_ctx\": num_ctx, \"temperature\": 0.2},\n                \"messages\": [{\"role\": \"user\", \"content\":
+    prompt, \"images\": b64}]}\n        body.update(extra or {})\n        url = endpoint.rstrip(\"/\") + \"/api/chat\"\n    else:\n        content
+    = [{\"type\": \"text\", \"text\": prompt}] + [{\"type\": \"image_url\", \"image_url\": {\"url\": \"data:image/jpeg;base64,\"
+    + x}} for x in b64]\n        body = {\"model\": model, \"messages\": [{\"role\": \"user\", \"content\": content}], \"temperature\":
+    0.2, **(extra or {})}\n        url = endpoint.rstrip(\"/\") + \"/v1/chat/completions\"\n    req = urllib.request.Request(url,
+    json.dumps(body).encode(), {\"Content-Type\": \"application/json\", **(headers or {})})\n    mac_frames = metrics.mac_request(jpegs)
+    if endpoint == MAC_ENDPOINT and metrics is not None else None\n    started = time.monotonic()\n    backend = \"metal\"
+    if endpoint == MAC_ENDPOINT else \"primary\"\n    tracking = metrics.backend_request(backend) if metrics is not None else
+    nullcontext()\n    with tracking, urllib.request.urlopen(req, timeout=timeout) as resp:\n        out = json.load(resp)\n    if
+    mac_frames is not None:\n        metrics.mac_response(mac_frames, kind, time.monotonic() - started, out)\n    if api ==
+    \"ollama\" and metrics is not None:\n        metrics.ollama(out, kind)\n    return out[\"message\"][\"content\"] if api
+    == \"ollama\" else out[\"choices\"][0][\"message\"][\"content\"]\n\n\ndef summarize(row, library, a, metrics=None, cache=None):\n    \"\"\"Keep
+    concurrent RAW aliases on one inference and checkpoint before Parquet flush.\"\"\"\n    if row[\"ext\"].lower() != \"cr2\"
+    or cache is None:\n        return _summarize(row, library, a, metrics, cache)\n    import canon_raw\n    try:\n        original
+    = canon_raw.original_path(library, row[\"path\"], row[\"size_bytes\"])\n        fingerprint = canon_raw.sha256(original)\n    except
+    (OSError, ValueError):\n        # Standard per-item error handling below records a missing or changed original.\n        return
+    _summarize(row, library, a, metrics, cache)\n    with cache.raw_lock(fingerprint):\n        return _summarize(row, library,
+    a, metrics, cache, fingerprint)\n\n\ndef _summarize(row, library, a, metrics=None, cache=None, fingerprint=None):\n    base
+    = {\"source\": \"gphotos\", \"path\": row[\"path\"], \"size_bytes\": row[\"size_bytes\"], \"enricher\": a.enricher, \"model\":
+    a.model,\n            \"prompt_version\": PROMPT_VERSION, \"summary\": None, \"tags\": None, \"frames_sampled\": None,
+    \"duration_s\": None,\n            \"status\": \"error\", \"error\": None, \"inference_backend\": getattr(a, \"backend\",
+    \"primary\")}\n    ap = os.path.join(library, row[\"path\"])\n    metrics = metrics or PipelineMetrics(None, a.enricher)\n    kind
+    = \"video\" if row[\"ext\"] in VIDEO_EXTS else \"photo\"\n    try:\n        with metrics.measure(\"decode\", kind):\n            if
+    kind == \"video\":\n                dur = video_duration(ap)\n                n = max(1, min(a.frames, int(dur) or 1))\n                positions
+    = video_positions(dur, n, end_weighted=a.frames == 4)\n                decode_options = {''threads'': a.video_decode_threads}
+    if getattr(a, ''video_decode_threads'', 0) else {}\n                jpegs = [video_preview(jpeg_frame(ap, t, **decode_options),
+    getattr(a, ''video_edge'', 1024)) for t in positions]\n            elif row[\"ext\"].lower() == \"cr2\":\n                import
+    canon_raw\n                original = canon_raw.original_path(library, row[\"path\"], row[\"size_bytes\"])\n                asset
+    = canon_raw.lookup(row[\"path\"], row[\"size_bytes\"])\n                if asset.get(\"skip\"):\n                    base.update(status=\"excluded\",
+    error=asset[\"skip\"])\n                    metrics.item(kind, \"excluded\")\n                    return base\n                existing
+    = canon_raw.saved_caption(asset, original, fingerprint)\n                if not existing and fingerprint:\n                    existing
+    = cache.raw_caption(a.enricher, fingerprint)\n                    if not existing:\n                        existing =
+    canon_raw.match_catalog(a.index, library, row, a.enricher, fingerprint)\n                if existing:\n                    summary,
+    tags, model = existing\n                    base.update(summary=summary, tags=tags, status=\"ok\", model=model,\n                                prompt_version=\"saved-caption\",
+    inference_backend=\"reuse\")\n                    if fingerprint and model != ''immich-description'':\n                        cache.remember_raw(a.enricher,
+    fingerprint, summary, tags, model)\n                    metrics.item(kind, \"ok\")\n                    return base\n                image,
+    _ = canon_raw.frame(original, asset.get(\"preview\"))\n                jpegs = [image]\n            else:\n                jpegs
+    = [jpeg_frame(ap)]\n        speech = \"\"\n        if kind == \"video\":\n            with metrics.measure(\"transcribe\",
+    kind):\n                speech = transcript(ap)\n            base.update(frames_sampled=n, duration_s=dur)\n        with
+    metrics.measure(\"prompt\", kind):\n            story = kind == ''video'' and getattr(a, ''video_prompt'', ''baseline'')
+    == ''story''\n            prompt = story_prompt(row, dur, positions, speech) if story else build_prompt(row, kind == \"video\",
+    len(jpegs), speech)\n            if story:\n                base[''prompt_version''] = ''video-story-v1''\n        extra
+    = dict(a.extra)\n        video_tokens = getattr(a, ''video_tokens'', 384)\n        if kind == ''video'':\n            if
+    a.api == ''ollama'':\n                extra[''options''] = {**extra.get(''options'', {}), ''num_predict'': video_tokens}\n            else:\n                extra[''max_tokens'']
+    = video_tokens\n        cache_key = SummaryCache.key(prompt, jpegs, {\n            \"endpoint\": a.endpoint, \"enricher\":
+    a.enricher, \"model\": a.model,\n            \"prompt_version\": base[''prompt_version''], \"api\": a.api, \"num_ctx\":
+    a.num_ctx, \"extra\": extra,\n        }) if cache is not None else None\n        cached = cache.get(cache_key) if cache
+    is not None else None\n        if cached is None:\n            base[\"_model_failure\"] = True\n            with metrics.measure(\"inference\",
+    kind):\n                answer = ask_model(a.endpoint, a.model, prompt, jpegs, extra=extra, api=a.api,\n                                   num_ctx=a.num_ctx,
+    metrics=metrics, kind=kind, timeout=getattr(a, \"request_timeout\", 600),\n                                   headers=getattr(a,
+    \"model_headers\", None))\n            with metrics.measure(\"parse\", kind):\n                summary, tags = parse_answer(answer)\n            base.pop(\"_model_failure\",
+    None)\n            if cache is not None:\n                cache.put(cache_key, summary, tags)\n        else:\n            summary,
+    tags = cached\n            metrics.cache_hit(kind)\n            base[\"inference_backend\"] = \"cache\"\n        if fingerprint:\n            cache.remember_raw(a.enricher,
+    fingerprint, summary, tags, a.model)\n        base.update(summary=summary, tags=tags, status=\"ok\")\n    except Exception
+    as exc:  # one bad file must not stop the run\n        base[\"error\"] = (\"%s: %s\" % (type(exc).__name__, exc))[:500]\n    metrics.item(kind,
+    base[\"status\"])\n    return base\n\n\ndef write_batch(rows, out_dir, enricher):\n    d = os.path.join(out_dir, \"summaries\",
+    enricher)\n    os.makedirs(d, exist_ok=True)\n    target = os.path.join(d, \"b%s-%04d.parquet\" % (datetime.datetime.now(datetime.timezone.utc).strftime(\"%Y%m%dT%H%M%S%f\"),
+    len(os.listdir(d))))\n    tmp = target + \".tmp\"\n    now = datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None)\n    con
+    = duckdb.connect()\n    con.execute(\"CREATE TABLE t (%s)\" % SCHEMA)\n    cols = [\"source\", \"path\", \"size_bytes\",
+    \"enricher\", \"model\", \"prompt_version\", \"summary\", \"tags\", \"frames_sampled\",\n            \"duration_s\", \"status\",
+    \"error\"]\n    con.executemany(\"INSERT INTO t VALUES (%s)\" % \",\".join(\"?\" * 13), [tuple(r[c] for c in cols) + (now,)
+    for r in rows])\n    con.execute(\"COPY t TO ''%s'' (FORMAT parquet, COMPRESSION zstd)\" % tmp.replace(\"''\", \"''''\"))\n    os.replace(tmp,
+    target)\n    return target\n\n\ndef queue(index, enricher, limit, seen=(), metrics=None, *, photos_first=False, unavailable=()):\n    \"\"\"Select
+    pending work while skipping paths already attempted in this run.\"\"\"\n    priority = \"coalesce(list_contains(?, lower(ext)),
+    false), \" if photos_first else \"\"\n    params = [enricher, sorted(VIDEO_EXTS), limit + len(seen)] if photos_first else
+    [enricher, limit + len(seen)]\n    manifest = os.environ.get(''KI_SUMMARY_PRIORITY_MANIFEST'')\n    if manifest:\n        with
+    open(manifest, encoding=''utf-8'') as stream:\n            items = json.load(stream)\n        if not isinstance(items,
+    list) or len(items) > 1000:\n            raise ValueError(''Expected at most 1000 repair items'')\n        paths = [item[''path'']
+    for item in items]\n        if any(not isinstance(path, str) for path in paths):\n            raise ValueError(''Repair
+    paths must be strings'')\n        priority = ''list_contains(?, path) DESC, '' + priority\n        params.insert(1, paths)\n    #
+    A separate recovery run can own an exact source revision until its lease expires.\n    reservation = Path(index, ''_caption_reservations.json'')\n    omitted
+    = list(unavailable)\n    available = \"\"\n    if reservation.exists():\n        claims = json.loads(reservation.read_text())\n        if
+    claims[\"expires\"] > time.time() and claims[\"items\"]:\n            omitted.extend(claims[\"items\"])\n    if omitted:\n        available
+    = (\"WHERE NOT EXISTS (SELECT 1 FROM unnest(?::STRUCT(path VARCHAR, size_bytes BIGINT)[]) \"\n                     \"AS
+    claims(item) WHERE item.path=q.path AND item.size_bytes=q.size_bytes) \")\n        params.insert(1, omitted)\n    with
+    duckdb.connect(os.path.join(index, \"knowledge.duckdb\"), read_only=True) as con:\n        cur = con.execute(\"SELECT
+    *, count(*) OVER () AS pending_count FROM gphotos_to_summarize(?) AS q \"\n                          f\"{available}ORDER
+    BY {priority}taken_ts DESC NULLS LAST, path LIMIT ?\", params)\n        names = [column[0] for column in cur.description[:-1]]\n        rows
+    = cur.fetchall()\n    if metrics is not None:\n        metrics.queue_size(rows[0][-1] if rows else 0)\n    return [r for
+    r in (dict(zip(names, row[:-1])) for row in rows) if r[\"path\"] not in seen][:limit]\n\n\nMAC_ENDPOINT = \"http://127.0.0.1:19476\"\n\n\ndef
+    mac_headers():\n    with open(\"/opt/knowledge-index/mac-bonsai.key\", encoding=\"ascii\") as file:\n        return {\"Authorization\":
+    \"Bearer \" + file.read().strip()}\n\n\ndef mac_route(args):\n    \"\"\"Discover the authenticated Mac server''s Git-configured
+    request limit.\"\"\"\n    if not getattr(args, \"mac_assist\", False) or args.model != \"bonsai-27b\" or args.dry_run:\n        return
+    0, None\n    try:\n        headers = mac_headers()\n        probe = urllib.request.Request(MAC_ENDPOINT + \"/v1/models\",
+    headers=headers)\n        with urllib.request.urlopen(probe, timeout=1) as response:\n            models = json.load(response)[\"data\"]\n        for
+    model in models:\n            if model[\"id\"] == \"bonsai-27b-metal\":\n                for tag in model[\"tags\"]:\n                    match
+    = re.fullmatch(r\"backfill-parallel=([1-9]|1[0-9]|20)\", tag)\n                    if match:\n                        return
+    int(match[1]), headers\n    except (OSError, ValueError, KeyError, TypeError):\n        pass\n    return 0, None\n\n\ndef
+    split_batch(rows, primary_slots, mac_slots, primary, metal, *, refill=None, prefer_photos=False, mac_video_slots=None):\n    \"\"\"Keep
+    slots fed across queue reads. Retry interrupted Mac work on the RTX.\"\"\"\n    pending = deque(rows)\n    retry = deque()\n    disabled
+    = False\n    with ThreadPoolExecutor(max_workers=primary_slots + mac_slots) as pool:\n        active = {}\n\n        def
+    submit(backend):\n            nonlocal refill\n            if backend == \"metal\" and disabled:\n                return\n            if
+    not pending and not retry and refill is not None and not disabled:\n                pending.extend(refill())\n                if
+    not pending:\n                    refill = None\n            candidates = retry if backend == \"primary\" and retry else
+    pending\n            if candidates:\n                video_full = backend == ''metal'' and mac_video_slots is not None
+    and sum(\n                    b == ''metal'' and r[''ext''] in VIDEO_EXTS for b, r in active.values()) >= mac_video_slots\n                if
+    backend == \"metal\" and (prefer_photos or video_full):\n                    # Long visual prompts take substantially
+    longer on the Mac.\n                    photo = next((i for i, row in enumerate(candidates) if row[\"ext\"] not in VIDEO_EXTS),
+    None)\n                    if video_full and photo is None:\n                        return\n                    photo
+    = photo if photo is not None else 0\n                    row = candidates[photo]\n                    del candidates[photo]\n                else:\n                    row
+    = candidates.popleft()\n                task = metal if backend == \"metal\" else primary\n                active[pool.submit(task,
+    row)] = (backend, row)\n\n        for backend, count in ((\"primary\", primary_slots), (\"metal\", mac_slots)):\n            for
+    _ in range(count):\n                submit(backend)\n        while active:\n            completed, _ = wait(active, return_when=FIRST_COMPLETED)\n            for
+    future in completed:\n                backend, row = active.pop(future)\n                result = future.result()\n                if
+    backend == \"metal\" and result[\"status\"] != \"ok\" and result.get(\"_model_failure\"):\n                    disabled
+    = True\n                    retry.append(row)\n                    submit(backend)\n                else:\n                    submit(backend)\n                    yield
+    row, result\n            # Primary slots may already have drained when a late Mac request fails.\n            primary_active
+    = sum(backend == \"primary\" for backend, _ in active.values())\n            for _ in range(min(len(retry), primary_slots
+    - primary_active)):\n                submit(\"primary\")\n            # A later page may bring photos while the single
+    video slot is busy.\n            for _ in range(mac_slots - sum(backend == ''metal'' for backend, _ in active.values())):\n                submit(''metal'')\n\n\ndef
+    persist(batch, args, metrics, seen):\n    \"\"\"Only the host writes Parquet and advances durable counters.\"\"\"\n    with
+    metrics.measure(\"write\"):\n        write_batch([result for _, result in batch], args.index, args.enricher)\n    for
+    row, result in batch:\n        kind = \"video\" if row[\"ext\"] in VIDEO_EXTS else \"photo\"\n        metrics.item(kind,
+    result[\"status\"], persisted=True, backend=result.get(\"inference_backend\", \"primary\"))\n        if kind == ''video''
+    and result[''status''] == ''ok'':\n            metrics.video_saved(result.get(''duration_s'') or 0, result.get(''inference_backend'',
+    ''primary''))\n        if result[\"status\"] == \"ok\":\n            seen.discard(row[\"path\"])\n\n\nclass DispatchPolicy:\n    \"\"\"Poll
+    the deployed Git policy and retain the last valid settings during outages.\"\"\"\n\n    def __init__(self, args):\n        self.current
+    = (getattr(args, \"dispatch_mode\", \"continuous\"),\n                        getattr(args, \"dispatch_size\", 0),\n                        getattr(args,
+    \"mac_routing\", \"photo-first\"))\n        self.url = os.environ.get(\"KI_GPU_DISPATCH_POLICY_URL\") if not args.dry_run
+    else None\n        self.ref = os.environ.get(\"KI_GPU_DISPATCH_GIT_REF\")\n        self.local_policy = os.environ.get(\"KI_GPU_DISPATCH_POLICY_FILE\")
+    if not args.dry_run else None\n        self.revision = None\n        self.queue_order = \"newest\"\n        self.next_poll
+    = 0\n\n    def poll(self):\n        now = time.monotonic()\n        if self.local_policy and now >= self.next_poll:\n            self.next_poll
+    = now + 30\n            try:\n                with open(self.local_policy, encoding=\"utf-8\") as stream:\n                    policy
+    = json.load(stream)\n                mode, size, routing, order = (policy[k] for k in (\"mode\", \"page_size\", \"mac_routing\",
+    \"queue_order\"))\n                if (mode not in (\"batch\", \"continuous\") or type(size) is not int or not 0 <= size
+    <= 512\n                        or routing not in (\"fifo\", \"photo-first\") or order not in (\"newest\", \"photos-first\")):\n                    raise
+    ValueError(\"Invalid applied dispatch policy\")\n                self.current, self.queue_order = (mode, size, routing),
+    order\n            except (OSError, ValueError, KeyError, TypeError):\n                print(\"WARN: keeping the last
+    valid applied dispatch policy\", file=sys.stderr)\n        if not self.local_policy and self.url and self.ref and now
+    >= self.next_poll:\n            self.next_poll = now + 30\n            try:\n                result = subprocess.check_output(\n                    [\"git\",
+    \"ls-remote\", \"--exit-code\", \"https://github.com/homeiac/home.git\", self.ref],\n                    timeout=3, stderr=subprocess.DEVNULL,
+    text=True,\n                )\n                revision, _ = result.strip().split(\"\\t\")\n                if not re.fullmatch(r\"[0-9a-f]{40}\",
+    revision):\n                    raise ValueError(\"Invalid Git dispatch revision\")\n                if revision == self.revision:\n                    return
+    self.current\n                with urllib.request.urlopen(self.url.format(revision=revision), timeout=2) as response:\n                    policy
+    = json.load(response)\n                mode, size, routing = policy[\"mode\"], policy[\"page_size\"], policy[\"mac_routing\"]\n                order
+    = policy.get(\"queue_order\", \"newest\")\n                if (mode not in (\"batch\", \"continuous\") or type(size) is
+    not int or not 0 <= size <= 512\n                        or routing not in (\"fifo\", \"photo-first\") or order not in
+    (\"newest\", \"photos-first\")):\n                    raise ValueError(\"Invalid Git dispatch policy\")\n                self.current
+    = mode, size, routing\n                self.queue_order = order\n                self.revision = revision\n            except
+    (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError):\n                print(\"WARN: keeping the last
+    valid Git dispatch policy\", file=sys.stderr)\n        return self.current\n\n\ndef run(a):\n    if a.min_free_mib > 0:\n        free
+    = free_gpu_mib(a.smi_cmd)\n        if free is None:\n            print(\"WARN: cannot read GPU memory (%s unavailable);
+    continuing\" % a.smi_cmd, file=sys.stderr)\n        elif free < a.min_free_mib:\n            print(\"not starting: free
+    GPU memory %d MiB < %d MiB (Frigate needs it)\" % (free, a.min_free_mib), file=sys.stderr)\n            return 3\n    done
+    = errors = 0\n    t0 = time.time()\n    remaining = a.limit\n    policy = DispatchPolicy(a)\n    seen = set()\n    cache_context
+    = nullcontext(None) if a.dry_run else SummaryCache(os.path.join(a.index, \"summary-cache.sqlite3\"))\n    with cache_context
+    as cache, PipelineMetrics(None if a.dry_run else getattr(a, \"prom\", None), a.enricher) as metrics:\n        import canon_raw\n        duplicates
+    = canon_raw.album_copies(a.index, a.library, cache)\n        primary = partial(summarize, library=a.library, a=a, metrics=metrics,
+    cache=cache)\n        metal_args = copy(a)\n        metal_args.model = \"bonsai-27b-metal\"\n        metal_args.endpoint
+    = MAC_ENDPOINT\n        metal_args.api = \"openai\"\n        metal_args.extra = {\"max_tokens\": 384, \"chat_template_kwargs\":
+    {\"enable_thinking\": False}}\n        metal_args.backend = \"metal\"\n        metal_args.request_timeout = 180\n        metal
+    = partial(summarize, library=a.library, a=metal_args, metrics=metrics, cache=cache)\n        while remaining > 0:\n            settings
+    = policy.poll()\n            queue_order = policy.queue_order\n            dispatch_mode, dispatch_size, mac_routing =
+    settings\n            metrics.dispatch_policy(*settings, queue_order=queue_order)\n            mac_slots, metal_args.model_headers
+    = mac_route(a)\n            mac_video_limit = getattr(a, ''mac_video_parallel'', None)\n            metrics.mac_capacity(mac_slots,
+    min(mac_slots, mac_video_limit) if mac_video_limit else mac_slots)\n            fetch_size = a.batch_size\n            if
+    mac_slots:\n                fetch_size = dispatch_size or max(a.batch_size, 4 * (a.parallel + mac_slots))\n            def
+    fetch():\n                nonlocal remaining\n                if remaining <= 0:\n                    return []\n                with
+    metrics.measure(\"queue\"):\n                    unavailable = ()\n                    if Path(\"/usr/sbin/qm\").is_file():\n                        import
+    canon_raw\n                        try:\n                            unavailable = canon_raw.unavailable(int(time.time())
+    // 300)\n                        except (OSError, ValueError, RuntimeError, subprocess.SubprocessError):\n                            #
+    The exact asset lookup still checks eligibility before inference.\n                            pass\n                    rows
+    = queue(a.index, a.enricher, min(fetch_size, remaining), seen, metrics,\n                                 photos_first=queue_order
+    == \"photos-first\", unavailable=[*duplicates, *unavailable])\n                seen.update(r[\"path\"] for r in rows)\n                remaining
+    -= len(rows)\n                return rows\n\n            rows = fetch()\n            if not rows:\n                break\n            previous_errors
+    = errors\n            batch = []\n            # Keep the existing single-write cadence while refilling slots independently.\n            def
+    refill():\n                # Finish outstanding requests before activating a changed policy.\n                return []
+    if (policy.poll() != settings or policy.queue_order != queue_order\n                              or (errors and not done))
+    else fetch()\n\n            for row, result in split_batch(\n                rows, a.parallel, mac_slots, primary, metal,\n                refill=refill
+    if mac_slots and dispatch_mode == \"continuous\" else None,\n                prefer_photos=mac_routing == \"photo-first\",\n                mac_video_slots=mac_video_limit,\n            ):\n                done
+    += result[\"status\"] == \"ok\"\n                errors += result[\"status\"] == \"error\"\n                if a.dry_run:\n                    print(\"%s\\t%s\\t%s\\t%s\"
+    % (result[\"status\"], row[\"path\"], result[\"summary\"] or result[\"error\"], \",\".join(result[\"tags\"] or [])))\n                    continue\n                batch.append((row,
+    result))\n                if len(batch) == a.batch_size:\n                    persist(batch, a, metrics, seen)\n                    batch.clear()\n            if
+    a.dry_run:\n                break\n            if batch:\n                persist(batch, a, metrics, seen)\n            if
+    errors > previous_errors and not done:   # no working backend\n                print(\"whole batch failed; stopping\",
+    file=sys.stderr)\n                break\n    n = done + errors\n    print(\"ok=%d errors=%d seconds=%.1f per_item=%.1f\"
+    % (done, errors, time.time() - t0, (time.time() - t0) / max(n, 1)))\n    return 0\n\n\ndef main(argv):\n    ap = argparse.ArgumentParser(description=__doc__,
+    formatter_class=argparse.RawDescriptionHelpFormatter)\n    ap.add_argument(\"cmd\", choices=[\"run\"])\n    ap.add_argument(\"--index\",
+    required=True)\n    ap.add_argument(\"--library\", required=True)\n    ap.add_argument(\"--endpoint\", required=True)\n    ap.add_argument(\"--model\",
+    required=True)\n    ap.add_argument(\"--enricher\", required=True)\n    ap.add_argument(\"--limit\", type=int, default=10
+    ** 9)\n    ap.add_argument(\"--batch-size\", type=int, default=50)\n    ap.add_argument(\"--parallel\", type=int, default=os.environ.get(\"KI_SUMMARY_PARALLEL\",
+    \"1\"),\n                    help=\"Maximum summaries in flight, sharing a single Parquet writer\")\n    ap.add_argument(\"--mac-assist\",
+    action=\"store_true\", default=os.environ.get(\"KI_MAC_BONSAI\") == \"1\",\n                    help=\"Share pending Bonsai
+    summaries with the authenticated Mac worker while it is available\")\n    ap.add_argument(\"--dispatch-mode\", choices=(\"batch\",
+    \"continuous\"),\n                    default=os.environ.get(\"KI_GPU_DISPATCH_MODE\", \"continuous\"))\n    ap.add_argument(\"--dispatch-size\",
+    type=int, default=os.environ.get(\"KI_GPU_DISPATCH_SIZE\", \"0\"),\n                    help=\"Items per queue read with
+    the Mac available. Zero chooses a size from the slot count.\")\n    ap.add_argument(\"--mac-routing\", choices=(\"fifo\",
+    \"photo-first\"),\n                    default=os.environ.get(\"KI_MAC_ROUTING\", \"photo-first\"))\n    ap.add_argument(\"--frames\",
+    type=int, default=8)\n    ap.add_argument(''--video-edge'', type=int, choices=(768, 1024), default=1024)\n    ap.add_argument(''--video-prompt'',
+    choices=(''baseline'', ''story''), default=''baseline'')\n    ap.add_argument(''--video-tokens'', type=int, choices=(192,
+    256, 384), default=384)\n    ap.add_argument(''--mac-video-parallel'', type=int, choices=(1, 2, 4), default=None,\n                    help=''Cap
+    Mac video requests while allowing the discovered photo capacity'')\n    ap.add_argument(''--video-decode-threads'', type=int,
+    choices=(0, 1, 2), default=0,\n                    help=''Bound FFmpeg decoder threads and serialize preview filters/encoding;
+    zero keeps defaults'')\n    ap.add_argument(\"--min-free-mib\", type=int, default=3000)\n    ap.add_argument(\"--smi-cmd\",
+    default=\"nvidia-smi\")\n    ap.add_argument(\"--api\", choices=[\"openai\", \"ollama\"], default=\"openai\", help=\"openai
+    = /v1/chat/completions; ollama = native /api/chat (honors think:false)\")\n    ap.add_argument(\"--num-ctx\", type=int,
+    default=8192, help=\"context length for --api ollama (8 frames x ~300 tokens + transcript)\")\n    ap.add_argument(\"--extra-json\",
+    default=\"{}\", help=''extra request fields merged into the chat body, e.g. \\''{\"think\": false}\\'' to stop reasoning
+    models burning tokens'')\n    ap.add_argument(\"--dry-run\", action=\"store_true\")\n    ap.add_argument(\"--prom\", default=os.environ.get(\"KI_PIPELINE_PROM\"),\n                    help=\"live
+    pipeline metrics textfile for node-exporter (or KI_PIPELINE_PROM); ignored by --dry-run\")\n    args = ap.parse_args(argv)\n    if
+    args.parallel < 1:\n        ap.error(\"--parallel must be positive\")\n    if not 1 <= args.frames <= 8:\n        ap.error(''--frames
+    must be between one and eight'')\n    if not 0 <= args.dispatch_size <= 512:\n        ap.error(\"--dispatch-size must
+    be between 0 and 512\")\n    args.extra = json.loads(args.extra_json)\n    if args.dry_run:\n        return run(args)\n    #
+    One writer owns queue selection and publication for this index. The kernel\n    # releases the lock even after an abrupt
+    exit or host reboot.\n    with open(os.path.join(args.index, \".media-summary.lock\"), \"a\") as lock:\n        try:\n            fcntl.flock(lock,
+    fcntl.LOCK_EX | fcntl.LOCK_NB)\n        except BlockingIOError:\n            print(\"Another summary worker already owns
+    this index\", file=sys.stderr)\n            return 75\n        return run(args)\n\n\nif __name__ == \"__main__\":\n    sys.exit(main(sys.argv[1:]))\n",
+    "pipeline_metrics.py": "\"\"\"Bounded-label, live textfile telemetry for the media summary pipeline.\n\nThe worker writes
+    this independently of the expensive five-minute index exporter.\nCounters reset on process restart; Prometheus rate/increase
+    handles the reset.\nNo media paths, prompts, transcripts, or summaries enter these metrics.\n\"\"\"\nfrom collections
+    import OrderedDict, defaultdict\nimport hashlib\nfrom contextlib import contextmanager\nimport json\nimport logging\nimport
+    math\nimport os\nimport threading\nimport time\n\nSTAGES = {\"idle\": 0, \"queue\": 1, \"decode\": 2, \"transcribe\":
+    3,\n          \"prompt\": 4, \"inference\": 5, \"parse\": 6, \"write\": 7,\n          \"complete\": 8, \"failed\": 9}\nTITLES
+    = {\"queue\": \"Select batch\", \"decode\": \"Read / decode\", \"transcribe\": \"Audio transcript\",\n          \"prompt\":
+    \"Build prompt\", \"inference\": \"Model request\", \"parse\": \"Parse answer\", \"write\": \"Write Parquet\"}\nEDGES
+    = [(\"queue\", \"decode\"), (\"decode\", \"transcribe\"), (\"transcribe\", \"prompt\"),\n         (\"decode\", \"prompt\"),
+    (\"prompt\", \"inference\"), (\"inference\", \"parse\"),\n         (\"parse\", \"decode\"), (\"parse\", \"write\"), (\"write\",
+    \"queue\")]\nPIPELINE_HELP = {\n    \"media_pipeline_video_saved_seconds_total\": (\"counter\", \"Source video seconds
+    covered by successful persisted captions, by backend including cache\"),\n    \"media_pipeline_video_saved_total\": (\"counter\",
+    \"Successful persisted video captions, by backend including cache\"),\n    \"media_pipeline_mac_video_request_limit\":
+    (\"gauge\", \"Effective Mac video request cap, separate from advertised photo capacity\"),\n    \"media_pipeline_backend_in_flight\":
+    (\"gauge\", \"HTTP model requests currently awaiting a response, by backend\"),\n    \"media_pipeline_dispatch_policy_applied_timestamp_seconds\":
+    (\"gauge\", \"When the active dispatch policy was applied\"),\n    \"media_pipeline_mac_request_limit\": (\"gauge\", \"Mac
+    request capacity discovered at the latest batch selection\"),\n    \"media_pipeline_mac_candidate_bytes_total\": (\"counter\",
+    \"Base64 JPEG bytes offered to Metal after caption cache misses\"),\n    \"media_pipeline_mac_cache_reusable_bytes_total\":
+    (\"counter\", \"Base64 bytes reusable under a bounded simulated LRU of successful frame transfers\"),\n    \"media_pipeline_mac_phase_seconds_total\":
+    (\"counter\", \"Seconds by Mac request phase; round trip includes upload, queue, compute and return\"),\n    \"media_pipeline_mac_phase_observations_total\":
+    (\"counter\", \"Responses reporting the corresponding Mac request phase\"),\n    \"media_pipeline_backend_saved_total\":
+    (\"counter\", \"Successful Parquet writes by execution backend or cache hit\"),\n    \"media_pipeline_cache_hits_total\":
+    (\"counter\", \"Successful captions reused for identical model inputs; inference requests avoided\"),\n    \"media_pipeline_stage_seconds_total\":
+    (\"counter\", \"Wall seconds in each stage, including in-flight work; inference includes transport and server time\"),\n    \"media_pipeline_stage_completed_seconds_total\":
+    (\"counter\", \"Wall seconds in completed stage operations, including failed attempts\"),\n    \"media_pipeline_stage_operations_total\":
+    (\"counter\", \"Completed stage operations including failed attempts; queue/write operate on batches\"),\n    \"media_pipeline_items_total\":
+    (\"counter\", \"Attempted items by kind and result, before batch persistence\"),\n    \"media_pipeline_persisted_items_total\":
+    (\"counter\", \"Items successfully written to Parquet by kind and result\"),\n    \"media_pipeline_worker_stage\": (\"gauge\",
+    \"Worker state code: idle=0 queue=1 decode=2 transcribe=3 prompt=4 inference=5 parse=6 write=7 complete=8 failed=9\"),\n    \"media_pipeline_stage_started_timestamp_seconds\":
+    (\"gauge\", \"Unix time the current stage started\"),\n    \"media_pipeline_heartbeat_timestamp_seconds\": (\"gauge\",
+    \"Unix time the worker last published telemetry\"),\n    \"media_pipeline_running\": (\"gauge\", \"1 while the instrumented
+    worker runs; check heartbeat for abrupt termination\"),\n    \"media_pipeline_queue\": (\"gauge\", \"Pending items from
+    the last worker queue scan less subsequent successful writes\"),\n    \"media_pipeline_in_flight\": (\"gauge\", \"Operations
+    currently running in each stage and media type\"),\n    \"media_pipeline_ollama_seconds_total\": (\"counter\", \"Ollama
+    response timings converted from nanoseconds; total overlaps load/prompt/generation\"),\n    \"media_pipeline_ollama_observations_total\":
+    (\"counter\", \"Responses containing each Ollama duration field\"),\n    \"media_pipeline_ollama_tokens_total\": (\"counter\",
+    \"Ollama reported prompt or generated token count\"),\n    \"media_pipeline_edge_info\": (\"gauge\", \"Pipeline topology;
+    decode to prompt skips transcription for photos; parse loops for the next item\"),\n}\n\n\nclass MediaCacheProbe:\n    \"\"\"Simulate
+    a bounded JPEG cache. Store only digests and sizes on the queue host.\"\"\"\n\n    def __init__(self, capacity):\n        self.capacity
+    = capacity\n        self.entries = OrderedDict()\n        self.used = self.reusable = 0\n\n    def observe(self, frames):\n        for
+    digest, size in frames:\n            if digest in self.entries:\n                self.reusable += 4 * ((size + 2) // 3)\n                self.entries.move_to_end(digest)\n\n    def
+    delivered(self, frames):\n        for digest, size in frames:\n            if digest in self.entries:\n                self.entries.move_to_end(digest)\n                continue\n            if
+    size > self.capacity:\n                continue\n            while self.used + size > self.capacity:\n                _,
+    dropped = self.entries.popitem(last=False)\n                self.used -= dropped\n            self.entries[digest] = size\n            self.used
+    += size\n\n\nclass PipelineMetrics:\n    \"\"\"Measure stages with a monotonic clock and publish atomically every five
+    seconds.\"\"\"\n\n    def __init__(self, path: str | None, enricher: str, every: float = 5.0):\n        self.path, self.enricher,
+    self.every = path, enricher, every\n        self.seconds = defaultdict(float)\n        self.operations = defaultdict(int)\n        self.items
+    = defaultdict(int)\n        self.persisted = defaultdict(int)\n        self.mac_cache = {mib: MediaCacheProbe(mib * 1024**2)
+    for mib in (64, 256, 1024)}\n        self.mac_bytes = 0\n        self.mac_seconds = defaultdict(float)\n        self.mac_counts
+    = defaultdict(int)\n        self.backend_active = {\"primary\": 0, \"metal\": 0}\n        self.mac_limit = 0\n        self.mac_video_limit
+    = 0\n        self.dispatch = None\n        self.backend_saved = dict.fromkeys((\"primary\", \"metal\", \"cache\", \"reuse\"),
+    0)\n        self.video_seconds = dict.fromkeys((\"primary\", \"metal\", \"cache\"), 0.0)\n        self.video_counts =
+    dict.fromkeys((\"primary\", \"metal\", \"cache\"), 0)\n        self.ollama_seconds = defaultdict(float)\n        self.ollama_observations
+    = defaultdict(int)\n        self.tokens = defaultdict(int)\n        self.cache_hits = {\"photo\": 0, \"video\": 0}\n        for
+    stage in TITLES:\n            for kind in ((\"batch\",) if stage in (\"queue\", \"write\") else (\"photo\", \"video\")):\n                self.seconds[stage,
+    kind] = 0.0\n                self.operations[stage, kind] = 0\n        for kind in (\"photo\", \"video\"):\n            for
+    status in (\"ok\", \"error\"):\n                self.items[kind, status] = self.persisted[kind, status] = 0\n        self.active
+    = {}\n        self.stage = \"idle\"\n        self.pending = None\n        self.started = time.time()\n        self.running
+    = 1\n        self.lock = threading.RLock()\n        self.stop = threading.Event()\n        self.thread = None\n        self.warned
+    = False\n\n    def __enter__(self):\n        if self.path:\n            self.publish()\n            self.thread = threading.Thread(target=self._heartbeat,
+    daemon=True)\n            self.thread.start()\n        return self\n\n    def __exit__(self, exc_type, exc, tb):\n        self.stop.set()\n        if
+    self.thread:\n            self.thread.join()\n        with self.lock:\n            self.running = 0\n            self.stage
+    = \"failed\" if exc_type else \"complete\"\n            self.started = time.time()\n            self.publish()\n\n    def
+    _heartbeat(self) -> None:\n        while not self.stop.wait(self.every):\n            self.publish()\n\n    @contextmanager\n    def
+    measure(self, stage: str, kind: str = \"batch\"):\n        \"\"\"Account for successful and failed work, including a currently
+    blocked operation.\"\"\"\n        operation = object()\n        with self.lock:\n            self.active[operation] =
+    stage, kind, time.time(), time.monotonic()\n            self.publish()\n        try:\n            yield\n        finally:\n            with
+    self.lock:\n                _, _, _, started = self.active.pop(operation)\n                self.seconds[stage, kind] +=
+    max(0, time.monotonic() - started)\n                self.operations[stage, kind] += 1\n                self.stage, self.started
+    = \"idle\", time.time()\n                self.publish()\n\n    def queue_size(self, count: int) -> None:\n        \"\"\"Record
+    a fresh queue snapshot.\"\"\"\n        with self.lock:\n            self.pending = count\n\n    def item(self, kind: str,
+    status: str, persisted: bool = False, backend: str = \"primary\") -> None:\n        \"\"\"Distinguish completed inference
+    from durable Parquet output.\"\"\"\n        with self.lock:\n            (self.persisted if persisted else self.items)[kind,
+    status] += 1\n            if persisted and status == \"ok\":\n                self.backend_saved[backend] += 1\n            if
+    persisted and status == \"ok\" and self.pending is not None:\n                self.pending = max(0, self.pending - 1)\n\n    def
+    video_saved(self, duration: float, backend: str) -> None:\n        \"\"\"Publish useful work alongside clips/minute; count
+    only durable output.\"\"\"\n        with self.lock:\n            self.video_seconds[backend] += max(0, duration)\n            self.video_counts[backend]
+    += 1\n\n    def cache_hit(self, kind: str) -> None:\n        \"\"\"Count a caption reused from the local cache.\"\"\"\n        with
+    self.lock:\n            self.cache_hits[kind] += 1\n\n    @contextmanager\n    def backend_request(self, backend):\n        with
+    self.lock:\n            self.backend_active[backend] += 1\n        try:\n            yield\n        finally:\n            with
+    self.lock:\n                self.backend_active[backend] -= 1\n\n    def mac_capacity(self, offered, video=None):\n        with
+    self.lock:\n            self.mac_limit = offered\n            self.mac_video_limit = offered if video is None else video\n\n    def
+    dispatch_policy(self, mode, page_size, routing, *, queue_order=\"newest\"):\n        with self.lock:\n            settings
+    = (mode, page_size, routing, queue_order)\n            if self.dispatch is None or settings != self.dispatch[0]:\n                self.dispatch
+    = settings, time.time()\n\n    def mac_request(self, jpegs):\n        frames = [(hashlib.sha256(jpeg).digest(), len(jpeg))
+    for jpeg in jpegs]\n        with self.lock:\n            self.mac_bytes += sum(4 * ((size + 2) // 3) for _, size in frames)\n            for
+    cache in self.mac_cache.values():\n                cache.observe(frames)\n        return frames\n\n    def mac_response(self,
+    frames, kind, elapsed, response):\n        timings = response.get(\"timings\") or {}\n        with self.lock:\n            for
+    cache in self.mac_cache.values():\n                cache.delivered(frames)\n            self.mac_seconds[\"round_trip\",
+    kind] += elapsed\n            self.mac_counts[\"round_trip\", kind] += 1\n            for phase, key in ((\"prompt\",
+    \"prompt_ms\"), (\"generation\", \"predicted_ms\")):\n                value = timings.get(key)\n                if isinstance(value,
+    (float, int)) and math.isfinite(value) and value >= 0:\n                    self.mac_seconds[phase, kind] += value / 1000\n                    self.mac_counts[phase,
+    kind] += 1\n\n    def ollama(self, response: dict, kind: str) -> None:\n        \"\"\"Keep only numeric timing and token
+    fields; missing fields remain absent.\"\"\"\n        with self.lock:\n            for phase, field in ((\"load\", \"load_duration\"),
+    (\"prompt\", \"prompt_eval_duration\"),\n                                 (\"generation\", \"eval_duration\"), (\"total\",
+    \"total_duration\")):\n                value = response.get(field)\n                if isinstance(value, (int, float))
+    and math.isfinite(value) and value >= 0:\n                    self.ollama_seconds[phase, kind] += value / 1e9\n                    self.ollama_observations[phase,
+    kind] += 1\n            # Pair token counts with their durations so throughput excludes incomplete observations.\n            for
+    phase, field, duration in ((\"prompt\", \"prompt_eval_count\", \"prompt_eval_duration\"),\n                                           (\"generation\",
+    \"eval_count\", \"eval_duration\")):\n                value, seconds = response.get(field), response.get(duration)\n                if
+    (isinstance(value, (int, float)) and math.isfinite(value) and value >= 0\n                        and isinstance(seconds,
+    (int, float)) and math.isfinite(seconds) and seconds > 0):\n                    self.tokens[phase, kind] += value\n\n    def
+    render(self) -> str:\n        \"\"\"Render Prometheus exposition with bounded labels and no explicit sample timestamps.\"\"\"\n        with
+    self.lock:\n            rows = defaultdict(list)\n\n            def add(name, value, **labels):\n                labels[\"enricher\"]
+    = self.enricher\n                lab = \",\".join(f\"{k}={json.dumps(str(v), ensure_ascii=False)}\" for k, v in sorted(labels.items()))\n                rows[name].append(f\"{name}{{{lab}}}
+    {value}\")\n\n            active_seconds = defaultdict(float)\n            active_counts = defaultdict(int)\n            stage_now,
+    stage_started = self.stage, self.started\n            if self.active:\n                stage_now, _, stage_started, _
+    = next(iter(self.active.values()))\n                now = time.monotonic()\n                for stage, kind, _, started
+    in self.active.values():\n                    active_seconds[stage, kind] += max(0, now - started)\n                    active_counts[stage,
+    kind] += 1\n            for (stage, kind), value in sorted(self.seconds.items()):\n                add(\"media_pipeline_stage_completed_seconds_total\",
+    value, stage=stage, kind=kind)\n                add(\"media_pipeline_stage_seconds_total\", value + active_seconds[stage,
+    kind],\n                    stage=stage, kind=kind, id=stage, title=TITLES[stage])\n                add(\"media_pipeline_stage_operations_total\",
+    self.operations[stage, kind], stage=stage, kind=kind)\n                add(\"media_pipeline_in_flight\", active_counts[stage,
+    kind], stage=stage, kind=kind)\n            for name, values in ((\"media_pipeline_items_total\", self.items), (\"media_pipeline_persisted_items_total\",
+    self.persisted)):\n                for (kind, status), value in sorted(values.items()):\n                    add(name,
+    value, kind=kind, status=status)\n            for backend, count in self.backend_active.items():\n                add(\"media_pipeline_backend_in_flight\",
+    count, backend=backend)\n            add(\"media_pipeline_mac_request_limit\", self.mac_limit)\n            add(\"media_pipeline_mac_video_request_limit\",
+    self.mac_video_limit)\n            if self.dispatch is not None:\n                (mode, page, routing, queue_order),
+    applied = self.dispatch\n                add(\"media_pipeline_dispatch_policy_applied_timestamp_seconds\", applied,\n                    mode=mode,
+    page_size=page, mac_routing=routing, queue_order=queue_order)\n            add(\"media_pipeline_mac_candidate_bytes_total\",
+    self.mac_bytes)\n            for mib, cache in self.mac_cache.items():\n                add(\"media_pipeline_mac_cache_reusable_bytes_total\",
+    cache.reusable, capacity_mib=mib)\n            for (phase, kind), seconds in self.mac_seconds.items():\n                add(\"media_pipeline_mac_phase_seconds_total\",
+    seconds, phase=phase, kind=kind)\n                add(\"media_pipeline_mac_phase_observations_total\", self.mac_counts[phase,
+    kind], phase=phase, kind=kind)\n            for backend, count in self.backend_saved.items():\n                add(\"media_pipeline_backend_saved_total\",
+    count, backend=backend)\n            for backend, count in self.video_counts.items():\n                add(\"media_pipeline_video_saved_total\",
+    count, backend=backend)\n                add(\"media_pipeline_video_saved_seconds_total\", self.video_seconds[backend],
+    backend=backend)\n            if self.pending is not None:\n                add(\"media_pipeline_queue\", self.pending)\n            for
+    name, value in ((\"worker_stage\", STAGES[stage_now]), (\"stage_started_timestamp_seconds\", stage_started),\n                                (\"heartbeat_timestamp_seconds\",
+    time.time()), (\"running\", self.running)):\n                add(\"media_pipeline_\" + name, value)\n            for name,
+    values in ((\"seconds\", self.ollama_seconds), (\"observations\", self.ollama_observations), (\"tokens\", self.tokens)):\n                for
+    (phase, kind), value in sorted(values.items()):\n                    add(f\"media_pipeline_ollama_{name}_total\", value,
+    phase=phase, kind=kind)\n            for kind, count in self.cache_hits.items():\n                add(\"media_pipeline_cache_hits_total\",
+    count, kind=kind)\n            for source, target in EDGES:\n                add(\"media_pipeline_edge_info\", 1, id=source
+    + \"-\" + target, source=source, target=target)\n            lines = []\n            for name, samples in sorted(rows.items()):\n                typ,
+    help_text = PIPELINE_HELP[name]\n                lines.extend([f\"# HELP {name} {help_text}\", f\"# TYPE {name} {typ}\",
+    *samples])\n            return \"\\n\".join(lines) + \"\\n\"\n\n    def publish(self) -> None:\n        \"\"\"A telemetry
+    failure must not discard summaries or abort a batch.\"\"\"\n        if not self.path:\n            return\n        with
+    self.lock:\n            tmp = self.path + \".tmp\"\n            try:\n                with open(tmp, \"w\", encoding=\"utf-8\")
+    as fh:\n                    fh.write(self.render())\n                os.chmod(tmp, 0o644)\n                os.replace(tmp,
+    self.path)\n                self.warned = False\n            except OSError:\n                if not self.warned:\n                    logging.exception(\"Could
+    not publish pipeline telemetry\")\n                    self.warned = True\n                try:\n                    os.unlink(tmp)\n                except
+    OSError:\n                    pass\n", "run.py": "#!/usr/bin/env python3\n\"\"\"Run the existing worker with GitOps settings
+    and the host-local Ollama endpoint.\"\"\"\nimport json\nimport os\nfrom pathlib import Path\nimport sys\n\n\ndef main()
+    -> None:\n    \"\"\"Keep model identity stable; endpoint and Mac authentication remain host-local.\"\"\"\n    root = Path(''/opt/knowledge-index'')\n    config
+    = json.loads((root / ''caption-gitops/config.json'').read_text())\n    endpoint = os.environ[''KI_OLLAMA_URL'']\n    if
+    config.get(''priority_manifest''):\n        os.environ[''KI_SUMMARY_PRIORITY_MANIFEST''] = config[''priority_manifest'']\n    args
+    = [str(root / ''venv/bin/python''), str(root / ''enrichers/media_summary.py''), ''run'']\n    for name in (''index'',
+    ''library'', ''model'', ''enricher'', ''api'', ''parallel'', ''batch_size'', ''min_free_mib''):\n        args.extend([''--''
+    + name.replace(''_'', ''-''), str(config[name])])\n    args.extend([''--endpoint'', endpoint, ''--extra-json'', json.dumps(config[''extra''])])\n    for
+    name in (''frames'', ''video_edge'', ''video_prompt'', ''video_tokens'', ''mac_video_parallel'', ''video_decode_threads''):\n        if
+    name in config:\n            args.extend([''--'' + name.replace(''_'', ''-''), str(config[name])])\n    if config[''mac_assist'']:\n        args.append(''--mac-assist'')\n    os.execv(args[0],
+    args)\n\n\nif __name__ == ''__main__'':\n    main()\n", "summary_cache.py": "\"\"\"Persistent reuse of successful captions
+    for identical model inputs.\n\nPaths are deliberately excluded, but prompt context, image bytes, model and\ninference
+    settings must match. No filename/size heuristic can cause a hit.\n\"\"\"\nimport hashlib\nimport json\nimport os\nimport
+    sqlite3\nfrom pathlib import Path\nfrom threading import Lock\n\n\nclass SummaryCache:\n    \"\"\"Store only parsed successful
+    answers; survive batch retries and restarts.\"\"\"\n\n    def __init__(self, path: str):\n        Path(path).parent.mkdir(parents=True,
+    exist_ok=True)\n        self.connection = sqlite3.connect(path, check_same_thread=False)\n        self.lock = Lock()\n        self.connection.execute(\"\"\"CREATE
+    TABLE IF NOT EXISTS raw_file_hashes\n            (path TEXT PRIMARY KEY, revision TEXT NOT NULL, digest TEXT NOT NULL)\"\"\")\n        self.raw_locks
+    = [Lock() for _ in range(64)]\n        self.connection.execute(\"\"\"CREATE TABLE IF NOT EXISTS raw_answers\n            (enricher
+    TEXT, sha256 TEXT, answer TEXT NOT NULL, PRIMARY KEY(enricher,sha256))\"\"\")\n        self.connection.execute(\"CREATE
+    TABLE IF NOT EXISTS answers (key TEXT PRIMARY KEY, answer TEXT NOT NULL)\")\n\n    def file_digest(self, path: Path) ->
+    str:\n        \"\"\"Avoid rereading known album copies while their filesystem revision is intact.\"\"\"\n        with
+    path.open(''rb'') as stream:\n            stat = os.fstat(stream.fileno())\n            revision = json.dumps([stat.st_dev,
+    stat.st_ino, stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns])\n            with self.lock:\n                row = self.connection.execute(\"SELECT
+    digest FROM raw_file_hashes WHERE path=? AND revision=?\",\n                                              (str(path),
+    revision)).fetchone()\n            if row:\n                return row[0]\n            digest = hashlib.file_digest(stream,
+    ''sha256'').hexdigest()\n            if os.fstat(stream.fileno()).st_ctime_ns != stat.st_ctime_ns:\n                raise
+    ValueError(''File changed while checking album copy'')\n        with self.lock, self.connection:\n            self.connection.execute(\"INSERT
+    OR REPLACE INTO raw_file_hashes VALUES (?,?,?)\",\n                                    (str(path), revision, digest))\n        return
+    digest\n\n    def raw_lock(self, fingerprint: str):\n        \"\"\"The Mac and RTX dispatch threads share this worker
+    and cache.\"\"\"\n        return self.raw_locks[int(fingerprint[:2], 16) % len(self.raw_locks)]\n\n    def raw_caption(self,
+    enricher: str, fingerprint: str) -> tuple | None:\n        with self.lock:\n            row = self.connection.execute(\"SELECT
+    answer FROM raw_answers WHERE enricher=? AND sha256=?\",\n                                          (enricher, fingerprint)).fetchone()\n        return
+    tuple(json.loads(row[0])) if row else None\n\n    def remember_raw(self, enricher: str, fingerprint: str, summary: str,
+    tags: list, model: str) -> None:\n        with self.lock, self.connection:\n            self.connection.execute(\"INSERT
+    OR IGNORE INTO raw_answers VALUES (?, ?, ?)\",\n                                    (enricher, fingerprint, json.dumps([summary,
+    tags, model])))\n\n    @staticmethod\n    def key(prompt: str, images: list[bytes], settings: dict) -> str:\n        \"\"\"Fingerprint
+    exact inputs with unambiguous boundaries and a cache version.\"\"\"\n        digest = hashlib.sha256()\n        for part
+    in [b\"summary-cache-v1\", json.dumps(settings, sort_keys=True, separators=(\",\", \":\")).encode(),\n                     prompt.encode(),
+    *images]:\n            digest.update(len(part).to_bytes(8, \"big\"))\n            digest.update(part)\n        return
+    digest.hexdigest()\n\n    def get(self, key: str) -> tuple[str, list[str]] | None:\n        \"\"\"Return a previously
+    validated answer, if present.\"\"\"\n        with self.lock:\n            row = self.connection.execute(\"SELECT answer
+    FROM answers WHERE key=?\", (key,)).fetchone()\n        if row is None:\n            return None\n        summary, tags
+    = json.loads(row[0])\n        return summary, tags\n\n    def put(self, key: str, summary: str, tags: list[str]) -> None:\n        \"\"\"Atomically
+    save a successful parsed answer, independently of Parquet batches.\"\"\"\n        with self.lock, self.connection:\n            self.connection.execute(\"INSERT
+    OR IGNORE INTO answers VALUES (?, ?)\",\n                                    (key, json.dumps([summary, tags])))\n\n    def
+    close(self) -> None:\n        \"\"\"Release the connection.\"\"\"\n        self.connection.close()\n\n    def __enter__(self):\n        return
+    self\n\n    def __exit__(self, *exc):\n        self.close()\n"}'
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: caption-worker-dbd99796a008
+  namespace: monitoring
+spec:
+  backoffLimit: 2
+  activeDeadlineSeconds: 240
+  template:
+    metadata:
+      labels:
+        app: caption-worker-installer
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      nodeSelector:
+        kubernetes.io/arch: amd64
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        runAsGroup: 65534
+        fsGroup: 65534
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+      - name: install
+        image: alpine/git:v2.49.1@sha256:53a6239398162098fed2f49a46512f9cbba9e3f31b9f2cea4fa90129ee069a99
+        command:
+        - /bin/sh
+        - -ec
+        - cp /credentials/id_ed25519 /work/deploy.key; chmod 600 /work/deploy.key; exec ssh -T -o BatchMode=yes -o ConnectTimeout=10
+          -o ServerAliveInterval=15 -o ServerAliveCountMax=3 -o StrictHostKeyChecking=yes -o UserKnownHostsFile=/credentials/known_hosts
+          -i /work/deploy.key root@pumped-piglet.maas caption-reconcile < /bundle/bundle.json
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+            - ALL
+        resources:
+          requests:
+            cpu: 10m
+            memory: 32Mi
+          limits:
+            cpu: 100m
+            memory: 128Mi
+        volumeMounts:
+        - name: bundle
+          mountPath: /bundle
+          readOnly: true
+        - name: credentials
+          mountPath: /credentials
+          readOnly: true
+        - name: work
+          mountPath: /work
+      volumes:
+      - name: bundle
+        configMap:
+          name: caption-worker-dbd99796a008
+      - name: credentials
+        secret:
+          secretName: caption-worker-deploy
+          defaultMode: 288
+      - name: work
+        emptyDir:
+          medium: Memory
+          sizeLimit: 1Mi
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: caption-worker-reconcile
+  namespace: monitoring
+spec:
+  schedule: '*/5 * * * *'
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 240
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 240
+      template:
+        metadata:
+          labels:
+            app: caption-worker-installer
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          nodeSelector:
+            kubernetes.io/arch: amd64
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65534
+            runAsGroup: 65534
+            fsGroup: 65534
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+          - name: install
+            image: alpine/git:v2.49.1@sha256:53a6239398162098fed2f49a46512f9cbba9e3f31b9f2cea4fa90129ee069a99
+            command:
+            - /bin/sh
+            - -ec
+            - cp /credentials/id_ed25519 /work/deploy.key; chmod 600 /work/deploy.key; exec ssh -T -o BatchMode=yes -o ConnectTimeout=10
+              -o ServerAliveInterval=15 -o ServerAliveCountMax=3 -o StrictHostKeyChecking=yes -o UserKnownHostsFile=/credentials/known_hosts
+              -i /work/deploy.key root@pumped-piglet.maas caption-reconcile < /bundle/bundle.json
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop:
+                - ALL
+            resources:
+              requests:
+                cpu: 10m
+                memory: 32Mi
+              limits:
+                cpu: 100m
+                memory: 128Mi
+            volumeMounts:
+            - name: bundle
+              mountPath: /bundle
+              readOnly: true
+            - name: credentials
+              mountPath: /credentials
+              readOnly: true
+            - name: work
+              mountPath: /work
+          volumes:
+          - name: bundle
+            configMap:
+              name: caption-worker-dbd99796a008
+          - name: credentials
+            secret:
+              secretName: caption-worker-deploy
+              defaultMode: 288
+          - name: work
+            emptyDir:
+              medium: Memory
+              sizeLimit: 1Mi

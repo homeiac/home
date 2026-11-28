@@ -16,6 +16,8 @@ import time
 
 
 def main() -> None:
+    if Path('/opt/knowledge-index/caption-gitops/applied.json').exists():
+        raise RuntimeError("Caption worker is GitOps-managed; regenerate and push its ConfigMap")
     payload = json.load(sys.stdin)
     os.umask(0o077)
     root = Path("/opt/knowledge-index")
@@ -28,8 +30,16 @@ def main() -> None:
     subprocess.run(["systemctl", "is-active", "--quiet", unit], check=True)
     if not metrics.parent.is_dir():
         raise RuntimeError("node-exporter textfile directory is missing")
-    files = {source: payload["media_summary.py"], root / "enrichers/pipeline_metrics.py": payload["pipeline_metrics.py"],
-             root / "enrichers/summary_cache.py": payload["summary_cache.py"]}
+    files = {root / "enrichers" / name: payload[name]
+             for name in ("media_summary.py", "pipeline_metrics.py", "summary_cache.py")}
+    parallel = int(payload.get("parallel", 1))
+    mac_assist = int(payload.get("mac_assist") is True)
+    if parallel < 1:
+        raise ValueError("Parallel summary count must be positive")
+    dispatch = payload["dispatch"]
+    if (dispatch["mode"] not in ("batch", "continuous") or dispatch["mac_routing"] not in ("fifo", "photo-first")
+            or type(dispatch["page_size"]) is not int or not 0 <= dispatch["page_size"] <= 512):
+        raise ValueError("Invalid Bonsai dispatch policy")
     for path, text in files.items():
         compile(text, str(path), "exec")
     backup = root / "backups" / ("pipeline-" + datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%dT%H%M%S%fZ"))
@@ -53,7 +63,15 @@ def main() -> None:
     try:
         for path, text in files.items():
             replace(path, text.encode(), 0o755 if path == source else 0o644)
-        replace(dropin, b"[Service]\nEnvironment=KI_PIPELINE_PROM=/var/lib/prometheus/node-exporter/knowledge_index_pipeline.prom\n", 0o644)
+        replace(dropin, ("[Service]\n"
+                         "Environment=KI_PIPELINE_PROM=/var/lib/prometheus/node-exporter/knowledge_index_pipeline.prom\n"
+                         f"Environment=KI_MAC_BONSAI={mac_assist}\n"
+                         f"Environment=KI_SUMMARY_PARALLEL={parallel}\n"
+                         f"Environment=KI_GPU_DISPATCH_MODE={dispatch['mode']}\n"
+                         f"Environment=KI_GPU_DISPATCH_SIZE={dispatch['page_size']}\n"
+                         "Environment=KI_GPU_DISPATCH_GIT_REF=refs/heads/codex/photo-enrichment-217\n"
+                         "Environment=KI_GPU_DISPATCH_POLICY_URL=https://raw.githubusercontent.com/homeiac/home/{revision}/scripts/knowledge-index/bonsai-dispatch-policy.json\n"
+                         f"Environment=KI_MAC_ROUTING={dispatch['mac_routing']}\n").encode(), 0o644)
         subprocess.run(["systemctl", "daemon-reload"], check=True)
         started = time.time()
         subprocess.run(["systemctl", "restart", unit], check=True, timeout=45)
