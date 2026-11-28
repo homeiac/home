@@ -15,6 +15,7 @@ import duckdb
 
 from .faces import MODEL_ID, similarity
 from .metadata import VERSION, PHOTO_EXTENSIONS, contained, oriented_image, read_metadata
+from .location_evidence import photo_place
 from .metrics import Metrics
 
 
@@ -241,7 +242,12 @@ class Store:
         condition = """coalesce(CAST(CAST(timezone(?,to_timestamp(capture_ts)) AS DATE) AS VARCHAR),'unknown')=?
             AND NOT EXISTS (SELECT 1 FROM catalog.gphotos_album_dup d WHERE d.path=m.path)"""
         total = self.rows("SELECT count(*) AS n FROM enriched_media m WHERE " + condition, [timezone, date])[0]["n"]
-        photos = self.rows("SELECT * FROM enriched_media m WHERE " + condition + " ORDER BY capture_ts NULLS LAST, path LIMIT ? OFFSET ?",
+        photos = self.rows("""SELECT m.*, (SELECT array_agg(DISTINCT f.person ORDER BY f.person)
+                           FROM faces f JOIN face_scans fs ON fs.path=f.path AND fs.size_bytes=f.size_bytes
+                               AND fs.mtime_ns=f.mtime_ns AND fs.model=f.model
+                           WHERE f.path=m.path AND f.size_bytes=m.size_bytes AND f.label_source='user'
+                               AND f.person IS NOT NULL) AS confirmed_people
+                           FROM enriched_media m WHERE """ + condition + " ORDER BY capture_ts NULLS LAST, path LIMIT ? OFFSET ?",
                            [timezone, date, limit, offset])
         return dict(photos=photos, total=total, offset=offset)
 
@@ -251,6 +257,7 @@ class Store:
         file = self.source_file(path)
         photo["faces"] = self.rows("SELECT id, box, confidence, model, person, label_source, updated_at AS revision FROM faces WHERE path=? AND size_bytes=? AND mtime_ns=? ORDER BY id",
                                    [path, photo["size_bytes"], file.stat().st_mtime_ns])
+        photo["place_evidence"] = photo_place(photo, self.state / "luna-backfill" / "immich-context.sqlite3")
         return photo
 
     def _history(self, action: str, payload: dict) -> None:
