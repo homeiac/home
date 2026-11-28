@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>A private platform for life stories</title>
+<style>
+:root{--paper:#f3f4ed;--ink:#143c39;--muted:#536c67;--teal:#2f8e7f;--lime:#d9ef92;--orange:#bf592c;--line:#b7cbc1}
+*{box-sizing:border-box}
+body{margin:0;background:#112f2d;color:var(--ink);font-family:Inter,ui-sans-serif,system-ui,-apple-system,sans-serif}
+button,a{touch-action:manipulation}
+button:focus-visible,a:focus-visible{outline:3px solid var(--orange);outline-offset:5px}
+.slide{display:none;position:relative;min-height:calc(100vh - 64px);padding:4.5vh 5.5vw 3vh;background:var(--paper);overflow:hidden}
+.slide.active{display:flex;flex-direction:column}
+.eyebrow{font-size:13px;letter-spacing:2.7px;text-transform:uppercase;color:var(--muted);font-weight:700;margin-bottom:12px}
+h1{font-size:clamp(42px,5.3vw,82px);font-weight:650;line-height:1.04;letter-spacing:-3px;margin:0 0 24px;max-width:1050px}
+h2{font-size:clamp(32px,3.6vw,56px);line-height:1.08;letter-spacing:-1.6px;margin:0 0 22px}
+p{font-size:clamp(17px,1.5vw,23px);line-height:1.45;margin:0 0 18px;max-width:980px}
+.sub{color:var(--muted)}
+.body{flex:1;display:flex;flex-direction:column;justify-content:center;min-height:0}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:35px;align-items:center}
+.three{display:grid;grid-template-columns:repeat(3,1fr);gap:25px}
+.four{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
+.value{border-top:3px solid var(--teal);padding-top:18px}
+.value b{font-size:25px;display:block;margin-bottom:10px}
+.value span{font-size:18px;color:var(--muted);line-height:1.45}
+.big{font-size:clamp(48px,5vw,78px);letter-spacing:-3px;line-height:1.1;font-weight:650}
+.unit{font-size:18px;color:var(--muted);margin-top:8px}
+.tag{font-size:13px;letter-spacing:1px;font-weight:700;text-transform:uppercase;color:var(--orange);margin-bottom:14px}
+.source{font-size:12px;color:var(--muted);margin-top:16px;line-height:1.45}
+.source a{color:inherit}
+.note{font-size:15px;color:var(--muted);line-height:1.45;margin-top:12px}
+.chart{width:100%;max-height:410px}
+.shot{display:block;max-width:100%;width:auto;max-height:48vh;object-fit:contain;border:1px solid var(--line);border-radius:8px;background:#101217}
+.architecture{width:100%;max-height:58vh;object-fit:contain}
+.focus-shot{width:100%;overflow:hidden;border:1px solid var(--line);border-radius:8px;aspect-ratio:1512/230;background:#101217}
+.focus-shot img{display:block;width:100%;max-width:none;margin-top:-24.6%}
+.focus-shot.policy img{margin-top:-22%}
+.badge{display:inline-block;background:var(--lime);padding:7px 11px;font-size:15px;border-radius:5px}
+.dark{background:var(--ink);color:var(--paper)}
+.dark .eyebrow,.dark .sub,.dark .source,.dark .note{color:#b7cbc1}
+.dark .value{border-color:var(--lime)}
+.dark .value span{color:#b7cbc1}
+.accent{color:var(--orange)}
+.dark .accent{color:var(--lime)}
+.flow{display:flex;align-items:stretch;gap:9px;margin:18px 0}
+.flow .node{background:#fff;border:1px solid var(--line);border-radius:9px;padding:18px 12px;flex:1;font-size:18px;line-height:1.35}
+.flow .node b{display:block;font-size:30px;color:var(--teal);margin-bottom:8px}
+.flow .arrow{align-self:center;color:var(--teal);font-size:25px}
+.small{font-size:15px;color:var(--muted)}
+.compare{display:grid;grid-template-columns:160px 1fr 80px;gap:14px;align-items:center;margin:15px 0;font-size:18px}
+.bar{height:29px;background:var(--teal);width:var(--w);border-radius:0 4px 4px 0;transform-origin:left}
+.bar.before{background:#afc4bc}
+.active .bar{animation:grow .9s both}
+.stat{border-left:3px solid var(--orange);padding:10px 20px;margin:10px 0}
+.stat strong{font-size:34px}
+.gridnotes{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.problem{padding:20px;background:#fff;border:1px solid var(--line);border-radius:10px}
+.problem h3{font-size:22px;margin:0 0 15px}
+.problem p{font-size:17px;margin:0}
+.problem .cause{color:var(--orange);margin-bottom:10px}
+.legend{font-size:15px;color:var(--muted);display:flex;gap:25px}
+.swatch{display:inline-block;width:14px;height:14px;margin-right:7px;background:var(--teal)}
+.waiting{background:#e4c4af}
+.timeline{width:100%;max-height:320px}
+.active .packet{animation:travel 4s linear infinite}
+.active .pulse{animation:pulse 2.3s ease-in-out infinite}
+.active .body{animation:reveal .5s both}
+nav{height:64px;display:flex;align-items:center;gap:15px;padding:0 5.5vw;color:var(--paper);background:#112f2d}
+nav button{border:1px solid #6d8c83;color:var(--paper);background:transparent;border-radius:6px;padding:7px 16px;font-size:19px;cursor:pointer}
+nav button:disabled{opacity:.3;cursor:default}
+nav a{color:#c8d9d3;font-size:13px;text-decoration:none}
+#count{font-variant-numeric:tabular-nums;min-width:62px;font-size:14px}
+.progress{flex:1;height:3px;background:#42665d}
+.progress span{height:100%;display:block;background:var(--lime);transition:width .3s}
+.keyhint{font-size:12px;color:#b7cbc1}
+svg text{font-family:inherit}
+ @keyframes grow{from{transform:scaleX(0)}
+to{transform:scaleX(1)}
+}
+@keyframes reveal{from{opacity:0;transform:translateY(8px)}
+to{opacity:1;transform:none}
+}
+@keyframes travel{from{transform:translateX(0)}
+to{transform:translateX(560px)}
+}
+@keyframes pulse{50%{opacity:.45}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}
+}
+@media(max-width:760px){.slide{padding:28px 22px;min-height:calc(100vh - 64px)}
+h1{letter-spacing:-1.5px}
+h2{letter-spacing:-.7px}
+.row,.three,.four,.gridnotes{grid-template-columns:1fr;gap:18px}
+.four{grid-template-columns:1fr 1fr}
+.value b{font-size:20px}
+.value span{font-size:16px}
+.flow{flex-wrap:wrap}
+.flow .node{min-width:130px}
+.flow .arrow{display:none}
+.shot{max-height:40vh}
+.architecture{max-height:none}
+.compare{grid-template-columns:110px 1fr 58px;font-size:15px}
+.source{font-size:11px}
+.keyhint{display:none}
+nav{padding:0 15px;gap:9px}
+.big{font-size:46px}
+.body{justify-content:flex-start}
+.chart{max-height:none}
+}
+@media print{@page{size:landscape;margin:0}
+.slide,.slide.active{display:flex;break-after:page;height:100vh;min-height:0;padding:30px 50px}
+.slide:last-of-type{break-after:auto}
+nav{display:none}
+*{animation:none!important;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+.shot{max-height:48vh}
+}
+
+</style>
+</head>
+<body>
+<section class="slide dark active" data-title="A platform for life stories" aria-label="Slide 1: A platform for life stories">
+<div class="eyebrow">Private photo memory platform · Final results · November 25, 2026</div>
+<div class="body">
+<h1>More than a trip on a map.<br>A platform for life stories.</h1>
+<p class="sub">Connect people, activities and spoken memories across years and places.</p>
+<div class="three" style="margin-top:32px">
+<div class="value"><b>Life</b><span>Follow an interest as it grows.</span></div>
+<div class="value"><b>Family</b><span>Connect moments across generations.</span></div>
+<div class="value"><b>Work</b><span>Recall a journey across roles and places.</span></div>
+</div>
+<div class="stat" style="margin-top:35px"><strong>85,889 photos · 6,909 video stories</strong><div class="unit" style="color:#b7cbc1">85,889 photos described locally. Saved speech adds context to video stories.</div></div>
+</div>
+<div class="source">Immich supplies the gallery and saved context. Local descriptions and useful speech extend that into the memory platform. Journey writing and private MCP access are future applications.</div>
+</section>
+<section class="slide" data-title="Final architecture" aria-label="Slide 2: Final architecture">
+<div class="eyebrow">01 / How it works</div>
+<h2>Keep the originals. Describe them locally.</h2>
+<div class="body">
+<img class="architecture" src="assets/local-photo-pipeline/architecture.svg" alt="Cloud sources feed validated host ingest, ZFS originals and an independent copy. Immich and PostgreSQL supply context to local or optional cloud caption workers. Parquet and DuckDB support analysis. Git and Grafana form a feedback loop.">
+</div>
+<div class="source">Photos path shown; Drive/OneDrive use the existing copy job. USB covers the quota subset, not all photos. Optional Luna sends media/context to a cloud service. Visual captions + Whisper speech feed saved stories; private originals remain the evidence. Resources still use the Flux preview branch.</div>
+</section>
+<section class="slide" data-title="Immich integration" aria-label="Slide 3: Immich integration">
+<div class="eyebrow">02 / Keep the gallery; reuse its context</div>
+<h2>Immich connects the archive to everyday use.</h2>
+<div class="body">
+<div class="flow">
+<div class="node"><b>Originals</b>Read-only external library<br>Preserve files and sidecars</div><span class="arrow">→</span>
+<div class="node"><b>Immich</b>Browse people and places<br>Dates, GPS, faces and OCR</div><span class="arrow">→</span>
+<div class="node"><b>Memory platform</b>Reuse saved context<br>Query captions across years</div>
+</div>
+<div class="row" style="margin-top:28px">
+<div class="value"><b>Immich → platform</b><span>Export saved places and visible named people. Match the file and face carefully; preserve human decisions.</span></div>
+<div class="value"><b>Platform → Immich</b><span>Preserve catalogue captions, tags and context through the API in a separate custom metadata record.</span></div>
+</div>
+<p class="note" style="margin-top:28px">Immich remains the familiar gallery. The added query layer connects descriptions, people, dates and speech for future life, family and work journeys.</p>
+</div>
+<div class="source">Custom metadata is not native Description search. Native caption/GPS/date writes are gated; native face transfer is disabled. Current caption coverage does not certify every sync is complete. <a href="../../scripts/knowledge-index/photo_enrichment/README.md#reuse-names-and-places-from-immich">Context reuse</a> · <a href="../runbooks/immich-knowledge-index-reconciliation.md">Preservation boundary</a>.</div>
+</section>
+<section class="slide" data-title="Local descriptions at a practical speed" aria-label="Slide 4: Local descriptions at a practical speed">
+<div class="eyebrow">03 / Make the local backlog practical</div>
+<h2>Two home GPUs made steady progress.</h2>
+<div class="body">
+<div class="row">
+<div><div class="tag">Local descriptions saved per minute</div>
+<div class="compare"><span>RTX alone</span><div class="bar before" style="--w:53.3%"></div><b>16.0</b></div>
+<div class="compare"><span>RTX + Mac</span><div class="bar" style="--w:74.3%"></div><b>22.3</b></div>
+<div class="stat"><strong>39% higher throughput</strong><div class="unit">223 local descriptions saved in the later ten-minute window</div></div>
+</div>
+<div><div class="tag">A separate photo-only measurement</div>
+<div class="big">31.4</div><div class="unit">photos described per minute · RTX + Mac</div>
+<div class="stat"><strong>943 photos in 30 minutes</strong></div>
+<p class="note">Both GPUs working on photos, with no cloud processing or cache hits in this sample.</p></div>
+</div>
+<p class="note">A completed local description is saved and skipped on the next scan. A failed request can retry. We are measuring persisted work, not just GPU activity.</p>
+</div>
+<div class="source">The ten-minute windows used different files; 39% is an observed increase. The 30-minute result is a separate photos-first trial, not another step in a controlled experiment. <a href="assets/local-photo-pipeline/evidence.md">Measurement scope</a>.</div>
+</section>
+<section class="slide" data-title="Start the next job" aria-label="Slide 5: Start the next job">
+<div class="eyebrow">04 / Remove the waiting between jobs</div>
+<h2>The GPUs were waiting for the queue.</h2>
+<div class="body">
+<svg class="timeline" viewBox="0 0 1100 330" role="img" aria-label="Conceptual scheduling diagram: a batch barrier leaves slots waiting for one long request; continuous refill starts new work on each free slot.">
+<defs>
+<pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse">
+<path d="M0 8L8 0" stroke="#bf592c" opacity=".3"/>
+</pattern>
+<clipPath id="lane">
+<rect x="250" y="205" width="760" height="95"/>
+</clipPath>
+</defs>
+<g font-size="21" fill="#143c39">
+<text x="10" y="60">Wait for the batch</text>
+<text x="10" y="230">Start the next job</text>
+<text x="250" y="20" font-size="15">time →</text>
+</g>
+<g fill="#2f8e7f">
+<rect x="250" y="40" width="210" height="35" rx="5"/>
+<rect x="250" y="85" width="410" height="35" rx="5"/>
+<rect x="250" y="130" width="630" height="35" rx="5"/>
+</g>
+<g fill="url(#hatch)">
+<rect x="460" y="40" width="420" height="35"/>
+<rect x="660" y="85" width="220" height="35"/>
+</g>
+<path d="M890 30V175" stroke="#bf592c" stroke-width="3" stroke-dasharray="5 5"/>
+<text x="910" y="105" fill="#bf592c" font-size="16">wait for all</text>
+<g fill="#2f8e7f">
+<rect x="250" y="205" width="210" height="35" rx="5"/>
+<rect x="475" y="205" width="210" height="35" rx="5"/>
+<rect x="700" y="205" width="210" height="35" rx="5"/>
+<rect x="250" y="250" width="410" height="35" rx="5"/>
+<rect x="675" y="250" width="335" height="35" rx="5"/>
+</g>
+<g clip-path="url(#lane)">
+<circle class="packet" cx="260" cy="222" r="6" fill="#d9ef92"/>
+</g>
+</svg>
+<div class="legend">
+<span>
+<i class="swatch">
+</i>Working</span>
+<span>
+<i class="swatch waiting">
+</i>Waiting for other jobs</span>
+</div>
+<p class="note">Refill a free slot as soon as a request finishes. Local output rose from 21.4 to 28.0 descriptions/min in these samples; fewer slow videos also contributed.</p>
+</div>
+<div class="source">Diagram illustrates the mechanism; bar lengths are not measured task durations. <a href="../../scripts/knowledge-index/bonsai-dispatch.md">Dispatch policy</a>.</div>
+</section>
+<section class="slide" data-title="Live tuning loop" aria-label="Slide 6: Live tuning loop">
+<div class="eyebrow">05 / Keep the tuning honest</div>
+<h2>Measure progress. Tune one setting.</h2>
+<div class="body">
+<div class="flow">
+<div class="node">
+<b>1</b>Save one change<br>in Git</div>
+<span class="arrow">→</span>
+<div class="node">
+<b>2</b>Check when<br>it took effect</div>
+<span class="arrow">→</span>
+<div class="node">
+<b>3</b>Watch for 2 min;<br>measure for 10</div>
+<span class="arrow">→</span>
+<div class="node">
+<b>4</b>Count saved files;<br>compare photos/videos</div>
+<span class="arrow">→</span>
+<div class="node">
+<b>5</b>Keep it or<br>undo it</div>
+</div>
+<div class="focus-shot policy">
+<img src="assets/local-photo-pipeline/grafana-live-tuning.jpg" alt="Cropped actual Grafana panels showing GPU slots and the applied policy timestamp.">
+</div>
+<p class="note">Watch RTX and Mac separately. Verify saved local descriptions, latency and the applied settings. The worker finishes in-flight requests before changing policy; failed fetches retain the last valid settings.</p>
+</div>
+<div class="source">Actual Grafana panel crop; November 21 11:00–November 22 02:00 UTC. <a href="assets/local-photo-pipeline/grafana-live-tuning.jpg">Open full-size image</a>.</div>
+</section>
+<section class="slide" data-title="Video stories and speech" aria-label="Slide 7: Video stories and speech">
+<div class="eyebrow">06 / Photos were useful; videos needed more</div>
+<h2>A video needs the event and the conversation.</h2>
+<div class="body">
+<div class="flow">
+<div class="node"><b>8 moments</b>768px previews<br>Keep the event sequence</div><span class="arrow">→</span>
+<div class="node"><b>Saved vision</b>Main activity + changes<br>Concise story prompt</div><span class="arrow">+</span>
+<div class="node"><b>Whisper</b>Timestamped speech<br>Mac + spare CPU</div><span class="arrow">→</span>
+<div class="node"><b>One story</b>Add reliable context<br>Keep source evidence</div>
+</div>
+<div class="row" style="margin-top:22px">
+<div><div class="tag">RTX · two requests · videos/min</div>
+<div class="compare"><span>Before · 1024px</span><div class="bar before" style="--w:66.2%"></div><b>5.96</b></div>
+<div class="compare"><span>After · 768px</span><div class="bar" style="--w:97%"></div><b>8.73</b></div>
+<div class="stat"><strong>46% higher throughput</strong></div></div>
+<div><div class="tag">Mac · four requests → one · videos/min</div>
+<div class="compare"><span>Before · 1024px</span><div class="bar before" style="--w:34.2%"></div><b>3.08</b></div>
+<div class="compare"><span>After · 768px</span><div class="bar" style="--w:53.2%"></div><b>4.79</b></div>
+<div class="stat"><strong>56% higher throughput</strong></div></div>
+</div>
+<p class="note">Whisper sample: 152 seconds of audio processed in 7.9 seconds on the Mac, 26.7 on RTX, 147.4 on CPU. Production uses Mac + CPU, leaving RTX available for Immich.</p>
+</div>
+<div class="source">Video: same six clips, model requests only; decoding/warmup excluded, shared hardware. Audio: six short clips + silence control, warm beam-one services; extraction excluded. These are bounded trials, not whole-library runtime or accuracy scores. <a href="assets/local-photo-pipeline/evidence.md#final-video-and-audio-results">Evidence</a>.</div>
+</section>
+<section class="slide" data-title="Optional cloud assistance" aria-label="Slide 8: Optional cloud assistance">
+<div class="eyebrow">07 / Local is the baseline; cloud is optional help</div>
+<h2>Cloud helped. Local captions remain the foundation.</h2>
+<div class="body">
+<div class="row">
+<div><div class="tag">Local · existing RTX 3070 + Mac</div>
+<div class="big">85,889</div><div class="unit">photo groups described locally · 99.999% coverage</div>
+<div class="stat"><strong>No per-request API fee</strong><div class="unit">Electricity and hardware cost were not measured.</div></div>
+<p class="note">One successful local description per item is the target. A separate cloud opinion is optional; local coverage does not wait for it.</p></div>
+<div><div class="tag">Optional comparison · time for 70,000 photos</div>
+<div class="compare"><span>RTX + Mac<br><small>projected</small></span><div class="bar" style="--w:100%"></div><b>37h 09m</b></div>
+<div class="compare"><span>Luna<br><small>actual interval</small></span><div class="bar before" style="--w:58.56%"></div><b>21h 46m</b></div>
+<p class="note">Luna's interval was 15h 24m shorter: 41% less elapsed time than the local projection.</p>
+<div class="stat"><strong>~$43.33</strong><div class="unit">Full Luna caption campaign · 77,707 outputs<br>API-equivalent estimate, not an invoice</div></div></div>
+</div>
+<p class="note">Cloud also handled selected text reconciliation and difficult speech. Observed reconciliation rate: $0.869/1,000; audio-text checks: ~$0.50 API-equivalent estimate.</p>
+</div>
+<div class="source">Local projection uses 31.4 photos/min with both GPUs available. Luna's interval includes other work and interruptions; this is not a controlled race or a blind quality comparison. No numerical local-cost saving is claimed. <a href="assets/local-photo-pipeline/evidence.md#frontier-model-versus-local-gpu">Time/cost evidence</a>.</div>
+</section>
+<section class="slide" data-title="Queryable memories" aria-label="Slide 9: Queryable memories">
+<div class="eyebrow">08 / The platform beyond the gallery</div>
+<h2>Now follow a person or interest across years.</h2>
+<div class="body">
+<div class="three">
+<div class="value"><b>PostgreSQL</b><span>Current names, human decisions and work state.</span></div>
+<div class="value"><b>Parquet</b><span>Local captions, speech and metadata with provenance.</span></div>
+<div class="value"><b>DuckDB</b><span>Join and analyse saved evidence across the library.</span></div>
+</div>
+<div class="flow" style="margin-top:40px">
+<div class="node"><b>People + dates</b>Who was there?<br>When did it happen?</div><span class="arrow">+</span>
+<div class="node"><b>Activity + speech</b>What was happening?<br>What was discussed?</div><span class="arrow">→</span>
+<div class="node"><b>Journey evidence</b>Follow a thread across<br>different years and places</div>
+</div>
+<p style="margin-top:25px">“How did this interest develop over the years?”</p>
+<p class="sub">An example question the data can support—not an answer generated for this deck.</p>
+</div>
+<div class="source">Delivered: the private, queryable evidence layer. Next applications: guided story writing and a private MCP interface with chosen sharing boundaries. No automatic journey writer or graph database is claimed.</div>
+</section>
+<section class="slide dark" data-title="Final results and lessons" aria-label="Slide 10: Final results and lessons">
+<div class="eyebrow">09 / The platform is ready</div>
+<h2>The local archive is ready for life stories.</h2>
+<div class="body">
+<div class="three" style="margin-bottom:30px">
+<div class="value"><b>85,889 / 85,890</b><span>Photo groups described locally<br>99.999% coverage</span></div>
+<div class="value"><b>6,885 / 6,914</b><span>Video groups described locally<br>24 more use saved cloud captions</span></div>
+<div class="value"><b>6,909</b><span>Video stories saved<br>Audio checked; useful speech retained</span></div>
+</div>
+<div class="gridnotes">
+<div class="problem" style="color:var(--ink)"><h3>Finished work kept coming back</h3><p class="cause">Different captions tied at the same timestamp.</p><p>Choose one deterministically. Repeat scans now requeue zero unchanged stories.</p></div>
+<div class="problem" style="color:var(--ink)"><h3>Retrying did not fix bad JSON</h3><p class="cause">Repetitive speech drove one model response to its token limit.</p><p>Filter unreliable input; route usable failures to Luna. Preserve the evidence.</p></div>
+</div>
+<p class="sub" style="margin-top:25px">Keep the memory. Reuse the work. Make uncertainty visible.</p>
+</div>
+<div class="source">Final audit: Nov 25, 10:31 a.m. Pacific. Groups use filename/size copy matching, not content hashes. Six damaged sources accepted as exceptions. Optional paired reconciliation: 77,463 complete, 220 skipped, 0 critical conflicts. No pending story work or duplicate story rows; seven repetitive transcripts explicitly withheld. <a href="assets/local-photo-pipeline/evidence.md#final-results-november-25">Final evidence</a>.</div>
+</section>
+<nav aria-label="Slide navigation">
+<button id="prev" aria-label="Previous slide">←</button>
+<span id="count" aria-live="polite">1 / 10</span>
+<button id="next" aria-label="Next slide">→</button>
+<div class="progress" aria-hidden="true">
+<span id="progress">
+</span>
+</div>
+<span class="keyhint">← → keys · Home / End</span>
+<a href="2026-11-15-taking-my-files-back-from-google-and-onedrive.md">Article</a>
+</nav>
+<script>
+(()=>{'use strict';const slides=[...document.querySelectorAll('.slide')],prev=document.getElementById('prev'),next=document.getElementById('next');let current=0;function show(i){current=Math.max(0,Math.min(slides.length-1,i));slides.forEach((s,n)=>{s.classList.toggle('active',n===current);s.setAttribute('aria-hidden',String(n!==current));});document.getElementById('count').textContent=`${current+1} / ${slides.length}`;document.getElementById('progress').style.width=`${(current+1)/slides.length*100}%`;prev.disabled=current===0;next.disabled=current===slides.length-1;history.replaceState(null,'',`#${current+1}`);document.title=`${current+1}. ${slides[current].dataset.title} — Private photo memory platform`;window.scrollTo(0,0)}prev.addEventListener('click',()=>show(current-1));next.addEventListener('click',()=>show(current+1));document.addEventListener('keydown',e=>{if(e.altKey||e.ctrlKey||e.metaKey||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;if(e.key==='ArrowRight'||(e.key===' '&&e.target===document.body)){e.preventDefault();show(current+1)}if(e.key==='ArrowLeft'){e.preventDefault();show(current-1)}if(e.key==='Home'){e.preventDefault();show(0)}if(e.key==='End'){e.preventDefault();show(slides.length-1)}});window.addEventListener('hashchange',()=>show((parseInt(location.hash.slice(1),10)||1)-1));show((parseInt(location.hash.slice(1),10)||1)-1)})();
+</script>
+</body>
+</html>

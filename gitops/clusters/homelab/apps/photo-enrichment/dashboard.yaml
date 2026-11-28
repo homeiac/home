@@ -1,0 +1,1072 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-dashboard-photo-app
+  namespace: monitoring
+  labels:
+    grafana_dashboard: '1'
+  annotations:
+    grafana_folder: Homelab
+data:
+  photo-app.json: "{\n  \"uid\": \"photo-app\",\n  \"title\": \"Photo App \\u00b7\
+    \ Immich bottlenecks & triage\",\n  \"schemaVersion\": 39,\n  \"version\": 1,\n\
+    \  \"tags\": [\n    \"photos\",\n    \"otel\"\n  ],\n  \"refresh\": \"10s\",\n\
+    \  \"time\": {\n    \"from\": \"now-1h\",\n    \"to\": \"now\"\n  },\n  \"timezone\"\
+    : \"browser\",\n  \"panels\": [\n    {\n      \"id\": 1,\n      \"title\": \"\
+    Immich thumbnails waiting\",\n      \"type\": \"stat\",\n      \"datasource\"\
+    : {\n        \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\n    \
+    \  },\n      \"gridPos\": {\n        \"x\": 0,\n        \"y\": 0,\n        \"\
+    w\": 6,\n        \"h\": 4\n      },\n      \"targets\": [\n        {\n       \
+    \   \"refId\": \"A\",\n          \"expr\": \"sum(immich_queue_jobs{queue=\\\"\
+    thumbnail_generation\\\",state=~\\\"waiting|delayed|prioritized|paused\\\"})\"\
+    ,\n          \"legendFormat\": \"\",\n          \"instant\": true,\n         \
+    \ \"range\": false\n        }\n      ],\n      \"fieldConfig\": {\n        \"\
+    defaults\": {\n          \"unit\": \"short\"\n        },\n        \"overrides\"\
+    : []\n      },\n      \"options\": {\n        \"legend\": {\n          \"displayMode\"\
+    : \"list\",\n          \"placement\": \"bottom\"\n        },\n        \"reduceOptions\"\
+    : {\n          \"calcs\": [\n            \"lastNotNull\"\n          ]\n      \
+    \  }\n      },\n      \"description\": \"Waiting + delayed + prioritized + paused\
+    \ BullMQ jobs. Missing telemetry is not zero. Active jobs are shown separately.\"\
+    \n    },\n    {\n      \"id\": 2,\n      \"title\": \"Immich thumbnails completed\
+    \ / minute\",\n      \"type\": \"stat\",\n      \"datasource\": {\n        \"\
+    type\": \"prometheus\",\n        \"uid\": \"prometheus\"\n      },\n      \"gridPos\"\
+    : {\n        \"x\": 6,\n        \"y\": 0,\n        \"w\": 6,\n        \"h\": 4\n\
+    \      },\n      \"targets\": [\n        {\n          \"refId\": \"A\",\n    \
+    \      \"expr\": \"(((sum(rate(immich_jobs_asset_generate_thumbnails_success_total{namespace=\\\
+    \"immich-pilot\\\",endpoint=\\\"metrics-ms\\\"}[5m]))) or (sum(immich_queue_jobs{queue=\\\
+    \"thumbnail_generation\\\",state=~\\\"waiting|delayed|prioritized|paused\\\"})\
+    \ == 0))) * 60\",\n          \"legendFormat\": \"\",\n          \"instant\": true,\n\
+    \          \"range\": false\n        }\n      ],\n      \"fieldConfig\": {\n \
+    \       \"defaults\": {\n          \"unit\": \"short\"\n        },\n        \"\
+    overrides\": []\n      },\n      \"options\": {\n        \"legend\": {\n     \
+    \     \"displayMode\": \"list\",\n          \"placement\": \"bottom\"\n      \
+    \  },\n        \"reduceOptions\": {\n          \"calcs\": [\n            \"lastNotNull\"\
+    \n          ]\n        }\n      },\n      \"description\": \"Successful asset\
+    \ thumbnail jobs over the last five minutes; not individual image variants.\"\n\
+    \    },\n    {\n      \"id\": 3,\n      \"title\": \"Immich thumbnail drain estimate\"\
+    ,\n      \"type\": \"stat\",\n      \"datasource\": {\n        \"type\": \"prometheus\"\
+    ,\n        \"uid\": \"prometheus\"\n      },\n      \"gridPos\": {\n        \"\
+    x\": 12,\n        \"y\": 0,\n        \"w\": 6,\n        \"h\": 4\n      },\n \
+    \     \"targets\": [\n        {\n          \"refId\": \"A\",\n          \"expr\"\
+    : \"(sum(immich_queue_jobs{queue=\\\"thumbnail_generation\\\",state=~\\\"waiting|delayed|prioritized|paused\\\
+    \"}) / (((sum(rate(immich_jobs_asset_generate_thumbnails_success_total{namespace=\\\
+    \"immich-pilot\\\",endpoint=\\\"metrics-ms\\\"}[5m]))) or (sum(immich_queue_jobs{queue=\\\
+    \"thumbnail_generation\\\",state=~\\\"waiting|delayed|prioritized|paused\\\"})\
+    \ == 0)) > 0)) or (sum(immich_queue_jobs{queue=\\\"thumbnail_generation\\\",state=~\\\
+    \"waiting|delayed|prioritized|paused\\\"}) == 0)\",\n          \"legendFormat\"\
+    : \"\",\n          \"instant\": true,\n          \"range\": false\n        }\n\
+    \      ],\n      \"fieldConfig\": {\n        \"defaults\": {\n          \"unit\"\
+    : \"s\"\n        },\n        \"overrides\": []\n      },\n      \"options\": {\n\
+    \        \"legend\": {\n          \"displayMode\": \"list\",\n          \"placement\"\
+    : \"bottom\"\n        },\n        \"reduceOptions\": {\n          \"calcs\": [\n\
+    \            \"lastNotNull\"\n          ]\n        }\n      },\n      \"description\"\
+    : \"Backlog divided by five-minute completion rate. Assumes no new arrivals; no\
+    \ estimate while stalled. Zero means empty queue.\"\n    },\n    {\n      \"id\"\
+    : 4,\n      \"title\": \"Immich telemetry source health\",\n      \"type\": \"\
+    stat\",\n      \"datasource\": {\n        \"type\": \"prometheus\",\n        \"\
+    uid\": \"prometheus\"\n      },\n      \"gridPos\": {\n        \"x\": 18,\n  \
+    \      \"y\": 0,\n        \"w\": 6,\n        \"h\": 4\n      },\n      \"targets\"\
+    : [\n        {\n          \"refId\": \"A\",\n          \"expr\": \"immich_observer_source_up\"\
+    ,\n          \"legendFormat\": \"{{source}}\",\n          \"instant\": true,\n\
+    \          \"range\": false\n        }\n      ],\n      \"fieldConfig\": {\n \
+    \       \"defaults\": {\n          \"unit\": \"short\"\n        },\n        \"\
+    overrides\": []\n      },\n      \"options\": {\n        \"legend\": {\n     \
+    \     \"displayMode\": \"list\",\n          \"placement\": \"bottom\"\n      \
+    \  },\n        \"reduceOptions\": {\n          \"calcs\": [\n            \"lastNotNull\"\
+    \n          ]\n        }\n      },\n      \"description\": \"1 = latest collection\
+    \ succeeded; 0 = failed. VPA starts reporting after policies are installed.\"\n\
+    \    },\n    {\n      \"id\": 5,\n      \"title\": \"Immich queue backlog over\
+    \ time\",\n      \"type\": \"timeseries\",\n      \"datasource\": {\n        \"\
+    type\": \"prometheus\",\n        \"uid\": \"prometheus\"\n      },\n      \"gridPos\"\
+    : {\n        \"x\": 0,\n        \"y\": 4,\n        \"w\": 12,\n        \"h\":\
+    \ 7\n      },\n      \"targets\": [\n        {\n          \"refId\": \"A\",\n\
+    \          \"expr\": \"sum by(queue)(immich_queue_jobs{state=~\\\"waiting|delayed|prioritized|paused\\\
+    \"})\",\n          \"legendFormat\": \"{{queue}}\"\n        }\n      ],\n    \
+    \  \"fieldConfig\": {\n        \"defaults\": {\n          \"unit\": \"short\"\n\
+    \        },\n        \"overrides\": []\n      },\n      \"options\": {\n     \
+    \   \"legend\": {\n          \"displayMode\": \"list\",\n          \"placement\"\
+    : \"bottom\"\n        },\n        \"reduceOptions\": {\n          \"calcs\": [\n\
+    \            \"lastNotNull\"\n          ]\n        }\n      },\n      \"description\"\
+    : \"\"\n    },\n    {\n      \"id\": 6,\n      \"title\": \"Immich active and\
+    \ failed jobs\",\n      \"type\": \"timeseries\",\n      \"datasource\": {\n \
+    \       \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\n      },\n\
+    \      \"gridPos\": {\n        \"x\": 12,\n        \"y\": 4,\n        \"w\": 12,\n\
+    \        \"h\": 7\n      },\n      \"targets\": [\n        {\n          \"refId\"\
+    : \"A\",\n          \"expr\": \"sum by(queue,state)(immich_queue_jobs{state=~\\\
+    \"active|failed\\\"})\",\n          \"legendFormat\": \"{{queue}} \\u00b7 {{state}}\"\
+    \n        }\n      ],\n      \"fieldConfig\": {\n        \"defaults\": {\n   \
+    \       \"unit\": \"short\"\n        },\n        \"overrides\": []\n      },\n\
+    \      \"options\": {\n        \"legend\": {\n          \"displayMode\": \"list\"\
+    ,\n          \"placement\": \"bottom\"\n        },\n        \"reduceOptions\"\
+    : {\n          \"calcs\": [\n            \"lastNotNull\"\n          ]\n      \
+    \  }\n      },\n      \"description\": \"Failed state is retained failed jobs,\
+    \ not an error rate. An empty failed queue does not prove progress.\"\n    },\n\
+    \    {\n      \"id\": 7,\n      \"title\": \"Immich CPU usage and hard limits\"\
+    ,\n      \"type\": \"timeseries\",\n      \"datasource\": {\n        \"type\"\
+    : \"prometheus\",\n        \"uid\": \"prometheus\"\n      },\n      \"gridPos\"\
+    : {\n        \"x\": 0,\n        \"y\": 11,\n        \"w\": 12,\n        \"h\"\
+    : 7\n      },\n      \"targets\": [\n        {\n          \"refId\": \"A\",\n\
+    \          \"expr\": \"sum by(pod)(rate(container_cpu_usage_seconds_total{namespace=\\\
+    \"immich-pilot\\\",container!=\\\"\\\",container!=\\\"POD\\\"}[5m]))\",\n    \
+    \      \"legendFormat\": \"{{pod}} usage\"\n        },\n        {\n          \"\
+    refId\": \"B\",\n          \"expr\": \"sum by(pod)(kube_pod_container_resource_limits{namespace=\\\
+    \"immich-pilot\\\",resource=\\\"cpu\\\"})\",\n          \"legendFormat\": \"{{pod}}\
+    \ limit\"\n        }\n      ],\n      \"fieldConfig\": {\n        \"defaults\"\
+    : {\n          \"unit\": \"cores\"\n        },\n        \"overrides\": []\n  \
+    \    },\n      \"options\": {\n        \"legend\": {\n          \"displayMode\"\
+    : \"list\",\n          \"placement\": \"bottom\"\n        },\n        \"reduceOptions\"\
+    : {\n          \"calcs\": [\n            \"lastNotNull\"\n          ]\n      \
+    \  }\n      },\n      \"description\": \"\"\n    },\n    {\n      \"id\": 8,\n\
+    \      \"title\": \"Immich CPU throttled periods\",\n      \"type\": \"timeseries\"\
+    ,\n      \"datasource\": {\n        \"type\": \"prometheus\",\n        \"uid\"\
+    : \"prometheus\"\n      },\n      \"gridPos\": {\n        \"x\": 12,\n       \
+    \ \"y\": 11,\n        \"w\": 12,\n        \"h\": 7\n      },\n      \"targets\"\
+    : [\n        {\n          \"refId\": \"A\",\n          \"expr\": \"100 * sum by(pod)(rate(container_cpu_cfs_throttled_periods_total{namespace=\\\
+    \"immich-pilot\\\",container!=\\\"\\\",container!=\\\"POD\\\"}[5m])) / sum by(pod)(rate(container_cpu_cfs_periods_total{namespace=\\\
+    \"immich-pilot\\\",container!=\\\"\\\",container!=\\\"POD\\\"}[5m]))\",\n    \
+    \      \"legendFormat\": \"{{pod}}\"\n        }\n      ],\n      \"fieldConfig\"\
+    : {\n        \"defaults\": {\n          \"unit\": \"percent\"\n        },\n  \
+    \      \"overrides\": []\n      },\n      \"options\": {\n        \"legend\":\
+    \ {\n          \"displayMode\": \"list\",\n          \"placement\": \"bottom\"\
+    \n        },\n        \"reduceOptions\": {\n          \"calcs\": [\n         \
+    \   \"lastNotNull\"\n          ]\n        }\n      },\n      \"description\":\
+    \ \"Share of CPU scheduling periods throttled by a hard limit; not percent CPU\
+    \ utilization. Correlate with backlog and throughput.\"\n    },\n    {\n     \
+    \ \"id\": 9,\n      \"title\": \"Immich memory usage and hard limits\",\n    \
+    \  \"type\": \"timeseries\",\n      \"datasource\": {\n        \"type\": \"prometheus\"\
+    ,\n        \"uid\": \"prometheus\"\n      },\n      \"gridPos\": {\n        \"\
+    x\": 0,\n        \"y\": 18,\n        \"w\": 12,\n        \"h\": 7\n      },\n\
+    \      \"targets\": [\n        {\n          \"refId\": \"A\",\n          \"expr\"\
+    : \"sum by(pod)(container_memory_working_set_bytes{namespace=\\\"immich-pilot\\\
+    \",container!=\\\"\\\",container!=\\\"POD\\\"})\",\n          \"legendFormat\"\
+    : \"{{pod}} usage\"\n        },\n        {\n          \"refId\": \"B\",\n    \
+    \      \"expr\": \"sum by(pod)(kube_pod_container_resource_limits{namespace=\\\
+    \"immich-pilot\\\",resource=\\\"memory\\\"})\",\n          \"legendFormat\": \"\
+    {{pod}} limit\"\n        }\n      ],\n      \"fieldConfig\": {\n        \"defaults\"\
+    : {\n          \"unit\": \"bytes\"\n        },\n        \"overrides\": []\n  \
+    \    },\n      \"options\": {\n        \"legend\": {\n          \"displayMode\"\
+    : \"list\",\n          \"placement\": \"bottom\"\n        },\n        \"reduceOptions\"\
+    : {\n          \"calcs\": [\n            \"lastNotNull\"\n          ]\n      \
+    \  }\n      },\n      \"description\": \"\"\n    },\n    {\n      \"id\": 10,\n\
+    \      \"title\": \"Immich successful thumbnails / minute over time\",\n     \
+    \ \"type\": \"timeseries\",\n      \"datasource\": {\n        \"type\": \"prometheus\"\
+    ,\n        \"uid\": \"prometheus\"\n      },\n      \"gridPos\": {\n        \"\
+    x\": 12,\n        \"y\": 18,\n        \"w\": 12,\n        \"h\": 7\n      },\n\
+    \      \"targets\": [\n        {\n          \"refId\": \"A\",\n          \"expr\"\
+    : \"(((sum(rate(immich_jobs_asset_generate_thumbnails_success_total{namespace=\\\
+    \"immich-pilot\\\",endpoint=\\\"metrics-ms\\\"}[5m]))) or (sum(immich_queue_jobs{queue=\\\
+    \"thumbnail_generation\\\",state=~\\\"waiting|delayed|prioritized|paused\\\"})\
+    \ == 0))) * 60\",\n          \"legendFormat\": \"\"\n        }\n      ],\n   \
+    \   \"fieldConfig\": {\n        \"defaults\": {\n          \"unit\": \"short\"\
+    \n        },\n        \"overrides\": []\n      },\n      \"options\": {\n    \
+    \    \"legend\": {\n          \"displayMode\": \"list\",\n          \"placement\"\
+    : \"bottom\"\n        },\n        \"reduceOptions\": {\n          \"calcs\": [\n\
+    \            \"lastNotNull\"\n          ]\n        }\n      },\n      \"description\"\
+    : \"Zero throughput with positive backlog means waiting or stalled, even if no\
+    \ job has failed.\"\n    },\n    {\n      \"id\": 11,\n      \"title\": \"VPA\
+    \ recommended cpu requests\",\n      \"type\": \"timeseries\",\n      \"datasource\"\
+    : {\n        \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\n    \
+    \  },\n      \"gridPos\": {\n        \"x\": 0,\n        \"y\": 25,\n        \"\
+    w\": 12,\n        \"h\": 7\n      },\n      \"targets\": [\n        {\n      \
+    \    \"refId\": \"A\",\n          \"expr\": \"immich_vpa_recommendation{resource=\\\
+    \"cpu\\\"}\",\n          \"legendFormat\": \"{{workload}} \\u00b7 {{bound}}\"\n\
+    \        }\n      ],\n      \"fieldConfig\": {\n        \"defaults\": {\n    \
+    \      \"unit\": \"cores\"\n        },\n        \"overrides\": []\n      },\n\
+    \      \"options\": {\n        \"legend\": {\n          \"displayMode\": \"list\"\
+    ,\n          \"placement\": \"bottom\"\n        },\n        \"reduceOptions\"\
+    : {\n          \"calcs\": [\n            \"lastNotNull\"\n          ]\n      \
+    \  }\n      },\n      \"description\": \"Recommendation only (Off). These are\
+    \ requests, not hard limits; no pod is resized or restarted. Early recommendations\
+    \ need a representative workload baseline.\"\n    },\n    {\n      \"id\": 12,\n\
+    \      \"title\": \"VPA recommended memory requests\",\n      \"type\": \"timeseries\"\
+    ,\n      \"datasource\": {\n        \"type\": \"prometheus\",\n        \"uid\"\
+    : \"prometheus\"\n      },\n      \"gridPos\": {\n        \"x\": 12,\n       \
+    \ \"y\": 25,\n        \"w\": 12,\n        \"h\": 7\n      },\n      \"targets\"\
+    : [\n        {\n          \"refId\": \"A\",\n          \"expr\": \"immich_vpa_recommendation{resource=\\\
+    \"memory\\\"}\",\n          \"legendFormat\": \"{{workload}} \\u00b7 {{bound}}\"\
+    \n        }\n      ],\n      \"fieldConfig\": {\n        \"defaults\": {\n   \
+    \       \"unit\": \"bytes\"\n        },\n        \"overrides\": []\n      },\n\
+    \      \"options\": {\n        \"legend\": {\n          \"displayMode\": \"list\"\
+    ,\n          \"placement\": \"bottom\"\n        },\n        \"reduceOptions\"\
+    : {\n          \"calcs\": [\n            \"lastNotNull\"\n          ]\n      \
+    \  }\n      },\n      \"description\": \"Recommendation only (Off). These are\
+    \ requests, not hard limits; no pod is resized or restarted. Early recommendations\
+    \ need a representative workload baseline.\"\n    },\n    {\n      \"id\": 13,\n\
+    \      \"title\": \"VPA update mode\",\n      \"type\": \"stat\",\n      \"datasource\"\
+    : {\n        \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\n    \
+    \  },\n      \"gridPos\": {\n        \"x\": 0,\n        \"y\": 32,\n        \"\
+    w\": 8,\n        \"h\": 4\n      },\n      \"targets\": [\n        {\n       \
+    \   \"refId\": \"A\",\n          \"expr\": \"immich_vpa_policy_info\",\n     \
+    \     \"legendFormat\": \"{{workload}} \\u00b7 {{mode}}\",\n          \"instant\"\
+    : true,\n          \"range\": false\n        }\n      ],\n      \"fieldConfig\"\
+    : {\n        \"defaults\": {\n          \"unit\": \"short\"\n        },\n    \
+    \    \"overrides\": []\n      },\n      \"options\": {\n        \"legend\": {\n\
+    \          \"displayMode\": \"list\",\n          \"placement\": \"bottom\"\n \
+    \       },\n        \"reduceOptions\": {\n          \"calcs\": [\n           \
+    \ \"lastNotNull\"\n          ]\n        }\n      },\n      \"description\": \"\
+    \"\n    },\n    {\n      \"id\": 14,\n      \"title\": \"Immich API and worker\
+    \ scrape health\",\n      \"type\": \"stat\",\n      \"datasource\": {\n     \
+    \   \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\n      },\n   \
+    \   \"gridPos\": {\n        \"x\": 8,\n        \"y\": 32,\n        \"w\": 8,\n\
+    \        \"h\": 4\n      },\n      \"targets\": [\n        {\n          \"refId\"\
+    : \"A\",\n          \"expr\": \"up{namespace=\\\"immich-pilot\\\"}\",\n      \
+    \    \"legendFormat\": \"{{service}} \\u00b7 {{endpoint}}\",\n          \"instant\"\
+    : true,\n          \"range\": false\n        }\n      ],\n      \"fieldConfig\"\
+    : {\n        \"defaults\": {\n          \"unit\": \"short\"\n        },\n    \
+    \    \"overrides\": []\n      },\n      \"options\": {\n        \"legend\": {\n\
+    \          \"displayMode\": \"list\",\n          \"placement\": \"bottom\"\n \
+    \       },\n        \"reduceOptions\": {\n          \"calcs\": [\n           \
+    \ \"lastNotNull\"\n          ]\n        }\n      },\n      \"description\": \"\
+    \"\n    },\n    {\n      \"id\": 15,\n      \"title\": \"Immich queue telemetry\
+    \ age\",\n      \"type\": \"stat\",\n      \"datasource\": {\n        \"type\"\
+    : \"prometheus\",\n        \"uid\": \"prometheus\"\n      },\n      \"gridPos\"\
+    : {\n        \"x\": 16,\n        \"y\": 32,\n        \"w\": 8,\n        \"h\"\
+    : 4\n      },\n      \"targets\": [\n        {\n          \"refId\": \"A\",\n\
+    \          \"expr\": \"time()-immich_observer_last_success_timestamp_seconds{source=\\\
+    \"queues\\\"}\",\n          \"legendFormat\": \"\",\n          \"instant\": true,\n\
+    \          \"range\": false\n        }\n      ],\n      \"fieldConfig\": {\n \
+    \       \"defaults\": {\n          \"unit\": \"s\"\n        },\n        \"overrides\"\
+    : []\n      },\n      \"options\": {\n        \"legend\": {\n          \"displayMode\"\
+    : \"list\",\n          \"placement\": \"bottom\"\n        },\n        \"reduceOptions\"\
+    : {\n          \"calcs\": [\n            \"lastNotNull\"\n          ]\n      \
+    \  }\n      },\n      \"description\": \"\"\n    },\n    {\n      \"id\": 16,\n\
+    \      \"title\": \"Immich value stream map\",\n      \"type\": \"nodeGraph\"\
+    ,\n      \"datasource\": {\n        \"type\": \"prometheus\",\n        \"uid\"\
+    : \"prometheus\"\n      },\n      \"gridPos\": {\n        \"x\": 0,\n        \"\
+    y\": 37,\n        \"w\": 24,\n        \"h\": 12\n      },\n      \"description\"\
+    : \"The Immich processing branch, isolated from legacy enrichment so the backlog\
+    \ is easy to locate. Immich is a separate branch reading the same library. Its\
+    \ nodes show queued jobs, and thumbnail/OCR completions show jobs/min. Static\
+    \ edges show logical processing dependencies, not measured transfer rates or elapsed\
+    \ time. Immich uses its own ML service; Frigate is not its face engine. Knowledge\
+    \ Index enrichment flows through a durable reconciliation queue into verified\
+    \ Immich custom metadata. These are counts, not timing percentages. The enrichment\
+    \ queue also includes face and group context without a summary. Native descriptions\
+    \ and face assignments remain gated; preserved provenance is not native UI promotion.\
+    \ See Photo App for CPU throttling, queue states, throughput and VPA recommendations.\"\
+    ,\n      \"targets\": [\n        {\n          \"refId\": \"nodes\",\n        \
+    \  \"expr\": \"vector(0) > 1 or label_replace(label_replace((sum(immich_queue_jobs{queue=\\\
+    \"library\\\",state=~\\\"waiting|delayed|prioritized|paused\\\"})), \\\"id\\\"\
+    , \\\"immich_library\\\", \\\"\\\", \\\"\\\"), \\\"title\\\", \\\"Immich library\
+    \ (queued jobs)\\\", \\\"\\\", \\\"\\\") or label_replace(label_replace((sum(immich_queue_jobs{queue=\\\
+    \"sidecar\\\",state=~\\\"waiting|delayed|prioritized|paused\\\"})), \\\"id\\\"\
+    , \\\"immich_sidecar\\\", \\\"\\\", \\\"\\\"), \\\"title\\\", \\\"Immich sidecar\
+    \ (queued jobs)\\\", \\\"\\\", \\\"\\\") or label_replace(label_replace((sum(immich_queue_jobs{queue=\\\
+    \"metadata\\\",state=~\\\"waiting|delayed|prioritized|paused\\\"})), \\\"id\\\"\
+    , \\\"immich_metadata\\\", \\\"\\\", \\\"\\\"), \\\"title\\\", \\\"Immich metadata\
+    \ (queued jobs)\\\", \\\"\\\", \\\"\\\") or label_replace(label_replace((sum(immich_queue_jobs{queue=\\\
+    \"thumbnail_generation\\\",state=~\\\"waiting|delayed|prioritized|paused\\\"})),\
+    \ \\\"id\\\", \\\"immich_thumbnail_generation\\\", \\\"\\\", \\\"\\\"), \\\"title\\\
+    \", \\\"Immich thumbnail generation (queued jobs)\\\", \\\"\\\", \\\"\\\") or\
+    \ label_replace(label_replace((sum(immich_queue_jobs{queue=\\\"face_detection\\\
+    \",state=~\\\"waiting|delayed|prioritized|paused\\\"})), \\\"id\\\", \\\"immich_face_detection\\\
+    \", \\\"\\\", \\\"\\\"), \\\"title\\\", \\\"Immich face detection (queued jobs)\\\
+    \", \\\"\\\", \\\"\\\") or label_replace(label_replace((sum(immich_queue_jobs{queue=\\\
+    \"facial_recognition\\\",state=~\\\"waiting|delayed|prioritized|paused\\\"})),\
+    \ \\\"id\\\", \\\"immich_facial_recognition\\\", \\\"\\\", \\\"\\\"), \\\"title\\\
+    \", \\\"Immich facial recognition (queued jobs)\\\", \\\"\\\", \\\"\\\") or label_replace(label_replace((sum(immich_queue_jobs{queue=\\\
+    \"smart_search\\\",state=~\\\"waiting|delayed|prioritized|paused\\\"})), \\\"\
+    id\\\", \\\"immich_smart_search\\\", \\\"\\\", \\\"\\\"), \\\"title\\\", \\\"\
+    Immich smart search (queued jobs)\\\", \\\"\\\", \\\"\\\") or label_replace(label_replace((sum(immich_queue_jobs{queue=\\\
+    \"ocr\\\",state=~\\\"waiting|delayed|prioritized|paused\\\"})), \\\"id\\\", \\\
+    \"immich_ocr\\\", \\\"\\\", \\\"\\\"), \\\"title\\\", \\\"Immich ocr (queued jobs)\\\
+    \", \\\"\\\", \\\"\\\") or label_replace(label_replace((sum(immich_queue_jobs{queue=\\\
+    \"video_conversion\\\",state=~\\\"waiting|delayed|prioritized|paused\\\"})), \\\
+    \"id\\\", \\\"immich_video_conversion\\\", \\\"\\\", \\\"\\\"), \\\"title\\\"\
+    , \\\"Immich video conversion (queued jobs)\\\", \\\"\\\", \\\"\\\") or label_replace(label_replace((sum(immich_queue_jobs{queue=\\\
+    \"duplicate_detection\\\",state=~\\\"waiting|delayed|prioritized|paused\\\"})),\
+    \ \\\"id\\\", \\\"immich_duplicate_detection\\\", \\\"\\\", \\\"\\\"), \\\"title\\\
+    \", \\\"Immich duplicate detection (queued jobs)\\\", \\\"\\\", \\\"\\\") or label_replace(label_replace(((((sum(rate(immich_jobs_asset_generate_thumbnails_success_total{namespace=\\\
+    \"immich-pilot\\\",endpoint=\\\"metrics-ms\\\"}[5m]))) or (sum(immich_queue_jobs{queue=\\\
+    \"thumbnail_generation\\\",state=~\\\"waiting|delayed|prioritized|paused\\\"})\
+    \ == 0))) * 60), \\\"id\\\", \\\"immich_gallery\\\", \\\"\\\", \\\"\\\"), \\\"\
+    title\\\", \\\"Immich thumbnail completions (jobs/min)\\\", \\\"\\\", \\\"\\\"\
+    ) or label_replace(label_replace(((sum(rate(immich_jobs_ocr_success_total{namespace=\\\
+    \"immich-pilot\\\",endpoint=\\\"metrics-ms\\\"}[5m])) or (sum(immich_queue_jobs{queue=\\\
+    \"ocr\\\",state!=\\\"failed\\\"}) == 0)) * 60), \\\"id\\\", \\\"immich_ocr_completed\\\
+    \", \\\"\\\", \\\"\\\"), \\\"title\\\", \\\"Immich OCR completions (jobs/min)\\\
+    \", \\\"\\\", \\\"\\\") or label_replace(label_replace(((sum(rate(immich_jobs_ocr_failed_total{namespace=\\\
+    \"immich-pilot\\\",endpoint=\\\"metrics-ms\\\"}[5m])) or (sum(immich_queue_jobs{queue=\\\
+    \"ocr\\\",state!=\\\"failed\\\"}) == 0)) * 60), \\\"id\\\", \\\"immich_ocr_errors\\\
+    \", \\\"\\\", \\\"\\\"), \\\"title\\\", \\\"Immich OCR failed attempts (/min)\\\
+    \", \\\"\\\", \\\"\\\") or label_replace(label_replace(((sum(rate(immich_jobs_asset_encode_video_success_total{namespace=\\\
+    \"immich-pilot\\\",endpoint=\\\"metrics-ms\\\"}[5m])) or (sum(immich_queue_jobs{queue=\\\
+    \"video_conversion\\\",state!=\\\"failed\\\"}) == 0)) * 60), \\\"id\\\", \\\"\
+    immich_video_completed\\\", \\\"\\\", \\\"\\\"), \\\"title\\\", \\\"Immich video\
+    \ conversion completions (jobs/min)\\\", \\\"\\\", \\\"\\\") or label_replace(label_replace(((sum(rate(immich_jobs_asset_encode_video_failed_total{namespace=\\\
+    \"immich-pilot\\\",endpoint=\\\"metrics-ms\\\"}[5m])) or (sum(immich_queue_jobs{queue=\\\
+    \"video_conversion\\\",state!=\\\"failed\\\"}) == 0)) * 60), \\\"id\\\", \\\"\
+    immich_video_errors\\\", \\\"\\\", \\\"\\\"), \\\"title\\\", \\\"Immich video\
+    \ conversion failures (/min)\\\", \\\"\\\", \\\"\\\") or label_replace(label_replace((immich_sync_available_summaries),\
+    \ \\\"id\\\", \\\"sync_source\\\", \\\"\\\", \\\"\\\"), \\\"title\\\", \\\"Knowledge\
+    \ Index completed summaries\\\", \\\"\\\", \\\"\\\") or label_replace(label_replace((immich_sync_assets{state=\\\
+    \"pending\\\"}), \\\"id\\\", \\\"sync_pending\\\", \\\"\\\", \\\"\\\"), \\\"title\\\
+    \", \\\"Enrichment queue (assets)\\\", \\\"\\\", \\\"\\\") or label_replace(label_replace((immich_sync_assets{state=\\\
+    \"applied\\\"}), \\\"id\\\", \\\"sync_preserved\\\", \\\"\\\", \\\"\\\"), \\\"\
+    title\\\", \\\"Immich custom metadata (assets)\\\", \\\"\\\", \\\"\\\") or label_replace(label_replace((sum(immich_sync_assets{state=~\\\
+    \"error|conflict\\\"})), \\\"id\\\", \\\"sync_review\\\", \\\"\\\", \\\"\\\"),\
+    \ \\\"title\\\", \\\"Sync errors or conflicts (assets)\\\", \\\"\\\", \\\"\\\"\
+    ) or label_replace(label_replace((sum(immich_sync_assets{state=~\\\"missing|excluded\\\
+    \"})), \\\"id\\\", \\\"sync_unmapped\\\", \\\"\\\", \\\"\\\"), \\\"title\\\",\
+    \ \\\"Missing or excluded (assets)\\\", \\\"\\\", \\\"\\\")\",\n          \"format\"\
+    : \"table\",\n          \"instant\": true,\n          \"range\": false\n     \
+    \   },\n        {\n          \"refId\": \"edges\",\n          \"expr\": \"vector(0)\
+    \ > 1 or label_replace(label_replace(label_replace(vector(1), \\\"id\\\", \\\"\
+    immich_ocr_ocr_errors\\\", \\\"\\\", \\\"\\\"), \\\"source\\\", \\\"immich_ocr\\\
+    \", \\\"\\\", \\\"\\\"), \\\"target\\\", \\\"immich_ocr_errors\\\", \\\"\\\",\
+    \ \\\"\\\") or label_replace(label_replace(label_replace(vector(1), \\\"id\\\"\
+    , \\\"immich_ocr_ocr_completed\\\", \\\"\\\", \\\"\\\"), \\\"source\\\", \\\"\
+    immich_ocr\\\", \\\"\\\", \\\"\\\"), \\\"target\\\", \\\"immich_ocr_completed\\\
+    \", \\\"\\\", \\\"\\\") or label_replace(label_replace(label_replace(vector(1),\
+    \ \\\"id\\\", \\\"immich_library_metadata\\\", \\\"\\\", \\\"\\\"), \\\"source\\\
+    \", \\\"immich_library\\\", \\\"\\\", \\\"\\\"), \\\"target\\\", \\\"immich_metadata\\\
+    \", \\\"\\\", \\\"\\\") or label_replace(label_replace(label_replace(vector(1),\
+    \ \\\"id\\\", \\\"immich_sidecar_metadata\\\", \\\"\\\", \\\"\\\"), \\\"source\\\
+    \", \\\"immich_sidecar\\\", \\\"\\\", \\\"\\\"), \\\"target\\\", \\\"immich_metadata\\\
+    \", \\\"\\\", \\\"\\\") or label_replace(label_replace(label_replace(vector(1),\
+    \ \\\"id\\\", \\\"immich_metadata_thumbnail_generation\\\", \\\"\\\", \\\"\\\"\
+    ), \\\"source\\\", \\\"immich_metadata\\\", \\\"\\\", \\\"\\\"), \\\"target\\\"\
+    , \\\"immich_thumbnail_generation\\\", \\\"\\\", \\\"\\\") or label_replace(label_replace(label_replace(vector(1),\
+    \ \\\"id\\\", \\\"immich_thumbnail_generation_gallery\\\", \\\"\\\", \\\"\\\"\
+    ), \\\"source\\\", \\\"immich_thumbnail_generation\\\", \\\"\\\", \\\"\\\"), \\\
+    \"target\\\", \\\"immich_gallery\\\", \\\"\\\", \\\"\\\") or label_replace(label_replace(label_replace(vector(1),\
+    \ \\\"id\\\", \\\"immich_thumbnail_generation_face_detection\\\", \\\"\\\", \\\
+    \"\\\"), \\\"source\\\", \\\"immich_thumbnail_generation\\\", \\\"\\\", \\\"\\\
+    \"), \\\"target\\\", \\\"immich_face_detection\\\", \\\"\\\", \\\"\\\") or label_replace(label_replace(label_replace(vector(1),\
+    \ \\\"id\\\", \\\"immich_face_detection_facial_recognition\\\", \\\"\\\", \\\"\
+    \\\"), \\\"source\\\", \\\"immich_face_detection\\\", \\\"\\\", \\\"\\\"), \\\"\
+    target\\\", \\\"immich_facial_recognition\\\", \\\"\\\", \\\"\\\") or label_replace(label_replace(label_replace(vector(1),\
+    \ \\\"id\\\", \\\"immich_thumbnail_generation_smart_search\\\", \\\"\\\", \\\"\
+    \\\"), \\\"source\\\", \\\"immich_thumbnail_generation\\\", \\\"\\\", \\\"\\\"\
+    ), \\\"target\\\", \\\"immich_smart_search\\\", \\\"\\\", \\\"\\\") or label_replace(label_replace(label_replace(vector(1),\
+    \ \\\"id\\\", \\\"immich_smart_search_duplicate_detection\\\", \\\"\\\", \\\"\\\
+    \"), \\\"source\\\", \\\"immich_smart_search\\\", \\\"\\\", \\\"\\\"), \\\"target\\\
+    \", \\\"immich_duplicate_detection\\\", \\\"\\\", \\\"\\\") or label_replace(label_replace(label_replace(vector(1),\
+    \ \\\"id\\\", \\\"immich_thumbnail_generation_ocr\\\", \\\"\\\", \\\"\\\"), \\\
+    \"source\\\", \\\"immich_thumbnail_generation\\\", \\\"\\\", \\\"\\\"), \\\"target\\\
+    \", \\\"immich_ocr\\\", \\\"\\\", \\\"\\\") or label_replace(label_replace(label_replace(vector(1),\
+    \ \\\"id\\\", \\\"immich_metadata_video_conversion\\\", \\\"\\\", \\\"\\\"), \\\
+    \"source\\\", \\\"immich_metadata\\\", \\\"\\\", \\\"\\\"), \\\"target\\\", \\\
+    \"immich_video_conversion\\\", \\\"\\\", \\\"\\\") or label_replace(label_replace(label_replace(vector(1),\
+    \ \\\"id\\\", \\\"immich_video_conversion_video_completed\\\", \\\"\\\", \\\"\\\
+    \"), \\\"source\\\", \\\"immich_video_conversion\\\", \\\"\\\", \\\"\\\"), \\\"\
+    target\\\", \\\"immich_video_completed\\\", \\\"\\\", \\\"\\\") or label_replace(label_replace(label_replace(vector(1),\
+    \ \\\"id\\\", \\\"immich_video_conversion_video_errors\\\", \\\"\\\", \\\"\\\"\
+    ), \\\"source\\\", \\\"immich_video_conversion\\\", \\\"\\\", \\\"\\\"), \\\"\
+    target\\\", \\\"immich_video_errors\\\", \\\"\\\", \\\"\\\") or label_replace(label_replace(label_replace(vector(1),\
+    \ \\\"id\\\", \\\"sync_source_sync_pending\\\", \\\"\\\", \\\"\\\"), \\\"source\\\
+    \", \\\"sync_source\\\", \\\"\\\", \\\"\\\"), \\\"target\\\", \\\"sync_pending\\\
+    \", \\\"\\\", \\\"\\\") or label_replace(label_replace(label_replace(vector(1),\
+    \ \\\"id\\\", \\\"immich_metadata_sync_pending\\\", \\\"\\\", \\\"\\\"), \\\"\
+    source\\\", \\\"immich_metadata\\\", \\\"\\\", \\\"\\\"), \\\"target\\\", \\\"\
+    sync_pending\\\", \\\"\\\", \\\"\\\") or label_replace(label_replace(label_replace(vector(1),\
+    \ \\\"id\\\", \\\"sync_pending_sync_preserved\\\", \\\"\\\", \\\"\\\"), \\\"source\\\
+    \", \\\"sync_pending\\\", \\\"\\\", \\\"\\\"), \\\"target\\\", \\\"sync_preserved\\\
+    \", \\\"\\\", \\\"\\\") or label_replace(label_replace(label_replace(vector(1),\
+    \ \\\"id\\\", \\\"sync_pending_sync_review\\\", \\\"\\\", \\\"\\\"), \\\"source\\\
+    \", \\\"sync_pending\\\", \\\"\\\", \\\"\\\"), \\\"target\\\", \\\"sync_review\\\
+    \", \\\"\\\", \\\"\\\") or label_replace(label_replace(label_replace(vector(1),\
+    \ \\\"id\\\", \\\"sync_source_sync_unmapped\\\", \\\"\\\", \\\"\\\"), \\\"source\\\
+    \", \\\"sync_source\\\", \\\"\\\", \\\"\\\"), \\\"target\\\", \\\"sync_unmapped\\\
+    \", \\\"\\\", \\\"\\\")\",\n          \"format\": \"table\",\n          \"instant\"\
+    : true,\n          \"range\": false\n        }\n      ],\n      \"options\": {\n\
+    \        \"nodes\": {\n          \"mainStatUnit\": \"\"\n        }\n      },\n\
+    \      \"transformations\": [\n        {\n          \"id\": \"calculateField\"\
+    ,\n          \"filter\": {\n            \"id\": \"byRefId\",\n            \"options\"\
+    : \"nodes\"\n          },\n          \"options\": {\n            \"mode\": \"\
+    reduceRow\",\n            \"reduce\": {\n              \"reducer\": \"sum\",\n\
+    \              \"include\": [\n                \"Value\",\n                \"\
+    Value #nodes\"\n              ]\n            },\n            \"alias\": \"mainstat\"\
+    \n          }\n        },\n        {\n          \"id\": \"organize\",\n      \
+    \    \"filter\": {\n            \"id\": \"byRefId\",\n            \"options\"\
+    : \"nodes\"\n          },\n          \"options\": {\n            \"excludeByName\"\
+    : {\n              \"Time\": true,\n              \"Value\": true,\n         \
+    \     \"Value #nodes\": true\n            }\n          }\n        },\n       \
+    \ {\n          \"id\": \"organize\",\n          \"filter\": {\n            \"\
+    id\": \"byRefId\",\n            \"options\": \"edges\"\n          },\n       \
+    \   \"options\": {\n            \"excludeByName\": {\n              \"Time\":\
+    \ true,\n              \"Value\": true,\n              \"Value #edges\": true\n\
+    \            }\n          }\n        }\n      ]\n    },\n    {\n      \"id\":\
+    \ 17,\n      \"title\": \"Summaries available in source snapshot\",\n      \"\
+    type\": \"stat\",\n      \"datasource\": {\n        \"type\": \"prometheus\",\n\
+    \        \"uid\": \"prometheus\"\n      },\n      \"gridPos\": {\n        \"x\"\
+    : 0,\n        \"y\": 50,\n        \"w\": 6,\n        \"h\": 4\n      },\n    \
+    \  \"targets\": [\n        {\n          \"refId\": \"A\",\n          \"expr\"\
+    : \"immich_sync_available_summaries\",\n          \"legendFormat\": \"\",\n  \
+    \        \"instant\": true,\n          \"range\": false\n        }\n      ],\n\
+    \      \"fieldConfig\": {\n        \"defaults\": {\n          \"unit\": \"short\"\
+    \n        },\n        \"overrides\": []\n      },\n      \"options\": {\n    \
+    \    \"legend\": {\n          \"displayMode\": \"list\",\n          \"placement\"\
+    : \"bottom\"\n        },\n        \"reduceOptions\": {\n          \"calcs\": [\n\
+    \            \"lastNotNull\"\n          ]\n        }\n      },\n      \"description\"\
+    : \"Successful summaries in the PostgreSQL catalog snapshot. The original Parquet\
+    \ worker can be ahead until the next catalog refresh.\"\n    },\n    {\n     \
+    \ \"id\": 18,\n      \"title\": \"Enrichment waiting for Immich\",\n      \"type\"\
+    : \"stat\",\n      \"datasource\": {\n        \"type\": \"prometheus\",\n    \
+    \    \"uid\": \"prometheus\"\n      },\n      \"gridPos\": {\n        \"x\": 6,\n\
+    \        \"y\": 50,\n        \"w\": 6,\n        \"h\": 4\n      },\n      \"targets\"\
+    : [\n        {\n          \"refId\": \"A\",\n          \"expr\": \"immich_sync_assets{state=\\\
+    \"pending\\\"}\",\n          \"legendFormat\": \"\",\n          \"instant\": true,\n\
+    \          \"range\": false\n        }\n      ],\n      \"fieldConfig\": {\n \
+    \       \"defaults\": {\n          \"unit\": \"short\"\n        },\n        \"\
+    overrides\": []\n      },\n      \"options\": {\n        \"legend\": {\n     \
+    \     \"displayMode\": \"list\",\n          \"placement\": \"bottom\"\n      \
+    \  },\n        \"reduceOptions\": {\n          \"calcs\": [\n            \"lastNotNull\"\
+    \n          ]\n        }\n      },\n      \"description\": \"\"\n    },\n    {\n\
+    \      \"id\": 19,\n      \"title\": \"Enrichment preserved in Immich\",\n   \
+    \   \"type\": \"stat\",\n      \"datasource\": {\n        \"type\": \"prometheus\"\
+    ,\n        \"uid\": \"prometheus\"\n      },\n      \"gridPos\": {\n        \"\
+    x\": 12,\n        \"y\": 50,\n        \"w\": 6,\n        \"h\": 4\n      },\n\
+    \      \"targets\": [\n        {\n          \"refId\": \"A\",\n          \"expr\"\
+    : \"immich_sync_assets{state=\\\"applied\\\"}\",\n          \"legendFormat\":\
+    \ \"\",\n          \"instant\": true,\n          \"range\": false\n        }\n\
+    \      ],\n      \"fieldConfig\": {\n        \"defaults\": {\n          \"unit\"\
+    : \"short\"\n        },\n        \"overrides\": []\n      },\n      \"options\"\
+    : {\n        \"legend\": {\n          \"displayMode\": \"list\",\n          \"\
+    placement\": \"bottom\"\n        },\n        \"reduceOptions\": {\n          \"\
+    calcs\": [\n            \"lastNotNull\"\n          ]\n        }\n      },\n  \
+    \    \"description\": \"Custom metadata verified through the Immich API. Includes\
+    \ captions, tags, groups and old face labels; this does not mean native descriptions\
+    \ or people have been changed.\"\n    },\n    {\n      \"id\": 20,\n      \"title\"\
+    : \"Normal captions: gated\",\n      \"type\": \"stat\",\n      \"datasource\"\
+    : {\n        \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\n    \
+    \  },\n      \"gridPos\": {\n        \"x\": 18,\n        \"y\": 50,\n        \"\
+    w\": 6,\n        \"h\": 4\n      },\n      \"targets\": [\n        {\n       \
+    \   \"refId\": \"A\",\n          \"expr\": \"immich_sync_visible_captions_enabled\"\
+    ,\n          \"legendFormat\": \"\",\n          \"instant\": true,\n         \
+    \ \"range\": false\n        }\n      ],\n      \"fieldConfig\": {\n        \"\
+    defaults\": {\n          \"unit\": \"short\",\n          \"mappings\": [\n   \
+    \         {\n              \"type\": \"value\",\n              \"options\": {\n\
+    \                \"0\": {\n                  \"text\": \"Preserve only\",\n  \
+    \                \"color\": \"blue\"\n                }\n              }\n   \
+    \         }\n          ]\n        },\n        \"overrides\": []\n      },\n  \
+    \    \"options\": {\n        \"legend\": {\n          \"displayMode\": \"list\"\
+    ,\n          \"placement\": \"bottom\"\n        },\n        \"reduceOptions\"\
+    : {\n          \"calcs\": [\n            \"lastNotNull\"\n          ]\n      \
+    \  }\n      },\n      \"description\": \"Normal caption/GPS/date writes remain\
+    \ disabled for read-only external libraries. Custom metadata survives metadata\
+    \ extraction.\"\n    },\n    {\n      \"id\": 21,\n      \"title\": \"Enrichment\
+    \ reconciliation over time\",\n      \"type\": \"timeseries\",\n      \"datasource\"\
+    : {\n        \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\n    \
+    \  },\n      \"gridPos\": {\n        \"x\": 0,\n        \"y\": 54,\n        \"\
+    w\": 12,\n        \"h\": 7\n      },\n      \"targets\": [\n        {\n      \
+    \    \"refId\": \"A\",\n          \"expr\": \"immich_sync_assets\",\n        \
+    \  \"legendFormat\": \"{{state}}\"\n        }\n      ],\n      \"fieldConfig\"\
+    : {\n        \"defaults\": {\n          \"unit\": \"short\"\n        },\n    \
+    \    \"overrides\": []\n      },\n      \"options\": {\n        \"legend\": {\n\
+    \          \"displayMode\": \"list\",\n          \"placement\": \"bottom\"\n \
+    \       },\n        \"reduceOptions\": {\n          \"calcs\": [\n           \
+    \ \"lastNotNull\"\n          ]\n        }\n      },\n      \"description\": \"\
+    Pending and errors retry incrementally. Conflicts preserve edits. Excluded paths\
+    \ are outside the imported year folders; missing assets are not automatically\
+    \ imported.\"\n    },\n    {\n      \"id\": 22,\n      \"title\": \"Summary preservation\
+    \ over time\",\n      \"type\": \"timeseries\",\n      \"datasource\": {\n   \
+    \     \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\n      },\n \
+    \     \"gridPos\": {\n        \"x\": 12,\n        \"y\": 54,\n        \"w\": 12,\n\
+    \        \"h\": 7\n      },\n      \"targets\": [\n        {\n          \"refId\"\
+    : \"A\",\n          \"expr\": \"immich_sync_summaries\",\n          \"legendFormat\"\
+    : \"{{state}}\"\n        }\n      ],\n      \"fieldConfig\": {\n        \"defaults\"\
+    : {\n          \"unit\": \"short\"\n        },\n        \"overrides\": []\n  \
+    \    },\n      \"options\": {\n        \"legend\": {\n          \"displayMode\"\
+    : \"list\",\n          \"placement\": \"bottom\"\n        },\n        \"reduceOptions\"\
+    : {\n          \"calcs\": [\n            \"lastNotNull\"\n          ]\n      \
+    \  }\n      },\n      \"description\": \"Counts only reconciliation records containing\
+    \ a summary. Separate from the larger source generation backlog.\"\n    },\n \
+    \   {\n      \"id\": 23,\n      \"title\": \"Source-confirmed face labels preserved\"\
+    ,\n      \"type\": \"stat\",\n      \"datasource\": {\n        \"type\": \"prometheus\"\
+    ,\n        \"uid\": \"prometheus\"\n      },\n      \"gridPos\": {\n        \"\
+    x\": 0,\n        \"y\": 61,\n        \"w\": 6,\n        \"h\": 4\n      },\n \
+    \     \"targets\": [\n        {\n          \"refId\": \"A\",\n          \"expr\"\
+    : \"immich_sync_confirmed_labels_preserved\",\n          \"legendFormat\": \"\"\
+    ,\n          \"instant\": true,\n          \"range\": false\n        }\n     \
+    \ ],\n      \"fieldConfig\": {\n        \"defaults\": {\n          \"unit\": \"\
+    short\"\n        },\n        \"overrides\": []\n      },\n      \"options\": {\n\
+    \        \"legend\": {\n          \"displayMode\": \"list\",\n          \"placement\"\
+    : \"bottom\"\n        },\n        \"reduceOptions\": {\n          \"calcs\": [\n\
+    \            \"lastNotNull\"\n          ]\n        }\n      },\n      \"description\"\
+    : \"Labels saved as provenance in custom metadata, not native Immich face assignments.\
+    \ Native face transfer remains disabled.\"\n    },\n    {\n      \"id\": 24,\n\
+    \      \"title\": \"Reconciliation worker ready\",\n      \"type\": \"stat\",\n\
+    \      \"datasource\": {\n        \"type\": \"prometheus\",\n        \"uid\":\
+    \ \"prometheus\"\n      },\n      \"gridPos\": {\n        \"x\": 6,\n        \"\
+    y\": 61,\n        \"w\": 6,\n        \"h\": 4\n      },\n      \"targets\": [\n\
+    \        {\n          \"refId\": \"A\",\n          \"expr\": \"immich_sync_api_ready\"\
+    ,\n          \"legendFormat\": \"\",\n          \"instant\": true,\n         \
+    \ \"range\": false\n        }\n      ],\n      \"fieldConfig\": {\n        \"\
+    defaults\": {\n          \"unit\": \"short\"\n        },\n        \"overrides\"\
+    : []\n      },\n      \"options\": {\n        \"legend\": {\n          \"displayMode\"\
+    : \"list\",\n          \"placement\": \"bottom\"\n        },\n        \"reduceOptions\"\
+    : {\n          \"calcs\": [\n            \"lastNotNull\"\n          ]\n      \
+    \  }\n      },\n      \"description\": \"\"\n    },\n    {\n      \"id\": 25,\n\
+    \      \"title\": \"Source discovery age\",\n      \"type\": \"stat\",\n     \
+    \ \"datasource\": {\n        \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\
+    \n      },\n      \"gridPos\": {\n        \"x\": 12,\n        \"y\": 61,\n   \
+    \     \"w\": 6,\n        \"h\": 4\n      },\n      \"targets\": [\n        {\n\
+    \          \"refId\": \"A\",\n          \"expr\": \"time()-immich_sync_last_discovery\"\
+    ,\n          \"legendFormat\": \"\",\n          \"instant\": true,\n         \
+    \ \"range\": false\n        }\n      ],\n      \"fieldConfig\": {\n        \"\
+    defaults\": {\n          \"unit\": \"s\"\n        },\n        \"overrides\": []\n\
+    \      },\n      \"options\": {\n        \"legend\": {\n          \"displayMode\"\
+    : \"list\",\n          \"placement\": \"bottom\"\n        },\n        \"reduceOptions\"\
+    : {\n          \"calcs\": [\n            \"lastNotNull\"\n          ]\n      \
+    \  }\n      },\n      \"description\": \"Discovery runs every ten minutes. Zero\
+    \ timestamp means no discovery has succeeded yet.\"\n    },\n    {\n      \"id\"\
+    : 26,\n      \"title\": \"Reconciliation mode\",\n      \"type\": \"stat\",\n\
+    \      \"datasource\": {\n        \"type\": \"prometheus\",\n        \"uid\":\
+    \ \"prometheus\"\n      },\n      \"gridPos\": {\n        \"x\": 18,\n       \
+    \ \"y\": 61,\n        \"w\": 6,\n        \"h\": 4\n      },\n      \"targets\"\
+    : [\n        {\n          \"refId\": \"A\",\n          \"expr\": \"immich_sync_mode\"\
+    ,\n          \"legendFormat\": \"{{mode}}\",\n          \"instant\": true,\n \
+    \         \"range\": false\n        }\n      ],\n      \"fieldConfig\": {\n  \
+    \      \"defaults\": {\n          \"unit\": \"short\"\n        },\n        \"\
+    overrides\": []\n      },\n      \"options\": {\n        \"legend\": {\n     \
+    \     \"displayMode\": \"list\",\n          \"placement\": \"bottom\"\n      \
+    \  },\n        \"reduceOptions\": {\n          \"calcs\": [\n            \"lastNotNull\"\
+    \n          ]\n        }\n      },\n      \"description\": \"\"\n    },\n    {\n\
+    \      \"id\": 27,\n      \"title\": \"Reconciliation cycle duration\",\n    \
+    \  \"type\": \"timeseries\",\n      \"datasource\": {\n        \"type\": \"prometheus\"\
+    ,\n        \"uid\": \"prometheus\"\n      },\n      \"gridPos\": {\n        \"\
+    x\": 0,\n        \"y\": 65,\n        \"w\": 12,\n        \"h\": 6\n      },\n\
+    \      \"targets\": [\n        {\n          \"refId\": \"A\",\n          \"expr\"\
+    : \"immich_sync_cycle_seconds\",\n          \"legendFormat\": \"\"\n        }\n\
+    \      ],\n      \"fieldConfig\": {\n        \"defaults\": {\n          \"unit\"\
+    : \"s\"\n        },\n        \"overrides\": []\n      },\n      \"options\": {\n\
+    \        \"legend\": {\n          \"displayMode\": \"list\",\n          \"placement\"\
+    : \"bottom\"\n        },\n        \"reduceOptions\": {\n          \"calcs\": [\n\
+    \            \"lastNotNull\"\n          ]\n        }\n      },\n      \"description\"\
+    : \"\"\n    },\n    {\n      \"id\": 28,\n      \"title\": \"Oldest eligible transfer\
+    \ waiting\",\n      \"type\": \"timeseries\",\n      \"datasource\": {\n     \
+    \   \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\n      },\n   \
+    \   \"gridPos\": {\n        \"x\": 12,\n        \"y\": 65,\n        \"w\": 12,\n\
+    \        \"h\": 6\n      },\n      \"targets\": [\n        {\n          \"refId\"\
+    : \"A\",\n          \"expr\": \"immich_sync_oldest_pending_seconds\",\n      \
+    \    \"legendFormat\": \"\"\n        }\n      ],\n      \"fieldConfig\": {\n \
+    \       \"defaults\": {\n          \"unit\": \"s\"\n        },\n        \"overrides\"\
+    : []\n      },\n      \"options\": {\n        \"legend\": {\n          \"displayMode\"\
+    : \"list\",\n          \"placement\": \"bottom\"\n        },\n        \"reduceOptions\"\
+    : {\n          \"calcs\": [\n            \"lastNotNull\"\n          ]\n      \
+    \  }\n      },\n      \"description\": \"\"\n    },\n    {\n      \"id\": 29,\n\
+    \      \"title\": \"Reconciliation measured stage duration\",\n      \"type\"\
+    : \"timeseries\",\n      \"datasource\": {\n        \"type\": \"prometheus\",\n\
+    \        \"uid\": \"prometheus\"\n      },\n      \"gridPos\": {\n        \"x\"\
+    : 0,\n        \"y\": 71,\n        \"w\": 24,\n        \"h\": 6\n      },\n   \
+    \   \"targets\": [\n        {\n          \"refId\": \"A\",\n          \"expr\"\
+    : \"immich_sync_stage_seconds\",\n          \"legendFormat\": \"{{stage}}\"\n\
+    \        }\n      ],\n      \"fieldConfig\": {\n        \"defaults\": {\n    \
+    \      \"unit\": \"s\"\n        },\n        \"overrides\": []\n      },\n    \
+    \  \"options\": {\n        \"legend\": {\n          \"displayMode\": \"list\"\
+    ,\n          \"placement\": \"bottom\"\n        },\n        \"reduceOptions\"\
+    : {\n          \"calcs\": [\n            \"lastNotNull\"\n          ]\n      \
+    \  }\n      },\n      \"description\": \"Last completed inventory scan, source\
+    \ query, or individual asset preservation duration. Counts in the value stream\
+    \ map are separate from these measured timings.\"\n    },\n    {\n      \"id\"\
+    : 30,\n      \"title\": \"OCR jobs waiting\",\n      \"type\": \"stat\",\n   \
+    \   \"datasource\": {\n        \"type\": \"prometheus\",\n        \"uid\": \"\
+    prometheus\"\n      },\n      \"gridPos\": {\n        \"x\": 0,\n        \"y\"\
+    : 78,\n        \"w\": 6,\n        \"h\": 4\n      },\n      \"targets\": [\n \
+    \       {\n          \"refId\": \"A\",\n          \"expr\": \"sum(immich_queue_jobs{queue=\\\
+    \"ocr\\\",state=~\\\"waiting|delayed|prioritized|paused\\\"})\",\n          \"\
+    legendFormat\": \"\",\n          \"instant\": true,\n          \"range\": false\n\
+    \        }\n      ],\n      \"fieldConfig\": {\n        \"defaults\": {\n    \
+    \      \"unit\": \"short\"\n        },\n        \"overrides\": []\n      },\n\
+    \      \"options\": {\n        \"legend\": {\n          \"displayMode\": \"list\"\
+    ,\n          \"placement\": \"bottom\"\n        },\n        \"reduceOptions\"\
+    : {\n          \"calcs\": [\n            \"lastNotNull\"\n          ]\n      \
+    \  }\n      },\n      \"description\": \"\"\n    },\n    {\n      \"id\": 31,\n\
+    \      \"title\": \"OCR completed / minute\",\n      \"type\": \"stat\",\n   \
+    \   \"datasource\": {\n        \"type\": \"prometheus\",\n        \"uid\": \"\
+    prometheus\"\n      },\n      \"gridPos\": {\n        \"x\": 6,\n        \"y\"\
+    : 78,\n        \"w\": 6,\n        \"h\": 4\n      },\n      \"targets\": [\n \
+    \       {\n          \"refId\": \"A\",\n          \"expr\": \"(sum(rate(immich_jobs_ocr_success_total{namespace=\\\
+    \"immich-pilot\\\",endpoint=\\\"metrics-ms\\\"}[5m])) or (sum(immich_queue_jobs{queue=\\\
+    \"ocr\\\",state!=\\\"failed\\\"}) == 0)) * 60\",\n          \"legendFormat\":\
+    \ \"\",\n          \"instant\": true,\n          \"range\": false\n        }\n\
+    \      ],\n      \"fieldConfig\": {\n        \"defaults\": {\n          \"unit\"\
+    : \"short\"\n        },\n        \"overrides\": []\n      },\n      \"options\"\
+    : {\n        \"legend\": {\n          \"displayMode\": \"list\",\n          \"\
+    placement\": \"bottom\"\n        },\n        \"reduceOptions\": {\n          \"\
+    calcs\": [\n            \"lastNotNull\"\n          ]\n        }\n      },\n  \
+    \    \"description\": \"Successful OCR jobs, including photos with no text. Five-minute\
+    \ rate; compare before and after CUDA warm-up.\"\n    },\n    {\n      \"id\"\
+    : 32,\n      \"title\": \"OCR drain estimate\",\n      \"type\": \"stat\",\n \
+    \     \"datasource\": {\n        \"type\": \"prometheus\",\n        \"uid\": \"\
+    prometheus\"\n      },\n      \"gridPos\": {\n        \"x\": 12,\n        \"y\"\
+    : 78,\n        \"w\": 6,\n        \"h\": 4\n      },\n      \"targets\": [\n \
+    \       {\n          \"refId\": \"A\",\n          \"expr\": \"(sum(immich_queue_jobs{queue=\\\
+    \"ocr\\\",state=~\\\"waiting|delayed|prioritized|paused\\\"}) / ((sum(rate(immich_jobs_ocr_success_total{namespace=\\\
+    \"immich-pilot\\\",endpoint=\\\"metrics-ms\\\"}[5m])) or (sum(immich_queue_jobs{queue=\\\
+    \"ocr\\\",state!=\\\"failed\\\"}) == 0)) > 0)) or (sum(immich_queue_jobs{queue=\\\
+    \"ocr\\\",state=~\\\"waiting|delayed|prioritized|paused\\\"}) == 0)\",\n     \
+    \     \"legendFormat\": \"\",\n          \"instant\": true,\n          \"range\"\
+    : false\n        }\n      ],\n      \"fieldConfig\": {\n        \"defaults\":\
+    \ {\n          \"unit\": \"s\"\n        },\n        \"overrides\": []\n      },\n\
+    \      \"options\": {\n        \"legend\": {\n          \"displayMode\": \"list\"\
+    ,\n          \"placement\": \"bottom\"\n        },\n        \"reduceOptions\"\
+    : {\n          \"calcs\": [\n            \"lastNotNull\"\n          ]\n      \
+    \  }\n      },\n      \"description\": \"Assumes no new arrivals. Initial TensorRT\
+    \ engine compilation can inflate this estimate. Blank while stalled; zero only\
+    \ when queue is empty.\"\n    },\n    {\n      \"id\": 33,\n      \"title\": \"\
+    Shared GPU driver\",\n      \"type\": \"stat\",\n      \"datasource\": {\n   \
+    \     \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\n      },\n \
+    \     \"gridPos\": {\n        \"x\": 18,\n        \"y\": 78,\n        \"w\": 6,\n\
+    \        \"h\": 4\n      },\n      \"targets\": [\n        {\n          \"refId\"\
+    : \"A\",\n          \"expr\": \"max by(DCGM_FI_DRIVER_VERSION)(DCGM_FI_DEV_GPU_UTIL{Hostname=\\\
+    \"k3s-vm-pumped-piglet-gpu\\\"} * 0 + 1)\",\n          \"legendFormat\": \"{{DCGM_FI_DRIVER_VERSION}}\"\
+    ,\n          \"instant\": true,\n          \"range\": false\n        }\n     \
+    \ ],\n      \"fieldConfig\": {\n        \"defaults\": {\n          \"unit\": \"\
+    short\"\n        },\n        \"overrides\": []\n      },\n      \"options\": {\n\
+    \        \"legend\": {\n          \"displayMode\": \"list\",\n          \"placement\"\
+    : \"bottom\"\n        },\n        \"reduceOptions\": {\n          \"calcs\": [\n\
+    \            \"lastNotNull\"\n          ]\n        },\n        \"textMode\": \"\
+    name\"\n      },\n      \"description\": \"Loaded driver reported by DCGM; value\
+    \ 1 means present.\"\n    },\n    {\n      \"id\": 34,\n      \"title\": \"OCR\
+    \ throughput over time\",\n      \"type\": \"timeseries\",\n      \"datasource\"\
+    : {\n        \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\n    \
+    \  },\n      \"gridPos\": {\n        \"x\": 0,\n        \"y\": 82,\n        \"\
+    w\": 12,\n        \"h\": 7\n      },\n      \"targets\": [\n        {\n      \
+    \    \"refId\": \"A\",\n          \"expr\": \"(sum(rate(immich_jobs_ocr_success_total{namespace=\\\
+    \"immich-pilot\\\",endpoint=\\\"metrics-ms\\\"}[5m])) or (sum(immich_queue_jobs{queue=\\\
+    \"ocr\\\",state!=\\\"failed\\\"}) == 0)) * 60\",\n          \"legendFormat\":\
+    \ \"OCR jobs/min\"\n        }\n      ],\n      \"fieldConfig\": {\n        \"\
+    defaults\": {\n          \"unit\": \"short\"\n        },\n        \"overrides\"\
+    : []\n      },\n      \"options\": {\n        \"legend\": {\n          \"displayMode\"\
+    : \"list\",\n          \"placement\": \"bottom\"\n        },\n        \"reduceOptions\"\
+    : {\n          \"calcs\": [\n            \"lastNotNull\"\n          ]\n      \
+    \  }\n      },\n      \"description\": \"Jobs per minute. The driver and CUDA\
+    \ rollout briefly interrupt processing; use sustained rates after model warm-up.\"\
+    \n    },\n    {\n      \"id\": 35,\n      \"title\": \"OCR queue states over time\"\
+    ,\n      \"type\": \"timeseries\",\n      \"datasource\": {\n        \"type\"\
+    : \"prometheus\",\n        \"uid\": \"prometheus\"\n      },\n      \"gridPos\"\
+    : {\n        \"x\": 12,\n        \"y\": 82,\n        \"w\": 12,\n        \"h\"\
+    : 7\n      },\n      \"targets\": [\n        {\n          \"refId\": \"A\",\n\
+    \          \"expr\": \"sum by(state)(immich_queue_jobs{queue=\\\"ocr\\\"})\",\n\
+    \          \"legendFormat\": \"{{state}}\"\n        }\n      ],\n      \"fieldConfig\"\
+    : {\n        \"defaults\": {\n          \"unit\": \"short\"\n        },\n    \
+    \    \"overrides\": []\n      },\n      \"options\": {\n        \"legend\": {\n\
+    \          \"displayMode\": \"list\",\n          \"placement\": \"bottom\"\n \
+    \       },\n        \"reduceOptions\": {\n          \"calcs\": [\n           \
+    \ \"lastNotNull\"\n          ]\n        }\n      },\n      \"description\": \"\
+    \"\n    },\n    {\n      \"id\": 36,\n      \"title\": \"Shared RTX 3070 utilization\"\
+    ,\n      \"type\": \"timeseries\",\n      \"datasource\": {\n        \"type\"\
+    : \"prometheus\",\n        \"uid\": \"prometheus\"\n      },\n      \"gridPos\"\
+    : {\n        \"x\": 0,\n        \"y\": 89,\n        \"w\": 8,\n        \"h\":\
+    \ 7\n      },\n      \"targets\": [\n        {\n          \"refId\": \"A\",\n\
+    \          \"expr\": \"max(DCGM_FI_DEV_GPU_UTIL{Hostname=\\\"k3s-vm-pumped-piglet-gpu\\\
+    \"})\",\n          \"legendFormat\": \"GPU busy\"\n        }\n      ],\n     \
+    \ \"fieldConfig\": {\n        \"defaults\": {\n          \"unit\": \"percent\"\
+    \n        },\n        \"overrides\": []\n      },\n      \"options\": {\n    \
+    \    \"legend\": {\n          \"displayMode\": \"list\",\n          \"placement\"\
+    : \"bottom\"\n        },\n        \"reduceOptions\": {\n          \"calcs\": [\n\
+    \            \"lastNotNull\"\n          ]\n        }\n      },\n      \"description\"\
+    : \"Whole GPU shared by Immich, Frigate and Ollama. This is not attribution to\
+    \ OCR.\"\n    },\n    {\n      \"id\": 37,\n      \"title\": \"Shared RTX 3070\
+    \ memory\",\n      \"type\": \"timeseries\",\n      \"datasource\": {\n      \
+    \  \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\n      },\n    \
+    \  \"gridPos\": {\n        \"x\": 8,\n        \"y\": 89,\n        \"w\": 8,\n\
+    \        \"h\": 7\n      },\n      \"targets\": [\n        {\n          \"refId\"\
+    : \"A\",\n          \"expr\": \"max(DCGM_FI_DEV_FB_USED{Hostname=\\\"k3s-vm-pumped-piglet-gpu\\\
+    \"}) * 1024 * 1024\",\n          \"legendFormat\": \"Used\"\n        },\n    \
+    \    {\n          \"refId\": \"B\",\n          \"expr\": \"max(DCGM_FI_DEV_FB_FREE{Hostname=\\\
+    \"k3s-vm-pumped-piglet-gpu\\\"}) * 1024 * 1024\",\n          \"legendFormat\"\
+    : \"Free\"\n        }\n      ],\n      \"fieldConfig\": {\n        \"defaults\"\
+    : {\n          \"unit\": \"bytes\"\n        },\n        \"overrides\": []\n  \
+    \    },\n      \"options\": {\n        \"legend\": {\n          \"displayMode\"\
+    : \"list\",\n          \"placement\": \"bottom\"\n        },\n        \"reduceOptions\"\
+    : {\n          \"calcs\": [\n            \"lastNotNull\"\n          ]\n      \
+    \  }\n      },\n      \"description\": \"\"\n    },\n    {\n      \"id\": 38,\n\
+    \      \"title\": \"GPU service replicas ready\",\n      \"type\": \"timeseries\"\
+    ,\n      \"datasource\": {\n        \"type\": \"prometheus\",\n        \"uid\"\
+    : \"prometheus\"\n      },\n      \"gridPos\": {\n        \"x\": 16,\n       \
+    \ \"y\": 89,\n        \"w\": 8,\n        \"h\": 7\n      },\n      \"targets\"\
+    : [\n        {\n          \"refId\": \"A\",\n          \"expr\": \"kube_deployment_status_replicas_available{namespace=~\\\
+    \"immich-pilot|frigate|ollama\\\",deployment=~\\\"immich-server|immich-machine-learning|photo-bonsai|frigate|ollama-gpu\\\
+    \"}\",\n          \"legendFormat\": \"{{deployment}}\"\n        }\n      ],\n\
+    \      \"fieldConfig\": {\n        \"defaults\": {\n          \"unit\": \"short\"\
+    \n        },\n        \"overrides\": []\n      },\n      \"options\": {\n    \
+    \    \"legend\": {\n          \"displayMode\": \"list\",\n          \"placement\"\
+    : \"bottom\"\n        },\n        \"reduceOptions\": {\n          \"calcs\": [\n\
+    \            \"lastNotNull\"\n          ]\n        }\n      },\n      \"description\"\
+    : \"Availability only. Verify processing through application logs and job metrics.\"\
+    \n    },\n    {\n      \"id\": 39,\n      \"title\": \"OCR failed attempts / minute\"\
+    ,\n      \"type\": \"timeseries\",\n      \"datasource\": {\n        \"type\"\
+    : \"prometheus\",\n        \"uid\": \"prometheus\"\n      },\n      \"gridPos\"\
+    : {\n        \"x\": 0,\n        \"y\": 96,\n        \"w\": 12,\n        \"h\"\
+    : 6\n      },\n      \"targets\": [\n        {\n          \"refId\": \"A\",\n\
+    \          \"expr\": \"(sum(rate(immich_jobs_ocr_failed_total{namespace=\\\"immich-pilot\\\
+    \",endpoint=\\\"metrics-ms\\\"}[5m])) or (sum(immich_queue_jobs{queue=\\\"ocr\\\
+    \",state!=\\\"failed\\\"}) == 0)) * 60\",\n          \"legendFormat\": \"Failed\
+    \ attempts/min\"\n        }\n      ],\n      \"fieldConfig\": {\n        \"defaults\"\
+    : {\n          \"unit\": \"short\"\n        },\n        \"overrides\": []\n  \
+    \    },\n      \"options\": {\n        \"legend\": {\n          \"displayMode\"\
+    : \"list\",\n          \"placement\": \"bottom\"\n        },\n        \"reduceOptions\"\
+    : {\n          \"calcs\": [\n            \"lastNotNull\"\n          ]\n      \
+    \  }\n      },\n      \"description\": \"Actual worker errors. Immich may discard\
+    \ failed jobs, so a zero retained failed queue does not mean zero errors. Requeue\
+    \ missing OCR after recovery.\"\n    },\n    {\n      \"id\": 40,\n      \"title\"\
+    : \"Immich ML restarts\",\n      \"type\": \"timeseries\",\n      \"datasource\"\
+    : {\n        \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\n    \
+    \  },\n      \"gridPos\": {\n        \"x\": 12,\n        \"y\": 96,\n        \"\
+    w\": 12,\n        \"h\": 6\n      },\n      \"targets\": [\n        {\n      \
+    \    \"refId\": \"A\",\n          \"expr\": \"sum by(pod)(kube_pod_container_status_restarts_total{namespace=\\\
+    \"immich-pilot\\\",container=\\\"main\\\",pod=~\\\"immich-machine-learning-.*\\\
+    \"})\",\n          \"legendFormat\": \"{{pod}}\"\n        }\n      ],\n      \"\
+    fieldConfig\": {\n        \"defaults\": {\n          \"unit\": \"short\"\n   \
+    \     },\n        \"overrides\": []\n      },\n      \"options\": {\n        \"\
+    legend\": {\n          \"displayMode\": \"list\",\n          \"placement\": \"\
+    bottom\"\n        },\n        \"reduceOptions\": {\n          \"calcs\": [\n \
+    \           \"lastNotNull\"\n          ]\n        }\n      },\n      \"description\"\
+    : \"Correlate restarts with failed attempts, memory and throughput.\"\n    },\n\
+    \    {\n      \"id\": 41,\n      \"title\": \"Video transcodes waiting\",\n  \
+    \    \"type\": \"stat\",\n      \"datasource\": {\n        \"type\": \"prometheus\"\
+    ,\n        \"uid\": \"prometheus\"\n      },\n      \"gridPos\": {\n        \"\
+    x\": 0,\n        \"y\": 103,\n        \"w\": 6,\n        \"h\": 4\n      },\n\
+    \      \"targets\": [\n        {\n          \"refId\": \"A\",\n          \"expr\"\
+    : \"sum(immich_queue_jobs{queue=\\\"video_conversion\\\",state=~\\\"waiting|delayed|prioritized|paused\\\
+    \"})\",\n          \"legendFormat\": \"\",\n          \"instant\": true,\n   \
+    \       \"range\": false\n        }\n      ],\n      \"fieldConfig\": {\n    \
+    \    \"defaults\": {\n          \"unit\": \"short\"\n        },\n        \"overrides\"\
+    : []\n      },\n      \"options\": {\n        \"legend\": {\n          \"displayMode\"\
+    : \"list\",\n          \"placement\": \"bottom\"\n        },\n        \"reduceOptions\"\
+    : {\n          \"calcs\": [\n            \"lastNotNull\"\n          ]\n      \
+    \  }\n      },\n      \"description\": \"\"\n    },\n    {\n      \"id\": 42,\n\
+    \      \"title\": \"Video jobs completed / minute\",\n      \"type\": \"stat\"\
+    ,\n      \"datasource\": {\n        \"type\": \"prometheus\",\n        \"uid\"\
+    : \"prometheus\"\n      },\n      \"gridPos\": {\n        \"x\": 6,\n        \"\
+    y\": 103,\n        \"w\": 6,\n        \"h\": 4\n      },\n      \"targets\": [\n\
+    \        {\n          \"refId\": \"A\",\n          \"expr\": \"(sum(rate(immich_jobs_asset_encode_video_success_total{namespace=\\\
+    \"immich-pilot\\\",endpoint=\\\"metrics-ms\\\"}[5m])) or (sum(immich_queue_jobs{queue=\\\
+    \"video_conversion\\\",state!=\\\"failed\\\"}) == 0)) * 60\",\n          \"legendFormat\"\
+    : \"\",\n          \"instant\": true,\n          \"range\": false\n        }\n\
+    \      ],\n      \"fieldConfig\": {\n        \"defaults\": {\n          \"unit\"\
+    : \"short\"\n        },\n        \"overrides\": []\n      },\n      \"options\"\
+    : {\n        \"legend\": {\n          \"displayMode\": \"list\",\n          \"\
+    placement\": \"bottom\"\n        },\n        \"reduceOptions\": {\n          \"\
+    calcs\": [\n            \"lastNotNull\"\n          ]\n        }\n      },\n  \
+    \    \"description\": \"Successful video conversion jobs, including remuxes and\
+    \ software fallback. Check server logs to confirm NVENC.\"\n    },\n    {\n  \
+    \    \"id\": 43,\n      \"title\": \"Video jobs failed / minute\",\n      \"type\"\
+    : \"stat\",\n      \"datasource\": {\n        \"type\": \"prometheus\",\n    \
+    \    \"uid\": \"prometheus\"\n      },\n      \"gridPos\": {\n        \"x\": 12,\n\
+    \        \"y\": 103,\n        \"w\": 6,\n        \"h\": 4\n      },\n      \"\
+    targets\": [\n        {\n          \"refId\": \"A\",\n          \"expr\": \"(sum(rate(immich_jobs_asset_encode_video_failed_total{namespace=\\\
+    \"immich-pilot\\\",endpoint=\\\"metrics-ms\\\"}[5m])) or (sum(immich_queue_jobs{queue=\\\
+    \"video_conversion\\\",state!=\\\"failed\\\"}) == 0)) * 60\",\n          \"legendFormat\"\
+    : \"\",\n          \"instant\": true,\n          \"range\": false\n        }\n\
+    \      ],\n      \"fieldConfig\": {\n        \"defaults\": {\n          \"unit\"\
+    : \"short\"\n        },\n        \"overrides\": []\n      },\n      \"options\"\
+    : {\n        \"legend\": {\n          \"displayMode\": \"list\",\n          \"\
+    placement\": \"bottom\"\n        },\n        \"reduceOptions\": {\n          \"\
+    calcs\": [\n            \"lastNotNull\"\n          ]\n        }\n      },\n  \
+    \    \"description\": \"Failed worker attempts. A successful software fallback\
+    \ is counted as success.\"\n    },\n    {\n      \"id\": 44,\n      \"title\"\
+    : \"Shared RTX 3070 encoder utilization\",\n      \"type\": \"stat\",\n      \"\
+    datasource\": {\n        \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\
+    \n      },\n      \"gridPos\": {\n        \"x\": 18,\n        \"y\": 103,\n  \
+    \      \"w\": 6,\n        \"h\": 4\n      },\n      \"targets\": [\n        {\n\
+    \          \"refId\": \"A\",\n          \"expr\": \"max(DCGM_FI_DEV_ENC_UTIL{Hostname=\\\
+    \"k3s-vm-pumped-piglet-gpu\\\"})\",\n          \"legendFormat\": \"\",\n     \
+    \     \"instant\": true,\n          \"range\": false\n        }\n      ],\n  \
+    \    \"fieldConfig\": {\n        \"defaults\": {\n          \"unit\": \"percent\"\
+    \n        },\n        \"overrides\": []\n      },\n      \"options\": {\n    \
+    \    \"legend\": {\n          \"displayMode\": \"list\",\n          \"placement\"\
+    : \"bottom\"\n        },\n        \"reduceOptions\": {\n          \"calcs\": [\n\
+    \            \"lastNotNull\"\n          ]\n        }\n      },\n      \"description\"\
+    : \"Whole-device NVENC utilization, sampled by DCGM.\"\n    },\n    {\n      \"\
+    id\": 45,\n      \"title\": \"Video conversion queue over time\",\n      \"type\"\
+    : \"timeseries\",\n      \"datasource\": {\n        \"type\": \"prometheus\",\n\
+    \        \"uid\": \"prometheus\"\n      },\n      \"gridPos\": {\n        \"x\"\
+    : 0,\n        \"y\": 107,\n        \"w\": 8,\n        \"h\": 7\n      },\n   \
+    \   \"targets\": [\n        {\n          \"refId\": \"A\",\n          \"expr\"\
+    : \"sum by(state)(immich_queue_jobs{queue=\\\"video_conversion\\\"})\",\n    \
+    \      \"legendFormat\": \"{{state}}\"\n        }\n      ],\n      \"fieldConfig\"\
+    : {\n        \"defaults\": {\n          \"unit\": \"short\"\n        },\n    \
+    \    \"overrides\": []\n      },\n      \"options\": {\n        \"legend\": {\n\
+    \          \"displayMode\": \"list\",\n          \"placement\": \"bottom\"\n \
+    \       },\n        \"reduceOptions\": {\n          \"calcs\": [\n           \
+    \ \"lastNotNull\"\n          ]\n        }\n      },\n      \"description\": \"\
+    \"\n    },\n    {\n      \"id\": 46,\n      \"title\": \"Video conversion outcomes\
+    \ over time\",\n      \"type\": \"timeseries\",\n      \"datasource\": {\n   \
+    \     \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\n      },\n \
+    \     \"gridPos\": {\n        \"x\": 8,\n        \"y\": 107,\n        \"w\": 8,\n\
+    \        \"h\": 7\n      },\n      \"targets\": [\n        {\n          \"refId\"\
+    : \"A\",\n          \"expr\": \"(sum(rate(immich_jobs_asset_encode_video_success_total{namespace=\\\
+    \"immich-pilot\\\",endpoint=\\\"metrics-ms\\\"}[5m])) or (sum(immich_queue_jobs{queue=\\\
+    \"video_conversion\\\",state!=\\\"failed\\\"}) == 0)) * 60\",\n          \"legendFormat\"\
+    : \"Completed / minute\"\n        },\n        {\n          \"refId\": \"B\",\n\
+    \          \"expr\": \"(sum(rate(immich_jobs_asset_encode_video_failed_total{namespace=\\\
+    \"immich-pilot\\\",endpoint=\\\"metrics-ms\\\"}[5m])) or (sum(immich_queue_jobs{queue=\\\
+    \"video_conversion\\\",state!=\\\"failed\\\"}) == 0)) * 60\",\n          \"legendFormat\"\
+    : \"Failed / minute\"\n        }\n      ],\n      \"fieldConfig\": {\n       \
+    \ \"defaults\": {\n          \"unit\": \"short\"\n        },\n        \"overrides\"\
+    : []\n      },\n      \"options\": {\n        \"legend\": {\n          \"displayMode\"\
+    : \"list\",\n          \"placement\": \"bottom\"\n        },\n        \"reduceOptions\"\
+    : {\n          \"calcs\": [\n            \"lastNotNull\"\n          ]\n      \
+    \  }\n      },\n      \"description\": \"\"\n    },\n    {\n      \"id\": 47,\n\
+    \      \"title\": \"Shared RTX 3070 video engine activity\",\n      \"type\":\
+    \ \"timeseries\",\n      \"datasource\": {\n        \"type\": \"prometheus\",\n\
+    \        \"uid\": \"prometheus\"\n      },\n      \"gridPos\": {\n        \"x\"\
+    : 16,\n        \"y\": 107,\n        \"w\": 8,\n        \"h\": 7\n      },\n  \
+    \    \"targets\": [\n        {\n          \"refId\": \"A\",\n          \"expr\"\
+    : \"max(DCGM_FI_DEV_ENC_UTIL{Hostname=\\\"k3s-vm-pumped-piglet-gpu\\\"})\",\n\
+    \          \"legendFormat\": \"Encoder\"\n        }\n      ],\n      \"fieldConfig\"\
+    : {\n        \"defaults\": {\n          \"unit\": \"percent\"\n        },\n  \
+    \      \"overrides\": []\n      },\n      \"options\": {\n        \"legend\":\
+    \ {\n          \"displayMode\": \"list\",\n          \"placement\": \"bottom\"\
+    \n        },\n        \"reduceOptions\": {\n          \"calcs\": [\n         \
+    \   \"lastNotNull\"\n          ]\n        }\n      },\n      \"description\":\
+    \ \"Whole-device NVENC activity. Short encodes can complete between scrapes.\"\
+    \n    },\n    {\n      \"id\": 48,\n      \"title\": \"Independent API probe\"\
+    ,\n      \"type\": \"stat\",\n      \"datasource\": {\n        \"type\": \"prometheus\"\
+    ,\n        \"uid\": \"prometheus\"\n      },\n      \"gridPos\": {\n        \"\
+    x\": 0,\n        \"y\": 119,\n        \"w\": 6,\n        \"h\": 4\n      },\n\
+    \      \"targets\": [\n        {\n          \"refId\": \"A\",\n          \"expr\"\
+    : \"min(photo_app_probe_success{probe=\\\"api\\\"})\",\n          \"legendFormat\"\
+    : \"{{route}}\"\n        }\n      ],\n      \"fieldConfig\": {\n        \"defaults\"\
+    : {\n          \"unit\": \"short\"\n        },\n        \"overrides\": []\n  \
+    \    },\n      \"options\": {\n        \"legend\": {\n          \"displayMode\"\
+    : \"list\",\n          \"placement\": \"bottom\"\n        },\n        \"reduceOptions\"\
+    : {\n          \"calcs\": [\n            \"lastNotNull\"\n          ]\n      \
+    \  }\n      }\n    },\n    {\n      \"id\": 49,\n      \"title\": \"Requests waiting\
+    \ for the DB lock\",\n      \"type\": \"stat\",\n      \"datasource\": {\n   \
+    \     \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\n      },\n \
+    \     \"gridPos\": {\n        \"x\": 6,\n        \"y\": 119,\n        \"w\": 6,\n\
+    \        \"h\": 4\n      },\n      \"targets\": [\n        {\n          \"refId\"\
+    : \"A\",\n          \"expr\": \"max(photo_app_lock_waiters{service_name=\\\"photo-review\\\
+    \"})\",\n          \"legendFormat\": \"{{route}}\"\n        }\n      ],\n    \
+    \  \"fieldConfig\": {\n        \"defaults\": {\n          \"unit\": \"short\"\n\
+    \        },\n        \"overrides\": []\n      },\n      \"options\": {\n     \
+    \   \"legend\": {\n          \"displayMode\": \"list\",\n          \"placement\"\
+    : \"bottom\"\n        },\n        \"reduceOptions\": {\n          \"calcs\": [\n\
+    \            \"lastNotNull\"\n          ]\n        }\n      }\n    },\n    {\n\
+    \      \"id\": 50,\n      \"title\": \"Oldest unfinished request\",\n      \"\
+    type\": \"stat\",\n      \"datasource\": {\n        \"type\": \"prometheus\",\n\
+    \        \"uid\": \"prometheus\"\n      },\n      \"gridPos\": {\n        \"x\"\
+    : 12,\n        \"y\": 119,\n        \"w\": 6,\n        \"h\": 4\n      },\n  \
+    \    \"targets\": [\n        {\n          \"refId\": \"A\",\n          \"expr\"\
+    : \"max(photo_app_oldest_request_seconds{service_name=\\\"photo-review\\\"})\"\
+    ,\n          \"legendFormat\": \"{{route}}\"\n        }\n      ],\n      \"fieldConfig\"\
+    : {\n        \"defaults\": {\n          \"unit\": \"s\"\n        },\n        \"\
+    overrides\": []\n      },\n      \"options\": {\n        \"legend\": {\n     \
+    \     \"displayMode\": \"list\",\n          \"placement\": \"bottom\"\n      \
+    \  },\n        \"reduceOptions\": {\n          \"calcs\": [\n            \"lastNotNull\"\
+    \n          ]\n        }\n      }\n    },\n    {\n      \"id\": 51,\n      \"\
+    title\": \"Time since automated triage\",\n      \"type\": \"stat\",\n      \"\
+    datasource\": {\n        \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\
+    \n      },\n      \"gridPos\": {\n        \"x\": 18,\n        \"y\": 119,\n  \
+    \      \"w\": 6,\n        \"h\": 4\n      },\n      \"targets\": [\n        {\n\
+    \          \"refId\": \"A\",\n          \"expr\": \"time()-max(photo_app_triage_timestamp_seconds)\"\
+    ,\n          \"legendFormat\": \"{{route}}\"\n        }\n      ],\n      \"fieldConfig\"\
+    : {\n        \"defaults\": {\n          \"unit\": \"s\"\n        },\n        \"\
+    overrides\": []\n      },\n      \"options\": {\n        \"legend\": {\n     \
+    \     \"displayMode\": \"list\",\n          \"placement\": \"bottom\"\n      \
+    \  },\n        \"reduceOptions\": {\n          \"calcs\": [\n            \"lastNotNull\"\
+    \n          ]\n        }\n      }\n    },\n    {\n      \"id\": 52,\n      \"\
+    title\": \"Requests per second\",\n      \"type\": \"timeseries\",\n      \"datasource\"\
+    : {\n        \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\n    \
+    \  },\n      \"gridPos\": {\n        \"x\": 0,\n        \"y\": 123,\n        \"\
+    w\": 12,\n        \"h\": 7\n      },\n      \"targets\": [\n        {\n      \
+    \    \"refId\": \"A\",\n          \"expr\": \"sum by(route)(rate(photo_app_http_requests_total{service_name=\\\
+    \"photo-review\\\"}[5m]))\",\n          \"legendFormat\": \"{{route}}\"\n    \
+    \    }\n      ],\n      \"fieldConfig\": {\n        \"defaults\": {\n        \
+    \  \"unit\": \"short\"\n        },\n        \"overrides\": []\n      },\n    \
+    \  \"options\": {\n        \"legend\": {\n          \"displayMode\": \"list\"\
+    ,\n          \"placement\": \"bottom\"\n        },\n        \"reduceOptions\"\
+    : {\n          \"calcs\": [\n            \"lastNotNull\"\n          ]\n      \
+    \  }\n      }\n    },\n    {\n      \"id\": 53,\n      \"title\": \"Request latency\
+    \ p95\",\n      \"type\": \"timeseries\",\n      \"datasource\": {\n        \"\
+    type\": \"prometheus\",\n        \"uid\": \"prometheus\"\n      },\n      \"gridPos\"\
+    : {\n        \"x\": 12,\n        \"y\": 123,\n        \"w\": 12,\n        \"h\"\
+    : 7\n      },\n      \"targets\": [\n        {\n          \"refId\": \"A\",\n\
+    \          \"expr\": \"histogram_quantile(0.95,sum by(le,route)(rate(photo_app_http_duration_seconds_bucket{service_name=\\\
+    \"photo-review\\\"}[5m])))\",\n          \"legendFormat\": \"{{route}}\"\n   \
+    \     }\n      ],\n      \"fieldConfig\": {\n        \"defaults\": {\n       \
+    \   \"unit\": \"s\"\n        },\n        \"overrides\": []\n      },\n      \"\
+    options\": {\n        \"legend\": {\n          \"displayMode\": \"list\",\n  \
+    \        \"placement\": \"bottom\"\n        },\n        \"reduceOptions\": {\n\
+    \          \"calcs\": [\n            \"lastNotNull\"\n          ]\n        }\n\
+    \      }\n    },\n    {\n      \"id\": 54,\n      \"title\": \"Errors and busy\
+    \ responses\",\n      \"type\": \"timeseries\",\n      \"datasource\": {\n   \
+    \     \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\n      },\n \
+    \     \"gridPos\": {\n        \"x\": 0,\n        \"y\": 130,\n        \"w\": 12,\n\
+    \        \"h\": 7\n      },\n      \"targets\": [\n        {\n          \"refId\"\
+    : \"A\",\n          \"expr\": \"sum by(route,status)(rate(photo_app_http_requests_total{service_name=\\\
+    \"photo-review\\\",status=~\\\"5..\\\"}[5m]))\",\n          \"legendFormat\":\
+    \ \"{{route}} \\u00b7 {{status}}\"\n        }\n      ],\n      \"fieldConfig\"\
+    : {\n        \"defaults\": {\n          \"unit\": \"short\"\n        },\n    \
+    \    \"overrides\": []\n      },\n      \"options\": {\n        \"legend\": {\n\
+    \          \"displayMode\": \"list\",\n          \"placement\": \"bottom\"\n \
+    \       },\n        \"reduceOptions\": {\n          \"calcs\": [\n           \
+    \ \"lastNotNull\"\n          ]\n        }\n      }\n    },\n    {\n      \"id\"\
+    : 55,\n      \"title\": \"Database time: PostgreSQL vs DuckDB\",\n      \"type\"\
+    : \"timeseries\",\n      \"datasource\": {\n        \"type\": \"prometheus\",\n\
+    \        \"uid\": \"prometheus\"\n      },\n      \"gridPos\": {\n        \"x\"\
+    : 12,\n        \"y\": 130,\n        \"w\": 12,\n        \"h\": 7\n      },\n \
+    \     \"targets\": [\n        {\n          \"refId\": \"A\",\n          \"expr\"\
+    : \"sum by(stage)(rate(photo_app_db_duration_seconds_sum{service_name=\\\"photo-review\\\
+    \"}[5m]))\",\n          \"legendFormat\": \"{{stage}}\"\n        }\n      ],\n\
+    \      \"fieldConfig\": {\n        \"defaults\": {\n          \"unit\": \"s\"\n\
+    \        },\n        \"overrides\": []\n      },\n      \"options\": {\n     \
+    \   \"legend\": {\n          \"displayMode\": \"list\",\n          \"placement\"\
+    : \"bottom\"\n        },\n        \"reduceOptions\": {\n          \"calcs\": [\n\
+    \            \"lastNotNull\"\n          ]\n        }\n      }\n    },\n    {\n\
+    \      \"id\": 56,\n      \"title\": \"DB lock wait p95\",\n      \"type\": \"\
+    timeseries\",\n      \"datasource\": {\n        \"type\": \"prometheus\",\n  \
+    \      \"uid\": \"prometheus\"\n      },\n      \"gridPos\": {\n        \"x\"\
+    : 0,\n        \"y\": 137,\n        \"w\": 8,\n        \"h\": 6\n      },\n   \
+    \   \"targets\": [\n        {\n          \"refId\": \"A\",\n          \"expr\"\
+    : \"histogram_quantile(0.95,sum by(le)(rate(photo_app_lock_wait_seconds_bucket{service_name=\\\
+    \"photo-review\\\"}[5m])))\",\n          \"legendFormat\": \"{{route}}\"\n   \
+    \     }\n      ],\n      \"fieldConfig\": {\n        \"defaults\": {\n       \
+    \   \"unit\": \"s\"\n        },\n        \"overrides\": []\n      },\n      \"\
+    options\": {\n        \"legend\": {\n          \"displayMode\": \"list\",\n  \
+    \        \"placement\": \"bottom\"\n        },\n        \"reduceOptions\": {\n\
+    \          \"calcs\": [\n            \"lastNotNull\"\n          ]\n        }\n\
+    \      }\n    },\n    {\n      \"id\": 57,\n      \"title\": \"In-flight requests\"\
+    ,\n      \"type\": \"timeseries\",\n      \"datasource\": {\n        \"type\"\
+    : \"prometheus\",\n        \"uid\": \"prometheus\"\n      },\n      \"gridPos\"\
+    : {\n        \"x\": 8,\n        \"y\": 137,\n        \"w\": 8,\n        \"h\"\
+    : 6\n      },\n      \"targets\": [\n        {\n          \"refId\": \"A\",\n\
+    \          \"expr\": \"max(photo_app_inflight{service_name=\\\"photo-review\\\"\
+    })\",\n          \"legendFormat\": \"{{route}}\"\n        }\n      ],\n      \"\
+    fieldConfig\": {\n        \"defaults\": {\n          \"unit\": \"short\"\n   \
+    \     },\n        \"overrides\": []\n      },\n      \"options\": {\n        \"\
+    legend\": {\n          \"displayMode\": \"list\",\n          \"placement\": \"\
+    bottom\"\n        },\n        \"reduceOptions\": {\n          \"calcs\": [\n \
+    \           \"lastNotNull\"\n          ]\n        }\n      }\n    },\n    {\n\
+    \      \"id\": 58,\n      \"title\": \"Automatic diagnostic incident\",\n    \
+    \  \"type\": \"stat\",\n      \"datasource\": {\n        \"type\": \"prometheus\"\
+    ,\n        \"uid\": \"prometheus\"\n      },\n      \"gridPos\": {\n        \"\
+    x\": 16,\n        \"y\": 137,\n        \"w\": 8,\n        \"h\": 6\n      },\n\
+    \      \"targets\": [\n        {\n          \"refId\": \"A\",\n          \"expr\"\
+    : \"max(photo_app_triage_incident)\",\n          \"legendFormat\": \"{{route}}\"\
+    \n        }\n      ],\n      \"fieldConfig\": {\n        \"defaults\": {\n   \
+    \       \"unit\": \"short\"\n        },\n        \"overrides\": []\n      },\n\
+    \      \"options\": {\n        \"legend\": {\n          \"displayMode\": \"list\"\
+    ,\n          \"placement\": \"bottom\"\n        },\n        \"reduceOptions\"\
+    : {\n          \"calcs\": [\n            \"lastNotNull\"\n          ]\n      \
+    \  }\n      }\n    },\n    {\n      \"id\": 59,\n      \"title\": \"PostgreSQL\
+    \ pooled connections in use\",\n      \"type\": \"timeseries\",\n      \"datasource\"\
+    : {\n        \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\n    \
+    \  },\n      \"gridPos\": {\n        \"x\": 0,\n        \"y\": 143,\n        \"\
+    w\": 8,\n        \"h\": 6\n      },\n      \"targets\": [\n        {\n       \
+    \   \"refId\": \"A\",\n          \"expr\": \"photo_app_pg_pool_connections{service_name=\\\
+    \"photo-review\\\"}-photo_app_pg_pool_idle{service_name=\\\"photo-review\\\"}\"\
+    ,\n          \"legendFormat\": \"{{pool}}\"\n        }\n      ],\n      \"fieldConfig\"\
+    : {\n        \"defaults\": {\n          \"unit\": \"short\"\n        },\n    \
+    \    \"overrides\": []\n      },\n      \"options\": {\n        \"legend\": {\n\
+    \          \"displayMode\": \"list\",\n          \"placement\": \"bottom\"\n \
+    \       },\n        \"reduceOptions\": {\n          \"calcs\": [\n           \
+    \ \"lastNotNull\"\n          ]\n        }\n      }\n    },\n    {\n      \"id\"\
+    : 60,\n      \"title\": \"PostgreSQL requests waiting for a connection\",\n  \
+    \    \"type\": \"timeseries\",\n      \"datasource\": {\n        \"type\": \"\
+    prometheus\",\n        \"uid\": \"prometheus\"\n      },\n      \"gridPos\": {\n\
+    \        \"x\": 8,\n        \"y\": 143,\n        \"w\": 8,\n        \"h\": 6\n\
+    \      },\n      \"targets\": [\n        {\n          \"refId\": \"A\",\n    \
+    \      \"expr\": \"photo_app_pg_pool_waiting{service_name=\\\"photo-review\\\"\
+    }\",\n          \"legendFormat\": \"{{pool}}\"\n        }\n      ],\n      \"\
+    fieldConfig\": {\n        \"defaults\": {\n          \"unit\": \"short\"\n   \
+    \     },\n        \"overrides\": []\n      },\n      \"options\": {\n        \"\
+    legend\": {\n          \"displayMode\": \"list\",\n          \"placement\": \"\
+    bottom\"\n        },\n        \"reduceOptions\": {\n          \"calcs\": [\n \
+    \           \"lastNotNull\"\n          ]\n        }\n      }\n    },\n    {\n\
+    \      \"id\": 61,\n      \"title\": \"Connection pool wait p95\",\n      \"type\"\
+    : \"timeseries\",\n      \"datasource\": {\n        \"type\": \"prometheus\",\n\
+    \        \"uid\": \"prometheus\"\n      },\n      \"gridPos\": {\n        \"x\"\
+    : 16,\n        \"y\": 143,\n        \"w\": 8,\n        \"h\": 6\n      },\n  \
+    \    \"targets\": [\n        {\n          \"refId\": \"A\",\n          \"expr\"\
+    : \"histogram_quantile(0.95,sum by(le,pool)(rate(photo_app_pool_wait_seconds_bucket{service_name=\\\
+    \"photo-review\\\"}[5m])))\",\n          \"legendFormat\": \"{{pool}}\"\n    \
+    \    }\n      ],\n      \"fieldConfig\": {\n        \"defaults\": {\n        \
+    \  \"unit\": \"s\"\n        },\n        \"overrides\": []\n      },\n      \"\
+    options\": {\n        \"legend\": {\n          \"displayMode\": \"list\",\n  \
+    \        \"placement\": \"bottom\"\n        },\n        \"reduceOptions\": {\n\
+    \          \"calcs\": [\n            \"lastNotNull\"\n          ]\n        }\n\
+    \      }\n    },\n    {\n      \"id\": 62,\n      \"title\": \"Slow requests,\
+    \ errors and automatic diagnosis \\u00b7 trace IDs link to Photo traces\",\n \
+    \     \"type\": \"logs\",\n      \"datasource\": {\n        \"type\": \"loki\"\
+    ,\n        \"uid\": \"photo-loki\"\n      },\n      \"gridPos\": {\n        \"\
+    x\": 0,\n        \"y\": 149,\n        \"w\": 24,\n        \"h\": 12\n      },\n\
+    \      \"targets\": [\n        {\n          \"refId\": \"A\",\n          \"expr\"\
+    : \"{service_name=~\\\"photo-review|photo-triage|photo-context\\\"} | json | event=~\\\
+    \"request.slow|request.error|triage.result|matching.finished|context.finished|context.error|context.deferred\\\
+    \"\",\n          \"queryType\": \"range\"\n        }\n      ],\n      \"options\"\
+    : {\n        \"showTime\": true,\n        \"wrapLogMessage\": true,\n        \"\
+    sortOrder\": \"Descending\",\n        \"enableLogDetails\": true\n      }\n  \
+    \  },\n    {\n      \"id\": 63,\n      \"title\": \"Photo context backlog\",\n\
+    \      \"type\": \"timeseries\",\n      \"datasource\": {\n        \"type\": \"\
+    prometheus\",\n        \"uid\": \"prometheus\"\n      },\n      \"gridPos\": {\n\
+    \        \"x\": 0,\n        \"y\": 161,\n        \"w\": 8,\n        \"h\": 6\n\
+    \      },\n      \"targets\": [\n        {\n          \"refId\": \"A\",\n    \
+    \      \"expr\": \"sum by(kind)(photo_context_jobs)\",\n          \"legendFormat\"\
+    : \"{{kind}}\"\n        }\n      ],\n      \"fieldConfig\": {\n        \"defaults\"\
+    : {\n          \"unit\": \"short\"\n        },\n        \"overrides\": []\n  \
+    \    },\n      \"options\": {\n        \"legend\": {\n          \"displayMode\"\
+    : \"list\",\n          \"placement\": \"bottom\"\n        },\n        \"reduceOptions\"\
+    : {\n          \"calcs\": [\n            \"lastNotNull\"\n          ]\n      \
+    \  }\n      }\n    },\n    {\n      \"id\": 64,\n      \"title\": \"Context lookup\
+    \ and local LLM stage time\",\n      \"type\": \"timeseries\",\n      \"datasource\"\
+    : {\n        \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\n    \
+    \  },\n      \"gridPos\": {\n        \"x\": 8,\n        \"y\": 161,\n        \"\
+    w\": 8,\n        \"h\": 6\n      },\n      \"targets\": [\n        {\n       \
+    \   \"refId\": \"A\",\n          \"expr\": \"sum by(stage)(rate(photo_context_stage_seconds_total[5m]))\"\
+    ,\n          \"legendFormat\": \"{{stage}}\"\n        }\n      ],\n      \"fieldConfig\"\
+    : {\n        \"defaults\": {\n          \"unit\": \"s\"\n        },\n        \"\
+    overrides\": []\n      },\n      \"options\": {\n        \"legend\": {\n     \
+    \     \"displayMode\": \"list\",\n          \"placement\": \"bottom\"\n      \
+    \  },\n        \"reduceOptions\": {\n          \"calcs\": [\n            \"lastNotNull\"\
+    \n          ]\n        }\n      }\n    },\n    {\n      \"id\": 65,\n      \"\
+    title\": \"GPS lookup cache use since worker start\",\n      \"type\": \"timeseries\"\
+    ,\n      \"datasource\": {\n        \"type\": \"prometheus\",\n        \"uid\"\
+    : \"prometheus\"\n      },\n      \"gridPos\": {\n        \"x\": 16,\n       \
+    \ \"y\": 161,\n        \"w\": 8,\n        \"h\": 6\n      },\n      \"targets\"\
+    : [\n        {\n          \"refId\": \"A\",\n          \"expr\": \"sum by(kind)(photo_context_inventory)\"\
+    ,\n          \"legendFormat\": \"{{kind}}\"\n        }\n      ],\n      \"fieldConfig\"\
+    : {\n        \"defaults\": {\n          \"unit\": \"short\"\n        },\n    \
+    \    \"overrides\": []\n      },\n      \"options\": {\n        \"legend\": {\n\
+    \          \"displayMode\": \"list\",\n          \"placement\": \"bottom\"\n \
+    \       },\n        \"reduceOptions\": {\n          \"calcs\": [\n           \
+    \ \"lastNotNull\"\n          ]\n        }\n      }\n    },\n    {\n      \"id\"\
+    : 66,\n      \"title\": \"Immich API and worker metrics availability\",\n    \
+    \  \"type\": \"stat\",\n      \"datasource\": {\n        \"type\": \"prometheus\"\
+    ,\n        \"uid\": \"prometheus\"\n      },\n      \"gridPos\": {\n        \"\
+    x\": 0,\n        \"y\": 167,\n        \"w\": 8,\n        \"h\": 6\n      },\n\
+    \      \"targets\": [\n        {\n          \"refId\": \"A\",\n          \"expr\"\
+    : \"up{namespace=\\\"immich-pilot\\\"}\",\n          \"legendFormat\": \"{{endpoint}}\"\
+    \n        }\n      ],\n      \"fieldConfig\": {\n        \"defaults\": {\n   \
+    \       \"unit\": \"short\"\n        },\n        \"overrides\": []\n      },\n\
+    \      \"options\": {\n        \"legend\": {\n          \"displayMode\": \"list\"\
+    ,\n          \"placement\": \"bottom\"\n        },\n        \"reduceOptions\"\
+    : {\n          \"calcs\": [\n            \"lastNotNull\"\n          ]\n      \
+    \  }\n      }\n    },\n    {\n      \"id\": 67,\n      \"title\": \"Immich CPU\
+    \ by pod\",\n      \"type\": \"timeseries\",\n      \"datasource\": {\n      \
+    \  \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\n      },\n    \
+    \  \"gridPos\": {\n        \"x\": 8,\n        \"y\": 167,\n        \"w\": 8,\n\
+    \        \"h\": 6\n      },\n      \"targets\": [\n        {\n          \"refId\"\
+    : \"A\",\n          \"expr\": \"sum by(pod)(rate(container_cpu_usage_seconds_total{namespace=\\\
+    \"immich-pilot\\\",container!=\\\"POD\\\",container!=\\\"\\\"}[5m]))\",\n    \
+    \      \"legendFormat\": \"{{pod}}\"\n        }\n      ],\n      \"fieldConfig\"\
+    : {\n        \"defaults\": {\n          \"unit\": \"short\"\n        },\n    \
+    \    \"overrides\": []\n      },\n      \"options\": {\n        \"legend\": {\n\
+    \          \"displayMode\": \"list\",\n          \"placement\": \"bottom\"\n \
+    \       },\n        \"reduceOptions\": {\n          \"calcs\": [\n           \
+    \ \"lastNotNull\"\n          ]\n        }\n      }\n    },\n    {\n      \"id\"\
+    : 68,\n      \"title\": \"Immich memory by pod\",\n      \"type\": \"timeseries\"\
+    ,\n      \"datasource\": {\n        \"type\": \"prometheus\",\n        \"uid\"\
+    : \"prometheus\"\n      },\n      \"gridPos\": {\n        \"x\": 16,\n       \
+    \ \"y\": 167,\n        \"w\": 8,\n        \"h\": 6\n      },\n      \"targets\"\
+    : [\n        {\n          \"refId\": \"A\",\n          \"expr\": \"sum by(pod)(container_memory_working_set_bytes{namespace=\\\
+    \"immich-pilot\\\",container!=\\\"POD\\\",container!=\\\"\\\"})\",\n         \
+    \ \"legendFormat\": \"{{pod}}\"\n        }\n      ],\n      \"fieldConfig\": {\n\
+    \        \"defaults\": {\n          \"unit\": \"bytes\"\n        },\n        \"\
+    overrides\": []\n      },\n      \"options\": {\n        \"legend\": {\n     \
+    \     \"displayMode\": \"list\",\n          \"placement\": \"bottom\"\n      \
+    \  },\n        \"reduceOptions\": {\n          \"calcs\": [\n            \"lastNotNull\"\
+    \n          ]\n        }\n      }\n    }\n  ],\n  \"description\": \"Request telemetry\
+    \ from OpenTelemetry; independent health checks run every minute. Slow requests\
+    \ are logged before their spans finish. DuckDB queries use Parquet snapshots plus\
+    \ live PostgreSQL review edits.\",\n  \"links\": [\n    {\n      \"title\": \"\
+    Photo GUI\",\n      \"url\": \"https://photos.app.home.panderosystems.com\"\n\
+    \    },\n    {\n      \"title\": \"Immich pilot\",\n      \"url\": \"https://immich.app.home.panderosystems.com\"\
+    \n    },\n    {\n      \"title\": \"Pipeline value stream map\",\n      \"url\"\
+    : \"/d/knowledge-index/knowledge-index\"\n    },\n    {\n      \"title\": \"Explore\
+    \ traces and logs\",\n      \"url\": \"/explore\"\n    }\n  ]\n}"

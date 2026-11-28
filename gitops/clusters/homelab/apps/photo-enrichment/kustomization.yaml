@@ -1,0 +1,20 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ingress.yaml
+  - observability.yaml
+  - dashboard.yaml
+  - immich-pilot
+  - immich-pet-tagger
+  - immich-wifi
+  - knowledge-index-dashboard.yaml
+  - immich-observer.yaml
+  - vpa
+  - vpa/policies
+  - immich-sync
+  - gpu-maintenance
+  - immich-ocr-recovery
+  - bonsai.yaml
+  - caption-worker
+  - whisper.yaml
+  - audio-worker

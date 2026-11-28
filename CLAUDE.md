@@ -32,6 +32,26 @@ Never generate a new key to "fix" this: that orphans every committed secret.
 
 ---
 
+## 🔌 CLUSTER ACCESS (kubectl / flux) AND WORKTREES
+
+**The kubeconfig is `~/kubeconfig` (outside the repo). If `kubectl` says `localhost:8080 connection refused`, you have no kubeconfig: get one, do not guess.**
+```bash
+scripts/k3s/get-kubeconfig.sh              # reads k3s.yaml from K3s VM 105 via `qm guest exec` (SSH to VMs does not work), points it at the kube-vip VIP, chmod 600
+export KUBECONFIG=~/kubeconfig && kubectl get nodes     # (use --force to refetch; existing file is kept)
+```
+- **Host names vs addresses:** `*.maas` may not resolve from a laptop (corporate/VPN DNS). That does NOT mean the homelab is unreachable: the host addresses are in `proxmox/inventory.txt` and `ssh root@<address>` works (the script falls back to it automatically; for the `scripts/backup/` and `scripts/knowledge-index/` scripts use `CB_HOST=root@<address>`). Always check the inventory before concluding anything is unreachable. Only if the address also fails: ask the user to connect to the home network/Tailscale.
+- **kubeconfig is a credential**: never commit or paste it; it is not in the repo so every worktree shares one file. Fallback for kubectl without a kubeconfig: `scripts/k3s/exec.sh pumped-piglet "k3s kubectl get nodes"` (VM 105).
+- Cluster state is read with kubectl, changed through Git + Flux (see GitOps below). Read-only `kubectl get/describe/logs` is always fine.
+- Flux per-object pause (for temporary operational changes that must not be reverted): annotate `kustomize.toolkit.fluxcd.io/reconcile=disabled` and remove it afterwards.
+
+### Worktrees (background/parallel sessions)
+- Sessions often run in a **git worktree** under `.claude/worktrees/<name>/` (a full checkout on its own branch). Work and run scripts **from the worktree**, never `cd` to the main checkout; use paths relative to the worktree root.
+- Check `git branch --show-current` before committing: the worktree may sit on an unrelated branch (e.g. a leftover fix branch). Create the right branch (`git checkout -b <new> <base>`); stacked work uses the earlier PR's branch as base.
+- Files that live outside the repo are shared by all worktrees (`~/kubeconfig`, `~/.claude`, SOPS age key); the git stash stack is shared too: avoid bare `git stash`.
+- Untracked/generated state does not follow you between worktrees; commit and push before a worktree is deleted.
+
+---
+
 ## 🛑 SSH RULES - READ BEFORE ANY SSH COMMAND
 
 **K3s VMs: SSH DOES NOT WORK. STOP TRYING.**
@@ -185,7 +205,7 @@ Homelab infrastructure management repository following Infrastructure as Code pr
 - **K3s VMs**: Use `scripts/k3s/exec-*.sh` (see SSH Rules above - direct SSH fails)
 
 ### Kubernetes/GitOps
-- **Cluster Access**: `export KUBECONFIG=~/kubeconfig`
+- **Cluster Access**: see "CLUSTER ACCESS" at the top (`scripts/k3s/get-kubeconfig.sh`, then `export KUBECONFIG=~/kubeconfig`)
 - All K8s manifests managed via Flux GitOps
 - Main config: `gitops/clusters/homelab/kustomization.yaml`
 
@@ -355,6 +375,33 @@ When memory helps: `openmemory_reinforce(id="...", boost=0.1)`
 
 ### Namespace
 Always use `namespace="home"` for this repo.
+
+## AI worker placement and scaling
+
+For a shared AI workload use the [shared-workload skill](.agents/skills/shared-workload/SKILL.md) and [workflow diagrams](docs/methodology/distributed-ai-performance.md). For capacity reviews run the compute trial planner with the workload inventory, including CPU pools on accelerator hosts.
+
+Media producers, including Cricket Indexer, Knowledge Index and Waffles, follow the [shared media workload contract](docs/architecture/media-workload-contract.md). Use the existing OpenLABEL scene writer, versioned concept registry and PostgreSQL revision model. Join private output evidence to its producing OTel workload and run. Check all callers sharing the model server and physical device before promoting a tuning trial.
+
+## Live Tuning and Experiment Journals
+
+Worker and pipeline designs must include live tuning from the start: per-backend
+concurrency, pause/drain controls, persisted runtime policy, hard resource bounds,
+and desired-versus-active telemetry. Routine tuning must not require redeployment
+or lose in-flight work. Keep defaults and safety bounds in IaC.
+
+Maintain a baseline production worker on every eligible node while tuning extra
+capacity. Baseline and extra-worker lifecycles must be separate. Experiments may
+drain extra workers but must not pause the whole production queue. Record guarded
+standby honestly when a node lacks resources or has not passed quality validation.
+
+Optimize by pushing measured throughput while preserving quality. Before trials,
+record hypotheses, fixed input hashes, settings, acceptance criteria, and resource
+conditions in a timestamped experiment journal. Record every change, raw aggregate
+measurement, quality check, failed trial, rollback, and selection decision. Use
+matched inputs and counterbalanced order; do not change success criteria after
+seeing results. Keep private inputs, credentials, and per-photo identifiers out
+of Git. Prefer the fastest reproducibly correct configuration, not the highest
+worker count.
 
 ## Performance Diagnosis - USE Method
 
