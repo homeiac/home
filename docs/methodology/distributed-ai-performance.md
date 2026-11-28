@@ -5,6 +5,167 @@ review. Apply this procedure to new workload IDs through registered adapters; do
 copy the photo/cricket model, worker counts, schema or thresholds into another job.
 Use actual service budgets when they are tighter than the trial defaults.
 
+## 0. Let the outcome determine the decomposition
+
+Do not default to CPU, GPU, LLM, VLM, computer vision, vectors or any other tool
+family. Establish what the user must be able to do, then research how to divide
+that problem. Select methods for those subproblems; choose hardware and tune
+capacity only after the proposed methods meet the outcome. Existing deployments
+are candidates and constraints, not the problem definition.
+
+Outcome-led does not mean treating every approach as equally plausible. Research
+established, purpose-built methods for each subproblem first and use them as the
+baseline when they fit. Object detection, pose and tracking are direct baselines
+for locating subjects and measuring posture/movement; a general language model is
+not an interchangeable default. Model-zoo maturity supports the choice of baseline,
+while task-specific evidence establishes whether it solves this library's problem.
+
+### Research agent and independent challenger
+
+For a new workload or a material change of approach, use two distinct agents:
+
+1. **Outcome researcher:** derive user-visible outcomes, failure costs, constraints
+   and acceptance examples from the request and existing evidence. Inventory prior
+   results and upstream solutions. Propose alternative decompositions, including
+   reuse, deterministic methods and human correction where they fit. For each
+   subproblem, identify the evidence needed, candidate methods, unknowns and the
+   smallest experiment that could reject the approach. Do not merely find models
+   that fit an already chosen pipeline.
+2. **Independent challenger:** first receive the original request, outcomes and
+   constraints, and form an alternative framing before reading the researcher's
+   recommendation. Then challenge the decomposition itself: missing outcomes,
+   unnecessary stages, alternative data sources, different units of work, simpler
+   existing solutions and approaches outside the favored model family. Identify
+   counterexamples and discriminating experiments. This is not just code review
+   or validation of the selected tool list.
+   Challenge with evidence and plausible alternatives, not novelty for its own sake
+   or a requirement to benchmark every model family equally.
+3. **Owning agent:** reconcile both reports into a decision record. For each
+   challenge, record accepted, rejected with evidence, or unresolved with a bounded
+   experiment. Revise the decomposition before implementation when warranted.
+   Keep disagreement visible; agreement alone is not empirical validation.
+
+The research record must contain outcomes and acceptance cases, alternative slices,
+sources and prior evidence, proposed method per slice, challenge/response, deferred
+capabilities and the evidence needed to select an approach. Proceed from already
+specified outcomes without asking the user to confirm them again. Clarify only a
+material unresolved preference or constraint; research and challenge are agent work.
+
+Before committing to a production design or tuning its capacity, compare plausible
+approaches on a representative sample using end-to-end usefulness, misses, false
+positives, correction effort, time and cost. Include failure cases and ordinary
+negative examples. Permit bounded exploratory prototypes before selecting a design.
+No measured winner means a provisional decision with explicit gaps, not “best.”
+For an established approach, reuse its decision record while its assumptions hold;
+new outcomes, repeated misses or a failed resource trial can reopen decomposition.
+
+### Worked example: cricket highlights
+
+The outcome is finding the right player's meaningful moments, with playable bounds
+and easy corrections. That should expose a temporal visual understanding and event
+localization problem, plus identity, outcome evidence and presentation. “Ask an LLM
+to summarize each video” skips that decomposition. “Run pose on every video” would
+also be a premature architecture choice.
+
+| Outcome slice | Evidence and approaches to compare | Discriminating check |
+| --- | --- | --- |
+| Locate a delivery or shot | Existing clip structure; temporal event spotting; motion/pose; selected-frame VLM; audio cues | Long uncut recordings, quiet actions, camera pans and multiple deliveries |
+| Attribute batting or bowling | Album rule, reviewed subject, track continuity and selected face evidence | Helmet, non-striker, another bowler and ambiguous crossings |
+| Suggest four, six or dismissal | Visual outcome/aftermath, transcript/rules, umpire cues or targeted multimodal reasoning | Silent result, unsuccessful appeal, off-camera ball and shouted intention |
+| Show a useful highlight | Evidence timestamps, configurable padding, full-original playback and manual bounds | User reaches and corrects the intended moment without searching the whole video |
+| Reuse the moment in family stories | Shared occurrences and facts, date/life-stage joins, app interpretations | New story policy or identity correction reuses compatible observations |
+
+Start the visual subproblems with established detection, pose, tracking and temporal
+methods appropriate to the recording. Reuse available evidence/rules where sufficient.
+Research event models when localization needs more than those primitives. Introduce
+selected VLM analysis where a concrete residual ambiguity warrants it, or where
+evidence suggests a simpler direct route. Language models may help with ambiguous
+multimodal evidence or narration; they should not replace routine vision primitives
+by default. Compare credible alternatives where the outcome tradeoff is unresolved.
+Neither presence of an LLM endpoint nor spare CPU determines the slice. Choose the
+smallest sufficient evidence path for each outcome, with correction and uncertainty
+preserved. This is a research framing, not a claim that one stack has won locally.
+
+### Reusable media capabilities after decomposition
+
+For vision workloads, use the [shared evidence architecture](../architecture/shared-vision-evidence.md)
+and [delivery gates](../plans/shared-vision-evidence.md). Life-stage-action is the
+common interpretation model; cricket emphasizes temporal action/outcome, while pet
+apps add individual-animal identity. Reuse compatible versioned evidence across
+these consumers; each uses only the stages its outcome requires. The following is
+a capability catalog, not a mandatory pipeline or a claim of deployment
+or a change to the last measured VLM allocation.
+
+Start with an existing-result inventory: native Immich faces, photo observations,
+Waffles detections/crop embeddings, transcripts, frame samples and published scenes.
+Record reusable versus missing data and exact source/model/extraction versions.
+Select justified stages from the catalog, then map them to plausible CPU/GPU pools:
+
+| Stage | Established baseline/candidates | Persist for reuse |
+| --- | --- | --- |
+| Decode and frame selection | Existing FFmpeg; PySceneDetect and OpenCV | Timestamped coverage/event frames, transforms and selection reasons |
+| Person/animal/object detection | Existing YOLOv8n; qualified YOLO nano exports | Class/box/confidence, source pixels and profile |
+| Pose and motion | YOLO pose or MediaPipe; OpenCV flow/edges | Joints with visibility, posture, motion features and uncertainty |
+| Within-shot tracking | ByteTrack; optional BoT-SORT | Temporal associations; never treat track IDs as named people |
+| Named identity | Existing Immich faces; reviewed pet gallery/classifier | Scoped identity assertions and their evidence, separate from detections |
+| Encoding | Compatible existing CLIP; MobileCLIP/OpenCLIP candidates | Scene/crop/text vectors keyed by exact embedding space |
+| Additional evidence or interpretation | Selected face recognition, speech/OCR and VLM work | Versioned outputs on missing or ambiguous evidence; cost measured per task |
+| App enrichment | SQL/relations, text/vector retrieval and app rules | Life-stage, cricket or pet interpretations and durable corrections |
+
+Primary sources and tool-specific constraints are linked in the architecture.
+These candidates have upstream implementations; their local quality and cost must
+be measured. Face recognition can itself run on CPU: its placement and escalation
+frequency follow measured cost and evidence gaps, not a fixed GPU assumption.
+Human pose, pet identity and cricket outcome are different tasks; do not substitute
+one task's published accuracy for another's acceptance evidence.
+
+Compute successful low-level evidence once per source/profile and reuse it across
+apps. Persist frame/crop hashes, source PTS, model/export/preprocessing versions,
+dependency IDs and output schema. Deduplicate concurrent app requests at a shared
+claim authority. Keep retries fenced and successful partial stages reusable.
+Identity or story-rule changes invalidate dependent interpretations, not pixels,
+detections or compatible image vectors. An index rebuild must not re-encode media.
+
+For photos, joints and object relations support visible posture and interaction;
+date and identity evidence provide life stage. Still posture cannot prove motion
+or an outcome. For video, retain periodic coverage alongside event-driven keyframes,
+audit rejected windows, and preserve cuts/gaps in tracks. A cheap gate must not
+silently eliminate helmeted subjects, subtle actions or silent wickets.
+
+### Tune the evidence stages and retrieval separately
+
+Choose one reviewed extraction/model profile before sweeping its concurrency.
+Compare ONNX Runtime CPU and compatible OpenVINO/accelerator profiles with bounded
+threads, processes, aggregate CPU, memory, decode and I/O. Include model warm-up,
+transfers and downstream queue growth. Reuse the existing peer/lease and promotion
+gates; opportunistic GPU batches must drain when the shared allowance disappears.
+Published model-zoo speed is a candidate-selection hint, not fleet capacity evidence.
+
+Measure coverage/quality alongside useful throughput: missed detections, joint
+visibility, track switches, actor association, keyframe recall, pet false matches
+and expensive calls avoided. Count new evidence, reuse and app publication separately.
+One extraction reused by three apps is one extraction, even if it enables three
+new app outputs. Frozen evaluation repeats remain separate from production progress.
+
+Treat future pgvector work as four registered stages: encode, ingest, index-build
+and query. Preserve the PostgreSQL/OpenLABEL authority and existing Parquet/DuckDB
+projections. Start with an explicit encoder-space registry and exact retrieval;
+add approximate search only after a measured need. Compare retrieval recall and
+human relevance, filtered top-k completeness, latency, freshness and resource use.
+Index tuning reuses vectors; encoder changes create a new versioned space.
+
+Benchmark ingestion and retrieval together with canonical publication and incumbent
+workloads. Record database CPU/I/O/memory, WAL/replica impact, bounded backfill
+concurrency and index build allowance. Test owner/album/date filters and deletion
+propagation. Keep the old serving generation until the replacement passes, and
+roll back the read profile without replacing newer facts or corrections.
+
+Use the architecture's [pgvector path](../architecture/shared-vision-evidence.md#pgvector-encoding-and-scaling-path)
+for version checks, index candidates and migration rules. V00 records outcome
+research, challenge and selection; V01–V07 are conditional implementation gates.
+Current review/diagnosis commands do not automatically
+implement these stages or admit their capacity.
+
 ## 1. Ingest and trace a job
 
 ```mermaid

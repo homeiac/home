@@ -1,5 +1,27 @@
 # Media workload contract
 
+## Shared evidence and app interpretations
+
+The [shared vision design](shared-vision-evidence.md) extends this contract with
+reusable detections, joints, tracks, selected frames and embeddings. Evidence
+manifests identify source bytes, geometry/time transforms, model/profile versions
+and dependencies. A body detection or track is a valid observed object without a
+named identity; it is never a fabricated native face UUID.
+
+Applications request shared evidence, then propose life-stage/action, cricket or
+pet interpretations. App policies, prompts, what-if snapshots and corrections are
+versioned separately from extraction. PostgreSQL scene revisions retain canonical
+annotation authority; pgvector and Parquet/DuckDB are derived retrieval/analysis
+layers. Similarity or a narrative cannot override a reviewed identity or action.
+
+This is a proposed extension. New object/pose/track/relation types require a
+versioned vocabulary/schema/binder update and independent readback before canonical
+publication. Existing `cricket-2` native-detection completion requirements remain
+in force; an absent face is not a fabricated one, and a proposed detector-only
+path cannot claim the existing face-complete receipt. Multi-producer composition
+must preserve prior occurrences and corrections through the shared writer; until
+implemented, retain the existing conflict gate.
+
 ## Publication and readback
 
 ```mermaid

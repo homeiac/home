@@ -9,12 +9,40 @@ defines small PRs; the [checklist](../plans/cricket-shared-workload-checklist.md
 records completion and verification. Existing product behavior remains defined by
 the [cricket feature plan](../plans/adil-cricket-highlights.md).
 
+## Shared vision revision, 2026-11-28
+
+Cricket is an action-focused extension of life-stage-action. Follow the
+[shared evidence architecture](shared-vision-evidence.md) and outcome researcher /
+independent challenger process before choosing evidence stages. Detection, pose,
+motion, keyframes, identity work and embeddings are candidates alongside reuse,
+speech/rules, temporal event models and direct multimodal analysis. The integration
+below remains the publication/capacity contract; the new V00–V07
+[delivery slices](../plans/shared-vision-evidence.md) add evidence reuse before
+further model or concurrency selection. They are not deployed features.
+
+The worker first resolves compatible source artifacts and observations. It requests
+only the missing stages justified by outcome comparisons, then proposes separate
+role/outcome/interval labels. Body tracks, joint changes, objects, timestamped
+speech and VLM evidence are alternative or complementary inputs, not prerequisites.
+Photos reuse posture/object relations without inventing temporal actions. Native
+faces remain a selective identity source and publication requirement where the
+existing schema requires them. The batter assumption remains an explicit app rule.
+
+Store frame-selection and inference outputs independently of cricket proposals.
+The same keyframe or crop can serve a family story, pet consumer or cricket review.
+Changing outcome thresholds, names or story policy reuses the cached evidence;
+changing an encoder invalidates only that embedding space and its dependents.
+Future pgvector retrieval joins scene/occurrence IDs and current corrections; it
+does not become a parallel face store. Preserve existing reviewed event IDs and
+split/merge reconciliation while binding new shared observations.
+
 ## Responsibilities and data flow
 
 ```mermaid
 flowchart TD
-    Source["Original media + source version"] --> Queue["Cricket ledger: leases, attempts, proposals"]
-    Queue --> Worker["Worker: timed evidence and best-effort classification"]
+    Source["Original media + source version"] --> Shared["Shared versioned evidence and missing-stage requests"]
+    Shared --> Queue["Cricket ledger: leases, attempts, proposals"]
+    Queue --> Worker["Worker: interpret reusable evidence and request missing stages"]
     Worker --> Effective["Effective events + native Immich faces"]
     Review["User corrections and full-video review"] --> Effective
     Effective --> Compose["Existing OpenLABEL binder + versioned vocabulary"]

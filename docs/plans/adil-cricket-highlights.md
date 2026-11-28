@@ -1,5 +1,33 @@
 # Adil cricket highlights implementation plan
 
+## Architecture revision, 2026-11-28
+
+Cricket is the action-focused life-stage-action app. The
+[shared vision evidence design](../architecture/shared-vision-evidence.md) requires
+outcome research and an independent framing challenge before selecting methods.
+Cricket exposes temporal visual/event understanding problems; compare specialized
+vision, speech/rules, existing retrieval and multimodal approaches. YOLO, joints,
+tracking, keyframes and face analysis are options, not a predetermined sequence.
+Its [V00–V07 delivery plan](shared-vision-evidence.md) also covers individual pets,
+shared embeddings and future pgvector scaling. These are proposed additions; the
+historical implementation and backfill records below remain unchanged.
+
+For PR 4/5 follow-up, discover existing transcripts, frames, native faces and
+compatible detections before scheduling work. Compare candidate localization
+methods with full-video coverage audits; silent and low-motion intervals remain eligible.
+For PR 6 follow-up, consume cached observations and save cricket-specific scoring
+and outcome proposals separately. A still can support batting stance, not a six.
+Tracking identifies a local subject; it does not independently identify Adil.
+
+Reuse shared source/artifact/profile keys across applications. Policy, name,
+life-stage and correction changes must not restart source detection or encoding.
+The existing SQLite ledger remains operational/correction input; shared PostgreSQL
+OpenLABEL revisions remain canonical. Future vector search is a versioned projection
+joined with current identities and corrections, not a new authority. See the
+remaining integration plan for dependency and verification changes.
+
+## Historical implementation status
+
 Date: 2026-11-27
 
 Status: Implementation started; tracked in [#250](https://github.com/homeiac/home/issues/250)
