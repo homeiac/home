@@ -1,0 +1,111 @@
+# Coordinated implementation and mentorship
+
+Use this workflow when implementation spans authorized chats. It does not create
+permission to open chats, send messages, deploy or run capacity experiments. Reuse
+existing chats and authorization; create a new user-owned chat only when requested.
+Routine work within an established design need not restart discovery or add roles.
+
+## Assign ownership and hand off evidence
+
+Record each role's chat identifier, scope and acknowledged handoff. Separate the
+responsibilities even when one chat holds multiple roles.
+
+| Role | Responsibility |
+| --- | --- |
+| Implementation owner / mentee | Own the implementation branch, next-step decisions, tests and delivery. Reconcile research and reviews; coordinate any authorized deployment through the current resource owner. |
+| Previous implementation mentor | Supply prior decisions, failures, validated evidence, compatibility readers and open gates. Review proposed changes without opening a competing implementation or silently retaining runtime ownership. |
+| Domain / integration mentor | Explain downstream semantics and consumer constraints; review identity, corrections, provenance, reuse and publication implications. Multiple domain mentors may participate. |
+| Architecture/design owner and guide | Maintain cross-consumer contracts and design rationale. Guide tradeoffs after independent framing, review proposed shared-contract changes before adoption, and reconcile implementation findings into architecture and design documents. |
+| Playbook/skill owner | Turn demonstrated process gaps into scoped, reusable guidance; maintain the playbook and skill and check that revisions preserve existing contracts. May share a chat with the architecture/design owner. |
+
+The handoff includes user outcomes, source commit/PR, actual deployment state,
+decision and experiment records, known failures, open acceptance gates, native data
+ownership, active worktrees/readers, protected allocations and current leases.
+Distinguish historical measured settings from current permission to use resources.
+A mentor handoff does not transfer an actuator lease implicitly. Preserve the
+single-owner resource coordination contract in the main skill.
+
+## Preserve independent discovery
+
+For a new workload or material change of approach, follow the playbook's
+[researcher/challenger contract](../../../../docs/methodology/distributed-ai-performance.md#research-agent-and-independent-challenger).
+Give the researcher the original outcome and evidence. Give the challenger that
+same request and constraints before the researcher's proposed solution. Label
+inherited designs as prior decisions with assumptions, not mandatory conclusions.
+Mentors provide factual constraints without preselecting the next tool or stage.
+
+The implementation owner records the selected slice, rejected alternatives,
+dependencies, acceptance evidence and owned deferrals. Research should cover the
+path from source to user outcome, including evidence preparation and reuse, rather
+than only model choice. Established purpose-built methods are credible baselines
+when they fit; model availability is not a reason to select them.
+
+When the user requests observation without steering, read progress and artifacts
+without sending hints, priorities or review questions that reveal the desired
+answer. Do not enlist another mentor to convey them. Wait for the independently
+chosen next step, then audit its reasoning and implementation. Respect any user-set
+condition on when feedback may be sent. Do not change the observed chat's active
+instructions to influence the decision under observation.
+
+Distinguish a capability that was never considered from one rejected with evidence,
+deferred behind an explicit dependency, already implemented, or selected but not
+yet verified. If a material omission is demonstrated, trace it to the discovery,
+handoff, prioritization or acceptance gap. Fix that mechanism generically in the
+playbook/skill; do not turn one task's preferred technique into a universal stage.
+
+## Build diagnosis and tuning into the selected slice
+
+Before implementing a new execution stage, include its observability and operating
+controls in the design and acceptance record. A telemetry module elsewhere in the
+repository is not evidence that this execution path is instrumented.
+
+- Carry run/job/attempt identity and trace context through queues, subprocesses and
+  remote workers. Use OTel spans for the actual stage boundaries, with correlated
+  logs and metrics. Where propagation is unavailable, record an explicit causal
+  link and the coverage gap. For a media extraction slice, relevant boundaries
+  include queue wait, source read/transfer, decode, selection and artifact write.
+- Record stage duration, errors, retries, cache/reuse mode and effective immutable
+  configuration. Correlate matched resource and co-tenant observations, including
+  utilization, saturation and errors, so bottleneck attribution follows evidence.
+  Use targeted system profiling when spans cannot explain the cost; “DTrace-like”
+  diagnosis means causal visibility, not a requirement to install DTrace everywhere.
+- Establish the protected baseline and highest safe shared allowance from current
+  demand, reservations and measured limits. After implementation and quality are
+  qualified, start capacity trials at that bounded ceiling, descend and reverse
+  repeat under the existing gates. Neither “baseline high” nor spare hardware
+  authorizes arbitrary saturation or changing incumbent allocations.
+- Design workload-owned controls for relevant concurrency, per-worker threads,
+  batching and queue/backpressure, with bounded ranges, drain/cancel and rollback.
+  Apply changes at safe boundaries and record a new effective profile so live
+  tuning remains attributable. Mark unavailable controls as owned delivery gaps;
+  offline qualification must not masquerade as a working live actuator.
+- Verify the real execution path with representative success, failure and reuse
+  cases. Capture enough evidence to locate cost and distinguish useful production
+  from replay, retries and cache hits. Include peer budgets and semantic quality;
+  counters or a dashboard alone do not establish end-to-end readiness.
+
+Scale the instrumentation to the actual slice. Keep expensive evidence reusable
+across consumers, and keep application interpretations separately versioned. This
+is an implementation acceptance contract, not a claim that existing stages or
+live-admission controls already satisfy it.
+
+## Close the implementation-to-guidance feedback loop
+
+When messaging is authorized and not held for observation, send material findings
+as they arise and at decision, PR-review and delivery milestones. Use a compact
+record: source commit/PR and relevant artifact, observed versus inferred behavior,
+reproduction or trace evidence, affected consumers/contracts, proposed change,
+owner and verification still needed. Avoid repeated unchanged status messages.
+
+The implementation owner sends shared-contract implications to the architecture/
+design owner and affected domain mentors before treating a proposed change as
+established guidance. The architecture/design owner reconciles design documents;
+the playbook/skill owner maintains reusable process guidance. Record disagreements
+and bounded follow-up evidence. Until reconciled, keep findings labeled as proposals
+and retain validated contracts; mentor agreement alone is not runtime validation.
+
+At closure, link implementation, tests/measurements, design revisions and guidance
+updates or an explicit no-change rationale. Record unresolved gaps with owners and
+revisit triggers, and return the result to the participating chats within the user's
+communication instructions. A merged implementation must not silently leave the
+architecture or skill describing behavior contradicted by its evidence.
