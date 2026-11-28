@@ -61,6 +61,33 @@ class PipelineTests(unittest.TestCase):
         self.assertEqual(code['match']([[.2,.2,.6,.6]],
             [['Named',.2,.2,.6,.6],[None,.21,.2,.61,.6]]),{})
 
+    def test_photo_detail_place_evidence(self):
+        import json
+        import sqlite3
+        from contextlib import closing
+        from photo_enrichment.location_evidence import photo_place
+        snapshot = self.state / 'luna-backfill' / 'immich-context.sqlite3'
+        row = dict(path=self.path, size_bytes=(self.library / self.path).stat().st_size, groups=[],
+                   latitude=None, longitude=None, gps_source=None)
+        self.assertEqual(photo_place(row, snapshot)['status'], 'unknown')
+        snapshot.parent.mkdir()
+        with closing(sqlite3.connect(snapshot)) as db, db:
+            db.execute('CREATE TABLE context(path TEXT, size INTEGER, metadata TEXT)')
+            db.execute('INSERT INTO context VALUES(?,?,?)',
+                       (row['path'], row['size_bytes'], json.dumps({'place': {'state': 'Example state'}})))
+        self.assertEqual(self.store.detail(self.path)['place_evidence'],
+                         dict(status='known', source='immich', precision='state', labels=['Example state']))
+        row.update(size_bytes=0, latitude=20, longitude=10, gps_source='exif')
+        self.assertEqual(photo_place(row, snapshot)['status'], 'coordinates')
+        row['groups'] = [dict(id='g1', venue='Park', location='Town')]
+        self.assertEqual(photo_place(row, snapshot)['labels'], ['Park, Town'])
+        row['groups'].append(dict(id='g2', location='Other town'))
+        self.assertEqual(photo_place(row, snapshot)['status'], 'multiple')
+        self.assertEqual(photo_place(row, snapshot)['group_ids']['Other town'], ['g2'])
+        snapshot.write_bytes(b'invalid')
+        row.update(groups=[], latitude=None)
+        self.assertEqual(photo_place(row, snapshot)['status'], 'unavailable')
+
     def test_names_without_gps_enrich_reindex_and_clear_on_correction(self):
         from photo_enrichment.context_worker import initialize,seed,process
         from photo_enrichment.metrics import Metrics
@@ -290,6 +317,55 @@ class PipelineTests(unittest.TestCase):
                 [face_id,reference['path'],reference['size_bytes'],reference['mtime_ns'],reference['box'],.9,[1.,0.],MODEL_ID])
         return [dict(id=face_id,revision=str(self.store.face(face_id)['updated_at']),person=name)
             for face_id,name in [('review-a','Synthetic G'),('review-b','Synthetic Asha')]]
+
+    def test_named_filter_expands_confirmed_aliases_before_pagination(self):
+        from contextlib import closing
+        import sqlite3
+        self.add_review_faces()
+        self.store.label_face('review-a', 'A')
+        self.store.label_face('review-b', 'Alex')
+        ledger = self.state / 'luna-backfill' / 'luna-ledger.sqlite3'
+        ledger.parent.mkdir()
+        self.assertEqual(self.store.face_library('Alex Example', 'named')['total'], 0)
+        with closing(sqlite3.connect(ledger)) as db, db:
+            db.execute('CREATE TABLE reconciliation_aliases(alias TEXT PRIMARY KEY, canonical_name TEXT)')
+            db.executemany('INSERT INTO reconciliation_aliases VALUES (?,?)',
+                           [(label, 'Alex Example') for label in ('A', 'Alex', 'Alex Example')])
+        for backend in ('postgres', 'duckdb'):
+            if backend == 'duckdb':
+                export_snapshot(self.state)
+            for label in ('A', 'Alex', 'Alex Example'):
+                pages = [self.store.face_library(label, 'named', offset, 1) for offset in (0, 1)]
+                self.assertEqual([page['total'] for page in pages], [2, 2])
+                self.assertEqual([page['faces'][0]['id'] for page in pages], ['review-a', 'review-b'])
+            self.assertEqual(self.store.face_library('Synthetic person', 'named')['total'], 1)
+            self.assertEqual(self.store.face_library('Al', 'named')['total'], 0)
+
+    def test_confirmed_names_in_primary_text_while_scene_is_pending(self):
+        from photo_enrichment.server import describe_photo
+        self.add_review_faces()
+        self.store.label_face('review-a', 'Ren')
+        self.store.db.execute("UPDATE faces SET person='Unverified',label_source='auto' WHERE id='review-b'")
+        for snapshot in (False, True):
+            if snapshot:
+                export_snapshot(self.state)
+            date = next(d['date'] for d in self.store.dates('UTC') if any(
+                p['path'] == self.path for p in self.store.photos(d['date'], 'UTC')['photos']))
+            entry = next(p for p in self.store.photos(date, 'UTC')['photos'] if p['path'] == self.path)
+            for photo in (entry, self.store.detail(self.path)):
+                photo['summary'] = 'A man beside a painted dog.'
+                shown = describe_photo(photo)
+                self.assertEqual(shown['primary_description'], 'Ren and Synthetic person are in this photo.')
+                self.assertEqual(shown['description_source'], 'confirmed_faces')
+                self.assertEqual(shown['summary'], photo['summary'])
+        self.store.label_face('review-a', 'Corrected')
+        updated = self.store.search('Synthetic person')['photos']
+        self.assertIn('Corrected and Synthetic person', describe_photo(next(p for p in updated if p['path'] == self.path))['primary_description'])
+        self.assertEqual(describe_photo(dict(summary='A beach.', confirmed_people=[]))['primary_description'], 'A beach.')
+        context = dict(context_summary='Ren walks on the beach.', confirmed_people=['Ren'])
+        self.assertEqual(describe_photo(context)['description_source'], 'context')
+        context['confirmed_people'] = ['Ren', 'Lee']
+        self.assertEqual(describe_photo(context)['description_source'], 'confirmed_faces')
 
     def test_mixed_confirmation_preserves_each_name_and_audits(self):
         faces=self.add_review_faces()
