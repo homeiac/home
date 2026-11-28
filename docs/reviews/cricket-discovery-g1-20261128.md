@@ -1,7 +1,8 @@
 # Cricket discovery checkpoint review
 
 Date: 2026-11-28 (America/Los_Angeles).
-Decision: **G1 changes requested**. No approval of a new implementation, model,
+Initial decision: **G1 changes requested** (superseded by the scoped approval below).
+No approval of a new implementation, model,
 merge, deployment or capacity trial is granted by this review.
 Decision recorded: 2026-11-28 10:42 PST (18:42 UTC), by the manager named below.
 
@@ -119,3 +120,53 @@ feed change or reassignment requires explicit scoped approval and rollback.
 Reopen this decision if source scope, requested outcomes, evidence provenance or
 the proposed next-stage boundary changes. Preserve original review findings and
 record superseding decisions rather than rewriting this checkpoint as approved.
+
+## Resubmission decision: G1 approved for G2 drafting
+
+Decision recorded: 2026-11-28 10:56 PST (18:56 UTC). Manager: the playbook/architecture
+owner identified above. Exact approved submission:
+`e946409d1896b65c59a6a55b5c150fc936fa7131`, branch `codex/cricket-discovery-g1`.
+Review contract: `298f4fb6e8a9375f7a0245279bbf48baa28206f3`; published shared
+architecture baseline remains `90c59ffa7bd051d3af4d24cc52fc57e725eccdcf`.
+This supersedes the initial G1 decision for discovery completeness only.
+
+Authoritative submitted artifacts at that exact revision:
+
+- [Outcome registration](https://github.com/homeiac/home/blob/e946409d1896b65c59a6a55b5c150fc936fa7131/docs/experiments/cricket-discovery-g1-20261128.md).
+- [Research and replay clarification](https://github.com/homeiac/home/blob/e946409d1896b65c59a6a55b5c150fc936fa7131/docs/experiments/cricket-discovery-research-20261128.md).
+- [Hardware and integration inventory](https://github.com/homeiac/home/blob/e946409d1896b65c59a6a55b5c150fc936fa7131/docs/experiments/cricket-discovery-hardware-20261128.md).
+
+The independent reviewer `cricket_discovery_gate_audit` re-read all three artifacts
+against the checkpoint contract and recommended approval with no remaining discovery
+blocker. The manager concurs. The manager verified the three document hashes,
+fixture-reference and hardware-manifest digests, all 23 hardware file hashes and
+all 16 pinned fixture payload hashes. The reviewer independently verified the four
+registration-artifact digests, hardware manifest and its 23 entries. Hash integrity
+does not verify semantic labels or current hardware readiness. No runtime checks,
+models or service changes were performed for this review.
+
+| Finding | Closure at discovery scope |
+| --- | --- |
+| F1 | CRK-O01–O12 register provenance, positive/counterexample/unknown expectations, evidence and responsibility. Later analyses are retained as owned deferrals. |
+| F2 | E1–E8 distinguish source inventories from truth; D1 names a same-delivery actor/credit/bounds discriminator. D1–D9 record dependencies, owners and triggers. The holdout is explicitly unpopulated. |
+| F3 | Completed preparation replay, synthetic downstream-worker compatibility and pending real-library semantic evaluation are now explicitly separate. |
+| F4 | Retained frames, audio, raw responses, corrections and canonical/query projections have consumer, lifecycle and observability mappings, with unresolved ownership and implementation gates retained. |
+| F5 | Dated physical inventory deduplicates hosts/guests/devices, records current reservations and stale inventory discrepancies, and assesses runtime and service/feed alternatives. H1–H6 retain unresolved readiness and approval needs. |
+
+**Permitted next work:** draft the bounded G2 plan for D1's existing-evidence
+baseline audit, fixture/evaluator protocol and smallest retained-evidence-to-consumer
+path. Include outcome-linked slices, dependencies, accountable owners, source/session
+separation, uncertainty and rejected-window coverage, comparison/stop rules, planned
+receipts and operating assumptions. The plan must carry durable/query/correction
+and actual-path tracing, bottleneck and tuning obligations into subsequent design;
+the registration is not proof those facilities exist. Normal read-only investigation
+inside this planning scope may continue.
+
+This approval does not authorize executing the proposed evaluation plan, selecting
+a model, completing architecture/design by declaration, changing PR #301 code,
+merging, new extraction/inference/device trials, feed changes, service interruption,
+deployment or altering 4 Metal / 3 RTX / CPU 0. Coral attachment is established;
+active ownership and readiness remain open. Still-fawn storage health remains a
+separate owner/readiness concern. G2 must be submitted at an exact revision for
+review before advancement. Material outcome, authority, evidence or operating
+changes reopen the affected decision.
