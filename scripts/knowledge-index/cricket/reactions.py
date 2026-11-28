@@ -1,8 +1,37 @@
 """Nominate best-effort outcomes from timed reactions when visual evidence identifies cricket."""
 
+import math
 import re
 
 from .analyze import proposal
+
+
+def reaction_actor(items: list[dict], role: str, at: float) -> dict | None:
+    """Bind only one explicitly timed episode near a reaction, never a whole window.
+
+    Two seconds after an observed interval permits a short reaction delay.
+    Multiple supported episodes remain ambiguous even when their actors agree.
+    """
+    candidates = []
+    for item in items:
+        data = item["data"]
+        anchor = data.get("delivery_start")
+        finish = data.get("outcome_end")
+        if data["role"] != role:
+            continue
+        if anchor is None or finish is None:
+            # A coarse role window is a competing unidentified episode.
+            return None
+        if not all(
+            type(t) in (int, float) and math.isfinite(t) for t in (anchor, finish)
+        ):
+            return None
+        if not anchor <= finish or not anchor <= at <= finish + 2:
+            continue
+        if item["evidence"].get("tracking", {}).get("scene_continuity") == "cut":
+            return None
+        candidates.append(item)
+    return candidates[0] if len(candidates) == 1 else None
 
 
 def outcome(text: str) -> str | None:
@@ -57,17 +86,20 @@ def supplement(
     if len(roles) != 1:
         return items
     role = next(iter(roles))
-    template = next(p for p in items if p["data"]["role"] == role)
     result = list(items)
     for segment in window["audio"]["segments"]:
         label = outcome(segment["text"])
         if label is None:
             continue
-        at = max(window["start"], min(window["end"], segment["end"]))
+        at = segment["end"]
+        if not window["start"] <= segment["start"] <= at <= window["end"]:
+            continue
+        template = reaction_actor(items, role, at)
         if any(
             p["data"]["outcome"] not in {"unknown", "other"}
-            and abs((p["data"].get("outcome_end") or at) - at) < 5
-            for p in items
+            and p["data"].get("outcome_end") is not None
+            and abs(p["data"]["outcome_end"] - at) < 5
+            for p in result
         ):
             continue
         candidate = proposal(
@@ -88,9 +120,19 @@ def supplement(
             window,
             default_batter,
         )
-        candidate["data"]["actor"] = template["data"]["actor"]
+        candidate["data"]["actor"] = template["data"]["actor"] if template else None
         candidate["data"]["start"] = max(0, at - 15)
-        candidate["evidence"]["identity_basis"] = template["evidence"]["identity_basis"]
+        candidate["evidence"]["identity_basis"] = (
+            template["evidence"]["identity_basis"] if template else "unresolved"
+        )
+        candidate["evidence"]["reaction_actor_binding"] = (
+            {
+                "state": "unique_timed_episode",
+                "delivery_start": template["data"]["delivery_start"],
+            }
+            if template
+            else {"state": "unresolved"}
+        )
         candidate["evidence"]["result_basis"] = "audio_reaction_suggestion"
         candidate["evidence"]["reaction_time"] = at
         candidate["observed_start"] = max(window["start"], at - 5)

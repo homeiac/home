@@ -6,7 +6,27 @@ import logging
 import re
 from pathlib import Path
 
+from .evidence import fingerprint
 from .prepare import save_preview, save_private
+
+
+def attach_summary(value: dict, summary: str) -> dict:
+    """Refresh caption-dependent interpretations while retaining pixels and age context."""
+    if all(w.get("context_summary") == summary for w in value["windows"]):
+        return value
+    base = value.get(
+        "text_base_cache_key", value.get("age_base_cache_key", value["cache_key"])
+    )
+    value["text_base_cache_key"] = base
+    for window in value["windows"]:
+        window["context_summary"] = summary
+    value["cache_key"] = fingerprint({"base": base, "caption": summary})
+    value.pop("age_base_cache_key", None)
+    if "identity_context" in value:
+        from .age_context import attach
+
+        attach(value, value["identity_context"])
+    return value
 
 
 def role_hint(summary: str) -> str | None:
@@ -85,9 +105,7 @@ def main() -> None:
         save_preview(args.folder, {"id": value["asset"]}, value)
         if all(w.get("context_summary") == summary for w in value["windows"]):
             continue
-        for window in value["windows"]:
-            window["context_summary"] = summary
-        save_private(path, value)
+        save_private(path, attach_summary(value, summary))
         updated += 1
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     logging.getLogger(__name__).info(
