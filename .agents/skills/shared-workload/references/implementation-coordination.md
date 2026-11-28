@@ -83,6 +83,11 @@ repository is not evidence that this execution path is instrumented.
   cases. Capture enough evidence to locate cost and distinguish useful production
   from replay, retries and cache hits. Include peer budgets and semantic quality;
   counters or a dashboard alone do not establish end-to-end readiness.
+  For cache/profile migrations, exercise retained artifacts through downstream
+  consumers: unchanged inputs must still reach compatible cached results, while
+  changed context refreshes only dependent interpretations. Zero extraction alone
+  does not prove that inference was avoided. Preserve original model observations
+  separately from application rules and their later reinterpretations.
 
 Scale the instrumentation to the actual slice. Keep expensive evidence reusable
 across consumers, and keep application interpretations separately versioned. This
