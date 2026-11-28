@@ -118,7 +118,7 @@ class PublicationTests(unittest.TestCase):
     def test_sphinx_automatically_adds_future_and_nested_posts(self) -> None:
         source = self.root / "docs/source"
         (source / "blog").symlink_to("../blog", target_is_directory=True)
-        self.write("docs/source/conf.py", "extensions = ['myst_parser', 'sphinx.ext.githubpages']\nmaster_doc = 'index'\n")
+        self.write("docs/source/conf.py", f"import sys\nsys.path.insert(0, {str(SCRIPTS)!r})\nextensions = ['myst_parser', 'sphinx.ext.githubpages', 'blog_index']\nmaster_doc = 'index'\n")
         self.write("docs/source/index.rst", "Home\n====\n\n.. toctree::\n\n   blog\n")
         self.write("docs/source/blog.rst", (SCRIPTS.parents[1] / "docs/source/blog.rst").read_text())
         for filename in (None, "future/new-post.md"):

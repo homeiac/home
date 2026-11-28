@@ -13,6 +13,9 @@ on:
       - 'scripts/docs/**'
       - '.github/workflows/docs.yml'
   workflow_dispatch:
+  # Roll the Pacific calendar week over even when no files change.
+  schedule:
+    - cron: '5 8 * * 1'
 
 permissions:
   contents: read
