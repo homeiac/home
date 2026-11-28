@@ -36,6 +36,17 @@ Future pgvector retrieval joins scene/occurrence IDs and current corrections; it
 does not become a parallel face store. Preserve existing reviewed event IDs and
 split/merge reconciliation while binding new shared observations.
 
+For selected frame/pose/tracking stages, follow the
+[durable storage and query design](media-evidence-storage.md) and its
+[implementation acceptance criteria](../plans/shared-vision-evidence.md#durable-storage-and-query-acceptance).
+Persist action occurrences and observed versus playback intervals during enrichment.
+“All videos with bowling action” and person/date variants query stored action codes,
+return distinct originals with playable moments, and disclose index/analysis coverage
+without decoding, pose/action inference or LLM calls. A missing index is an explicit
+gap, never a query-triggered analysis job. Existing actor/outcome/correction and
+native-publication gates remain unchanged. This is a proposed extension; the
+current cache/reaction slice does not claim these storage/query capabilities.
+
 ## Responsibilities and data flow
 
 ```mermaid

@@ -20,6 +20,14 @@ findings back to the architecture, design and reusable guidance with source/PR
 evidence, and include tracing, bottleneck diagnosis and bounded live controls in
 the implementation acceptance criteria from the start.
 
+For new analyses, use the playbook's
+[acceptance derivation](../../../docs/methodology/distributed-ai-performance.md#derive-acceptance-from-the-analysis-outcome)
+before selecting the implementation slice. Derive questions, answer fields,
+actor/event relationships, retained evidence, unknowns and counterexamples from the
+outcome and domain research; do not wait for the user to supply each criterion.
+Require researcher/challenger reconciliation and a traceable acceptance matrix.
+Domain examples illustrate the method; they are not a mandatory model pipeline.
+
 Before scaling, expand stage-by-physical-pool coverage with `plan-compute-trials.py
 POLICY --inventory`. Include CPUs without endpoints and deduplicate hosts/guests.
 Each unmeasured candidate needs readiness/timing/quality evidence, demonstrated

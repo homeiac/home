@@ -51,6 +51,16 @@ capabilities and the evidence needed to select an approach. Proceed from already
 specified outcomes without asking the user to confirm them again. Clarify only a
 material unresolved preference or constraint; research and challenge are agent work.
 
+For every selected evidence-producing stage, the next-step plan must also name its
+durable output and existing format/adapter, provenance and invalidation boundary,
+representative consumer queries, retention/deletion rules, and observability/tuning
+controls. Assign owners, dependencies and acceptance evidence to these steps before
+calling the slice implementation-ready. A model/extractor list or a reusable cache
+key alone does not cover the data lifecycle. Distinguish a demonstrated omission
+from an explicit dependency or owned deferral; correct the planning mechanism rather
+than mandate the same model pipeline for every workload. For media, use the
+[storage and query contract](../architecture/media-evidence-storage.md).
+
 Before committing to a production design or tuning its capacity, compare plausible
 approaches on a representative sample using end-to-end usefulness, misses, false
 positives, correction effort, time and cost. Include failure cases and ordinary
@@ -58,6 +68,96 @@ negative examples. Permit bounded exploratory prototypes before selecting a desi
 No measured winner means a provisional decision with explicit gaps, not “best.”
 For an established approach, reuse its decision record while its assumptions hold;
 new outcomes, repeated misses or a failed resource trial can reopen decomposition.
+
+### Derive acceptance from the analysis outcome
+
+For a new analytical capability, the researcher and implementation owner must
+produce an acceptance matrix before calling the implementation slice ready.
+Do this from the user's goal, existing product behavior, domain research and
+representative source data; do not wait for the user to enumerate every filter,
+time boundary or failure case. Infer useful questions and state assumptions. Ask
+only when a material product preference cannot be resolved from that evidence.
+Reuse an established matrix while its assumptions hold; scale this work to the
+change instead of restarting discovery for a routine fix.
+
+1. **Describe the useful answers.** Write representative questions users should be
+   able to ask, and the answer they need: matching sources, exact moments, entities,
+   comparisons, supporting evidence or an explicit unknown. Include broad discovery,
+   one-entity filtering, attributes/context, outcomes and a meaningful conjunction
+   where the domain supports them. Research domain-specific follow-on analyses;
+   a tool list is not an outcome definition. Distinguish required acceptance for
+   the requested scope, proposed follow-on capabilities and owned deferrals; do
+   not make every plausible future question a prerequisite to the current slice.
+2. **Decompose each question into claims and joins.** Identify actor/participant
+   roles, action/state, time/space, attributes, context, outcomes and relationships.
+   Derive reusable typed attributes, including modality-specific timing, reference
+   frames, units and changing values where relevant. Consider non-speech events as
+   well as transcript content when audio can answer the outcome. Define the unit
+   that makes a conjunction true: the same event, transaction,
+   subject, episode or a justified cross-event relationship. Mere presence in one
+   file or time window does not establish the relationship. Separate observed
+   measurements, inferred labels and contextual/evaluative judgments.
+3. **Work backward to retained evidence.** For every answer field and predicate,
+   identify sufficient evidence, existing results/formats, schema and provenance,
+   required observations versus derived interpretations, uncertainty and coverage.
+   Decide what is persisted during enrichment and what is a query-time join. Pin
+   identity/time/coordinate semantics, versions and invalidation dependencies.
+   A new concept may need explicit enrichment; a query must not silently create
+   unavailable evidence. Record remaining evidence gaps with owners and tests.
+4. **Specify positive and counterexample cases.** Define expected answers, bounds,
+   participants and exclusions on a small representative fixture. Include a near
+   miss that changes one condition at a time, an unknown/partial case and a
+   correction/version case. Distinguish unknown, valid-negative and failed work.
+   For judgments such as “poor technique,” declare a rubric and counterexamples;
+   an observable correlate is not automatically the judgment. Qualifiers such as
+   “lots,” “fast” or “struggles” need a declared measure, denominator/comparison
+   scope and adjustable threshold or rubric; avoid a hidden universal cutoff.
+5. **Make the operating contract executable.** Define quality/coverage, query
+   latency/freshness and cost/storage budgets, retained-output lifecycle and
+   observable execution boundaries. If stored-data-only or model-free retrieval
+   is required, disable analytical inference/extraction access in acceptance tests,
+   including cold caches and missing indexes. Include actual consumer-path reuse,
+   failure recovery, current-access
+   enforcement, safe controls and correction-driven result membership.
+6. **Challenge and reconcile before selecting the next step.** The independent
+   challenger tests missing analyses, unnecessary stages, simpler existing formats
+   and false joins; the owner records accepted/rejected/unresolved findings and
+   dependencies. Select a vertical slice that proves a useful answer from source
+   evidence through persistence to query/readback, with explicit owned deferrals.
+   An offline replay may close a reuse test while semantic/query gates remain open.
+
+Use this record per representative analysis; logical field names below are a
+planning template, not a universal database schema:
+
+Mark a field not applicable with a reason when the analysis has no such dimension
+(for example interactive latency, named participants or coordinates).
+
+| Acceptance field | What the implementation owner must make concrete |
+| --- | --- |
+| Question and result | User-visible answer, source/moment/subject unit, fields returned and filter policy |
+| Claims and relationships | Required roles, event scope, timing/geometry and conjunction semantics; observed versus inferred versus judged |
+| Evidence and retained representation | Existing evidence/format to reuse, missing producer work, typed query fields, IDs/versions and storage/retention owner |
+| Uncertainty and coverage | Unknown/negative/failed/stale behavior, denominator, held-out misses and unsupported claims |
+| Query execution contract | Allowed reads/joins versus prohibited recomputation; cold-cache, missing-index and unavailable-concept behavior |
+| Correctness fixtures | Positive result, near miss, wrong actor/event, missing evidence and context/rubric ambiguity as applicable |
+| Change and lifecycle fixtures | Correction enters new filters and leaves old ones, versioned backfill, deletion/revocation, crash/restore and dependent-only invalidation |
+| Measurements and completion | Quality and performance budgets, traces/receipts, source/PR, responsible owner, dependencies and implemented/verified/deferred state |
+
+For action-oriented media this method should discover queries such as all sources
+with an action, a particular person's action with playable bounds, a contextual
+attribute, an outcome on the same event, and a reviewable technique pattern. For
+cricket, bowling/batting intervals, leg/off direction, runs/dismissals and “fishing
+and getting out” are worked instances. Their reusable lessons are interval semantics,
+reference frames, nullable outcomes, contextual judgments and same-event participant
+joins. Audio tone and “lots of cheering” illustrate timed attributes, overlapping
+sources, synchronization and measured versus inferred qualities. These examples
+do not require other analyses to implement cricket fields or pose/audio models.
+
+When practical work reveals a missed criterion, trace which derivation step failed
+and add a discriminating fixture or scoped guidance there. Verify the revised
+method on a different representative analysis; copying the discovered domain's
+checklist alone does not fix discovery. Keep this retrospective evidence-backed:
+omitted, explicitly deferred and independently rejected steps are different cases.
 
 ### Worked example: cricket highlights
 

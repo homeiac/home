@@ -30,10 +30,10 @@ local tests, deployment and independent live readback separately for each slice.
 
 | Slice | Deliverable | Required acceptance evidence |
 | --- | --- | --- |
-| V01 | Minimal shared asset/moment/evidence/correction contract and existing-result adapters | Two apps reuse a moment and compatible evidence; missing work deduplicates; crash/retry and expired lease are fenced; owner scopes isolated |
-| V02 | Selected decode/detection/frame selection adapters, if justified by V00 | Accurate orientation/PTS on variable-rate video; full-duration coverage, quiet-window audit, children/helmet/pet recall and interrupted resume |
-| V03 | Pose, motion, tracking and face/body association | Still-photo posture, missing joints, camera pans, cuts/crossings, ambiguous face links; no track ID promoted into a native person/face ID |
-| V04 | Shared life-stage/cricket/pet interpretations | Shared evidence preserves component/depiction scope; date/name/policy corrections refresh dependents; collage chronology, depicts geometry, correction and producer-conflict checks pass |
+| V01 | Shared artifact/moment/evidence/correction contract and existing-result adapters | Two apps reuse exact durable evidence; manifests, reference-protected retention, source deletion, restore and crash/lease fencing pass the storage gates below |
+| V02 | Selected decode/detection/frame selection adapters, if justified by V00 | Exact selected bytes retained; actual orientation/PTS and seek distinction on variable-rate video; full-duration coverage, quiet-window audit, children/helmet/pet recall and interrupted resume |
+| V03 | Durable pose/motion/track evidence and query projections | Versioned skeleton/time/coordinate semantics, missing joints and track gaps round-trip; typed queries work without new inference; no track ID becomes a native person/face ID |
+| V04 | Shared life-stage/cricket/pet interpretations and stored action index | Action queries return originals and stored intervals/outcomes/direction without model calls; corrections, component/depiction scope, coverage and publication gates pass |
 | V05 | Embedding registry and checkpointed pgvector ingestion | Exact-space compatibility, bounded batches, valid vector dimensions/values, retry deduplication, access/deletion propagation, no encoding during an index rebuild |
 | V06 | Hybrid retrieval and repeatable what-if views | Live joins hydrate current facts; historical runs pin facts but enforce current access; promotion checks newer corrections |
 | V07 | CPU/GPU and database scaling profiles | Matched quality/coverage trials, peer budgets, combined finish-time improvement, ANN recall/latency comparison, rollback and independent readback |
@@ -42,6 +42,55 @@ For this candidate decomposition, V02 depends on V01. V03 builds on V02; V04 can
 evidence while V03 is incomplete. V05 depends on V01 and selected artifacts, not on
 completed cricket outcomes. V06 uses V04/V05. V07 qualifies each implemented stage
 before capacity promotion; it is not permission to deploy all stages together.
+
+## Durable storage and query acceptance
+
+The [storage design](../architecture/media-evidence-storage.md) makes these
+implementation gates, not follow-up polish. For each selected evidence stage, plan
+the existing-format adapter, immutable output, consumer queries, retention and
+operating controls alongside inference. Owners must record dependencies and the
+exact acceptance evidence below; absence of a selected pose stage does not waive
+durability or action-search correctness for the route actually used.
+
+Audio uses the same occurrence/attribute/lifecycle contract as visual evidence.
+Exact segment timing, diarization/transcript/sound-event provenance and query
+projections are required for selected audio analyses; adding audio does not mandate
+retranscription or any particular tone/event model.
+
+Apply the playbook's generic
+[acceptance derivation](../methodology/distributed-ai-performance.md#derive-acceptance-from-the-analysis-outcome)
+to each consumer. S01–S13 are current worked requirements, not an exhaustive list
+to copy into unrelated analyses. The researcher must discover additional questions,
+relationships and counterexamples from that consumer's outcomes and evidence.
+
+Implement the smallest useful vertical slice: durable selected artifact and manifest
+publication; one selected evidence adapter and compatible typed projection; action
+enrichment and model-free retrieval; then additional consumers/layouts as justified.
+Use the outcome research and challenger findings in the storage design rather than
+inventing a new pose format. Compare physical row/array/chunk layouts against real
+queries before scaling. All gates below are currently open.
+
+| Gate | Required fixture and evidence |
+| --- | --- |
+| S01 durable reuse | Cricket and life-stage consumers read identical retained frame/pose/track inputs. App/identity-rule changes preserve compatible observations; a downstream-worker test proves zero decode/pose calls and no accidental model-cache miss. New inference inputs invalidate only dependents. |
+| S02 source/time fidelity | Variable-rate video, rotation, nonzero stream origin, repeated PTS and seek mismatch preserve exact observed PTS/time base, sample identity and transforms. Still images cannot satisfy temporal predicates. |
+| S03 pose/track formats | Versioned COCO-compatible, different human-joint and animal-skeleton fixtures preserve named joints, visibility versus confidence, unknowns, coordinates and gaps. Used adapters round-trip; unsupported conversions fail explicitly. Model track slots never become person/native face IDs. |
+| S04 storage lifecycle | Crashes before/after manifest commit, concurrent reference creation/GC, expired staging and restore leave no ready missing blobs or deleted referenced artifacts. Native frame/face IDs survive app/cache rebuilds. Source deletion/revocation prevents resurrection through backfill or historical projections. |
+| S05 query equivalence | Frozen SQL and implemented columnar projections return the same owner/scoped pose/action results and source revisions. Rebuilds retain corrections and execute zero extraction/inference; record freshness/watermarks. Columnar export may be deferred with an owner until a consumer requires it. |
+| S06 model-free action retrieval | “All videos with bowling action,” “Adil bowling,” and batting/bowling filters return distinct originals and all matching stored moments. Disable model/decoder access and verify zero decode, pose, tracking, action, embedding or LLM calls, including cold query caches and missing indexes. Vocabulary aliases and filters resolve without an LLM; unknown/unindexed actions report gaps. |
+| S07 bounds, direction and outcomes | Reviewed fixtures validate bowling/batting start/end under declared boundary profiles, separate padding and aftermath, leg/off/straight/unknown relative to batter/field, nullable scoped runs, dismissal/catch linkage and bowler credit. Test adjacent deliveries, camera reversals, both handednesses, off-camera ball, appeals and run-outs; no cross-delivery attribution or unknown-to-zero conversion. |
+| S08 completeness and corrections | Action/technique coverage distinguishes valid-negative, partial, unprocessed, failed and stale sources; full-recording holdouts measure misses. Correcting action/direction/actor/outcome makes a result enter the new filter and leave the old one through effective predicates/overlay, or explicitly marks the view stale/unavailable. Hydration alone is insufficient. Pinned experiments retain facts with current access checks; unverified proposals remain separate. |
+| S09 query/storage scale | Declare query/freshness/storage budgets; record p50/p95, bytes/rows scanned, ingest/WAL and amplification, bytes/source minute, schema/version counts, refresh/GC/restore costs. Compare selected joint-row versus array/columnar layouts at representative sizes under ingestion; no unmeasured query-friendly claim. |
+| S10 observability and controls | Actual extraction/persistence/projection/query paths carry correlated traces, timings, reuse state and matched resource evidence. Bounded concurrency/batches/queues, backpressure, drain and rollback work at safe boundaries. Live tuning still requires protected baseline, current reservations and existing admission/repeat gates. |
+| S11 technique and same-delivery joins | “Adil fishing” and “Adil fishing and getting out” use persisted rubric-versioned technique labels and the same-delivery dismissed-batter link with zero query-time model/LLM calls. Reviewed fixtures include a justified reaching shot, ordinary off-side shot, occluded ball, unrelated later wicket, another batter out, Adil catching and an appeal. Unsupported technique/outcome linkage abstains; corrections change filter membership without rerunning unchanged pose. |
+| S12 audio and typed attributes | Validate numeric/enum/reference types, units, targets, cardinality and timed values. Stereo/resampling/VAD gaps, clipped utterances, offset/drift and overlapping speakers retain exact source mapping and explicit export precision loss. Local speaker IDs do not become people; acoustic measurements do not become tone judgments. Speaker/transcript/tone corrections preserve compatible inputs and change effective query membership. |
+| S13 cheering and multimodal retrieval | “Highlights with lots of cheering” uses stored sound-event spans, deduplicated duration/coverage and declared intensity/rubric scope linked to the correct moment. Loud music/commentary, gain changes, clipping, unrelated later cheers and missing/silent/unprocessed audio are counterexamples. With analytical endpoints disabled, tone/cheering queries make zero ASR/diarization/audio-feature/sound-model/LLM calls, including cold caches. Normal client playback remains available. |
+
+Outcome accuracy is evaluated separately from schema/query equivalence. An action
+index can faithfully return wrong model labels; holdout recall, false positives,
+actor/direction/outcome correctness and boundary quality must also pass. Record
+proposed, implemented, locally verified, deployed and live-verified status separately.
+Neither this design nor PR #301's local cache-reuse checks close S01–S13 as a whole.
 
 ## Evaluation cohorts and accounting
 
@@ -116,13 +165,14 @@ stage diagnostics apply only to stages it uses.
 
 - [x] V00 research/challenge: two distinct agents supplied alternative decompositions; responses are recorded in the architecture.
 - [ ] V00 selection: representative comparisons support chosen methods; no winning production approach is claimed yet.
-- [ ] V01: immutable evidence cache and cross-app deduplication implemented and verified.
+- [ ] V01: durable artifacts, reference-safe lifecycle and cross-app deduplication implemented and verified.
 - [ ] V02: selected detection/keyframe approach compared to alternative outcome-solving paths.
 - [ ] V03: photo pose and video motion/tracking evidence verified without identity invention.
 - [ ] V04: life-stage, cricket and pet consumers reuse evidence with correction precedence.
 - [ ] V05: encoder versions inventoried and pgvector ingestion/readback demonstrated.
 - [ ] V06: exact hybrid search and saved what-if runs pass access, freshness and deletion checks.
 - [ ] V07: accepted CPU/GPU profiles and future database tuning receipts recorded separately.
+- [ ] S01–S13: applicable durable-storage, semantic-query, technique/outcome, audio/attribute, lifecycle and operating gates above verified; explicit owned deferrals for optional formats/stages.
 
 For pgvector, retain an exact-search baseline, frozen queries and separate human
 relevance labels. Compare ANN profiles at representative sizes/selectivities while

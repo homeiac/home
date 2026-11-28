@@ -14,6 +14,23 @@ versioned separately from extraction. PostgreSQL scene revisions retain canonica
 annotation authority; pgvector and Parquet/DuckDB are derived retrieval/analysis
 layers. Similarity or a narrative cannot override a reviewed identity or action.
 
+The [durable media storage design](media-evidence-storage.md) requires exact
+retained keyframe inputs, immutable reusable pose/track results and typed action/
+geometry/time projections. Native archived frame/face bindings are retention roots;
+cache cleanup must not delete and recreate their identities. Query projections
+remain derived from verified revisions, with current access/corrections, explicit
+coverage and zero query-time model calls. Schema/format validation and storage
+availability supplement the publication gate; they do not replace it.
+
+Timed visual/audio occurrences share typed, versioned attribute assertions with
+source evidence, units, participant roles, temporal scope, uncertainty and effective
+corrections. Audio segments retain source sample/PTS mapping, channels, transcript/
+diarization provenance and overlapping speakers. Acoustic measures, perceived tone
+and sound-event labels are separate assertions. Named identity and action/outcome
+attribution require their own supported links. Existing formats are adapters to the
+same authority; introducing attributes requires schema/vocabulary/binder/readback
+coverage rather than a parallel untyped label store.
+
 This is a proposed extension. New object/pose/track/relation types require a
 versioned vocabulary/schema/binder update and independent readback before canonical
 publication. Existing `cricket-2` native-detection completion requirements remain
