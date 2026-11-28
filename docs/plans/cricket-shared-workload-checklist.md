@@ -14,6 +14,28 @@ allocations were changed while preparing these documents.
 
 ## How to use the checklist
 
+### Shared vision extension, 2026-11-28
+
+The [shared evidence architecture](../architecture/shared-vision-evidence.md) and
+[V00–V07 plan](shared-vision-evidence.md) add requirements without changing any
+historical P-series receipt. This update is documentation only. The shared-workload
+baseline `bbcd11f` was reported by both coordinating chats as tree-identical to
+merged master `d03cc27`; photo merges/deployment remain owned by Knowledge Index.
+The recorded four Metal / three RTX / zero CPU VLM allocation is not changed by
+the proposed outcome-selected evidence work.
+
+- [x] **V00 research/challenge:** two distinct agents supplied decomposition and independent alternatives; response recorded in shared vision architecture. No empirical selection claimed.
+- [ ] **V00 selection:** representative outcome comparisons justify chosen stages and deferred alternatives.
+- [ ] **V01–V03 / P07:** shared evidence reuse and any selected detection/joint/keyframe/track stages verified.
+- [ ] **V04 / P07:** life-stage, cricket and pet interpretations share data and preserve corrections.
+- [ ] **V05–V06 / P08 extension:** versioned embeddings, pgvector and hybrid what-if retrieval verified.
+- [ ] **V07 / P09 extension:** compute and database profiles measured with quality and peer budgets.
+
+Keep implementation items unchecked until their own implementation/readback evidence exists.
+Completion of the old VLM backfill or an installed vector extension is not proof.
+
+### Status evidence
+
 | Status | Evidence required |
 | --- | --- |
 | Implemented | Concrete source revision and actual PR link, with the planned behavior present |

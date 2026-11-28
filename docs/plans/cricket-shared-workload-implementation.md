@@ -18,6 +18,13 @@ and historical PR sequence; this document defines the remaining integration orde
 
 ## Outcomes and boundaries
 
+The 2026-11-28 [shared vision revision](../architecture/shared-vision-evidence.md)
+adds outcome research and independent challenge before choosing evidence stages. Cricket
+consumes the same life-stage-action observations as photo and pet apps. The
+[V00–V07 plan](shared-vision-evidence.md) is a separate dependency track, not a
+renumbering or completion claim for P01–P10. Existing merge/deployment work can
+continue; new evidence paths require their own gates before admission.
+
 1. The user can find and correct Adil's batting, bowling, boundaries and dismissals,
    including distinguishing an attempted run-out from an actual dismissal. Long
    highlights include the lead-in and full original playback remains available.
@@ -171,6 +178,12 @@ evidence/model pipeline and review UI.
 
 Resolve the pilot's rejected per-event coordinates and unproven video-face recall.
 Evaluate better frame selection/resolution without full-album reprocessing.
+Use V00 to compare retrieval, speech/rules, temporal vision and multimodal methods.
+V01–V03 supply shared detections, joints, tracks and keyframes only where justified.
+Compare useful discovery, attribution, bounds and correction effort before
+increasing workers. Persist selected geometry, transforms, PTS and uncertainty once;
+request missing face analysis on useful views rather than every selected frame.
+Do not weaken the existing native-detection completion/publication contract.
 Retain every native detection's face ID, distinguish person assignment from face
 occurrence, and use age/kit/continuity as bounded support. Show exactly which
 person, role, result and time interval each correction changes. Preserve the
@@ -185,6 +198,12 @@ uncertainty rather than manufacture identities. Corrections round-trip through
 P03. All structural identity and correction checks are mandatory; best-effort
 classification thresholds are frozen with the cohort.
 
+**Additional evidence gate:** measure missed events in rejected/quiet windows,
+track switches and face/body attribution. Changing a cricket policy must reuse
+compatible evidence and preserve manual events. Require V04 correction/interpretation
+checks before enabling a new shared-evidence consumer; historical P07 results do
+not establish detector/pose quality.
+
 ### P08 — Project verified revisions into review and search
 
 **Depends on:** P03 and P07. **Owner:** publication/read models.
@@ -195,6 +214,13 @@ publication lag. Make a saved correction immediately effective in review, then
 reconcile it into the next verified scene/search generation. Resolve current names
 without rerunning vision. Preserve explicit conflict handling for another
 producer's accepted facts.
+
+V05–V06 add pgvector and hybrid retrieval as a separately gated extension. Reuse
+compatible existing embeddings where provenance is complete; otherwise backfill
+only missing source/profile pairs. Join SQL life-stage/identity/date filters and
+typed relations with vector/text candidates, then hydrate current effective facts.
+Saved what-if policies pin revisions without mutating canonical observations.
+Do not make the existing P08 correction/search milestone depend on ANN deployment.
 
 **Verify:** correct, confirm, dismiss, undo and reanalyze a moment through UI →
 ledger → PostgreSQL readback → search. A failed publication retains the last valid
