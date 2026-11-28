@@ -22,7 +22,7 @@ HELP = {
 }
 
 
-def render(database: Path, progress_log: Path) -> str:
+def render(database: Path, progress_log: Path, stage: str = STAGE) -> str:
     """Read a consistent SQLite snapshot and emit no asset or identity labels."""
     with closing(sqlite3.connect(database.resolve().as_uri() + "?mode=ro", uri=True, timeout=10)) as conn:
         conn.execute("BEGIN")
@@ -31,7 +31,8 @@ def render(database: Path, progress_log: Path) -> str:
             raise ValueError("Unexpected life-stage checkpoint dispositions")
         backends = dict(conn.execute(
             "SELECT CASE WHEN json_extract(outcome, '$.backend') = 'rtx3070' "
-            "THEN 'rtx3070' ELSE 'mac-metal' END, count(*) "
+            "THEN 'rtx3070' WHEN json_extract(outcome, '$.backend') IN ('mac-cpu','still-fawn-cpu') "
+            "THEN json_extract(outcome, '$.backend') ELSE 'mac-metal' END, count(*) "
             "FROM jobs WHERE status = 'complete' GROUP BY 1"
         ))
         durations = sorted(
@@ -46,7 +47,7 @@ def render(database: Path, progress_log: Path) -> str:
         kind, help_text = HELP[name]
         lines.extend((f"# HELP {name} {help_text}", f"# TYPE {name} {kind}"))
         for labels, value in samples:
-            lines.append(f'{name}{{stage="{STAGE}"{labels}}} {value}')
+            lines.append(f'{name}{{stage="{stage}"{labels}}} {value}')
 
     metric("knowledge_index_photo_stage_items", [
         (f',state="{state}"', counts.get(state, 0)) for state in STATES
@@ -75,10 +76,10 @@ def write_textfile(metrics: str, out: Path) -> None:
         Path(tmp.name).unlink(missing_ok=True)
 
 
-def publish_textfile(metrics: str, host: str, *, filename: str = "knowledge_index_photo_stage_life_stage.prom") -> None:
+def publish_textfile(metrics: str, host: str, stage: str = STAGE) -> None:
     """Send only aggregate metrics to an existing Prometheus textfile collector."""
-    if Path(filename).name != filename or not filename.endswith(".prom"):
-        raise ValueError("Expected a Prometheus textfile name")
+    if stage not in (STAGE, "openlabel-pilot", "journey-group-actions", "immich-ocr-tags", "library-face-observations", "library-ocr-tags"):
+        raise ValueError("Unknown photo processing stage")
     receiver = f"""
 set -eu
 umask 022
@@ -88,7 +89,7 @@ trap 'rm -f "$incoming"' EXIT
 cat > "$incoming"
 test -s "$incoming"
 chmod 0644 "$incoming"
-mv -f "$incoming" {shlex.quote(filename)}
+mv -f "$incoming" knowledge_index_photo_stage_{stage.replace("-", "_")}.prom
 """
     subprocess.run(
         ["/usr/bin/ssh", "-T", "-o", "BatchMode=yes", "-o", "ConnectTimeout=10",

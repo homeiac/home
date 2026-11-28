@@ -7,6 +7,11 @@ metadata:
     app: ollama-gpu
 spec:
   replicas: 1
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 0  # Stop the existing model pod before its replacement.
+      maxUnavailable: 1
   selector:
     matchLabels:
       app: ollama-gpu
@@ -20,7 +25,7 @@ spec:
         nvidia.com/gpu.present: "true"
       containers:
         - name: ollama
-          image: ollama/ollama:0.20.2
+          image: ollama/ollama:0.40.17@sha256:ccc42bcd3d5fcf7ab0d532b300382154e1a4da56fc666bdb313b78ebdd912754
           imagePullPolicy: IfNotPresent
           args:
             - serve
@@ -32,7 +37,10 @@ spec:
             - name: OLLAMA_GPU_OVERHEAD
               value: "1073741824"  # 1GB GPU memory overhead
             - name: OLLAMA_NUM_PARALLEL
-              value: "1"  # Single parallel to reduce CPU usage
+              valueFrom:
+                configMapKeyRef:
+                  name: summary-backfill
+                  key: OLLAMA_NUM_PARALLEL
             - name: OLLAMA_MAX_LOADED_MODELS
               value: "1"  # Limit to one model to prevent memory pressure
             - name: OLLAMA_FLASH_ATTENTION
@@ -41,7 +49,17 @@ spec:
               value: "0"  # Explicitly use GPU 0
           ports:
             - containerPort: 11434
+          readinessProbe:
+            httpGet:
+              path: /api/version
+              port: 11434
+            periodSeconds: 5
+          resizePolicy:
+            - resourceName: cpu
+              restartPolicy: NotRequired
           resources:
+            requests:
+              cpu: "4"  # Scheduling weight under CPU contention; VPA tunes 4–5 cores.
             limits:
               nvidia.com/gpu: "1"
           volumeMounts:

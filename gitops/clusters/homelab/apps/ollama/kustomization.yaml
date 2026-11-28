@@ -7,5 +7,10 @@ resources:
   - service.yaml
   - ingress.yaml
   - job-model-update.yaml
-  - job-pull-qwen25vl-3b.yaml
   - secrets/ghcr-creds.sops.yaml
+  - vpa
+configMapGenerator:
+  - name: summary-backfill
+    namespace: ollama
+    envs:
+      - summary-backfill.env
