@@ -225,6 +225,44 @@ method on a different representative analysis; copying the discovered domain's
 checklist alone does not fix discovery. Keep this retrospective evidence-backed:
 omitted, explicitly deferred and independently rejected steps are different cases.
 
+### Match readiness gates to the claim
+
+Every gate identifies the claim it protects, minimum sufficient evidence, blocked
+operations, responsible owner and an alternative path. Check evaluator capability
+and evidence access during discovery/planning, before making them a hidden
+prerequisite at implementation. A blocked semantic audit need not block a separately
+admitted synthetic query, correction, cache or recovery contract test. Such tests
+prove mechanics, not source truth, local accuracy, live authority or capacity.
+Prefer a bounded deliverable that retires uncertainty over another broad design
+review or an identical failed probe with unchanged capability.
+
+For media evaluation, specify the observable modality, ordering/timestamps,
+resolution, coverage/gaps and assessor needed by each claim. A reachable URL or
+running player does not establish that an evaluator receives motion or audio.
+Require sufficient independently assessed temporal/audio evidence, not one universal
+streaming interface. Alternative representations need explicit authorization,
+provenance and evidence-adequacy checks; sparse stills, transcripts or model agreement
+alone cannot certify claims that need unobserved motion, sound or event relationships.
+Source-capable annotators and engineering/scoring reviewers may be different roles.
+Changing the reference protocol requires an explicit revision before scoring.
+
+Specify operation side effects precisely. Logical read-only database access differs
+from zero filesystem coordination changes: [SQLite WAL](https://sqlite.org/wal.html)
+may require coordination files, while its [backup API](https://sqlite.org/backup.html)
+provides consistent snapshots. Investigate a bounded authorized backup or an
+operator-provided consistent export instead of treating all coordination as a data
+write. This does not authorize live immutable-mode shortcuts, raw main-file copying,
+permissions changes or service interruption. A stricter existing admission remains
+binding until explicitly revised; never redefine an earlier failed check as passed.
+
+Review the full executable helper, including code after synthetic tests. A sentinel
+test of one function does not establish isolation for unrelated file reads or
+logging. Record files/fields read, semantic values exposed to each evaluator and
+outputs emitted as separate facts. Preserve failed versions and corrected receipts.
+An independent custodian classifies affected source partitions as exposed, unexposed
+or uncertain; absence of printed values alone cannot clear a holdout, and a parsed
+metadata file does not automatically contaminate the entire library.
+
 ### Worked example: cricket highlights
 
 The outcome is finding the right player's meaningful moments, with playable bounds

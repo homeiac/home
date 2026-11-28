@@ -40,6 +40,13 @@ Maintain a restartable audit index so a fresh agent can independently check any
 stage from the playbook and artifacts. An artifact request is not approval, and
 process coordination after independent discovery is not premature solution steering.
 
+Apply [claim-specific readiness](../../../docs/methodology/distributed-ai-performance.md#match-readiness-gates-to-the-claim).
+Name the evidence and operations each gate governs. Missing semantic observation
+does not block a separately approved synthetic mechanics slice. Verify evaluator
+modality access early, assess the complete helper's read/output scope, and distinguish
+logical data writes from documented coordination side effects. Preserve failed
+receipts; revise overly broad gates explicitly rather than repeating failed probes.
+
 Before scaling, expand stage-by-physical-pool coverage with `plan-compute-trials.py
 POLICY --inventory`. Include CPUs without endpoints and deduplicate hosts/guests.
 Each unmeasured candidate needs readiness/timing/quality evidence, demonstrated

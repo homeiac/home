@@ -101,6 +101,16 @@ the next stage. Preserve completed work while reviewing its claims and scope.
 
 ## Fresh-agent audit at any checkpoint
 
+Before extending a hold, apply
+[claim-specific readiness](distributed-ai-performance.md#match-readiness-gates-to-the-claim).
+Record which deliverable actually depends on the missing evidence. A conditional
+design can remain unready for production while a named disposable synthetic slice
+is admitted under its own providers, target, fixtures and limits. That slice cannot
+close semantic accuracy or live-service gates. Do not make all engineering wait for
+an observer capability or production authority it does not consume. Prefer one
+bounded prerequisite-resolution task over another general design cycle; any new
+media observation, export or implementation must still have an explicit scope.
+
 Keep an audit index ready whenever the manager or user requests an independent check.
 It contains the original request and dated amendments; exact playbook/skill revision;
 registered outcomes; artifact/version inventory; current requested gate; raw evidence

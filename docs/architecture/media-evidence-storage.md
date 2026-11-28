@@ -228,6 +228,23 @@ response must prevent a corrected action/direction/person from remaining in the 
 filter or being omitted from the new one. Hydrating already-selected rows alone
 cannot recover records excluded by stale index predicates.
 
+Field values, whole-event acceptance and support for individual claims are separate.
+An actor, participant, outcome or observed-time correction must revalidate dependent
+relationships without erasing explicit reviewed values. Current native assignments,
+evidence readiness/deletion and policy versions may change independently of the
+application correction revision. Query and publication contracts must bind these
+dependencies and define their scoped freshness/recheck guarantees; a historical
+readback receipt is not current support. When an authority is unavailable, withhold
+only dependent support and retain independently valid reviewed assertions. A display
+name edit is distinct from person reassignment. Specify consistency points rather
+than claiming a simultaneous snapshot across unrelated stores.
+
+Derive coverage from the current authorized source/event scope independently of
+an old projection. Newly added sources, manual events and corrected entries must
+not disappear from missing/stale accounting merely because they were never indexed.
+Never expose unauthorized counts. These are implementation acceptance obligations;
+provider bindings, physical representation and concurrency tests remain required.
+
 ### Bowling, batting and linked outcomes
 
 Persist explicit source-relative start/end times for each bowling and batting
