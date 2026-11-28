@@ -1,3 +1,7 @@
+---
+published: 2026-11-26
+---
+
 # An album link should not require a VPN lesson
 
 Sharing family photos should mean sending a link. My Immich server already had
