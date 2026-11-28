@@ -33,7 +33,7 @@ local tests, deployment and independent live readback separately for each slice.
 | V01 | Minimal shared asset/moment/evidence/correction contract and existing-result adapters | Two apps reuse a moment and compatible evidence; missing work deduplicates; crash/retry and expired lease are fenced; owner scopes isolated |
 | V02 | Selected decode/detection/frame selection adapters, if justified by V00 | Accurate orientation/PTS on variable-rate video; full-duration coverage, quiet-window audit, children/helmet/pet recall and interrupted resume |
 | V03 | Pose, motion, tracking and face/body association | Still-photo posture, missing joints, camera pans, cuts/crossings, ambiguous face links; no track ID promoted into a native person/face ID |
-| V04 | Shared life-stage/cricket/pet interpretations | Same evidence drives three views; date/name/policy/correction changes rerun only dependent interpretation; existing correction and producer-conflict contracts pass |
+| V04 | Shared life-stage/cricket/pet interpretations | Shared evidence preserves component/depiction scope; date/name/policy corrections refresh dependents; collage chronology, depicts geometry, correction and producer-conflict checks pass |
 | V05 | Embedding registry and checkpointed pgvector ingestion | Exact-space compatibility, bounded batches, valid vector dimensions/values, retry deduplication, access/deletion propagation, no encoding during an index rebuild |
 | V06 | Hybrid retrieval and repeatable what-if views | Live joins hydrate current facts; historical runs pin facts but enforce current access; promotion checks newer corrections |
 | V07 | CPU/GPU and database scaling profiles | Matched quality/coverage trials, peer budgets, combined finish-time improvement, ANN recall/latency comparison, rollback and independent readback |
@@ -71,6 +71,19 @@ expensive calls avoided and verified app output. Count shared extraction once;
 different apps can each publish a new interpretation without pretending they each
 performed new inference. Preserve production versus evaluation counters and the
 existing OpenLABEL publication/readback gate.
+
+## Component and depiction acceptance
+
+V04 acceptance also preserves the existing photo ontology on collages, printed
+photos and screens. Use fixtures with a collage spanning several years, a person
+holding a photo of another person and a video-call participant. Verify parent/panel
+polygons and stable occurrence scope survive reuse; collage originals remain excluded
+from the growing-up chronology; component/depiction dates and places remain distinct
+from carrier capture/file metadata, including unknown dates. Require reviewed,
+geometry-verified `depicts` relations, reject overlap-only associations, and ensure
+the holder's action is not assigned to a depicted face. Correcting a component date
+or depiction relation must update affected life-stage/search views without rerunning
+unchanged pixel extraction. These preserve existing contracts, not new model stages.
 
 ## Pet migration and individual identity
 

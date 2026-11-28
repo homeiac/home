@@ -191,9 +191,26 @@ when unambiguous. Joint angles, body orientation and object proximity can suppor
 `holding` or `petting`. Occluded joints remain missing with confidence, not invented
 coordinates. Human pose models are not pet skeleton models.
 
-Join confirmed identity to capture date and reviewed birth date/life-stage metadata
-when available. Preserve date precision and conflicts. Visual stage estimates are
-separate uncertain proposals; pose or body size cannot establish age. A still can
+Preserve the existing [component and depiction contracts](photo-memory-ontology.md#identity-semantics-and-rendering).
+An artifact or occurrence retains its parent asset, component/panel ID and polygon
+where applicable, plus whether the subject is physically present or depicted on a
+screen, printed photo or other carrier. Carry forward the reviewed, geometry-verified
+`depicts` relation between carrier and depicted occurrence; overlap alone cannot
+establish it. Keep actions attached to their actual participants: a person holding
+a photograph does not make the face in it the actor doing the holding. A screen
+participant can have their own visibly supported action without being physically
+in the room. Scope associations, tracks and retrieval results to those contexts.
+
+Keep capture/file date and place distinct from depicted/event date and place,
+qualified by component or occurrence where supported. Preserve the existing
+exclusion of collage originals from the growing-up chronology; their component
+photos retain their own evidence and supported dates rather than inheriting the
+collage file date. Unknown depicted dates remain unknown. Identity/date joins must
+use the date of the depicted subject/event with its provenance, not automatically
+the date the carrier was photographed. Preserve date precision and conflicts.
+Join reviewed birth date/life-stage metadata only when that scoped date supports it.
+Visual stage estimates are separate uncertain proposals; pose or body size cannot
+establish age. A still can
 support “Adil, in childhood, in a batting stance.” It cannot establish the motion
 of a swing, a six, or progress in cricket skill. A story across dated occurrences
 can describe participation over time without inventing a milestone or causal claim.
@@ -244,11 +261,11 @@ Names are design concepts, not claims that tables or endpoints already exist.
 
 | Record | Required key and contents |
 | --- | --- |
-| Source version | Owner/access scope, original asset ID, content fingerprint, media metadata and capture-date provenance |
-| Artifact | Source version, frame PTS or still, crop/transform, byte hash, private URI, dependency IDs and extraction profile |
+| Source version | Owner/access scope, original asset ID, content fingerprint, media metadata; separate capture/file and depicted/event date/place provenance |
+| Artifact | Source version, parent/component/panel scope and polygon, frame PTS or still, crop/transform, byte hash, private URI, dependencies and extraction profile |
 | Computation profile | Task, weights digest, preprocessing, runtime/export/precision, output schema and task-policy hash |
 | Evidence result | Artifact/input manifest + profile digest, immutable payload/hash, confidence, completed/failed/pending/valid-negative state |
-| Occurrence/relation | Stable scene occurrence, geometry/time scope, typed relation and evidence IDs; native face ID only when actually returned |
+| Occurrence/relation | Stable scene occurrence, parent/component and physical/depicted scope, geometry/time, typed relations including reviewed geometry-verified `depicts`, evidence IDs; native face ID only when returned |
 | Identity assertion | Occurrence → person/pet, method, scope, confidence, reference-gallery/rule revision and supersession |
 | Embedding | Artifact or text revision, embedding-space ID, vector, checksum, source scope and generation |
 | App interpretation | App/policy/prompt revision, dependency manifest, proposed claims/story, effective corrections and publication state |
@@ -261,6 +278,11 @@ its gallery revision, but the underlying detector and crop encoder do not.
 Different CPU/GPU numerical profiles are distinct
 unless a reviewed compatibility policy explicitly permits reuse. Prompted VLM and
 text embeddings also include the exact input text and prompt revision.
+Pure pixel computations may reuse identical byte/profile results, but their bindings
+retain component/depiction scope. Date/place, identity and app joins include the
+relevant scope/relation revision in their dependency manifests. Correcting a depicted
+date or carrier relation refreshes dependent stories/search without unnecessarily
+re-encoding unchanged pixels or transferring a carrier's action to its depicted face.
 
 | Change | Recompute | Reuse |
 | --- | --- | --- |
