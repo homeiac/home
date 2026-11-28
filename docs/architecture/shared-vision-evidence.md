@@ -27,6 +27,11 @@ requiring an equal contest among every model family.
 [Delivery plan and acceptance gates](../plans/shared-vision-evidence.md) ·
 [Canonical media contract](media-workload-contract.md)
 
+The [durable storage and query design](media-evidence-storage.md) specifies
+keyframe/pose/track retention, typed schemas, action retrieval, existing format
+adapters and lifecycle gates. These are required acceptance criteria for selected
+stages, not deployed capabilities.
+
 ## Review findings and outcomes
 
 The cricket plans emphasize VLM windows, transcripts and native faces without
@@ -236,7 +241,10 @@ actions and silent wickets.
 An event keyframe is a selected presentation frame, not necessarily a codec
 I-frame. Record source fingerprint, PTS/time base and seconds, oriented dimensions,
 crop/resize transform, selection algorithm/version, quality scores and reason.
-Store the frame bytes or a reproducible extraction recipe plus verified byte hash.
+Store exact selected frame bytes and the inputs underlying retained inference
+results, together with verified byte hashes and extraction recipes. A recipe alone
+does not satisfy durable evidence availability. Keep requested seek time separate
+from observed decoded PTS; existing requested-time samples do not prove PTS fidelity.
 Avoid assuming constant frame rate or using sample ordinal as source frame number.
 Persist the selected frame set so different apps reuse it. A new selection recipe
 can reuse existing samples and add missing frames without rerunning every stage.
@@ -250,6 +258,14 @@ remain visible under their status; a confident prose sentence must not silently
 upgrade the evidence behind it.
 
 ## Compute once: identity, cache and invalidation contract
+
+Successful reusable pose/tracking results are durable observations with versioned
+skeleton, coordinate, time and association semantics. The
+[storage design](media-evidence-storage.md#logical-schemas-and-constraints) defines
+typed query projections, retention roots and safe deletion. Store action labels and
+intervals during enrichment: “all videos with bowling action” reads the action index
+with zero decoding, vision inference or LLM calls, including query cache misses.
+Missing/stale coverage remains explicit; search never silently starts enrichment.
 
 “Once” means one reusable successful result per immutable input and computation
 profile, with bounded retries. It does not promise exactly-once execution during
@@ -306,11 +322,11 @@ the source retention policy. Do not deduplicate across owners by exposing cache 
 | --- | --- |
 | Immich | Original assets, permissions and native faces/people; reuse supported reads/search, do not alter its private vector schema |
 | PostgreSQL media schema | Canonical OpenLABEL revisions, assertions/corrections and shared evidence manifests; one shared writer reconciles contributions |
-| Private file/object storage | Frame, crop, audio and large raw evidence blobs referenced by verified manifests |
+| Private file/object storage | Exact selected frames, crops, audio and reusable pose/track/raw payloads under immutable manifests, retention references and verified restore |
 | Existing SQLite ledgers | Local operational progress and correction inputs until synchronized; preserve their writer ownership and durable edits |
 | PostgreSQL pgvector schema | Proposed versioned retrieval projection over scene/crop/text embeddings; not another identity authority |
 | Parquet + DuckDB | Versioned snapshots, grouping, analytics and repeatable offline what-if comparisons |
-| SQL relation views | Traverse person → occurrence → action → object/place/time; a separate graph database is not required initially |
+| Typed SQL projections | Action-code/video/interval retrieval and pose/track/time predicates; join current identities/corrections, preserve gaps and review/coverage state; rebuild without model calls |
 
 Immich already provides contextual CLIP search and currently documents VectorChord.
 Reuse supported search where it answers the query, while keeping our proposed
