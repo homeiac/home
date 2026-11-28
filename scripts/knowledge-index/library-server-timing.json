@@ -1,0 +1,532 @@
+{
+  "start_utc": "2026-11-28T05:19:26.479979Z",
+  "end_utc": "2026-11-28T05:21:30.713841Z",
+  "mac": {
+    "closed_requests": 31,
+    "median_before_second_s": 11.03,
+    "median_later_decode_s": 3.01,
+    "max_sample_gap_s": 2.62
+  },
+  "rtx": {
+    "closed_requests": 42,
+    "median_input_s": 4.392,
+    "median_decode_s": 2.246,
+    "input_pct_of_runner_time": 58.2,
+    "median_http_s": 7.795
+  },
+  "size_trial": {
+    "before_px": 840,
+    "candidate_px": 640,
+    "photos": 12,
+    "before_input_units": 15448,
+    "candidate_input_units": 11032,
+    "small_faces_tested": 24,
+    "small_faces_below_minimum": 3,
+    "minimum_marked_face_px": 12
+  },
+  "guarded_generation_trial": {
+    "decision": "reject",
+    "scope": "RTX 12 pairs, Mac four pairs before early termination after RTX quality failure",
+    "backends": {
+      "rtx3070": {
+        "original": {
+          "pairs": 12,
+          "valid": 12,
+          "reviewed_stages": 10,
+          "exact_stages": 6,
+          "supported_actions": 10,
+          "median_request_s": 10.28
+        },
+        "guarded": {
+          "pairs": 12,
+          "valid": 12,
+          "reviewed_stages": 10,
+          "exact_stages": 5,
+          "supported_actions": 9,
+          "median_request_s": 9.49
+        }
+      },
+      "mac-metal": {
+        "original": {
+          "pairs": 4,
+          "valid": 4,
+          "reviewed_stages": 4,
+          "exact_stages": 3,
+          "supported_actions": 3,
+          "median_request_s": 33.77
+        },
+        "guarded": {
+          "pairs": 4,
+          "valid": 4,
+          "reviewed_stages": 4,
+          "exact_stages": 3,
+          "supported_actions": 2,
+          "median_request_s": 35.19
+        }
+      }
+    }
+  },
+  "cpu_diagnostic": {
+    "backend": "still-fawn CPU",
+    "threads": 2,
+    "lanes": 1,
+    "reviewed_faces": 1,
+    "stage_correct": 1,
+    "supported_action": 1,
+    "elapsed_with_startup_s": 549.72,
+    "input_s": 512.815,
+    "generation_s": 26.555,
+    "admission": "diagnostic only; sustained peer and quality qualification pending",
+    "cleanup_verified": true
+  },
+  "cpu_capacity_trials": [
+    {
+      "backend": "Added Mac CPU",
+      "threads": 10,
+      "quota_percent": 1000,
+      "decision": "Stopped \u00b7 combined latency +13.5%",
+      "scope": "Closed five-minute peer window; partial five-case quality review",
+      "peer_rates": {
+        "mac-metal": {
+          "before_per_min": 7.396586228902487,
+          "trial_per_min": 6.196240431118419,
+          "before_p95": 39.866,
+          "trial_p95": 44.68
+        },
+        "rtx3070": {
+          "before_per_min": 18.59141944021436,
+          "trial_per_min": 20.387629805615443,
+          "before_p95": 14.363,
+          "trial_p95": 12.388
+        }
+      },
+      "quality": {
+        "reviewed": 5,
+        "stage_correct": 2,
+        "supported_actions": 4,
+        "both_correct": 2
+      },
+      "recovery_verified": true,
+      "decision_reason": "Aggregate GPU production rose 130 to 133 faces, but combined p95 rose 37.434 to 42.503 s, exceeding the 10% workload budget. Five CPU replays are excluded from new library output. No CPU allocation selected. RTX GPU throughput improved in this window; the stopped decision concerns the added Mac CPU work, while all three RTX GPU lanes remain selected.",
+      "panel_id": 294
+    },
+    {
+      "backend": "Added Mac CPU",
+      "threads": 6,
+      "quota_percent": 600,
+      "decision": "Stopped \u00b7 aggregate budgets passed \u00b7 quality incomplete",
+      "scope": "Closed 300.154 s peer window; partial four-case quality review",
+      "peer_rates": {
+        "mac-metal": {
+          "before_per_min": 7.4,
+          "trial_per_min": 6.396706527710077,
+          "before_p95": 39.866,
+          "trial_p95": 38.774
+        },
+        "rtx3070": {
+          "before_per_min": 18.6,
+          "trial_per_min": 20.98919329404869,
+          "before_p95": 14.363,
+          "trial_p95": 11.694
+        }
+      },
+      "quality": {
+        "reviewed": 4,
+        "stage_correct": 2,
+        "supported_actions": 3,
+        "both_correct": 2
+      },
+      "recovery_verified": false,
+      "decision_reason": "The original backend-only rejection was withdrawn. Aggregate production rose 130 to 137 faces and combined p95 improved 37.434 to 36.111 s. Partial CPU replay quality cannot qualify a production lane. No CPU allocation selected.",
+      "panel_id": 295
+    },
+    {
+      "panel_id": 297,
+      "backend": "Added Mac CPU \u00b7 original 27B two calls",
+      "threads": 7,
+      "quota_percent": 700,
+      "decision": "Stopped \u00b7 fresh workload latency failed",
+      "scope": "Closed 300.236 s peer window; partial two-case quality review",
+      "peer_rates": {
+        "mac-metal": {
+          "before_per_min": 7.993833104159575,
+          "trial_per_min": 6.594802196735273,
+          "before_p95": 34.993,
+          "trial_p95": 41.201
+        },
+        "rtx3070": {
+          "before_per_min": 23.182116002062767,
+          "trial_per_min": 22.78204395235822,
+          "before_p95": 14.577,
+          "trial_p95": 11.734
+        }
+      },
+      "quality": {
+        "reviewed": 2,
+        "stage_correct": 2,
+        "supported_actions": 1,
+        "both_correct": 1
+      },
+      "recovery_verified": false,
+      "decision_reason": "Fresh baseline: 156 to 147 unique production face checkpoints; combined p95 32.028 to 38.220 s exceeds the 10% budget. Older baseline would pass, so both anchors are required. CPU replay answers are excluded. Trial drained and cleanup verified; lower settings await recovery."
+    }
+  ],
+  "cpu_quality_screen": {
+    "model": "Bonsai2 2B",
+    "backend": "Mac CPU",
+    "threads": 7,
+    "quota_percent": 700,
+    "profile": "separate age/action calls",
+    "reviewed_faces": 12,
+    "known_stages": 10,
+    "stage_correct": 2,
+    "supported_actions": 8,
+    "both_correct": 1,
+    "invalid_actions": 1,
+    "stage_abstentions": 0,
+    "decision": "Not selected \u00b7 quality failed",
+    "historical_reference": {
+      "stage_correct": 21,
+      "known_stages": 40,
+      "supported_actions": 35,
+      "faces": 48,
+      "both_correct": 16
+    },
+    "production_outputs": 0
+  },
+  "cpu_linux_readiness": {
+    "model": "Bonsai2 2B",
+    "backend": "still-fawn CPU",
+    "quota_percent": 75,
+    "faces": 1,
+    "age_s": 125.426476,
+    "action_s": 131.462032,
+    "stage_correct": 1,
+    "supported_actions": 1,
+    "decision": "Keep zero CPU lanes for tested profiles",
+    "production_outputs": 0,
+    "diagnostic_case02_stage_correct": false,
+    "diagnostic_case02_action_supported": true,
+    "cleanup_verified": true
+  },
+  "cpu_selection": {
+    "mac_metal_lanes": 4,
+    "rtx_lanes": 3,
+    "mac_cpu_lanes": 0,
+    "still_fawn_cpu_lanes": 0,
+    "decision": "Keep protected GPU baseline \u00b7 no qualified CPU increment",
+    "scope": "Best supported by completed finite tests; no global optimum claim",
+    "unmeasured": [
+      "original 27B Mac two-call four threads",
+      "original 27B Mac two-call two threads",
+      "fresh original 27B Mac joint six-thread repeat"
+    ],
+    "production_cpu_outputs": 0,
+    "quality_preserving_verified_gain_demonstrated": false,
+    "control_before": 156,
+    "control_after": 139,
+    "control_before_p95_s": 32.028,
+    "control_after_p95_s": 34.828,
+    "trial_cleanup_verified": true,
+    "mac_serving_ready": true,
+    "mac_serving_contexts": 4,
+    "production_supervisor_running": true
+  },
+  "cpu_backfill_comparisons": [
+    {
+      "trial_panel_id": 294,
+      "trial": "Mac +10 CPU threads \u00b7 joint",
+      "protected_mac_metal_lanes": 4,
+      "protected_rtx_lanes": 3,
+      "completion_objective": {
+        "version": 1,
+        "workload": "library-face-observations",
+        "unit": "face_observation",
+        "remaining": {
+          "amount": 24305,
+          "observed_ns": 1795851605737330000,
+          "evidence_ref": "photo-cpu-remaining-snapshot.json"
+        },
+        "increment_backends": [
+          "mac-cpu"
+        ],
+        "baseline": {
+          "unique_production_completed": 130,
+          "verified_production_completed": null,
+          "backend_verified_production_completed": null,
+          "readback_ref": null,
+          "start_ns": 1795846419651132000,
+          "end_ns": 1795846719789592000,
+          "backend_unique_production_completed": {
+            "mac-metal": 37,
+            "rtx3070": 93
+          },
+          "evaluation_completed": 0,
+          "evidence_ref": "cricket-mac-cpu-protected-baseline/samples.jsonl"
+        },
+        "trial": {
+          "unique_production_completed": 133,
+          "verified_production_completed": null,
+          "backend_verified_production_completed": null,
+          "readback_ref": null,
+          "start_ns": 1795846937887894000,
+          "end_ns": 1795847238069919000,
+          "backend_unique_production_completed": {
+            "mac-metal": 31,
+            "rtx3070": 102,
+            "mac-cpu": 0
+          },
+          "evaluation_completed": 4,
+          "evidence_ref": "cricket-mac-cpu-t10-forward-v2/aggregate-workload-review.json"
+        }
+      },
+      "cpu_timing": {
+        "scope": "all completed evaluation requests in arm, including drain; not production",
+        "requests": 5,
+        "prompt_s": 288.598076,
+        "decode_s": 54.132977,
+        "prompt_share_pct": 84.2054063890149,
+        "median_http_s": 66.939957,
+        "measured_slow_stage": "CPU model prompt processing",
+        "resource_cause": "not established",
+        "gpu_stage_attribution": "not measured",
+        "evidence_ref": "cricket-mac-cpu-t10-forward-v2/answer-*.json"
+      },
+      "completion_assessment": {
+        "decision": "hold",
+        "workload": "library-face-observations",
+        "unit": "face_observation",
+        "remaining_amount": 24305,
+        "phases": {
+          "baseline": {
+            "duration_s": 300.13846,
+            "unique_production_completed": 130,
+            "verified_production_completed": null,
+            "combined_production_per_s": 0.4331334278186141,
+            "projected_remaining_s": 56114.348233076926,
+            "readback_complete": false,
+            "evaluation_completed_excluded": 0
+          },
+          "trial": {
+            "duration_s": 300.182025,
+            "unique_production_completed": 133,
+            "verified_production_completed": null,
+            "combined_production_per_s": 0.44306450394556435,
+            "projected_remaining_s": 54856.572312969925,
+            "readback_complete": false,
+            "evaluation_completed_excluded": 4
+          }
+        },
+        "projected_finish_delta_s": -1257.7759201070003,
+        "projected_finish_improvement_percent": 2.241451535501569,
+        "evidence_sha256": "4bced9c644b3dee32dc732f1017144722d731bff1cabd08d03df1801f0c3a7ae",
+        "reasons": [
+          "baseline: independent production readback incomplete",
+          "mac-cpu: no independently verified new production contribution",
+          "trial: independent production readback incomplete"
+        ],
+        "causal_bottleneck": "not established by throughput or utilization alone",
+        "projection_scope": "same fixed remaining work; unique production only; evaluations excluded"
+      },
+      "completion_engine_sha256": "dcc3d6533c7c4eb9a236105f5f7006fbbffb1a3cf5601e03b772d588bad60894",
+      "completion_engine_revision": "3143ecb"
+    },
+    {
+      "trial_panel_id": 295,
+      "trial": "Mac +6 CPU threads \u00b7 joint",
+      "protected_mac_metal_lanes": 4,
+      "protected_rtx_lanes": 3,
+      "completion_objective": {
+        "version": 1,
+        "workload": "library-face-observations",
+        "unit": "face_observation",
+        "remaining": {
+          "amount": 24305,
+          "observed_ns": 1795851605737330000,
+          "evidence_ref": "photo-cpu-remaining-snapshot.json"
+        },
+        "increment_backends": [
+          "mac-cpu"
+        ],
+        "baseline": {
+          "unique_production_completed": 130,
+          "verified_production_completed": null,
+          "backend_verified_production_completed": null,
+          "readback_ref": null,
+          "start_ns": 1795846419651132000,
+          "end_ns": 1795846719789592000,
+          "backend_unique_production_completed": {
+            "mac-metal": 37,
+            "rtx3070": 93
+          },
+          "evaluation_completed": 0,
+          "evidence_ref": "cricket-mac-cpu-protected-baseline/samples.jsonl"
+        },
+        "trial": {
+          "unique_production_completed": 137,
+          "verified_production_completed": null,
+          "backend_verified_production_completed": null,
+          "readback_ref": null,
+          "start_ns": 1795847800721823000,
+          "end_ns": 1795848100876284000,
+          "backend_unique_production_completed": {
+            "mac-metal": 32,
+            "rtx3070": 105,
+            "mac-cpu": 0
+          },
+          "evaluation_completed": 3,
+          "evidence_ref": "cricket-mac-cpu-t6-forward/aggregate-workload-review.json"
+        }
+      },
+      "cpu_timing": {
+        "scope": "all completed evaluation requests in arm, including drain; not production",
+        "requests": 4,
+        "prompt_s": 320.196581,
+        "decode_s": 50.342394,
+        "prompt_share_pct": 86.41373852777565,
+        "median_http_s": 87.1080955,
+        "measured_slow_stage": "CPU model prompt processing",
+        "resource_cause": "not established",
+        "gpu_stage_attribution": "not measured",
+        "evidence_ref": "cricket-mac-cpu-t6-forward/answer-*.json"
+      },
+      "completion_assessment": {
+        "decision": "hold",
+        "workload": "library-face-observations",
+        "unit": "face_observation",
+        "remaining_amount": 24305,
+        "phases": {
+          "baseline": {
+            "duration_s": 300.13846,
+            "unique_production_completed": 130,
+            "verified_production_completed": null,
+            "combined_production_per_s": 0.4331334278186141,
+            "projected_remaining_s": 56114.348233076926,
+            "readback_complete": false,
+            "evaluation_completed_excluded": 0
+          },
+          "trial": {
+            "duration_s": 300.154461,
+            "unique_production_completed": 137,
+            "verified_production_completed": null,
+            "combined_production_per_s": 0.4564316636959795,
+            "projected_remaining_s": 53250.03047156935,
+            "readback_complete": false,
+            "evaluation_completed_excluded": 3
+          }
+        },
+        "projected_finish_delta_s": -2864.3177615075765,
+        "projected_finish_improvement_percent": 5.104430242351436,
+        "evidence_sha256": "75bb26320a0a33a25a12a95c62252c2e4b50360481e13e7b2a98302978e1c59f",
+        "reasons": [
+          "baseline: independent production readback incomplete",
+          "mac-cpu: no independently verified new production contribution",
+          "trial: independent production readback incomplete"
+        ],
+        "causal_bottleneck": "not established by throughput or utilization alone",
+        "projection_scope": "same fixed remaining work; unique production only; evaluations excluded"
+      },
+      "completion_engine_sha256": "dcc3d6533c7c4eb9a236105f5f7006fbbffb1a3cf5601e03b772d588bad60894",
+      "completion_engine_revision": "3143ecb"
+    },
+    {
+      "trial_panel_id": 297,
+      "trial": "Mac +7 CPU threads \u00b7 two calls",
+      "protected_mac_metal_lanes": 4,
+      "protected_rtx_lanes": 3,
+      "completion_objective": {
+        "version": 1,
+        "workload": "library-face-observations",
+        "unit": "face_observation",
+        "remaining": {
+          "amount": 24305,
+          "observed_ns": 1795851605737330000,
+          "evidence_ref": "photo-cpu-remaining-snapshot.json"
+        },
+        "increment_backends": [
+          "mac-cpu"
+        ],
+        "baseline": {
+          "unique_production_completed": 156,
+          "verified_production_completed": null,
+          "backend_verified_production_completed": null,
+          "readback_ref": null,
+          "start_ns": 1795849712412071000,
+          "end_ns": 1795850012643508000,
+          "backend_unique_production_completed": {
+            "mac-metal": 40,
+            "rtx3070": 116
+          },
+          "evaluation_completed": 0,
+          "evidence_ref": "cricket-original-two-pass-clean-baseline/samples.jsonl"
+        },
+        "trial": {
+          "unique_production_completed": 147,
+          "verified_production_completed": null,
+          "backend_verified_production_completed": null,
+          "readback_ref": null,
+          "start_ns": 1795850223800081000,
+          "end_ns": 1795850524036531000,
+          "backend_unique_production_completed": {
+            "mac-metal": 33,
+            "rtx3070": 114,
+            "mac-cpu": 0
+          },
+          "evaluation_completed": 1,
+          "evidence_ref": "cricket-original-two-pass-mac-t7-forward/peer-review-first-window.json"
+        }
+      },
+      "cpu_timing": {
+        "scope": "all completed evaluation requests in arm, including drain; not production",
+        "requests": 4,
+        "prompt_s": 299.822922,
+        "decode_s": 29.665743,
+        "prompt_share_pct": 90.9964298771856,
+        "median_http_s": 82.386137,
+        "measured_slow_stage": "CPU model prompt processing",
+        "resource_cause": "not established",
+        "gpu_stage_attribution": "not measured",
+        "evidence_ref": "cricket-original-two-pass-mac-t7-forward/answer-*.json"
+      },
+      "completion_assessment": {
+        "decision": "hold",
+        "workload": "library-face-observations",
+        "unit": "face_observation",
+        "remaining_amount": 24305,
+        "phases": {
+          "baseline": {
+            "duration_s": 300.231437,
+            "unique_production_completed": 156,
+            "verified_production_completed": null,
+            "combined_production_per_s": 0.5195991517703723,
+            "projected_remaining_s": 46776.44279669873,
+            "readback_complete": false,
+            "evaluation_completed_excluded": 0
+          },
+          "trial": {
+            "duration_s": 300.23645,
+            "unique_production_completed": 147,
+            "verified_production_completed": null,
+            "combined_production_per_s": 0.4896141024848915,
+            "projected_remaining_s": 49641.1354914966,
+            "readback_complete": false,
+            "evaluation_completed_excluded": 1
+          }
+        },
+        "projected_finish_delta_s": 2864.692694797872,
+        "projected_finish_improvement_percent": -6.124220918739997,
+        "evidence_sha256": "7b635b01a26a4e3db597e6b6246d28aeadecfb48aed9cb963cb5c93611adaf87",
+        "reasons": [
+          "baseline: independent production readback incomplete",
+          "mac-cpu: no independently verified new production contribution",
+          "no projected reduction in remaining completion time",
+          "trial: independent production readback incomplete"
+        ],
+        "causal_bottleneck": "not established by throughput or utilization alone",
+        "projection_scope": "same fixed remaining work; unique production only; evaluations excluded"
+      },
+      "completion_engine_sha256": "dcc3d6533c7c4eb9a236105f5f7006fbbffb1a3cf5601e03b772d588bad60894",
+      "completion_engine_revision": "3143ecb"
+    }
+  ]
+}

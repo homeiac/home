@@ -1,0 +1,24 @@
+apiVersion: v1
+kind: Secret
+metadata:
+    name: immich-wifi-network
+    namespace: monitoring
+type: Opaque
+stringData:
+    network.env: ENC[AES256_GCM,data:Wza1ir+PcfIqPP9ByrYrhCQqBe0gCnRxtRqhUPLs20Zf3cdcVtMQwW76r/Pzpqo8O4hDLqdoQTlxXoor8Zh0LD9Ji12nVhZ+WRDBN9dLph/CUXCMSbeAx1zrx+/tpsexx89CsDUNHGIC+M82IO68FPyKWa2fZIP4LaYvj9xz3Lkl1TSMEYcvOynjwZMxEbSFno9z32nsvFYGNoV6p+nV5Esqf+JP8oC5cOs1ZfKSdri084VjvX3+gba4JEKSegRynSRK5W7VdtNbykd/LsTtzwWQy51aThrK9lq7Ik9yFMLdAiWa624o5mCSpFt5/4bIyeJCVdhOFcTffJSi+tJ8UdG/vnvzQcUA09c9uLfV8Tt7xI3hUC/E89juHVHGFD0z6YJE0tPH0ZLrxjgC6Q2D3yBQ0Kq/diyjNMQoxhsLLUH/XRJfngKQnOc8mfKTOfQhoux81w==,iv:UaIvFA3GKZCBIcTTDcA0eElIjOIM3TfhfXOcHeTyYKw=,tag:dyBjehqwdbva6gywLiC4DQ==,type:str]
+    known_hosts: ENC[AES256_GCM,data:+duWQXuoptMkTLe6B/tOQSLcdYrsbcpKGEn4Efj4cGE2hILUQ5SRkJjrJwlCowxuGMr0sZj2dDZx4tSo0TWGy+gBsEHwmDMkimPXV9Ipsr9g/usRfHcVW7JQ7kKSwjqW7RJiEGK05B0=,iv:c3pvnK7g3XujgIf6mt11guCszWD3zhQgRZS+V5gdCys=,tag:gfr7iEtp2/2v/wj37s1Yog==,type:str]
+sops:
+    age:
+        - enc: |
+            -----BEGIN AGE ENCRYPTED FILE-----
+            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSA1THdVMTB5WGxYQ1d5ZHYw
+            UlQ3UjI4ZnEwdU5HM25tT3pjbU9vd0RSM0g0CnAwUENqSjRNbWFpOUpPN2NRY2du
+            V25adTZUcEtZNWs2M29SUzliKzA5QzQKLS0tIHFFN3lkQU5VaCt0VHpkcDRhREpG
+            NEVUaytqRkl1UUc2RUtCNlMralBmWTAKyO1FsI2JdjAIi/mhW3zFFjGCsRlrrCKh
+            MhGSpcKWK67r6Cf4AR58tL3OGdUKPudOd90WsKAGvegzqVKLjyVi+A==
+            -----END AGE ENCRYPTED FILE-----
+          recipient: age1uwvq3llqjt666t4ckls9wv44wcpxxwlu8svqwx5kc7v76hncj94qg3tsna
+    encrypted_regex: ^(data|stringData)$
+    lastmodified: "2026-11-27T01:59:52Z"
+    mac: ENC[AES256_GCM,data:h4gqnRnbt1Pf3rR+7EO/WS+r7eH6ycElz+h7em5hMJoINPFu70s6C1vHF3MrE9abElEoNgNVU7P0WLNlUsPtyftyf8QY4oat2NQX08jdzeQ6U4geJWe8ulk7acTdYGQdrg8HQbvy84hMQ9cmFa7itLLtL1Z+M0LULCXcYrAE10I=,iv:QNlpjvHWMSkF1MSblCHv8SaJH1zvXwg+l/eCMf6Esgo=,tag:iIenF5J8Z1NhTzCl9xBAxg==,type:str]
+    version: 3.13.1

@@ -20,18 +20,21 @@ import yaml
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--expected-worker-sha")
-    ap.add_argument("--dashboard-only", action="store_true", help="refresh the preview without restarting the worker")
-    ap.add_argument("--worker-only", action="store_true", help="update the worker without reading or changing the dashboard")
+    ap.add_argument("--parallel", type=int, default=1, help="summaries in flight per worker")
+    ap.add_argument("--mac-assist", action="store_true", help="Discover the separately Git-managed Mac worker")
+    scope = ap.add_mutually_exclusive_group()
+    scope.add_argument("--dashboard-only", action="store_true", help="refresh the preview without restarting the worker")
+    scope.add_argument("--worker-only", action="store_true", help="deploy the host worker for a Flux-managed dashboard")
     ap.add_argument("--confirm-preview", action="store_true", required=True)
     args = ap.parse_args()
+    if args.parallel < 1:
+        ap.error("--parallel must be positive")
     if not args.dashboard_only and not args.expected_worker_sha:
         ap.error("--expected-worker-sha is required unless --dashboard-only is set")
-    if args.worker_only and args.dashboard_only:
-        ap.error("--worker-only and --dashboard-only are mutually exclusive")
     here = Path(__file__).resolve().parent
     env = dict(os.environ, KUBECONFIG=os.environ.get("KUBECONFIG", str(Path.home() / "kubeconfig")))
+    command = ["kubectl", "get", "configmap", "grafana-dashboard-knowledge-index", "-n", "monitoring", "-o", "json"]
     if not args.worker_only:
-        command = ["kubectl", "get", "configmap", "grafana-dashboard-knowledge-index", "-n", "monitoring", "-o", "json"]
         old = json.loads(subprocess.check_output(command, env=env))
         if old["metadata"].get("labels", {}).get("kustomize.toolkit.fluxcd.io/name"):
             raise RuntimeError("Dashboard is Flux-managed; deploy through Git instead")
@@ -40,7 +43,10 @@ def main() -> None:
         (backup / "dashboard-before.json").write_text(json.dumps(old, indent=2))
         print("Dashboard backup:", backup / "dashboard-before.json", flush=True)
     if not args.dashboard_only:
-        payload = {"expected_sha": args.expected_worker_sha}
+        payload = {"expected_sha": args.expected_worker_sha, "parallel": args.parallel}
+        payload["mac_assist"] = args.mac_assist
+        policy = here / "bonsai-dispatch-policy.json"
+        payload["dispatch"] = json.loads(policy.read_text())
         for filename in ("media_summary.py", "pipeline_metrics.py", "summary_cache.py"):
             payload[filename] = (here / "enrichers" / filename).read_text()
         remote = (here / "host/rollout-pipeline-preview.py").read_text()

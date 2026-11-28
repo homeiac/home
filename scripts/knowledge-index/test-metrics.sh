@@ -137,34 +137,87 @@ q.update(phase="reading", total=1, done=1); q.finish()
 PY
 
 echo "-- dashboard and alerts (as code)"
+"$PYTHON" - "$HERE" "$W" <<'PY' && ok "photo stage metrics use bounded labels and real dispositions" || bad "photo stage metrics"
+import pathlib, runpy, sqlite3, sys
+here, work = map(pathlib.Path, sys.argv[1:])
+database, log = work / "jobs.sqlite3", work / "progress.log"
+with sqlite3.connect(database) as conn:
+    conn.execute("CREATE TABLE jobs(asset TEXT, status TEXT, outcome TEXT)")
+    conn.executemany("INSERT INTO jobs VALUES (?, ?, ?)", [
+        ("private-asset-1", "pending", None),
+        ("private-asset-2", "complete", '{"seconds":12.5}'),
+        ("private-asset-3", "reused", None),
+        ("private-asset-4", "withheld", None),
+        ("private-asset-5", "complete", '{"seconds":8,"backend":"rtx3070"}'),
+    ])
+log.touch()
+render = runpy.run_path(str(here / "photo-stage-metrics.py"))["render"]
+stats = render(database, log)
+assert 'state="pending"} 1' in stats
+assert 'state="failed"} 0' in stats
+assert 'state="running"' not in stats
+assert 'state="reused"} 1' in stats
+assert 'completed_total{stage="life-stage"} 2' in stats
+assert 'backend_completed{stage="life-stage",backend="mac-metal"} 1' in stats
+assert 'backend_completed{stage="life-stage",backend="rtx3070"} 1' in stats
+assert 'phase="model_request"} 12.5' in stats
+assert "private-asset-" not in stats
+PY
 "$PYTHON" "$HERE/gen-dashboard.py" > "$W/dash.yaml"
-D="$REPO/gitops/clusters/homelab/infrastructure/monitoring/dashboards/knowledge-index.yaml"
+D="$REPO/gitops/clusters/homelab/apps/photo-enrichment/knowledge-index-dashboard.yaml"
 diff -q "$W/dash.yaml" "$D" >/dev/null && ok "committed dashboard == generated" || bad "committed dashboard differs (run: gen-dashboard.py > $D)"
 "$PYTHON" - "$HERE" "$REPO" "$W" <<'PY' && ok "dashboard + alert metrics all exist" || bad "unknown metric in dashboard/alerts"
-import json, re, subprocess, sys, yaml
+import json, re, runpy, subprocess, sys, yaml
 here, repo, w = sys.argv[1:4]
 have = set(subprocess.check_output([sys.executable, here + "/export-metrics.py", "--list-metrics"], text=True).split())
+sys.path.insert(0, here)
+import pathlib
+from photo_enrichment.metrics import HELP as PHOTO_HELP
+have.update("photo_enrichment_" + name for name in PHOTO_HELP)
+have.update("photo_review_" + name for name in PHOTO_HELP)
+have.update(re.findall(r"# HELP (photo_[a-z_]+) ", pathlib.Path(here + "/photo_enrichment/snapshots.py").read_text()))
+have.update(re.findall(r"# HELP (photo_[a-z_]+) ", pathlib.Path(here + "/photo_enrichment/triage.py").read_text()))
+have.update({"immich_queue_jobs", "immich_jobs_asset_generate_thumbnails_success_total", "immich_jobs_ocr_success_total", "immich_jobs_ocr_failed_total"})
+have.update({"immich_jobs_asset_encode_video_success_total", "immich_jobs_asset_encode_video_failed_total"})
+have.update({"immich_sync_available_summaries", "immich_sync_assets", "immich_sync_recovery_conflicts"})
+have.add("photo_app_db_duration_seconds_bucket")  # OTel histogram, checked against the live collector.
+have.update("photo_frigate_" + name for name in runpy.run_path(here + "/export-frigate-metrics.py")["HELP"])
+have.update(runpy.run_path(here + "/audio-story/worker.py")["HELP"])
+have.update(runpy.run_path(here + "/photo-stage-metrics.py")["HELP"])
+# Exercise the recovery publisher against a tiny frozen ledger, then register its actual metric names.
+import sqlite3
+fixture = pathlib.Path(w) / "caption-recovery.sqlite3"
+with sqlite3.connect(fixture) as db:
+    db.executescript("""
+        CREATE TABLE cohort(id TEXT PRIMARY KEY, cohort TEXT);
+        CREATE TABLE work(id TEXT PRIMARY KEY, state TEXT, answer TEXT);
+        INSERT INTO cohort VALUES ('one','caption'),('two','caption'),('external','other');
+        INSERT INTO work VALUES ('one','verified',json_object('model','bonsai-27b','created',datetime('now')));
+        INSERT INTO work VALUES ('external','verified',NULL);
+    """)
+recovery_text = runpy.run_path(here + "/caption-recovery/metrics.py")["render"](fixture)
+assert 'assets{state="verified"} 1' in recovery_text and 'assets{state="pending"} 1' in recovery_text
+assert 'saved_per_minute{backend="Mac Metal"} 0' in recovery_text
+assert f'saved_per_minute{{backend="RTX 3070"}} {1/15}' in recovery_text
+have.update(re.findall(r"^# TYPE (\w+) gauge$", recovery_text, re.M))
 external = {"node_boot_time_seconds", "nvme_power_cycles_total", "nvme_media_errors_total", "up", "kube_deployment_spec_replicas", "kube_deployment_status_replicas_available"}
-# Optional exporters owned by PR #218; declarations checked against its e73a110
-# photo_enrichment/metrics.py and export-frigate-metrics.py HELP registries.
-# Keep an explicit contract so typos fail without importing the downstream worker.
-external.update("photo_enrichment_" + name for name in (
-    "edge_info", "heartbeat_timestamp_seconds", "inventory", "queue", "running",
-    "stage_completed_seconds_total", "stage_operations_total", "stage_seconds_total",
-    "stage_started_timestamp_seconds", "worker_stage"))
-external.update("photo_frigate_" + name for name in (
-    "edge_info", "frames_per_second", "last_poll_timestamp_seconds",
-    "processing_milliseconds", "service_up"))
+external.update(re.findall(r"f'((?:knowledge_index_luna_)[a-z_]+)(?: |\{)", pathlib.Path(here + "/luna-backfill/host.py").read_text()))
+external.update(re.findall(r"# TYPE (knowledge_index_reconciliation_[a-z_]+) ", pathlib.Path(here + "/luna-backfill/reconciliation.py").read_text()))
+external.update({"node_systemd_unit_state", "node_cpu_seconds_total", "node_disk_io_time_seconds_total",
+                 "node_memory_MemAvailable_bytes", "node_memory_MemTotal_bytes",
+                 "node_uname_info", "node_textfile_mtime_seconds"})
+external.update(f"node_pressure_{resource}_waiting_seconds_total" for resource in ("cpu", "memory", "io"))
+external.update(f"node_network_{direction}_{kind}_total" for direction in ("receive", "transmit") for kind in ("drop", "errs"))
 mon = repo + "/gitops/clusters/homelab/infrastructure/monitoring/"
 exprs = []
-d = yaml.safe_load(open(mon + "dashboards/knowledge-index.yaml"))
+d = yaml.safe_load(open(repo + "/gitops/clusters/homelab/apps/photo-enrichment/knowledge-index-dashboard.yaml"))
 j = json.loads(list(d["data"].values())[0])
 for p in j["panels"]:
     exprs += [t["expr"] for t in p.get("targets", [])]
 r = yaml.safe_load(open(mon + "knowledge-index-alerting-rules.yaml"))
 exprs += [x["expr"] for g in r["spec"]["groups"] for x in g["rules"]]
 names = {n for e in exprs for n in re.findall(r"[a-zA-Z_:][a-zA-Z0-9_:]*(?=\s*[{\[(]|\s|$|\)|,)", e)}
-metrics = {n for n in names if re.match(r"^(knowledge_index_|gphotos_|media_summaries_|media_pipeline_|photo_|smart_|node_|nvme_|ollama_|DCGM_|kube_|up$)", n)}
+metrics = {n for n in names if re.match(r"^(immich_|knowledge_index_|gphotos_|media_summaries_|media_pipeline_|photo_enrichment_|photo_review_|photo_snapshot_|photo_pipeline_|photo_frigate_|photo_app_|smart_|node_|nvme_|ollama_|DCGM_|kube_|up$)", n)}
 missing = {m for m in metrics - have - external if not m.startswith("DCGM_FI_DEV_")}   # DCGM names come from the NVIDIA exporter (checked live by check-promql.sh)
 if missing:
     print("  missing:", sorted(missing)); sys.exit(1)
