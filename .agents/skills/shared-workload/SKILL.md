@@ -1,12 +1,24 @@
 ---
 name: shared-workload
-description: Observe or tune workloads sharing CPU, accelerators, memory or storage, using their own progress units, service budgets and native publication contracts.
+description: Implement, observe or tune workloads sharing CPU, accelerators, memory or storage, including coordinated implementation chats, mentorship and architecture feedback, using native progress and publication contracts.
 ---
 
 Use the [agent journey](../../../docs/guides/shared-workload-agent.md) and
 [adapter contract](../../../docs/reference/workload-adapter-contract.md). The workload
 owns execution, semantic quality and canonical data; shared scripts review evidence.
-Start `scripts/perf/workload.py` with the actual workload/run/stage/resource IDs.
+For execution, start `scripts/perf/workload.py` with the actual
+workload/run/stage/resource IDs.
+
+For implementation across chats, read
+[implementation coordination](references/implementation-coordination.md). Name one
+implementation owner, historical/domain mentors, an architecture/design owner and
+a playbook/skill owner; one chat may hold explicitly combined guidance roles.
+Mentors preserve context and review evidence while the implementation owner makes
+the next-step decision. Keep outcome research and independent challenge ahead of
+solution guidance. Respect requested non-steering observation. Feed practical
+findings back to the architecture, design and reusable guidance with source/PR
+evidence, and include tracing, bottleneck diagnosis and bounded live controls in
+the implementation acceptance criteria from the start.
 
 Before scaling, expand stage-by-physical-pool coverage with `plan-compute-trials.py
 POLICY --inventory`. Include CPUs without endpoints and deduplicate hosts/guests.
