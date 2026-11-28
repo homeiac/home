@@ -1,0 +1,2849 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-dashboard-immich-waffles
+  namespace: monitoring
+  labels:
+    grafana_dashboard: "1"
+  annotations:
+    grafana_folder: Homelab
+data:
+  immich-waffles.json: |-
+    {
+      "uid": "immich-waffles",
+      "title": "Waffles \u00b7 Immich Pet Tagger",
+      "schemaVersion": 39,
+      "version": 2,
+      "editable": false,
+      "tags": [
+        "immich",
+        "waffles",
+        "pets",
+        "gitops"
+      ],
+      "timezone": "utc",
+      "refresh": "15s",
+      "time": {
+        "from": "now-1h",
+        "to": "now"
+      },
+      "templating": {
+        "list": [
+          {
+            "name": "run",
+            "label": "Run",
+            "type": "query",
+            "datasource": {
+              "type": "prometheus",
+              "uid": "prometheus"
+            },
+            "query": "label_values(waffles_run_state, run)",
+            "refresh": 1,
+            "sort": 1,
+            "current": {
+              "text": "historical-waffles",
+              "value": "historical-waffles"
+            }
+          }
+        ]
+      },
+      "links": [
+        {
+          "title": "Pet Tagger \u00b7 references",
+          "url": "https://pets.app.home.panderosystems.com",
+          "type": "link",
+          "targetBlank": true
+        },
+        {
+          "title": "Knowledge Index",
+          "url": "/d/knowledge-index/knowledge-index",
+          "type": "link"
+        }
+      ],
+      "panels": [
+        {
+          "id": 1,
+          "title": "Photos processed",
+          "type": "stat",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 0,
+            "w": 4,
+            "h": 4
+          },
+          "description": "Distinct assets with committed results in this run. Includes non-Waffles photos. Benchmark runs finish after classification and never write to Immich.",
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "((sum(max by(run,worker,state)(waffles_jobs{run=\"$run\",state=~\"complete\",worker=~\".*\"})) or vector(0)) and on() max(waffles_run_state{run=\"$run\"})) and on() ((max(waffles_queue_up)==1) and on() (time()-max(waffles_queue_report_timestamp_seconds)<60))",
+              "legendFormat": "Committed results",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "locale",
+              "decimals": 0,
+              "noValue": "No data yet",
+              "color": {
+                "mode": "palette-classic"
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            },
+            "graphMode": "none",
+            "textMode": "value_and_name",
+            "colorMode": "value",
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi"
+            }
+          }
+        },
+        {
+          "id": 2,
+          "title": "Remaining",
+          "type": "stat",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 4,
+            "y": 0,
+            "w": 4,
+            "h": 4
+          },
+          "description": "",
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "((sum(max by(run,worker,state)(waffles_jobs{run=\"$run\",state=~\"pending|running|classified\",worker=~\".*\"})) or vector(0)) and on() max(waffles_run_state{run=\"$run\"})) and on() ((max(waffles_queue_up)==1) and on() (time()-max(waffles_queue_report_timestamp_seconds)<60))",
+              "legendFormat": "Awaiting completion",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "locale",
+              "decimals": 0,
+              "noValue": "No data yet",
+              "color": {
+                "mode": "palette-classic"
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            },
+            "graphMode": "none",
+            "textMode": "value_and_name",
+            "colorMode": "value",
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi"
+            }
+          }
+        },
+        {
+          "id": 3,
+          "title": "Processed / total",
+          "type": "stat",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 8,
+            "y": 0,
+            "w": 4,
+            "h": 4
+          },
+          "description": "",
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "100*(((sum(max by(run,worker,state)(waffles_jobs{run=\"$run\",state=~\"complete\",worker=~\".*\"})) or vector(0)) and on() max(waffles_run_state{run=\"$run\"})) and on() ((max(waffles_queue_up)==1) and on() (time()-max(waffles_queue_report_timestamp_seconds)<60)))/(((sum(max by(run,worker,state)(waffles_jobs{run=\"$run\",state=~\".*\",worker=~\".*\"})) or vector(0)) and on() max(waffles_run_state{run=\"$run\"})) and on() ((max(waffles_queue_up)==1) and on() (time()-max(waffles_queue_report_timestamp_seconds)<60)))",
+              "legendFormat": "Complete",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percent",
+              "decimals": 2,
+              "noValue": "No data yet",
+              "color": {
+                "mode": "palette-classic"
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            },
+            "graphMode": "none",
+            "textMode": "value_and_name",
+            "colorMode": "value",
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi"
+            }
+          }
+        },
+        {
+          "id": 4,
+          "title": "Failed photos",
+          "type": "stat",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 12,
+            "y": 0,
+            "w": 4,
+            "h": 4
+          },
+          "description": "",
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "((sum(max by(run,worker,state)(waffles_jobs{run=\"$run\",state=~\"failed\",worker=~\".*\"})) or vector(0)) and on() max(waffles_run_state{run=\"$run\"})) and on() ((max(waffles_queue_up)==1) and on() (time()-max(waffles_queue_report_timestamp_seconds)<60))",
+              "legendFormat": "Exhausted retries",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "locale",
+              "decimals": 0,
+              "noValue": "No data yet",
+              "color": {
+                "mode": "palette-classic"
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            },
+            "graphMode": "none",
+            "textMode": "value_and_name",
+            "colorMode": "value",
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi"
+            }
+          }
+        },
+        {
+          "id": 5,
+          "title": "Estimated time remaining",
+          "type": "stat",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 16,
+            "y": 0,
+            "w": 4,
+            "h": 4
+          },
+          "description": "Pending, in-flight and awaiting-write jobs divided by five-minute committed throughput. Unavailable while paused or until progress is measurable; not a deadline.",
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "((((sum(max by(run,worker,state)(waffles_jobs{run=\"$run\",state=~\"pending|running|classified\",worker=~\".*\"})) or vector(0)) and on() max(waffles_run_state{run=\"$run\"})) and on() ((max(waffles_queue_up)==1) and on() (time()-max(waffles_queue_report_timestamp_seconds)<60))) / (((60 * sum(clamp_min(deriv((max by(run,worker,state)(waffles_jobs{run=\"$run\",state=\"complete\",worker=~\".*\"}))[5m:15s]),0)) or vector(0)) and on() ((max(waffles_queue_up)==1) and on() (time()-max(waffles_queue_report_timestamp_seconds)<60)))/60 > 0)) and on() (max(waffles_run_state{run=\"$run\"})==1)",
+              "legendFormat": "At recent pace",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "s",
+              "decimals": 0,
+              "noValue": "No data yet",
+              "color": {
+                "mode": "palette-classic"
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            },
+            "graphMode": "none",
+            "textMode": "value_and_name",
+            "colorMode": "value",
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi"
+            }
+          }
+        },
+        {
+          "id": 6,
+          "title": "Queue report age",
+          "type": "stat",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 20,
+            "y": 0,
+            "w": 4,
+            "h": 4
+          },
+          "description": "",
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "time()-max(waffles_queue_report_timestamp_seconds)",
+              "legendFormat": "Telemetry age",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "s",
+              "decimals": 0,
+              "noValue": "No data yet",
+              "color": {
+                "mode": "palette-classic"
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            },
+            "graphMode": "none",
+            "textMode": "value_and_name",
+            "colorMode": "value",
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi"
+            }
+          }
+        },
+        {
+          "id": 7,
+          "title": "mac \u00b7 processed",
+          "type": "stat",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 4,
+            "w": 4,
+            "h": 4
+          },
+          "description": "",
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "((sum(max by(run,worker,state)(waffles_jobs{run=\"$run\",state=~\"complete\",worker=~\"mac\"})) or vector(0)) and on() max(waffles_run_state{run=\"$run\"})) and on() ((max(waffles_queue_up)==1) and on() (time()-max(waffles_queue_report_timestamp_seconds)<60))",
+              "legendFormat": "Photos",
+              "instant": true,
+              "range": false
+            },
+            {
+              "refId": "B",
+              "expr": "100*(((sum(max by(run,worker,state)(waffles_jobs{run=\"$run\",state=~\"complete\",worker=~\"mac\"})) or vector(0)) and on() max(waffles_run_state{run=\"$run\"})) and on() ((max(waffles_queue_up)==1) and on() (time()-max(waffles_queue_report_timestamp_seconds)<60)))/clamp_min((((sum(max by(run,worker,state)(waffles_jobs{run=\"$run\",state=~\"complete\",worker=~\".*\"})) or vector(0)) and on() max(waffles_run_state{run=\"$run\"})) and on() ((max(waffles_queue_up)==1) and on() (time()-max(waffles_queue_report_timestamp_seconds)<60))),1)",
+              "legendFormat": "Share (%)",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "locale",
+              "decimals": 0,
+              "noValue": "No data yet",
+              "color": {
+                "mode": "palette-classic"
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            },
+            "graphMode": "none",
+            "textMode": "value_and_name",
+            "colorMode": "value",
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi"
+            }
+          }
+        },
+        {
+          "id": 8,
+          "title": "pve \u00b7 processed",
+          "type": "stat",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 4,
+            "y": 4,
+            "w": 4,
+            "h": 4
+          },
+          "description": "",
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "((sum(max by(run,worker,state)(waffles_jobs{run=\"$run\",state=~\"complete\",worker=~\"pve\"})) or vector(0)) and on() max(waffles_run_state{run=\"$run\"})) and on() ((max(waffles_queue_up)==1) and on() (time()-max(waffles_queue_report_timestamp_seconds)<60))",
+              "legendFormat": "Photos",
+              "instant": true,
+              "range": false
+            },
+            {
+              "refId": "B",
+              "expr": "100*(((sum(max by(run,worker,state)(waffles_jobs{run=\"$run\",state=~\"complete\",worker=~\"pve\"})) or vector(0)) and on() max(waffles_run_state{run=\"$run\"})) and on() ((max(waffles_queue_up)==1) and on() (time()-max(waffles_queue_report_timestamp_seconds)<60)))/clamp_min((((sum(max by(run,worker,state)(waffles_jobs{run=\"$run\",state=~\"complete\",worker=~\".*\"})) or vector(0)) and on() max(waffles_run_state{run=\"$run\"})) and on() ((max(waffles_queue_up)==1) and on() (time()-max(waffles_queue_report_timestamp_seconds)<60))),1)",
+              "legendFormat": "Share (%)",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "locale",
+              "decimals": 0,
+              "noValue": "No data yet",
+              "color": {
+                "mode": "palette-classic"
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            },
+            "graphMode": "none",
+            "textMode": "value_and_name",
+            "colorMode": "value",
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi"
+            }
+          }
+        },
+        {
+          "id": 9,
+          "title": "still-fawn \u00b7 processed",
+          "type": "stat",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 8,
+            "y": 4,
+            "w": 4,
+            "h": 4
+          },
+          "description": "",
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "((sum(max by(run,worker,state)(waffles_jobs{run=\"$run\",state=~\"complete\",worker=~\"still-fawn\"})) or vector(0)) and on() max(waffles_run_state{run=\"$run\"})) and on() ((max(waffles_queue_up)==1) and on() (time()-max(waffles_queue_report_timestamp_seconds)<60))",
+              "legendFormat": "Photos",
+              "instant": true,
+              "range": false
+            },
+            {
+              "refId": "B",
+              "expr": "100*(((sum(max by(run,worker,state)(waffles_jobs{run=\"$run\",state=~\"complete\",worker=~\"still-fawn\"})) or vector(0)) and on() max(waffles_run_state{run=\"$run\"})) and on() ((max(waffles_queue_up)==1) and on() (time()-max(waffles_queue_report_timestamp_seconds)<60)))/clamp_min((((sum(max by(run,worker,state)(waffles_jobs{run=\"$run\",state=~\"complete\",worker=~\".*\"})) or vector(0)) and on() max(waffles_run_state{run=\"$run\"})) and on() ((max(waffles_queue_up)==1) and on() (time()-max(waffles_queue_report_timestamp_seconds)<60))),1)",
+              "legendFormat": "Share (%)",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "locale",
+              "decimals": 0,
+              "noValue": "No data yet",
+              "color": {
+                "mode": "palette-classic"
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            },
+            "graphMode": "none",
+            "textMode": "value_and_name",
+            "colorMode": "value",
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi"
+            }
+          }
+        },
+        {
+          "id": 10,
+          "title": "fun-bedbug \u00b7 processed",
+          "type": "stat",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 12,
+            "y": 4,
+            "w": 4,
+            "h": 4
+          },
+          "description": "",
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "((sum(max by(run,worker,state)(waffles_jobs{run=\"$run\",state=~\"complete\",worker=~\"fun-bedbug\"})) or vector(0)) and on() max(waffles_run_state{run=\"$run\"})) and on() ((max(waffles_queue_up)==1) and on() (time()-max(waffles_queue_report_timestamp_seconds)<60))",
+              "legendFormat": "Photos",
+              "instant": true,
+              "range": false
+            },
+            {
+              "refId": "B",
+              "expr": "100*(((sum(max by(run,worker,state)(waffles_jobs{run=\"$run\",state=~\"complete\",worker=~\"fun-bedbug\"})) or vector(0)) and on() max(waffles_run_state{run=\"$run\"})) and on() ((max(waffles_queue_up)==1) and on() (time()-max(waffles_queue_report_timestamp_seconds)<60)))/clamp_min((((sum(max by(run,worker,state)(waffles_jobs{run=\"$run\",state=~\"complete\",worker=~\".*\"})) or vector(0)) and on() max(waffles_run_state{run=\"$run\"})) and on() ((max(waffles_queue_up)==1) and on() (time()-max(waffles_queue_report_timestamp_seconds)<60))),1)",
+              "legendFormat": "Share (%)",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "locale",
+              "decimals": 0,
+              "noValue": "No data yet",
+              "color": {
+                "mode": "palette-classic"
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            },
+            "graphMode": "none",
+            "textMode": "value_and_name",
+            "colorMode": "value",
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi"
+            }
+          }
+        },
+        {
+          "id": 11,
+          "title": "chief-horse \u00b7 processed",
+          "type": "stat",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 16,
+            "y": 4,
+            "w": 4,
+            "h": 4
+          },
+          "description": "",
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "((sum(max by(run,worker,state)(waffles_jobs{run=\"$run\",state=~\"complete\",worker=~\"chief-horse\"})) or vector(0)) and on() max(waffles_run_state{run=\"$run\"})) and on() ((max(waffles_queue_up)==1) and on() (time()-max(waffles_queue_report_timestamp_seconds)<60))",
+              "legendFormat": "Photos",
+              "instant": true,
+              "range": false
+            },
+            {
+              "refId": "B",
+              "expr": "100*(((sum(max by(run,worker,state)(waffles_jobs{run=\"$run\",state=~\"complete\",worker=~\"chief-horse\"})) or vector(0)) and on() max(waffles_run_state{run=\"$run\"})) and on() ((max(waffles_queue_up)==1) and on() (time()-max(waffles_queue_report_timestamp_seconds)<60)))/clamp_min((((sum(max by(run,worker,state)(waffles_jobs{run=\"$run\",state=~\"complete\",worker=~\".*\"})) or vector(0)) and on() max(waffles_run_state{run=\"$run\"})) and on() ((max(waffles_queue_up)==1) and on() (time()-max(waffles_queue_report_timestamp_seconds)<60))),1)",
+              "legendFormat": "Share (%)",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "locale",
+              "decimals": 0,
+              "noValue": "No data yet",
+              "color": {
+                "mode": "palette-classic"
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            },
+            "graphMode": "none",
+            "textMode": "value_and_name",
+            "colorMode": "value",
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi"
+            }
+          }
+        },
+        {
+          "id": 12,
+          "title": "Run state",
+          "type": "stat",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 20,
+            "y": 4,
+            "w": 4,
+            "h": 4
+          },
+          "description": "",
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "(max(waffles_run_state{run=\"$run\"})) and on() ((max(waffles_queue_up)==1) and on() (time()-max(waffles_queue_report_timestamp_seconds)<60))",
+              "legendFormat": "Queue state",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "locale",
+              "decimals": 0,
+              "noValue": "No data yet",
+              "color": {
+                "mode": "palette-classic"
+              },
+              "mappings": [
+                {
+                  "type": "value",
+                  "options": {
+                    "0": {
+                      "text": "Paused",
+                      "color": "orange"
+                    },
+                    "1": {
+                      "text": "Running",
+                      "color": "blue"
+                    },
+                    "2": {
+                      "text": "Finished",
+                      "color": "green"
+                    }
+                  }
+                }
+              ]
+            },
+            "overrides": []
+          },
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            },
+            "graphMode": "none",
+            "textMode": "value_and_name",
+            "colorMode": "value",
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi"
+            }
+          }
+        },
+        {
+          "id": 13,
+          "title": "Job distribution \u00b7 processed photos by backend",
+          "type": "nodeGraph",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 8,
+            "w": 24,
+            "h": 20
+          },
+          "description": "Node: committed photo count and mean processing seconds/photo. Edge: recent photos/minute. Hover a backend for in-flight jobs and throughput. Means cover completed jobs in this run; timings include thumbnail fetch, detection and classification. RTX is excluded.",
+          "targets": [
+            {
+              "refId": "nodes",
+              "expr": "label_replace((label_replace((label_replace(((((sum(max by(run,worker,state)(waffles_jobs{run=\"$run\",state=~\".*\",worker=~\".*\"})) or vector(0)) and on() max(waffles_run_state{run=\"$run\"})) and on() ((max(waffles_queue_up)==1) and on() (time()-max(waffles_queue_report_timestamp_seconds)<60))) or vector(0/0)), \"id\", \"queue\", \"\", \"\")), \"title\", \"PostgreSQL\", \"\", \"\")), \"subtitle\", \"Durable job queue\", \"\", \"\") or label_replace((label_replace((label_replace(((((sum(max by(run,worker,state)(waffles_jobs{run=\"$run\",state=~\"complete\",worker=~\"mac\"})) or vector(0)) and on() max(waffles_run_state{run=\"$run\"})) and on() ((max(waffles_queue_up)==1) and on() (time()-max(waffles_queue_report_timestamp_seconds)<60))) or vector(0/0)), \"id\", \"mac\", \"\", \"\")), \"title\", \"Mac \u00b7 Apple Silicon\", \"\", \"\")), \"subtitle\", \"Processed photos\", \"\", \"\") or label_replace((label_replace((label_replace(((((sum(max by(run,worker,state)(waffles_jobs{run=\"$run\",state=~\"complete\",worker=~\"pve\"})) or vector(0)) and on() max(waffles_run_state{run=\"$run\"})) and on() ((max(waffles_queue_up)==1) and on() (time()-max(waffles_queue_report_timestamp_seconds)<60))) or vector(0/0)), \"id\", \"pve\", \"\", \"\")), \"title\", \"PVE \u00b7 CPU\", \"\", \"\")), \"subtitle\", \"Processed photos\", \"\", \"\") or label_replace((label_replace((label_replace(((((sum(max by(run,worker,state)(waffles_jobs{run=\"$run\",state=~\"complete\",worker=~\"still-fawn\"})) or vector(0)) and on() max(waffles_run_state{run=\"$run\"})) and on() ((max(waffles_queue_up)==1) and on() (time()-max(waffles_queue_report_timestamp_seconds)<60))) or vector(0/0)), \"id\", \"still-fawn\", \"\", \"\")), \"title\", \"still-fawn \u00b7 CPU\", \"\", \"\")), \"subtitle\", \"Processed photos\", \"\", \"\") or label_replace((label_replace((label_replace(((((sum(max by(run,worker,state)(waffles_jobs{run=\"$run\",state=~\"complete\",worker=~\"fun-bedbug\"})) or vector(0)) and on() max(waffles_run_state{run=\"$run\"})) and on() ((max(waffles_queue_up)==1) and on() (time()-max(waffles_queue_report_timestamp_seconds)<60))) or vector(0/0)), \"id\", \"fun-bedbug\", \"\", \"\")), \"title\", \"fun-bedbug \u00b7 native\", \"\", \"\")), \"subtitle\", \"Processed photos\", \"\", \"\") or label_replace((label_replace((label_replace(((((sum(max by(run,worker,state)(waffles_jobs{run=\"$run\",state=~\"complete\",worker=~\"chief-horse\"})) or vector(0)) and on() max(waffles_run_state{run=\"$run\"})) and on() ((max(waffles_queue_up)==1) and on() (time()-max(waffles_queue_report_timestamp_seconds)<60))) or vector(0/0)), \"id\", \"chief-horse\", \"\", \"\")), \"title\", \"chief-horse \u00b7 native\", \"\", \"\")), \"subtitle\", \"Processed photos\", \"\", \"\") or label_replace((label_replace((label_replace(((((sum(max by(run,worker,state)(waffles_jobs{run=\"$run\",state=~\"complete\",worker=~\".*\"})) or vector(0)) and on() max(waffles_run_state{run=\"$run\"})) and on() ((max(waffles_queue_up)==1) and on() (time()-max(waffles_queue_report_timestamp_seconds)<60))) or vector(0/0)), \"id\", \"committed\", \"\", \"\")), \"title\", \"Committed results\", \"\", \"\")), \"subtitle\", \"Processed photos\", \"\", \"\")",
+              "format": "table",
+              "instant": true,
+              "range": false
+            },
+            {
+              "refId": "timing",
+              "expr": "label_replace((((sum(max by(run,worker,state)(waffles_processing_seconds{run=\"$run\",state=\"complete\",worker=~\".*\"})) / sum(max by(run,worker,state)(waffles_jobs{run=\"$run\",state=\"complete\",worker=~\".*\"}))) and on() ((max(waffles_queue_up)==1) and on() (time()-max(waffles_queue_report_timestamp_seconds)<60))) or vector(0/0)), \"id\", \"queue\", \"\", \"\") or label_replace((((sum(max by(run,worker,state)(waffles_processing_seconds{run=\"$run\",state=\"complete\",worker=~\"mac\"})) / sum(max by(run,worker,state)(waffles_jobs{run=\"$run\",state=\"complete\",worker=~\"mac\"}))) and on() ((max(waffles_queue_up)==1) and on() (time()-max(waffles_queue_report_timestamp_seconds)<60))) or vector(0/0)), \"id\", \"mac\", \"\", \"\") or label_replace((((sum(max by(run,worker,state)(waffles_processing_seconds{run=\"$run\",state=\"complete\",worker=~\"pve\"})) / sum(max by(run,worker,state)(waffles_jobs{run=\"$run\",state=\"complete\",worker=~\"pve\"}))) and on() ((max(waffles_queue_up)==1) and on() (time()-max(waffles_queue_report_timestamp_seconds)<60))) or vector(0/0)), \"id\", \"pve\", \"\", \"\") or label_replace((((sum(max by(run,worker,state)(waffles_processing_seconds{run=\"$run\",state=\"complete\",worker=~\"still-fawn\"})) / sum(max by(run,worker,state)(waffles_jobs{run=\"$run\",state=\"complete\",worker=~\"still-fawn\"}))) and on() ((max(waffles_queue_up)==1) and on() (time()-max(waffles_queue_report_timestamp_seconds)<60))) or vector(0/0)), \"id\", \"still-fawn\", \"\", \"\") or label_replace((((sum(max by(run,worker,state)(waffles_processing_seconds{run=\"$run\",state=\"complete\",worker=~\"fun-bedbug\"})) / sum(max by(run,worker,state)(waffles_jobs{run=\"$run\",state=\"complete\",worker=~\"fun-bedbug\"}))) and on() ((max(waffles_queue_up)==1) and on() (time()-max(waffles_queue_report_timestamp_seconds)<60))) or vector(0/0)), \"id\", \"fun-bedbug\", \"\", \"\") or label_replace((((sum(max by(run,worker,state)(waffles_processing_seconds{run=\"$run\",state=\"complete\",worker=~\"chief-horse\"})) / sum(max by(run,worker,state)(waffles_jobs{run=\"$run\",state=\"complete\",worker=~\"chief-horse\"}))) and on() ((max(waffles_queue_up)==1) and on() (time()-max(waffles_queue_report_timestamp_seconds)<60))) or vector(0/0)), \"id\", \"chief-horse\", \"\", \"\") or label_replace((((sum(max by(run,worker,state)(waffles_processing_seconds{run=\"$run\",state=\"complete\",worker=~\".*\"})) / sum(max by(run,worker,state)(waffles_jobs{run=\"$run\",state=\"complete\",worker=~\".*\"}))) and on() ((max(waffles_queue_up)==1) and on() (time()-max(waffles_queue_report_timestamp_seconds)<60))) or vector(0/0)), \"id\", \"committed\", \"\", \"\")",
+              "format": "table",
+              "instant": true,
+              "range": false
+            },
+            {
+              "refId": "inflight",
+              "expr": "label_replace((((sum(max by(run,worker,state)(waffles_jobs{run=\"$run\",state=~\"running\",worker=~\"mac\"})) or vector(0)) and on() max(waffles_run_state{run=\"$run\"})) and on() ((max(waffles_queue_up)==1) and on() (time()-max(waffles_queue_report_timestamp_seconds)<60))), \"id\", \"mac\", \"\", \"\") or label_replace((((sum(max by(run,worker,state)(waffles_jobs{run=\"$run\",state=~\"running\",worker=~\"pve\"})) or vector(0)) and on() max(waffles_run_state{run=\"$run\"})) and on() ((max(waffles_queue_up)==1) and on() (time()-max(waffles_queue_report_timestamp_seconds)<60))), \"id\", \"pve\", \"\", \"\") or label_replace((((sum(max by(run,worker,state)(waffles_jobs{run=\"$run\",state=~\"running\",worker=~\"still-fawn\"})) or vector(0)) and on() max(waffles_run_state{run=\"$run\"})) and on() ((max(waffles_queue_up)==1) and on() (time()-max(waffles_queue_report_timestamp_seconds)<60))), \"id\", \"still-fawn\", \"\", \"\") or label_replace((((sum(max by(run,worker,state)(waffles_jobs{run=\"$run\",state=~\"running\",worker=~\"fun-bedbug\"})) or vector(0)) and on() max(waffles_run_state{run=\"$run\"})) and on() ((max(waffles_queue_up)==1) and on() (time()-max(waffles_queue_report_timestamp_seconds)<60))), \"id\", \"fun-bedbug\", \"\", \"\") or label_replace((((sum(max by(run,worker,state)(waffles_jobs{run=\"$run\",state=~\"running\",worker=~\"chief-horse\"})) or vector(0)) and on() max(waffles_run_state{run=\"$run\"})) and on() ((max(waffles_queue_up)==1) and on() (time()-max(waffles_queue_report_timestamp_seconds)<60))), \"id\", \"chief-horse\", \"\", \"\")",
+              "format": "table",
+              "instant": true,
+              "range": false
+            },
+            {
+              "refId": "pace",
+              "expr": "label_replace(((60 * sum(clamp_min(deriv((max by(run,worker,state)(waffles_jobs{run=\"$run\",state=\"complete\",worker=~\"mac\"}))[5m:15s]),0)) or vector(0)) and on() ((max(waffles_queue_up)==1) and on() (time()-max(waffles_queue_report_timestamp_seconds)<60))), \"id\", \"mac\", \"\", \"\") or label_replace(((60 * sum(clamp_min(deriv((max by(run,worker,state)(waffles_jobs{run=\"$run\",state=\"complete\",worker=~\"pve\"}))[5m:15s]),0)) or vector(0)) and on() ((max(waffles_queue_up)==1) and on() (time()-max(waffles_queue_report_timestamp_seconds)<60))), \"id\", \"pve\", \"\", \"\") or label_replace(((60 * sum(clamp_min(deriv((max by(run,worker,state)(waffles_jobs{run=\"$run\",state=\"complete\",worker=~\"still-fawn\"}))[5m:15s]),0)) or vector(0)) and on() ((max(waffles_queue_up)==1) and on() (time()-max(waffles_queue_report_timestamp_seconds)<60))), \"id\", \"still-fawn\", \"\", \"\") or label_replace(((60 * sum(clamp_min(deriv((max by(run,worker,state)(waffles_jobs{run=\"$run\",state=\"complete\",worker=~\"fun-bedbug\"}))[5m:15s]),0)) or vector(0)) and on() ((max(waffles_queue_up)==1) and on() (time()-max(waffles_queue_report_timestamp_seconds)<60))), \"id\", \"fun-bedbug\", \"\", \"\") or label_replace(((60 * sum(clamp_min(deriv((max by(run,worker,state)(waffles_jobs{run=\"$run\",state=\"complete\",worker=~\"chief-horse\"}))[5m:15s]),0)) or vector(0)) and on() ((max(waffles_queue_up)==1) and on() (time()-max(waffles_queue_report_timestamp_seconds)<60))), \"id\", \"chief-horse\", \"\", \"\")",
+              "format": "table",
+              "instant": true,
+              "range": false
+            },
+            {
+              "refId": "edges",
+              "expr": "label_replace((label_replace((label_replace(((60 * sum(clamp_min(deriv((max by(run,worker,state)(waffles_jobs{run=\"$run\",state=\"complete\",worker=~\"mac\"}))[5m:15s]),0)) or vector(0)) and on() ((max(waffles_queue_up)==1) and on() (time()-max(waffles_queue_report_timestamp_seconds)<60))), \"id\", \"queue_mac\", \"\", \"\")), \"source\", \"queue\", \"\", \"\")), \"target\", \"mac\", \"\", \"\") or label_replace((label_replace((label_replace(((60 * sum(clamp_min(deriv((max by(run,worker,state)(waffles_jobs{run=\"$run\",state=\"complete\",worker=~\"mac\"}))[5m:15s]),0)) or vector(0)) and on() ((max(waffles_queue_up)==1) and on() (time()-max(waffles_queue_report_timestamp_seconds)<60))), \"id\", \"mac_committed\", \"\", \"\")), \"source\", \"mac\", \"\", \"\")), \"target\", \"committed\", \"\", \"\") or label_replace((label_replace((label_replace(((60 * sum(clamp_min(deriv((max by(run,worker,state)(waffles_jobs{run=\"$run\",state=\"complete\",worker=~\"pve\"}))[5m:15s]),0)) or vector(0)) and on() ((max(waffles_queue_up)==1) and on() (time()-max(waffles_queue_report_timestamp_seconds)<60))), \"id\", \"queue_pve\", \"\", \"\")), \"source\", \"queue\", \"\", \"\")), \"target\", \"pve\", \"\", \"\") or label_replace((label_replace((label_replace(((60 * sum(clamp_min(deriv((max by(run,worker,state)(waffles_jobs{run=\"$run\",state=\"complete\",worker=~\"pve\"}))[5m:15s]),0)) or vector(0)) and on() ((max(waffles_queue_up)==1) and on() (time()-max(waffles_queue_report_timestamp_seconds)<60))), \"id\", \"pve_committed\", \"\", \"\")), \"source\", \"pve\", \"\", \"\")), \"target\", \"committed\", \"\", \"\") or label_replace((label_replace((label_replace(((60 * sum(clamp_min(deriv((max by(run,worker,state)(waffles_jobs{run=\"$run\",state=\"complete\",worker=~\"still-fawn\"}))[5m:15s]),0)) or vector(0)) and on() ((max(waffles_queue_up)==1) and on() (time()-max(waffles_queue_report_timestamp_seconds)<60))), \"id\", \"queue_still-fawn\", \"\", \"\")), \"source\", \"queue\", \"\", \"\")), \"target\", \"still-fawn\", \"\", \"\") or label_replace((label_replace((label_replace(((60 * sum(clamp_min(deriv((max by(run,worker,state)(waffles_jobs{run=\"$run\",state=\"complete\",worker=~\"still-fawn\"}))[5m:15s]),0)) or vector(0)) and on() ((max(waffles_queue_up)==1) and on() (time()-max(waffles_queue_report_timestamp_seconds)<60))), \"id\", \"still-fawn_committed\", \"\", \"\")), \"source\", \"still-fawn\", \"\", \"\")), \"target\", \"committed\", \"\", \"\") or label_replace((label_replace((label_replace(((60 * sum(clamp_min(deriv((max by(run,worker,state)(waffles_jobs{run=\"$run\",state=\"complete\",worker=~\"fun-bedbug\"}))[5m:15s]),0)) or vector(0)) and on() ((max(waffles_queue_up)==1) and on() (time()-max(waffles_queue_report_timestamp_seconds)<60))), \"id\", \"queue_fun-bedbug\", \"\", \"\")), \"source\", \"queue\", \"\", \"\")), \"target\", \"fun-bedbug\", \"\", \"\") or label_replace((label_replace((label_replace(((60 * sum(clamp_min(deriv((max by(run,worker,state)(waffles_jobs{run=\"$run\",state=\"complete\",worker=~\"fun-bedbug\"}))[5m:15s]),0)) or vector(0)) and on() ((max(waffles_queue_up)==1) and on() (time()-max(waffles_queue_report_timestamp_seconds)<60))), \"id\", \"fun-bedbug_committed\", \"\", \"\")), \"source\", \"fun-bedbug\", \"\", \"\")), \"target\", \"committed\", \"\", \"\") or label_replace((label_replace((label_replace(((60 * sum(clamp_min(deriv((max by(run,worker,state)(waffles_jobs{run=\"$run\",state=\"complete\",worker=~\"chief-horse\"}))[5m:15s]),0)) or vector(0)) and on() ((max(waffles_queue_up)==1) and on() (time()-max(waffles_queue_report_timestamp_seconds)<60))), \"id\", \"queue_chief-horse\", \"\", \"\")), \"source\", \"queue\", \"\", \"\")), \"target\", \"chief-horse\", \"\", \"\") or label_replace((label_replace((label_replace(((60 * sum(clamp_min(deriv((max by(run,worker,state)(waffles_jobs{run=\"$run\",state=\"complete\",worker=~\"chief-horse\"}))[5m:15s]),0)) or vector(0)) and on() ((max(waffles_queue_up)==1) and on() (time()-max(waffles_queue_report_timestamp_seconds)<60))), \"id\", \"chief-horse_committed\", \"\", \"\")), \"source\", \"chief-horse\", \"\", \"\")), \"target\", \"committed\", \"\", \"\")",
+              "format": "table",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "locale",
+              "decimals": 1,
+              "noValue": "No data yet",
+              "color": {
+                "mode": "palette-classic"
+              },
+              "mappings": [
+                {
+                  "type": "special",
+                  "options": {
+                    "match": "nan",
+                    "result": {
+                      "text": "\u2014",
+                      "color": "gray"
+                    }
+                  }
+                }
+              ]
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "mainstat"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Processed photos"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "secondarystat"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Mean seconds/photo"
+                  }
+                ]
+              }
+            ]
+          },
+          "options": {
+            "nodes": {
+              "mainStatUnit": "",
+              "secondaryStatUnit": "s/photo"
+            },
+            "edges": {
+              "mainStatUnit": "photos/min"
+            }
+          },
+          "transformations": [
+            {
+              "id": "calculateField",
+              "filter": {
+                "id": "byRefId",
+                "options": "nodes"
+              },
+              "options": {
+                "mode": "reduceRow",
+                "reduce": {
+                  "reducer": "lastNotNull",
+                  "include": [
+                    "Value",
+                    "Value #nodes"
+                  ]
+                },
+                "alias": "mainstat"
+              }
+            },
+            {
+              "id": "organize",
+              "filter": {
+                "id": "byRefId",
+                "options": "nodes"
+              },
+              "options": {
+                "excludeByName": {
+                  "Time": true,
+                  "Value": true,
+                  "Value #nodes": true
+                }
+              }
+            },
+            {
+              "id": "calculateField",
+              "filter": {
+                "id": "byRefId",
+                "options": "timing"
+              },
+              "options": {
+                "mode": "reduceRow",
+                "reduce": {
+                  "reducer": "lastNotNull",
+                  "include": [
+                    "Value",
+                    "Value #timing"
+                  ]
+                },
+                "alias": "secondarystat"
+              }
+            },
+            {
+              "id": "organize",
+              "filter": {
+                "id": "byRefId",
+                "options": "timing"
+              },
+              "options": {
+                "excludeByName": {
+                  "Time": true,
+                  "Value": true,
+                  "Value #timing": true
+                }
+              }
+            },
+            {
+              "id": "calculateField",
+              "filter": {
+                "id": "byRefId",
+                "options": "inflight"
+              },
+              "options": {
+                "mode": "reduceRow",
+                "reduce": {
+                  "reducer": "lastNotNull",
+                  "include": [
+                    "Value",
+                    "Value #inflight"
+                  ]
+                },
+                "alias": "detail__in_flight"
+              }
+            },
+            {
+              "id": "organize",
+              "filter": {
+                "id": "byRefId",
+                "options": "inflight"
+              },
+              "options": {
+                "excludeByName": {
+                  "Time": true,
+                  "Value": true,
+                  "Value #inflight": true
+                }
+              }
+            },
+            {
+              "id": "calculateField",
+              "filter": {
+                "id": "byRefId",
+                "options": "pace"
+              },
+              "options": {
+                "mode": "reduceRow",
+                "reduce": {
+                  "reducer": "lastNotNull",
+                  "include": [
+                    "Value",
+                    "Value #pace"
+                  ]
+                },
+                "alias": "detail__photos_per_minute"
+              }
+            },
+            {
+              "id": "organize",
+              "filter": {
+                "id": "byRefId",
+                "options": "pace"
+              },
+              "options": {
+                "excludeByName": {
+                  "Time": true,
+                  "Value": true,
+                  "Value #pace": true
+                }
+              }
+            },
+            {
+              "id": "calculateField",
+              "filter": {
+                "id": "byRefId",
+                "options": "edges"
+              },
+              "options": {
+                "mode": "reduceRow",
+                "reduce": {
+                  "reducer": "lastNotNull",
+                  "include": [
+                    "Value",
+                    "Value #edges"
+                  ]
+                },
+                "alias": "mainstat"
+              }
+            },
+            {
+              "id": "organize",
+              "filter": {
+                "id": "byRefId",
+                "options": "edges"
+              },
+              "options": {
+                "excludeByName": {
+                  "Time": true,
+                  "Value": true,
+                  "Value #edges": true
+                }
+              }
+            },
+            {
+              "id": "joinByField",
+              "filter": {
+                "id": "byRefId",
+                "options": "/^(nodes|timing|inflight|pace)$/"
+              },
+              "options": {
+                "byField": "id",
+                "mode": "outerTabular"
+              }
+            }
+          ]
+        },
+        {
+          "id": 14,
+          "title": "Processed photos by backend",
+          "type": "timeseries",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 28,
+            "w": 12,
+            "h": 7
+          },
+          "description": "",
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "((sum(max by(run,worker,state)(waffles_jobs{run=\"$run\",state=~\"complete\",worker=~\"mac\"})) or vector(0)) and on() max(waffles_run_state{run=\"$run\"})) and on() ((max(waffles_queue_up)==1) and on() (time()-max(waffles_queue_report_timestamp_seconds)<60))",
+              "legendFormat": "mac",
+              "instant": false,
+              "range": true
+            },
+            {
+              "refId": "B",
+              "expr": "((sum(max by(run,worker,state)(waffles_jobs{run=\"$run\",state=~\"complete\",worker=~\"pve\"})) or vector(0)) and on() max(waffles_run_state{run=\"$run\"})) and on() ((max(waffles_queue_up)==1) and on() (time()-max(waffles_queue_report_timestamp_seconds)<60))",
+              "legendFormat": "pve",
+              "instant": false,
+              "range": true
+            },
+            {
+              "refId": "C",
+              "expr": "((sum(max by(run,worker,state)(waffles_jobs{run=\"$run\",state=~\"complete\",worker=~\"still-fawn\"})) or vector(0)) and on() max(waffles_run_state{run=\"$run\"})) and on() ((max(waffles_queue_up)==1) and on() (time()-max(waffles_queue_report_timestamp_seconds)<60))",
+              "legendFormat": "still-fawn",
+              "instant": false,
+              "range": true
+            },
+            {
+              "refId": "D",
+              "expr": "((sum(max by(run,worker,state)(waffles_jobs{run=\"$run\",state=~\"complete\",worker=~\"fun-bedbug\"})) or vector(0)) and on() max(waffles_run_state{run=\"$run\"})) and on() ((max(waffles_queue_up)==1) and on() (time()-max(waffles_queue_report_timestamp_seconds)<60))",
+              "legendFormat": "fun-bedbug",
+              "instant": false,
+              "range": true
+            },
+            {
+              "refId": "E",
+              "expr": "((sum(max by(run,worker,state)(waffles_jobs{run=\"$run\",state=~\"complete\",worker=~\"chief-horse\"})) or vector(0)) and on() max(waffles_run_state{run=\"$run\"})) and on() ((max(waffles_queue_up)==1) and on() (time()-max(waffles_queue_report_timestamp_seconds)<60))",
+              "legendFormat": "chief-horse",
+              "instant": false,
+              "range": true
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "locale",
+              "decimals": 0,
+              "noValue": "No data yet",
+              "color": {
+                "mode": "palette-classic"
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            },
+            "graphMode": "none",
+            "textMode": "value_and_name",
+            "colorMode": "value",
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi"
+            }
+          }
+        },
+        {
+          "id": 15,
+          "title": "Throughput by backend \u00b7 photos/min",
+          "type": "timeseries",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 12,
+            "y": 28,
+            "w": 12,
+            "h": 7
+          },
+          "description": "",
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "(60 * sum(clamp_min(deriv((max by(run,worker,state)(waffles_jobs{run=\"$run\",state=\"complete\",worker=~\"mac\"}))[5m:15s]),0)) or vector(0)) and on() ((max(waffles_queue_up)==1) and on() (time()-max(waffles_queue_report_timestamp_seconds)<60))",
+              "legendFormat": "mac",
+              "instant": false,
+              "range": true
+            },
+            {
+              "refId": "B",
+              "expr": "(60 * sum(clamp_min(deriv((max by(run,worker,state)(waffles_jobs{run=\"$run\",state=\"complete\",worker=~\"pve\"}))[5m:15s]),0)) or vector(0)) and on() ((max(waffles_queue_up)==1) and on() (time()-max(waffles_queue_report_timestamp_seconds)<60))",
+              "legendFormat": "pve",
+              "instant": false,
+              "range": true
+            },
+            {
+              "refId": "C",
+              "expr": "(60 * sum(clamp_min(deriv((max by(run,worker,state)(waffles_jobs{run=\"$run\",state=\"complete\",worker=~\"still-fawn\"}))[5m:15s]),0)) or vector(0)) and on() ((max(waffles_queue_up)==1) and on() (time()-max(waffles_queue_report_timestamp_seconds)<60))",
+              "legendFormat": "still-fawn",
+              "instant": false,
+              "range": true
+            },
+            {
+              "refId": "D",
+              "expr": "(60 * sum(clamp_min(deriv((max by(run,worker,state)(waffles_jobs{run=\"$run\",state=\"complete\",worker=~\"fun-bedbug\"}))[5m:15s]),0)) or vector(0)) and on() ((max(waffles_queue_up)==1) and on() (time()-max(waffles_queue_report_timestamp_seconds)<60))",
+              "legendFormat": "fun-bedbug",
+              "instant": false,
+              "range": true
+            },
+            {
+              "refId": "E",
+              "expr": "(60 * sum(clamp_min(deriv((max by(run,worker,state)(waffles_jobs{run=\"$run\",state=\"complete\",worker=~\"chief-horse\"}))[5m:15s]),0)) or vector(0)) and on() ((max(waffles_queue_up)==1) and on() (time()-max(waffles_queue_report_timestamp_seconds)<60))",
+              "legendFormat": "chief-horse",
+              "instant": false,
+              "range": true
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "locale",
+              "decimals": 2,
+              "noValue": "No data yet",
+              "color": {
+                "mode": "palette-classic"
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            },
+            "graphMode": "none",
+            "textMode": "value_and_name",
+            "colorMode": "value",
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi"
+            }
+          }
+        },
+        {
+          "id": 16,
+          "title": "Mean processing time by backend",
+          "type": "timeseries",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 35,
+            "w": 12,
+            "h": 7
+          },
+          "description": "",
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "(sum(max by(run,worker,state)(waffles_processing_seconds{run=\"$run\",state=\"complete\",worker=~\"mac\"})) / sum(max by(run,worker,state)(waffles_jobs{run=\"$run\",state=\"complete\",worker=~\"mac\"}))) and on() ((max(waffles_queue_up)==1) and on() (time()-max(waffles_queue_report_timestamp_seconds)<60))",
+              "legendFormat": "mac",
+              "instant": false,
+              "range": true
+            },
+            {
+              "refId": "B",
+              "expr": "(sum(max by(run,worker,state)(waffles_processing_seconds{run=\"$run\",state=\"complete\",worker=~\"pve\"})) / sum(max by(run,worker,state)(waffles_jobs{run=\"$run\",state=\"complete\",worker=~\"pve\"}))) and on() ((max(waffles_queue_up)==1) and on() (time()-max(waffles_queue_report_timestamp_seconds)<60))",
+              "legendFormat": "pve",
+              "instant": false,
+              "range": true
+            },
+            {
+              "refId": "C",
+              "expr": "(sum(max by(run,worker,state)(waffles_processing_seconds{run=\"$run\",state=\"complete\",worker=~\"still-fawn\"})) / sum(max by(run,worker,state)(waffles_jobs{run=\"$run\",state=\"complete\",worker=~\"still-fawn\"}))) and on() ((max(waffles_queue_up)==1) and on() (time()-max(waffles_queue_report_timestamp_seconds)<60))",
+              "legendFormat": "still-fawn",
+              "instant": false,
+              "range": true
+            },
+            {
+              "refId": "D",
+              "expr": "(sum(max by(run,worker,state)(waffles_processing_seconds{run=\"$run\",state=\"complete\",worker=~\"fun-bedbug\"})) / sum(max by(run,worker,state)(waffles_jobs{run=\"$run\",state=\"complete\",worker=~\"fun-bedbug\"}))) and on() ((max(waffles_queue_up)==1) and on() (time()-max(waffles_queue_report_timestamp_seconds)<60))",
+              "legendFormat": "fun-bedbug",
+              "instant": false,
+              "range": true
+            },
+            {
+              "refId": "E",
+              "expr": "(sum(max by(run,worker,state)(waffles_processing_seconds{run=\"$run\",state=\"complete\",worker=~\"chief-horse\"})) / sum(max by(run,worker,state)(waffles_jobs{run=\"$run\",state=\"complete\",worker=~\"chief-horse\"}))) and on() ((max(waffles_queue_up)==1) and on() (time()-max(waffles_queue_report_timestamp_seconds)<60))",
+              "legendFormat": "chief-horse",
+              "instant": false,
+              "range": true
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "s",
+              "decimals": 2,
+              "noValue": "No data yet",
+              "color": {
+                "mode": "palette-classic"
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            },
+            "graphMode": "none",
+            "textMode": "value_and_name",
+            "colorMode": "value",
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi"
+            }
+          }
+        },
+        {
+          "id": 17,
+          "title": "In-flight jobs by backend",
+          "type": "timeseries",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 12,
+            "y": 35,
+            "w": 12,
+            "h": 7
+          },
+          "description": "",
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "((sum(max by(run,worker,state)(waffles_jobs{run=\"$run\",state=~\"running\",worker=~\"mac\"})) or vector(0)) and on() max(waffles_run_state{run=\"$run\"})) and on() ((max(waffles_queue_up)==1) and on() (time()-max(waffles_queue_report_timestamp_seconds)<60))",
+              "legendFormat": "mac",
+              "instant": false,
+              "range": true
+            },
+            {
+              "refId": "B",
+              "expr": "((sum(max by(run,worker,state)(waffles_jobs{run=\"$run\",state=~\"running\",worker=~\"pve\"})) or vector(0)) and on() max(waffles_run_state{run=\"$run\"})) and on() ((max(waffles_queue_up)==1) and on() (time()-max(waffles_queue_report_timestamp_seconds)<60))",
+              "legendFormat": "pve",
+              "instant": false,
+              "range": true
+            },
+            {
+              "refId": "C",
+              "expr": "((sum(max by(run,worker,state)(waffles_jobs{run=\"$run\",state=~\"running\",worker=~\"still-fawn\"})) or vector(0)) and on() max(waffles_run_state{run=\"$run\"})) and on() ((max(waffles_queue_up)==1) and on() (time()-max(waffles_queue_report_timestamp_seconds)<60))",
+              "legendFormat": "still-fawn",
+              "instant": false,
+              "range": true
+            },
+            {
+              "refId": "D",
+              "expr": "((sum(max by(run,worker,state)(waffles_jobs{run=\"$run\",state=~\"running\",worker=~\"fun-bedbug\"})) or vector(0)) and on() max(waffles_run_state{run=\"$run\"})) and on() ((max(waffles_queue_up)==1) and on() (time()-max(waffles_queue_report_timestamp_seconds)<60))",
+              "legendFormat": "fun-bedbug",
+              "instant": false,
+              "range": true
+            },
+            {
+              "refId": "E",
+              "expr": "((sum(max by(run,worker,state)(waffles_jobs{run=\"$run\",state=~\"running\",worker=~\"chief-horse\"})) or vector(0)) and on() max(waffles_run_state{run=\"$run\"})) and on() ((max(waffles_queue_up)==1) and on() (time()-max(waffles_queue_report_timestamp_seconds)<60))",
+              "legendFormat": "chief-horse",
+              "instant": false,
+              "range": true
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "locale",
+              "decimals": 0,
+              "noValue": "No data yet",
+              "color": {
+                "mode": "palette-classic"
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            },
+            "graphMode": "none",
+            "textMode": "value_and_name",
+            "colorMode": "value",
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi"
+            }
+          }
+        },
+        {
+          "id": 18,
+          "title": "Active / desired processes",
+          "type": "stat",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 42,
+            "w": 8,
+            "h": 4
+          },
+          "description": "",
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "(max(waffles_worker_active_instances{worker=\"mac\"})) and on() ((max(waffles_queue_up)==1) and on() (time()-max(waffles_queue_report_timestamp_seconds)<60))",
+              "legendFormat": "mac active",
+              "instant": true,
+              "range": false
+            },
+            {
+              "refId": "B",
+              "expr": "(max(waffles_worker_desired_instances{worker=\"mac\"})) and on() ((max(waffles_queue_up)==1) and on() (time()-max(waffles_queue_report_timestamp_seconds)<60))",
+              "legendFormat": "mac desired",
+              "instant": true,
+              "range": false
+            },
+            {
+              "refId": "C",
+              "expr": "(max(waffles_worker_active_instances{worker=\"pve\"})) and on() ((max(waffles_queue_up)==1) and on() (time()-max(waffles_queue_report_timestamp_seconds)<60))",
+              "legendFormat": "pve active",
+              "instant": true,
+              "range": false
+            },
+            {
+              "refId": "D",
+              "expr": "(max(waffles_worker_desired_instances{worker=\"pve\"})) and on() ((max(waffles_queue_up)==1) and on() (time()-max(waffles_queue_report_timestamp_seconds)<60))",
+              "legendFormat": "pve desired",
+              "instant": true,
+              "range": false
+            },
+            {
+              "refId": "E",
+              "expr": "(max(waffles_worker_active_instances{worker=\"still-fawn\"})) and on() ((max(waffles_queue_up)==1) and on() (time()-max(waffles_queue_report_timestamp_seconds)<60))",
+              "legendFormat": "still-fawn active",
+              "instant": true,
+              "range": false
+            },
+            {
+              "refId": "F",
+              "expr": "(max(waffles_worker_desired_instances{worker=\"still-fawn\"})) and on() ((max(waffles_queue_up)==1) and on() (time()-max(waffles_queue_report_timestamp_seconds)<60))",
+              "legendFormat": "still-fawn desired",
+              "instant": true,
+              "range": false
+            },
+            {
+              "refId": "G",
+              "expr": "(max(waffles_worker_active_instances{worker=\"fun-bedbug\"})) and on() ((max(waffles_queue_up)==1) and on() (time()-max(waffles_queue_report_timestamp_seconds)<60))",
+              "legendFormat": "fun-bedbug active",
+              "instant": true,
+              "range": false
+            },
+            {
+              "refId": "H",
+              "expr": "(max(waffles_worker_desired_instances{worker=\"fun-bedbug\"})) and on() ((max(waffles_queue_up)==1) and on() (time()-max(waffles_queue_report_timestamp_seconds)<60))",
+              "legendFormat": "fun-bedbug desired",
+              "instant": true,
+              "range": false
+            },
+            {
+              "refId": "I",
+              "expr": "(max(waffles_worker_active_instances{worker=\"chief-horse\"})) and on() ((max(waffles_queue_up)==1) and on() (time()-max(waffles_queue_report_timestamp_seconds)<60))",
+              "legendFormat": "chief-horse active",
+              "instant": true,
+              "range": false
+            },
+            {
+              "refId": "J",
+              "expr": "(max(waffles_worker_desired_instances{worker=\"chief-horse\"})) and on() ((max(waffles_queue_up)==1) and on() (time()-max(waffles_queue_report_timestamp_seconds)<60))",
+              "legendFormat": "chief-horse desired",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "locale",
+              "decimals": 0,
+              "noValue": "No data yet",
+              "color": {
+                "mode": "palette-classic"
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            },
+            "graphMode": "none",
+            "textMode": "value_and_name",
+            "colorMode": "value",
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi"
+            }
+          }
+        },
+        {
+          "id": 19,
+          "title": "Waffles face assignments added",
+          "type": "stat",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 8,
+            "y": 42,
+            "w": 8,
+            "h": 4
+          },
+          "description": "",
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "(sum(max by(run,worker,state)(waffles_assignments{run=\"$run\"})) or vector(0)) and on() ((max(waffles_queue_up)==1) and on() (time()-max(waffles_queue_report_timestamp_seconds)<60))",
+              "legendFormat": "New assignments",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "locale",
+              "decimals": 0,
+              "noValue": "No data yet",
+              "color": {
+                "mode": "palette-classic"
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            },
+            "graphMode": "none",
+            "textMode": "value_and_name",
+            "colorMode": "value",
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi"
+            }
+          }
+        },
+        {
+          "id": 20,
+          "title": "Awaiting Immich writes",
+          "type": "stat",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 16,
+            "y": 42,
+            "w": 8,
+            "h": 4
+          },
+          "description": "",
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "((sum(max by(run,worker,state)(waffles_jobs{run=\"$run\",state=~\"classified\",worker=~\".*\"})) or vector(0)) and on() max(waffles_run_state{run=\"$run\"})) and on() ((max(waffles_queue_up)==1) and on() (time()-max(waffles_queue_report_timestamp_seconds)<60))",
+              "legendFormat": "Classified photos",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "locale",
+              "decimals": 0,
+              "noValue": "No data yet",
+              "color": {
+                "mode": "palette-classic"
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            },
+            "graphMode": "none",
+            "textMode": "value_and_name",
+            "colorMode": "value",
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi"
+            }
+          }
+        },
+        {
+          "id": 21,
+          "title": "Kubernetes worker CPU",
+          "type": "timeseries",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 46,
+            "w": 12,
+            "h": 7
+          },
+          "description": "",
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "sum by(pod)(rate(container_cpu_usage_seconds_total{namespace=\"immich-pilot\",container=\"worker\",pod=~\"waffles-(worker|burst)-.*\"}[5m]))",
+              "legendFormat": "{{pod}}",
+              "instant": false,
+              "range": true
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "cores",
+              "decimals": 2,
+              "noValue": "No data yet",
+              "color": {
+                "mode": "palette-classic"
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            },
+            "graphMode": "none",
+            "textMode": "value_and_name",
+            "colorMode": "value",
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi"
+            }
+          }
+        },
+        {
+          "id": 22,
+          "title": "Worker memory \u00b7 process high-water mark",
+          "type": "timeseries",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 12,
+            "y": 46,
+            "w": 12,
+            "h": 7
+          },
+          "description": "Process peak resident memory, not current working set. Mac accelerator allocations may not all be included.",
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "max by(worker)(waffles_worker_rss_bytes)",
+              "legendFormat": "{{worker}}",
+              "instant": false,
+              "range": true
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "bytes",
+              "decimals": 0,
+              "noValue": "No data yet",
+              "color": {
+                "mode": "palette-classic"
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            },
+            "graphMode": "none",
+            "textMode": "value_and_name",
+            "colorMode": "value",
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi"
+            }
+          }
+        },
+        {
+          "id": 23,
+          "title": "VPA recommended cpu",
+          "type": "timeseries",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 53,
+            "w": 12,
+            "h": 7
+          },
+          "description": "Recommendation mode (Off). VPA does not resize or evict backfill workers. Mac is a native worker and has no VPA.",
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "immich_vpa_recommendation{workload=~\"waffles-(worker|burst)-.*\",bound=\"target\",resource=\"cpu\"}",
+              "legendFormat": "{{workload}}",
+              "instant": false,
+              "range": true
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "cores",
+              "decimals": 0,
+              "noValue": "No data yet",
+              "color": {
+                "mode": "palette-classic"
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            },
+            "graphMode": "none",
+            "textMode": "value_and_name",
+            "colorMode": "value",
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi"
+            }
+          }
+        },
+        {
+          "id": 24,
+          "title": "VPA recommended memory",
+          "type": "timeseries",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 12,
+            "y": 53,
+            "w": 12,
+            "h": 7
+          },
+          "description": "Recommendation mode (Off). VPA does not resize or evict backfill workers. Mac is a native worker and has no VPA.",
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "immich_vpa_recommendation{workload=~\"waffles-(worker|burst)-.*\",bound=\"target\",resource=\"memory\"}",
+              "legendFormat": "{{workload}}",
+              "instant": false,
+              "range": true
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "bytes",
+              "decimals": 0,
+              "noValue": "No data yet",
+              "color": {
+                "mode": "palette-classic"
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            },
+            "graphMode": "none",
+            "textMode": "value_and_name",
+            "colorMode": "value",
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi"
+            }
+          }
+        },
+        {
+          "id": 25,
+          "title": "Before \u00b7 matched sample photos/min",
+          "type": "stat",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 60,
+            "w": 12,
+            "h": 4
+          },
+          "description": "Same 96 photos, ABBA order, reversed second pass. Before: still-fawn alone. After: Mac + PVE + still-fawn. Model warmup excluded. Benchmark mode never writes faces.",
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "60 * sum by(run)(max by(run,worker,state)(waffles_jobs{run=~\"before-[12]\",state=\"complete\"})) / on(run) (max by(run)(waffles_run_finished_timestamp_seconds{run=~\"before-[12]\"})-max by(run)(waffles_run_started_timestamp_seconds{run=~\"before-[12]\"}))",
+              "legendFormat": "{{run}}",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "locale",
+              "decimals": 2,
+              "noValue": "No data yet",
+              "color": {
+                "mode": "palette-classic"
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            },
+            "graphMode": "none",
+            "textMode": "value_and_name",
+            "colorMode": "value",
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi"
+            }
+          }
+        },
+        {
+          "id": 26,
+          "title": "After \u00b7 matched sample photos/min",
+          "type": "stat",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 12,
+            "y": 60,
+            "w": 12,
+            "h": 4
+          },
+          "description": "Same 96 photos, ABBA order, reversed second pass. Before: still-fawn alone. After: Mac + PVE + still-fawn. Model warmup excluded. Benchmark mode never writes faces.",
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "60 * sum by(run)(max by(run,worker,state)(waffles_jobs{run=~\"after-[12]\",state=\"complete\"})) / on(run) (max by(run)(waffles_run_finished_timestamp_seconds{run=~\"after-[12]\"})-max by(run)(waffles_run_started_timestamp_seconds{run=~\"after-[12]\"}))",
+              "legendFormat": "{{run}}",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "locale",
+              "decimals": 2,
+              "noValue": "No data yet",
+              "color": {
+                "mode": "palette-classic"
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            },
+            "graphMode": "none",
+            "textMode": "value_and_name",
+            "colorMode": "value",
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi"
+            }
+          }
+        },
+        {
+          "id": 27,
+          "title": "Upload discovery enabled",
+          "type": "stat",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 64,
+            "w": 8,
+            "h": 4
+          },
+          "description": "",
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "(max(waffles_discovery_enabled)) and on() ((max(waffles_queue_up)==1) and on() (time()-max(waffles_queue_report_timestamp_seconds)<60))",
+              "legendFormat": "Hourly discovery",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "locale",
+              "decimals": 0,
+              "noValue": "No data yet",
+              "color": {
+                "mode": "palette-classic"
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            },
+            "graphMode": "none",
+            "textMode": "value_and_name",
+            "colorMode": "value",
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi"
+            }
+          }
+        },
+        {
+          "id": 28,
+          "title": "Upload discovery errors",
+          "type": "stat",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 8,
+            "y": 64,
+            "w": 8,
+            "h": 4
+          },
+          "description": "",
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "(max(waffles_discovery_error)) and on() ((max(waffles_queue_up)==1) and on() (time()-max(waffles_queue_report_timestamp_seconds)<60))",
+              "legendFormat": "Last attempt failed",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "locale",
+              "decimals": 0,
+              "noValue": "No data yet",
+              "color": {
+                "mode": "palette-classic"
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            },
+            "graphMode": "none",
+            "textMode": "value_and_name",
+            "colorMode": "value",
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi"
+            }
+          }
+        },
+        {
+          "id": 29,
+          "title": "Last upload discovery",
+          "type": "stat",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 16,
+            "y": 64,
+            "w": 8,
+            "h": 4
+          },
+          "description": "",
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "(time()-max(waffles_discovery_last_success_timestamp_seconds)) and on() ((max(waffles_queue_up)==1) and on() (time()-max(waffles_queue_report_timestamp_seconds)<60))",
+              "legendFormat": "Last success",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "s",
+              "decimals": 0,
+              "noValue": "No data yet",
+              "color": {
+                "mode": "palette-classic"
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            },
+            "graphMode": "none",
+            "textMode": "value_and_name",
+            "colorMode": "value",
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi"
+            }
+          }
+        },
+        {
+          "id": 30,
+          "title": "How to read this dashboard",
+          "type": "text",
+          "gridPos": {
+            "x": 0,
+            "y": 68,
+            "w": 24,
+            "h": 4
+          },
+          "options": {
+            "mode": "markdown",
+            "content": "**One job per asset per run.** Processed means a committed result, including photos without Waffles. Backend totals add up to processed photos. Failed jobs remain visible separately. Node counts show distribution; hover edges for photos/minute; node secondary values show mean seconds/photo. **RTX remains unused.** VPA collects Kubernetes resource recommendations without evictions. Select a benchmark run to inspect its distribution; benchmark jobs never change Immich. New uploads are discovered hourly into a separate durable run."
+          }
+        },
+        {
+          "id": 31,
+          "title": "Extra capacity before \u00b7 photos/min",
+          "type": "stat",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 72,
+            "w": 12,
+            "h": 5
+          },
+          "description": "Continuous-production experiment on the same frozen sample plus reviewed holdouts. Baseline workers keep processing real jobs. Before: one extra Mac and still-fawn worker. After: selected extra capacity. No result is shown until that comparison actually completes. See the journal for quality gates and failed trials.",
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "60 * sum by(run)(max by(run,worker,state)(waffles_jobs{run=~\"burst-.*-pool-before-[ab]\",state=\"complete\"})) / on(run) (max by(run)(waffles_run_finished_timestamp_seconds{run=~\"burst-.*-pool-before-[ab]\"})-max by(run)(waffles_run_started_timestamp_seconds{run=~\"burst-.*-pool-before-[ab]\"}))",
+              "legendFormat": "{{run}}",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "locale",
+              "decimals": 2,
+              "noValue": "No data yet",
+              "color": {
+                "mode": "palette-classic"
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            },
+            "graphMode": "none",
+            "textMode": "value_and_name",
+            "colorMode": "value",
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi"
+            }
+          }
+        },
+        {
+          "id": 32,
+          "title": "Extra capacity after \u00b7 photos/min",
+          "type": "stat",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 12,
+            "y": 72,
+            "w": 12,
+            "h": 5
+          },
+          "description": "Continuous-production experiment on the same frozen sample plus reviewed holdouts. Baseline workers keep processing real jobs. Before: one extra Mac and still-fawn worker. After: selected extra capacity. No result is shown until that comparison actually completes. See the journal for quality gates and failed trials.",
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "60 * sum by(run)(max by(run,worker,state)(waffles_jobs{run=~\"burst-.*-pool-after-[ab]\",state=\"complete\"})) / on(run) (max by(run)(waffles_run_finished_timestamp_seconds{run=~\"burst-.*-pool-after-[ab]\"})-max by(run)(waffles_run_started_timestamp_seconds{run=~\"burst-.*-pool-after-[ab]\"}))",
+              "legendFormat": "{{run}}",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "locale",
+              "decimals": 2,
+              "noValue": "No data yet",
+              "color": {
+                "mode": "palette-classic"
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            },
+            "graphMode": "none",
+            "textMode": "value_and_name",
+            "colorMode": "value",
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi"
+            }
+          }
+        },
+        {
+          "id": 33,
+          "title": "Baseline production processes",
+          "type": "stat",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 77,
+            "w": 12,
+            "h": 5
+          },
+          "description": "Permanent production workers. Tuning affects the separate extra-worker pool. Chief-horse remains guarded standby until capacity and quality validation permit admission.",
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "(max(waffles_pool_active_instances{worker=\"mac\",pool=\"base\"})) and on() ((max(waffles_queue_up)==1) and on() (time()-max(waffles_queue_report_timestamp_seconds)<60))",
+              "legendFormat": "mac",
+              "instant": true,
+              "range": false
+            },
+            {
+              "refId": "B",
+              "expr": "(max(waffles_pool_active_instances{worker=\"pve\",pool=\"base\"})) and on() ((max(waffles_queue_up)==1) and on() (time()-max(waffles_queue_report_timestamp_seconds)<60))",
+              "legendFormat": "pve",
+              "instant": true,
+              "range": false
+            },
+            {
+              "refId": "C",
+              "expr": "(max(waffles_pool_active_instances{worker=\"still-fawn\",pool=\"base\"})) and on() ((max(waffles_queue_up)==1) and on() (time()-max(waffles_queue_report_timestamp_seconds)<60))",
+              "legendFormat": "still-fawn",
+              "instant": true,
+              "range": false
+            },
+            {
+              "refId": "D",
+              "expr": "(max(waffles_pool_active_instances{worker=\"fun-bedbug\",pool=\"base\"})) and on() ((max(waffles_queue_up)==1) and on() (time()-max(waffles_queue_report_timestamp_seconds)<60))",
+              "legendFormat": "fun-bedbug",
+              "instant": true,
+              "range": false
+            },
+            {
+              "refId": "E",
+              "expr": "(max(waffles_pool_active_instances{worker=\"chief-horse\",pool=\"base\"})) and on() ((max(waffles_queue_up)==1) and on() (time()-max(waffles_queue_report_timestamp_seconds)<60))",
+              "legendFormat": "chief-horse",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "locale",
+              "decimals": 0,
+              "noValue": "No data yet",
+              "color": {
+                "mode": "palette-classic"
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            },
+            "graphMode": "none",
+            "textMode": "value_and_name",
+            "colorMode": "value",
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi"
+            }
+          }
+        },
+        {
+          "id": 34,
+          "title": "Extra processes \u00b7 active / desired",
+          "type": "stat",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 12,
+            "y": 77,
+            "w": 12,
+            "h": 5
+          },
+          "description": "",
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "(max(waffles_pool_active_instances{worker=\"mac\",pool=\"burst\"})) and on() ((max(waffles_queue_up)==1) and on() (time()-max(waffles_queue_report_timestamp_seconds)<60))",
+              "legendFormat": "mac active",
+              "instant": true,
+              "range": false
+            },
+            {
+              "refId": "B",
+              "expr": "(max(waffles_pool_desired_instances{worker=\"mac\",pool=\"burst\"})) and on() ((max(waffles_queue_up)==1) and on() (time()-max(waffles_queue_report_timestamp_seconds)<60))",
+              "legendFormat": "mac desired",
+              "instant": true,
+              "range": false
+            },
+            {
+              "refId": "C",
+              "expr": "(max(waffles_pool_active_instances{worker=\"pve\",pool=\"burst\"})) and on() ((max(waffles_queue_up)==1) and on() (time()-max(waffles_queue_report_timestamp_seconds)<60))",
+              "legendFormat": "pve active",
+              "instant": true,
+              "range": false
+            },
+            {
+              "refId": "D",
+              "expr": "(max(waffles_pool_desired_instances{worker=\"pve\",pool=\"burst\"})) and on() ((max(waffles_queue_up)==1) and on() (time()-max(waffles_queue_report_timestamp_seconds)<60))",
+              "legendFormat": "pve desired",
+              "instant": true,
+              "range": false
+            },
+            {
+              "refId": "E",
+              "expr": "(max(waffles_pool_active_instances{worker=\"still-fawn\",pool=\"burst\"})) and on() ((max(waffles_queue_up)==1) and on() (time()-max(waffles_queue_report_timestamp_seconds)<60))",
+              "legendFormat": "still-fawn active",
+              "instant": true,
+              "range": false
+            },
+            {
+              "refId": "F",
+              "expr": "(max(waffles_pool_desired_instances{worker=\"still-fawn\",pool=\"burst\"})) and on() ((max(waffles_queue_up)==1) and on() (time()-max(waffles_queue_report_timestamp_seconds)<60))",
+              "legendFormat": "still-fawn desired",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "locale",
+              "decimals": 0,
+              "noValue": "No data yet",
+              "color": {
+                "mode": "palette-classic"
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            },
+            "graphMode": "none",
+            "textMode": "value_and_name",
+            "colorMode": "value",
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi"
+            }
+          }
+        },
+        {
+          "id": 35,
+          "title": "Mac host CPU and Apple GPU utilization",
+          "type": "timeseries",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 82,
+            "w": 12,
+            "h": 7
+          },
+          "description": "Whole-Mac utilization, including other applications. Model inference uses Metal; CPU utilization alone does not measure accelerator load.",
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "(max(waffles_mac_cpu_percent) and on() (time()-max(waffles_mac_report_timestamp_seconds)<60)) and on() ((max(waffles_queue_up)==1) and on() (time()-max(waffles_queue_report_timestamp_seconds)<60))",
+              "legendFormat": "CPU",
+              "instant": false,
+              "range": true
+            },
+            {
+              "refId": "B",
+              "expr": "(max(waffles_mac_gpu_percent) and on() (time()-max(waffles_mac_report_timestamp_seconds)<60)) and on() ((max(waffles_queue_up)==1) and on() (time()-max(waffles_queue_report_timestamp_seconds)<60))",
+              "legendFormat": "GPU",
+              "instant": false,
+              "range": true
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percent",
+              "decimals": 0,
+              "noValue": "No data yet",
+              "color": {
+                "mode": "palette-classic"
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            },
+            "graphMode": "none",
+            "textMode": "value_and_name",
+            "colorMode": "value",
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi"
+            }
+          }
+        },
+        {
+          "id": 36,
+          "title": "Extra Mac workers \u00b7 accelerator allocations",
+          "type": "timeseries",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 12,
+            "y": 82,
+            "w": 12,
+            "h": 7
+          },
+          "description": "Sum of reported MPS driver allocations for extra workers only. May overlap RSS; do not add it to RSS as total physical memory.",
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "sum(max by(worker,instance)(waffles_instance_accelerator_bytes{worker=\"mac\"}))",
+              "legendFormat": "Metal driver allocations",
+              "instant": false,
+              "range": true
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "bytes",
+              "decimals": 0,
+              "noValue": "No data yet",
+              "color": {
+                "mode": "palette-classic"
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            },
+            "graphMode": "none",
+            "textMode": "value_and_name",
+            "colorMode": "value",
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi"
+            }
+          }
+        },
+        {
+          "id": 37,
+          "title": "Mac memory pressure",
+          "type": "stat",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 89,
+            "w": 12,
+            "h": 4
+          },
+          "description": "1 normal, 2 warning, 4 critical. Mac extras record warnings and continue under the approved policy; critical or unknown pressure stops extra capacity. Baseline Metal remains running.",
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "(max(waffles_mac_pressure) and on() (time()-max(waffles_mac_report_timestamp_seconds)<60)) and on() ((max(waffles_queue_up)==1) and on() (time()-max(waffles_queue_report_timestamp_seconds)<60))",
+              "legendFormat": "OS pressure level",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "locale",
+              "decimals": 0,
+              "noValue": "No data yet",
+              "color": {
+                "mode": "palette-classic"
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            },
+            "graphMode": "none",
+            "textMode": "value_and_name",
+            "colorMode": "value",
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi"
+            }
+          }
+        },
+        {
+          "id": 38,
+          "title": "Mac system swap used",
+          "type": "stat",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 12,
+            "y": 89,
+            "w": 12,
+            "h": 4
+          },
+          "description": "",
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "(max(waffles_mac_swap_bytes) and on() (time()-max(waffles_mac_report_timestamp_seconds)<60)) and on() ((max(waffles_queue_up)==1) and on() (time()-max(waffles_queue_report_timestamp_seconds)<60))",
+              "legendFormat": "All applications",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "bytes",
+              "decimals": 0,
+              "noValue": "No data yet",
+              "color": {
+                "mode": "palette-classic"
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            },
+            "graphMode": "none",
+            "textMode": "value_and_name",
+            "colorMode": "value",
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi"
+            }
+          }
+        },
+        {
+          "id": 39,
+          "title": "Mac processed photos \u00b7 CPU versus Metal",
+          "type": "stat",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 93,
+            "w": 12,
+            "h": 5
+          },
+          "description": "Committed results for the selected run, attributed to the actual inference device. Baseline remains Metal; extra workers can use CPU or Metal.",
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "(sum(max by(run,worker,pool,device)(waffles_device_jobs{run=\"$run\",worker=\"mac\",device=\"cpu\"})) or vector(0)) and on() ((max(waffles_queue_up)==1) and on() (time()-max(waffles_queue_report_timestamp_seconds)<60))",
+              "legendFormat": "CPU",
+              "instant": true,
+              "range": false
+            },
+            {
+              "refId": "B",
+              "expr": "(sum(max by(run,worker,pool,device)(waffles_device_jobs{run=\"$run\",worker=\"mac\",device=\"mps\"})) or vector(0)) and on() ((max(waffles_queue_up)==1) and on() (time()-max(waffles_queue_report_timestamp_seconds)<60))",
+              "legendFormat": "Metal",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "locale",
+              "decimals": 0,
+              "noValue": "No data yet",
+              "color": {
+                "mode": "palette-classic"
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            },
+            "graphMode": "none",
+            "textMode": "value_and_name",
+            "colorMode": "value",
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi"
+            }
+          }
+        },
+        {
+          "id": 40,
+          "title": "Processed photos \u00b7 baseline versus extra",
+          "type": "stat",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 12,
+            "y": 93,
+            "w": 12,
+            "h": 5
+          },
+          "description": "",
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "(sum by(worker,pool)(max by(run,worker,pool,device)(waffles_device_jobs{run=\"$run\"}))) and on() ((max(waffles_queue_up)==1) and on() (time()-max(waffles_queue_report_timestamp_seconds)<60))",
+              "legendFormat": "{{worker}} \u00b7 {{pool}}",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "locale",
+              "decimals": 0,
+              "noValue": "No data yet",
+              "color": {
+                "mode": "palette-classic"
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            },
+            "graphMode": "none",
+            "textMode": "value_and_name",
+            "colorMode": "value",
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi"
+            }
+          }
+        },
+        {
+          "id": 41,
+          "title": "Failed assets by reason",
+          "type": "stat",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 98,
+            "w": 24,
+            "h": 5
+          },
+          "description": "Per-asset errors never pause the run. Four attempts per stage: thumbnail/inference retries after 30 seconds; face/tag application after 60 seconds. Exhaustion retains failed status and workers move on. thumbnail_http_404 means an unavailable preview; apply_http_404 means a write-stage failure.",
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "(sum by(reason)(max by(run,reason)(waffles_failed_jobs{run=\"$run\"}))) and on() ((max(waffles_queue_up)==1) and on() (time()-max(waffles_queue_report_timestamp_seconds)<60))",
+              "legendFormat": "{{reason}}",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "locale",
+              "decimals": 0,
+              "noValue": "No data yet",
+              "color": {
+                "mode": "palette-classic"
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            },
+            "graphMode": "none",
+            "textMode": "value_and_name",
+            "colorMode": "value",
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi"
+            }
+          }
+        },
+        {
+          "id": 42,
+          "title": "Mac CPU threads \u00b7 extra worker",
+          "type": "stat",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 103,
+            "w": 8,
+            "h": 5
+          },
+          "description": "CPU inference threads per extra Mac process. Baseline Metal stays unchanged. Thread changes drain and replace only extras; each configuration is warmed and quality-checked before selection.",
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "(max(waffles_burst_cpu_threads{worker=\"mac\"})) and on() ((max(waffles_queue_up)==1) and on() (time()-max(waffles_queue_report_timestamp_seconds)<60))",
+              "legendFormat": "Desired",
+              "instant": true,
+              "range": false
+            },
+            {
+              "refId": "B",
+              "expr": "(max(waffles_instance_cpu_threads{worker=\"mac\"})) and on() ((max(waffles_queue_up)==1) and on() (time()-max(waffles_queue_report_timestamp_seconds)<60))",
+              "legendFormat": "Effective PyTorch threads",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "locale",
+              "decimals": 0,
+              "noValue": "No data yet",
+              "color": {
+                "mode": "palette-classic"
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            },
+            "graphMode": "none",
+            "textMode": "value_and_name",
+            "colorMode": "value",
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi"
+            }
+          }
+        },
+        {
+          "id": 43,
+          "title": "One CPU model \u00b7 thread sweep photos/min",
+          "type": "stat",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 8,
+            "y": 103,
+            "w": 16,
+            "h": 5
+          },
+          "description": "Same 122 photos and reviewed holdouts, one extra CPU model. Counterbalanced 2/4/8/16-thread experiment; warm-up excluded, production baselines continue. Only completed runs appear; consult the journal for validity and failed trials.",
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "60 * sum by(run)(max by(run,worker,state)(waffles_jobs{run=~\"burst-.*-threads-[0-9]+-[ab]\",state=\"complete\"})) / on(run) (max by(run)(waffles_run_finished_timestamp_seconds{run=~\"burst-.*-threads-[0-9]+-[ab]\"})-max by(run)(waffles_run_started_timestamp_seconds{run=~\"burst-.*-threads-[0-9]+-[ab]\"}))",
+              "legendFormat": "{{run}}",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "locale",
+              "decimals": 1,
+              "noValue": "No data yet",
+              "color": {
+                "mode": "palette-classic"
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            },
+            "graphMode": "none",
+            "textMode": "value_and_name",
+            "colorMode": "value",
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi"
+            }
+          }
+        }
+      ]
+    }
