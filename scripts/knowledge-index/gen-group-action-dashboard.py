@@ -61,7 +61,18 @@ def window(label: str, path: Path | str) -> Window:
     return Window(label, data, elapsed, terminal, eta_seconds, sha256(raw).hexdigest())
 
 
-def dashboard(windows, observed_ns, decision, stopped=()):
+def lane_summary(data):
+    """Count observed queue-claim pairs; retain all levels during wind-down."""
+    pairs = []
+    for key, samples in sorted(data.get("lane_mix_samples", {}).items()):
+        lanes = json.loads(key)
+        pairs.append(
+            f"{lanes.get('mac-metal', 0)} / {lanes.get('rtx3070', 0)} × {samples}"
+        )
+    return ", ".join(pairs) or "Unobserved"
+
+
+def dashboard(windows, observed_ns, decision, stopped=(), components=None):
     if not windows or len({w.label for w in windows}) != len(windows):
         raise ValueError("Window names must be present and distinct")
     if (
@@ -149,14 +160,22 @@ def dashboard(windows, observed_ns, decision, stopped=()):
                 sum(data["verification_failures"].values()),
             )
         )
-        mix = data.get("lane_mix_samples", {})
-        typical = "Unobserved"
-        if mix:
-            most_common = max(mix, key=mix.get)
-            lanes = json.loads(most_common)
-            typical = (
-                f"{lanes.get('mac-metal', 0)} / {lanes.get('rtx3070', 0)} "
-                f"({mix[most_common]}/{sum(mix.values())} samples)"
+        collection = (
+            "Retrospective"
+            if data.get("historically_reconstructed")
+            else "Forward sampled"
+        )
+        lanes = lane_summary(data)
+        if data.get("components"):
+            refs = [c["review_sha256"] for c in data["components"]]
+            if not components or any(ref not in components for ref in refs):
+                raise ValueError(
+                    "Supply each hashed component review for combined windows"
+                )
+            collection = f"{len(refs)} consecutive windows"
+            lanes = " · ".join(
+                f"W{index}: {lane_summary(components[ref])}"
+                for index, ref in enumerate(refs, 1)
             )
         costs.append(
             (
@@ -170,7 +189,7 @@ def dashboard(windows, observed_ns, decision, stopped=()):
                 f"{data['terminal_p95_s']:.1f} s"
                 if data["terminal_p95_s"] is not None
                 else "No terminal observation",
-                typical,
+                lanes,
                 data.get("participant_delta", {}).get("photos_scanned", "Unobserved"),
             )
         )
@@ -180,9 +199,7 @@ def dashboard(windows, observed_ns, decision, stopped=()):
                 utc(data["start_ns"]),
                 utc(data["end_ns"]),
                 f"{seconds:.2f}",
-                "Retrospective"
-                if data["historically_reconstructed"]
-                else "Forward sampled",
+                collection,
                 "`" + reviewed.receipt_hash[:16] + "`",
             )
         )
@@ -245,7 +262,7 @@ def dashboard(windows, observed_ns, decision, stopped=()):
             "Mac p95",
             "RTX p95",
             "Combined p95",
-            "Most frequent running Mac / RTX",
+            "Running Mac / RTX × samples",
             "Participant photos scanned",
         ),
         costs,
@@ -388,7 +405,18 @@ def main():
         default=[],
         help="Report a safety stop separately from measured throughput",
     )
+    parser.add_argument(
+        "--component",
+        type=Path,
+        action="append",
+        default=[],
+        help="Hashed component review of a combined comparison window (repeat per component)",
+    )
     args = parser.parse_args()
+    components = {}
+    for path in args.component:
+        raw = path.read_bytes()
+        components[sha256(raw).hexdigest()] = json.loads(raw)
     windows = [window(*w) for w in args.window]
     scope_bytes = args.scope.read_bytes()
     scope_hash = sha256(scope_bytes).hexdigest()
@@ -401,7 +429,9 @@ def main():
             raise ValueError("Window does not reference the supplied backlog snapshot")
     print(
         json.dumps(
-            dashboard(windows, scope["observed_ns"], args.decision, args.stopped),
+            dashboard(
+                windows, scope["observed_ns"], args.decision, args.stopped, components
+            ),
             indent=2,
             ensure_ascii=False,
         )

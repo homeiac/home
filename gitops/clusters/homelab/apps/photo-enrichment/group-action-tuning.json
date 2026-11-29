@@ -31,7 +31,7 @@
       },
       "options": {
         "mode": "markdown",
-        "content": "The 3 Mac / 3 RTX candidate stopped during warm-up when camera frame skipping reached 9.6 fps. The five-minute pre-change control delivered zero reader-verified group photos, with one Mac group job running and no RTX group job across 31 samples. The historical reference delivered 19. A lower-concurrency measurement is pending."
+        "content": "**Provisional.** Three Mac group lanes with zero RTX delivered 6 reader-verified photos in ten minutes (0.60/min). Seven terminal dispositions imply 680.7 hours for the frozen queue. Both five-minute halves delivered 3 verified photos. Actual Mac claims fell to one during the second half. Adding three RTX lanes, and then one continuously active RTX lane, triggered camera safety stops during warm-up. The one-RTX arm recorded 8.8–9.4 skipped frames/s across distinct updates. Neither stopped arm yielded a qualifying finish estimate. Further measurements are pending."
       }
     },
     {
@@ -108,7 +108,7 @@
         "x": 0,
         "y": 8,
         "w": 24,
-        "h": 7
+        "h": 8
       },
       "datasource": {
         "type": "prometheus",
@@ -156,6 +156,27 @@
           "legendFormat": "Before change · 5 min control · Combined",
           "instant": true,
           "range": false
+        },
+        {
+          "refId": "Q7",
+          "expr": "vector(6 * 60 / 600.0)",
+          "legendFormat": "After · 3 Mac / 0 RTX · 10 min · Mac Metal",
+          "instant": true,
+          "range": false
+        },
+        {
+          "refId": "Q8",
+          "expr": "vector(0 * 60 / 600.0)",
+          "legendFormat": "After · 3 Mac / 0 RTX · 10 min · RTX 3070",
+          "instant": true,
+          "range": false
+        },
+        {
+          "refId": "Q9",
+          "expr": "vector(6 * 60 / 600.0)",
+          "legendFormat": "After · 3 Mac / 0 RTX · 10 min · Combined",
+          "instant": true,
+          "range": false
         }
       ],
       "description": "Each distinct native photo with at least one action confirmed in the served private reader counts once. Combined includes both backends. Values are fixed to the recorded intervals.",
@@ -186,13 +207,13 @@
       "title": "Queue disposition and projected finish",
       "gridPos": {
         "x": 0,
-        "y": 15,
+        "y": 16,
         "w": 24,
-        "h": 7
+        "h": 8
       },
       "options": {
         "mode": "markdown",
-        "content": "| Window | Complete checkpoints (Mac / RTX) | Reader-verified photos (Mac / RTX) | Terminal photos | Terminal/min | Time remaining | Projected finish |\n|---|---|---|---|---|---|---|\n| Historical reference · 10 min | 19 (6 / 13) | 19 (6 / 13) | 19 | 1.90 | 250.8 h | 2026-12-10 05:31:47 UTC |\n| Before change · 5 min control | 0 (0 / 0) | 0 (0 / 0) | 0 | 0.00 | No pace | Unavailable |\n\nAll projections use the same **28,589 pending or running photos** observed at 2026-11-29 18:44:57 UTC. Terminal photos include completed, reused, withheld and permanently failed photos. The estimate assumes a stable mix and no arrivals. The number of remaining photos capable of yielding a supported action is unknown."
+        "content": "| Window | Complete checkpoints (Mac / RTX) | Reader-verified photos (Mac / RTX) | Terminal photos | Terminal/min | Time remaining | Projected finish |\n|---|---|---|---|---|---|---|\n| Historical reference · 10 min | 19 (6 / 13) | 19 (6 / 13) | 19 | 1.90 | 250.8 h | 2026-12-10 05:31:47 UTC |\n| Before change · 5 min control | 0 (0 / 0) | 0 (0 / 0) | 0 | 0.00 | No pace | Unavailable |\n| After · 3 Mac / 0 RTX · 10 min | 6 (6 / 0) | 6 (6 / 0) | 7 | 0.70 | 680.7 h | 2026-12-28 03:26:23 UTC |\n\nAll projections use the same **28,589 pending or running photos** observed at 2026-11-29 18:44:57 UTC. Terminal photos include completed, reused, withheld and permanently failed photos. The estimate assumes a stable mix and no arrivals. The number of remaining photos capable of yielding a supported action is unknown."
       }
     },
     {
@@ -201,7 +222,7 @@
       "title": "Live complete checkpoints per minute by GPU",
       "gridPos": {
         "x": 0,
-        "y": 22,
+        "y": 24,
         "w": 24,
         "h": 8
       },
@@ -268,13 +289,13 @@
       "title": "Actor support and processing outcomes",
       "gridPos": {
         "x": 0,
-        "y": 30,
+        "y": 32,
         "w": 24,
-        "h": 7
+        "h": 8
       },
       "options": {
         "mode": "markdown",
-        "content": "| Window | Actions read back | Actors with actions | Actor abstentions | Withheld photos | Deferred jobs | Terminal errors | Readback failures |\n|---|---|---|---|---|---|---|---|\n| Historical reference · 10 min | 95 | 95 | 36 | 0 | 1 | 0 | 0 |\n| Before change · 5 min control | 0 | 0 | 0 | 0 | 0 | 0 | 0 |\n\nThe reader check covers saved action and native actor bindings. Semantic accuracy and canonical PostgreSQL publication were unmeasured in these windows. A retry can later finish."
+        "content": "| Window | Actions read back | Actors with actions | Actor abstentions | Withheld photos | Deferred jobs | Terminal errors | Readback failures |\n|---|---|---|---|---|---|---|---|\n| Historical reference · 10 min | 95 | 95 | 36 | 0 | 1 | 0 | 0 |\n| Before change · 5 min control | 0 | 0 | 0 | 0 | 0 | 0 | 0 |\n| After · 3 Mac / 0 RTX · 10 min | 28 | 28 | 10 | 0 | 0 | 1 | 0 |\n\nThe reader check covers saved action and native actor bindings. Semantic accuracy and canonical PostgreSQL publication were unmeasured in these windows. A retry can later finish."
       }
     },
     {
@@ -283,13 +304,13 @@
       "title": "Terminal job latency and protected participant progress",
       "gridPos": {
         "x": 0,
-        "y": 37,
+        "y": 40,
         "w": 24,
-        "h": 7
+        "h": 8
       },
       "options": {
         "mode": "markdown",
-        "content": "| Window | Mac p95 | RTX p95 | Combined p95 | Most frequent running Mac / RTX | Participant photos scanned |\n|---|---|---|---|---|---|\n| Historical reference · 10 min | 671.3 s | 221.1 s | 671.3 s | Unobserved | Unobserved |\n| Before change · 5 min control | No terminal observation | No terminal observation | No terminal observation | 1 / 0 (31/31 samples) | 14 |\n\nSmall samples make p95 sensitive to a single slow photo. Participant scans are a separate workload and carry no group-action completion credit."
+        "content": "| Window | Mac p95 | RTX p95 | Combined p95 | Running Mac / RTX × samples | Participant photos scanned |\n|---|---|---|---|---|---|\n| Historical reference · 10 min | 671.3 s | 221.1 s | 671.3 s | Unobserved | Unobserved |\n| Before change · 5 min control | No terminal observation | No terminal observation | No terminal observation | 1 / 0 × 31 | 14 |\n| After · 3 Mac / 0 RTX · 10 min | 445.2 s | No terminal observation | 445.2 s | W1: 3 / 0 × 31 · W2: 1 / 0 × 5, 2 / 0 × 11, 3 / 0 × 15 | 24 |\n\nSmall samples make p95 sensitive to a single slow photo. Participant scans are a separate workload and carry no group-action completion credit."
       }
     },
     {
@@ -298,13 +319,13 @@
       "title": "Window timing and receipt references",
       "gridPos": {
         "x": 0,
-        "y": 44,
+        "y": 48,
         "w": 24,
-        "h": 7
+        "h": 8
       },
       "options": {
         "mode": "markdown",
-        "content": "| Window | Start | End | Seconds | Collection | Review SHA-256 prefix |\n|---|---|---|---|---|---|\n| Historical reference · 10 min | 2026-11-29 18:33:52 UTC | 2026-11-29 18:43:52 UTC | 600.00 | Retrospective | `fd71307e07754232` |\n| Before change · 5 min control | 2026-11-29 18:44:57 UTC | 2026-11-29 18:49:57 UTC | 300.00 | Forward sampled | `11f320ecc265b938` |\n\nRetrospective windows reconstruct queue outcomes and check the current served card. A forward window also captures the running lane and peer samples."
+        "content": "| Window | Start | End | Seconds | Collection | Review SHA-256 prefix |\n|---|---|---|---|---|---|\n| Historical reference · 10 min | 2026-11-29 18:33:52 UTC | 2026-11-29 18:43:52 UTC | 600.00 | Retrospective | `fd71307e07754232` |\n| Before change · 5 min control | 2026-11-29 18:44:57 UTC | 2026-11-29 18:49:57 UTC | 300.00 | Forward sampled | `11f320ecc265b938` |\n| After · 3 Mac / 0 RTX · 10 min | 2026-11-29 18:55:00 UTC | 2026-11-29 19:05:00 UTC | 600.00 | 2 consecutive windows | `8f42d0aa4775a272` |\n\nRetrospective windows reconstruct queue outcomes and check the current served card. A forward window also captures the running lane and peer samples."
       }
     },
     {
@@ -313,13 +334,13 @@
       "title": "Configurations stopped during warm-up",
       "gridPos": {
         "x": 0,
-        "y": 51,
+        "y": 56,
         "w": 24,
         "h": 7
       },
       "options": {
         "mode": "markdown",
-        "content": "| Group GPU lanes | Observed reason for stop | Stop receipt SHA-256 prefix |\n|---|---|---|\n| 3 Mac Metal / 3 RTX | All six hardware snapshots saw 3 Mac and 3 RTX group claims. The Mac had 4/4 processing contexts in five snapshots, and a separate participant lane was reserved. Camera frame skipping reached 9.6 fps during warm-up. The service guard stopped the arm. A later control with zero group RTX jobs also showed camera skips, so the RTX contribution remains uncertain. Warm-up and drain lasted 106.5 s. Two previously deferred photos were outside the fixed cohort. One had actions read back and one timed out. | `f23609180f5fad5f` |\n\nThese configurations have no closed comparison window. Their five-minute throughput and finish time remain unmeasured."
+        "content": "| Group GPU lanes | Observed reason for stop | Stop receipt SHA-256 prefix |\n|---|---|---|\n| 3 Mac Metal / 3 RTX | All six hardware snapshots saw 3 Mac and 3 RTX group claims. The Mac had 4/4 processing contexts in five snapshots, and a separate participant lane was reserved. Camera frame skipping reached 9.6 fps during warm-up. The service guard stopped the arm. A later control with zero group RTX jobs also showed camera skips, so the RTX contribution remains uncertain. Warm-up and drain lasted 106.5 s. Two previously deferred photos were outside the fixed cohort. One had actions read back and one timed out. | `f23609180f5fad5f` |\n| 3 Mac Metal / 1 RTX · full duty | One RTX group lane was active. Across three distinct camera samples, processing fell from 6.6 to 5.7 fps at about 15 incoming fps. Skips rose from 8.8 to 9.4 fps and rolling detector time from 333 to 768 ms. The safety guard stopped this full-duty setting before measurement. During 224.9 s of warm-up and drain, Mac delivered 3 and RTX delivered 13 reader-verified photos; 2 photos were withheld. This diagnostic demonstrates the RTX worker did useful work. | `a02e45f6107ce989` |\n\nThese configurations have no closed comparison window. Their five-minute throughput and finish time remain unmeasured."
       }
     }
   ]

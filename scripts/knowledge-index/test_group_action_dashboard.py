@@ -102,6 +102,8 @@ class GroupActionDashboardTest(unittest.TestCase):
             str(scope),
             "--decision",
             "Retain current settings",
+            "--component",
+            str(self.path),
         ]
         with (
             patch.object(sys, "argv", argv),
@@ -109,7 +111,7 @@ class GroupActionDashboardTest(unittest.TestCase):
         ):
             runpy.run_path(report.__file__, run_name="__main__")
         self.assertNotIn("private-", collected.getvalue())
-        self.assertIn("1 / 0 (6/7 samples)", collected.getvalue())
+        self.assertIn("1 / 0 × 6", collected.getvalue())
         self.data["scope_sha256"] = "x"
         self.load()
         with (
@@ -147,6 +149,24 @@ class GroupActionDashboardTest(unittest.TestCase):
         stop.write_text("{}")
         with self.assertRaisesRegex(ValueError, "unclosed measurement window"):
             report.dashboard([self.load()], 1, "Held", rows)
+
+    def test_combined_window_uses_only_its_pinned_component_occupancies(self):
+        self.data["components"] = [{"review_sha256": "aaa"}]
+        w = self.load()
+        with self.assertRaisesRegex(ValueError, "hashed component"):
+            report.dashboard([w], 1, "Hold")
+        board = report.dashboard(
+            [w],
+            1,
+            "Hold",
+            components={
+                "aaa": {
+                    "lane_mix_samples": {'{"mac-metal":1}': 5, '{"mac-metal":3}': 26}
+                }
+            },
+        )
+        costs = next(p for p in board["panels"] if p["id"] == 5)["options"]["content"]
+        self.assertIn("W1: 1 / 0 × 5, 3 / 0 × 26", costs)
 
     def test_different_fixed_cohorts_cannot_be_compared(self):
         before = self.load()
