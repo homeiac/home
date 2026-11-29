@@ -331,3 +331,25 @@ direct user authorization, not a completed pilot or measured scalability result.
 No broad discovery restart or new manager paperwork gate is required for that named
 scope. Candidate motion, confirmed swing, identity and outcome remain separate;
 existing resource ownership and production publication boundaries still apply.
+
+### Multiple participants and existing schema seams
+
+The user explicitly requires the shared life-stage-action model: separate scoped
+people, timed actions and supported participant relationships. The manager verified
+the merged `memory-acceptance/openlabel_album.py` action/role relations, native face
+binder, card projection, validation and revision writer at `be6afb1`, and the cricket
+adapter's reuse of that module. Photo marked-caption offsets are text positions,
+not video timestamps. These seams do not by themselves implement anonymous temporal
+track publication or make a track a native person ID.
+
+Knowledge Index supplied branch-only `group_activity.py` observation, grouping and
+reader seams plus projection verification from PR #307 at `98de2041`. Reuse their
+participant/target semantics, not a photo-specific inference method or an assumption
+that this branch is merged. The implementation owner also reported a challenger
+finding that repeated-start decoding is unsuitable for its dense sampling approach
+and selected chronological decoding. That is a proposed execution choice, not a
+measured throughput result. Preserve observed clocks/geometry, durable selected
+evidence and actual stage traces while measuring access-pattern costs. Multiple
+people and independent actions must not collapse into a single scene-motion label;
+unresolved associations stay explicit. CPU start remains coordinated with the photo
+owner's current comparison window, without altering protected photo allocations.
