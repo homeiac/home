@@ -168,7 +168,8 @@ for (const item of JSON.parse((journey || document.getElementById('scenes')).tex
         label += ' · turned ' + age + ' in ' + tag.provenance.capture.capture_year;
       }
       if (tag.visual_disagreement) label += ' · visual estimate disagrees';
-      if (tag.recorded_date_conflict || tag.status === 'conflict') label += ' · age/date conflict';
+      if (tag.recorded_date_conflict || tag.other_age_evidence_conflict || tag.capture_evidence_conflict || tag.status === 'conflict') label += ' · age/date conflict';
+      if (tag.provenance.camera_sequence_conflict) label += ' · camera date conflicts with reviewed photos in this sequence';
       renderClaim({subject:id, spans:[{face:id},{text:' · ' + label}]});
     }
   }

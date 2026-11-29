@@ -10,6 +10,7 @@ from contextlib import closing
 from pathlib import Path
 from uuid import UUID
 
+from age_camera_history import camera_clock_conflicts
 from age_rules import AGE_MAP, KNOWN_STAGES, derive_age, stage_for_age
 from review_openlabel import atomic_page
 
@@ -68,7 +69,11 @@ def owner_facts(pilot: Path) -> tuple[dict, set, set, dict]:
 
 
 def effective_tag(visual, birth, capture, recorded, composite, reason=None):
-    if reason == "owner_disputed_capture" and capture:
+    if (
+        reason
+        in {"owner_disputed_capture", "camera_sequence_conflicts_with_reviewed_dates"}
+        and capture
+    ):
         # Two matching clocks can repeat the same wrong date. Keep their values
         # for review, but never count that pair as evidence of a model error.
         capture = {**capture, "reliability": "disputed"}
@@ -146,11 +151,20 @@ def fill(db: sqlite3.Connection, root: Path, pilot: Path, pg) -> dict:
     db.execute("""CREATE TABLE face_age_tags(face TEXT PRIMARY KEY REFERENCES faces(face),
         stage TEXT,status TEXT NOT NULL,visual_stage TEXT,previous_stage TEXT,flagged INTEGER NOT NULL,detail TEXT NOT NULL)""")
     # Older projections and developer fixtures only store asset and checksum.
-    day_column = (
-        "p.day"
-        if any(col[1] == "day" for col in db.execute("PRAGMA table_info(photos)"))
-        else "m.day"
+    photo_columns = {col[1] for col in db.execute("PRAGMA table_info(photos)")}
+    clock_conflicts = (
+        camera_clock_conflicts(
+            db.execute(
+                "SELECT asset,path,checksum,make,model FROM photos WHERE model IS NOT NULL"
+            ),
+            captures,
+            approved,
+            disputed,
+        )
+        if {"make", "model"} <= photo_columns
+        else {}
     )
+    day_column = "p.day" if "day" in photo_columns else "m.day"
     rows = db.execute(f"""SELECT f.face,f.photo,f.person,f.box,p.checksum,j.input,j.outcome,r.card,{day_column}
         FROM faces f JOIN photos p ON p.asset=f.photo
         LEFT JOIN raw.photos m ON m.id=f.photo AND m.checksum=p.checksum
@@ -174,6 +188,7 @@ def fill(db: sqlite3.Connection, root: Path, pilot: Path, pg) -> dict:
     delta_photos = set()
     modified = set()
     scanned = set()
+    checked = set()
     ranks = {name: i for i, (_, _, name) in enumerate(AGE_MAP)}
     for fid, asset, person, box, checksum, raw, out, card, day in rows:
         saved = json.loads(out or "{}")
@@ -192,6 +207,9 @@ def fill(db: sqlite3.Connection, root: Path, pilot: Path, pg) -> dict:
         cap = captures.get(asset, {})
         if cap.get("checksum") != checksum:
             cap = {}
+        elif cap and cap.get("reason") != "deferred":
+            checked.add(asset)
+        clock_evidence = cap
         owner_entry = approved.get(asset, {})
         reviewed = json.loads(card or "{}")
         depicted = any(
@@ -217,6 +235,8 @@ def fill(db: sqlite3.Connection, root: Path, pilot: Path, pg) -> dict:
                 "semantic_kind": "capture",
                 "reliability": "confirmed",
             }
+        elif asset in clock_conflicts:
+            reason = "camera_sequence_conflicts_with_reviewed_dates"
         elif cap.get("reliability") == "conflict":
             reason = "capture_sources_disagree"
         elif (
@@ -230,6 +250,8 @@ def fill(db: sqlite3.Connection, root: Path, pilot: Path, pg) -> dict:
         tag = effective_tag(
             visual, years.get(person), cap or None, day, composite, reason
         )
+        if asset in clock_conflicts:
+            tag["provenance"]["camera_sequence_conflict"] = clock_conflicts[asset]
         if not reason and not composite:
             relation = relative_review(saved, identities, years, asset, checksum)
             if (
@@ -255,23 +277,44 @@ def fill(db: sqlite3.Connection, root: Path, pilot: Path, pg) -> dict:
                     reference_face=reference_face,
                     reference_person=provenance["reference_person"],
                 )
-            if (
-                type(owner_entry.get("age")) is int
-                and subjects.get(asset) == person
-                and person
-                and multiplicity[(asset, person)] == 1
+        if (
+            not composite
+            and type(owner_entry.get("age")) is int
+            and subjects.get(asset) == person
+            and person
+            and multiplicity[(asset, person)] == 1
+        ):
+            exact = owner_entry["age"]
+            if tag["status"] == "conflict" or (
+                tag["status"] == "derived"
+                and tag["effective_stage"] != stage_for_age(exact)
             ):
-                exact = owner_entry["age"]
-                tag.update(
-                    status="derived",
-                    effective_stage=stage_for_age(exact),
-                    basis="owner confirmed age in this photo",
-                    age_turned=None,
-                    reviewed_age=exact,
+                tag["other_age_evidence_conflict"] = True
+            tag.update(
+                status="derived",
+                effective_stage=stage_for_age(exact),
+                basis="owner confirmed age in this photo",
+                age_turned=None,
+                reviewed_age=exact,
+            )
+            tag["visual_disagreement"] = (
+                visual in KNOWN_STAGES and visual != tag["effective_stage"]
+            )
+        confirmed = owner_entry.get("confirmed_capture_date")
+        if (
+            confirmed
+            and not composite
+            and (
+                clock_evidence.get("reliability") == "conflict"
+                or (
+                    clock_evidence.get("reliability") == "corroborated"
+                    and clock_evidence.get("date") != confirmed
                 )
-                tag["visual_disagreement"] = (
-                    visual in KNOWN_STAGES and visual != tag["effective_stage"]
-                )
+            )
+        ):
+            tag["capture_evidence_conflict"] = True
+            tag["provenance"]["other_capture_evidence"] = clock_evidence
+            tag["reasons"].append("camera_or_takeout_disagrees_with_owner_capture")
         provenance = tag["provenance"]
         if person in years:
             provenance["birth_source"] = (
@@ -286,6 +329,8 @@ def fill(db: sqlite3.Connection, root: Path, pilot: Path, pg) -> dict:
             tag["status"] == "conflict"
             or tag["recorded_date_conflict"]
             or tag["visual_disagreement"]
+            or tag.get("other_age_evidence_conflict")
+            or tag.get("capture_evidence_conflict")
         )
         payload = json.dumps(tag, ensure_ascii=False, separators=(",", ":"))
         db.execute(
@@ -340,8 +385,8 @@ def fill(db: sqlite3.Connection, root: Path, pilot: Path, pg) -> dict:
             )
             group[direction] += 1
     counts.update(affected_photos=len(modified), photos_with_faces=len(scanned))
-    counts["capture_assets_checked"] = len(scanned.intersection(captures))
-    counts["capture_assets_pending"] = len(scanned.difference(captures))
+    counts["capture_assets_checked"] = len(checked)
+    counts["capture_assets_pending"] = len(scanned - checked)
     counts["library_photos"] = db.execute("SELECT count(*) FROM photos").fetchone()[0]
     counts["elapsed_seconds"] = round(time.monotonic() - start, 3)
     counts["observed"] = time.time()

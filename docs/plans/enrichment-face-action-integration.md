@@ -128,3 +128,9 @@ refreshes. Measure unique face category transitions, affected photos, conflicts,
 missing evidence and per-person direction of visual errors. Compare the reader
 and query against persisted tags, and replay unchanged inputs. This stage adds
 no requests to the shared inference pool.
+
+During readback, test matching clocks against reviewed camera history. When the
+owner has disputed a camera year, compare its numbered files with ordered,
+owner-dated photos in the same library, folder family and camera model. Flag
+contradictions supported by two reference photos and retain their IDs. A
+numbering conflict can withhold a date but cannot supply a replacement year.

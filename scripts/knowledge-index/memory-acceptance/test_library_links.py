@@ -186,6 +186,28 @@ class LinkTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Dangling"):
             validate_card(card)
 
+    def test_age_filter_matches_the_same_current_face_and_stage(self):
+        self.db.executescript("""
+            ALTER TABLE photos ADD COLUMN checksum DEFAULT 'v1';
+            ATTACH DATABASE ':memory:' AS source;
+            CREATE TABLE source.photos(asset, checksum);
+            CREATE TABLE source.faces(face, photo, person, name, box);
+            CREATE TABLE source.face_age_tags(face, status, stage, flagged, detail);
+            INSERT INTO source.photos SELECT id, checksum FROM main.photos;
+            INSERT INTO source.faces SELECT asset, photo, person, name, json_extract(input, '$.box') FROM jobs;
+            INSERT INTO source.face_age_tags VALUES ('first','derived','adult',0,NULL),
+                ('second','derived','young_adult',1,NULL);
+        """)
+        query = {"view": ["age-derived"], "q": ["Old name"], "stage": ["young_adult"]}
+        self.assertIn("0 photos", page(self.db, query, current=True))
+        query["stage"] = ["adult"]
+        self.assertIn("1 photos", page(self.db, query, current=True))
+        query["stage"] = ["invalid"]
+        with self.assertRaisesRegex(ValueError, "Unknown life stage"):
+            page(self.db, query, current=True)
+        query = {"view": ["age-conflicts"], "q": ["Old name"]}
+        self.assertIn("0 photos", page(self.db, query, current=True))
+
     def test_verified_reference_replaces_noun_and_adds_action_participant(self):
         spans = [
             {

@@ -217,8 +217,11 @@ def collect(
         if (asset, checksum) != (expected[0], expected[2]):
             raise ValueError("Unexpected source binding in reply")
         if record.get("reuse"):
-            fact = previous[asset]
-            if fact["checksum"] != checksum or fact["version"] != record["reuse"]:
+            fact = previous.get(asset, {})
+            if (
+                fact.get("checksum") != checksum
+                or fact.get("version") != record["reuse"]
+            ):
                 raise ValueError("Cached capture evidence changed")
             counts["reused"] += 1
         elif record.get("reason"):

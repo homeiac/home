@@ -67,6 +67,16 @@ def report(root: Path, person: str = "") -> dict:
                 args,
             )
         )
+        result["category_changes"] = [
+            {"before": before, "after": after, "faces": n, "photos": photos}
+            for before, after, n, photos in db.execute(
+                "SELECT a.previous_stage,a.stage,count(*),count(distinct f.photo)"
+                + match
+                + " AND a.previous_stage IS NOT a.stage GROUP BY a.previous_stage,a.stage"
+                + " ORDER BY count(*) DESC,a.previous_stage,a.stage",
+                args,
+            )
+        ]
         ranks = {stage: i for i, (_, _, stage) in enumerate(AGE_MAP)}
         directions = {"underestimated": 0, "overestimated": 0, "matched": 0}
         for visual, stage, n in db.execute(

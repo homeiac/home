@@ -54,6 +54,7 @@ class AgeProjectionTest(unittest.TestCase):
         self.owner_facts = {}
         self.composites = {}
         self.exact_subjects = []
+        self.camera_history = []
         self.saved = sqlite3.connect(self.root / "library.sqlite3")
         self.addCleanup(self.saved.close)
         self.saved.executescript("""
@@ -104,6 +105,15 @@ class AgeProjectionTest(unittest.TestCase):
                 "INSERT INTO metadata VALUES(?,?,?)", (OWNER, LIBRARY, time.time())
             )
             db.execute("INSERT INTO photos VALUES(?,?)", (PHOTO, CHECKSUM))
+            if self.camera_history:
+                for col in ("path", "make", "model"):
+                    db.execute(f"ALTER TABLE photos ADD COLUMN {col} TEXT")
+                db.execute(
+                    "UPDATE photos SET path='Photos from 2000/IMG_0340.JPG',make='A',model='B'"
+                )
+                db.executemany(
+                    "INSERT INTO photos VALUES(?,?,?,?,?)", self.camera_history
+                )
             db.executemany("INSERT INTO faces VALUES(?,?,?,?,?)", self.rows)
             with (
                 patch("socket.socket", side_effect=AssertionError("network")),
@@ -166,12 +176,52 @@ class AgeProjectionTest(unittest.TestCase):
         self.assertEqual(tag["status"], "conflict")
         self.assertIsNone(tag["effective_stage"])
         self.assertFalse(tag["visual_disagreement"])
-        self.assertNotIn(
-            "visual_stage_disagrees_with_reliable_age", tag["reasons"]
-        )
+        self.assertNotIn("visual_stage_disagrees_with_reliable_age", tag["reasons"])
         self.disputed.clear()
         self.captures[PHOTO]["checksum"] = "previous-version"
-        self.assertIsNone(self.project()[0][FACE]["effective_stage"])
+        tags, counts = self.project()
+        self.assertIsNone(tags[FACE]["effective_stage"])
+        self.assertEqual(counts["capture_assets_pending"], 1)
+        self.captures[PHOTO] = {
+            "reliability": "unknown",
+            "reason": "deferred",
+            "checksum": CHECKSUM,
+        }
+        self.assertEqual(self.project()[1]["capture_assets_pending"], 1)
+
+    def test_confirmed_capture_preserves_disagreeing_machine_evidence(self):
+        self.owner_facts[PHOTO] = {"confirmed_capture_date": "2010-02-03"}
+        self.save_prediction(stage="adult")
+        tags, counts = self.project()
+        self.assertEqual(tags[FACE]["effective_stage"], "adult")
+        self.assertTrue(tags[FACE]["capture_evidence_conflict"])
+        self.assertEqual(counts["flagged_conflicts"], 1)
+        self.assertEqual(
+            tags[FACE]["provenance"]["other_capture_evidence"]["date"], "2005-07-13"
+        )
+
+    def test_camera_sequence_rejects_copied_clock_and_preserves_contrary_review(self):
+        self.save_prediction(stage="young_adult")
+        self.captures[PHOTO]["date"] = "2000-03-10"
+        for i, date in [(21, "2002-03-04"), (38, "2003-04-16"), (347, "2000-03-12")]:
+            asset = identifier(1000 + i)
+            self.camera_history.append(
+                (asset, CHECKSUM, f"Photos from {date[:4]}/IMG_{i:04d}.JPG", "A", "B")
+            )
+            self.captures[asset] = dict(self.captures[PHOTO], date=date)
+            if i == 347:
+                self.disputed[asset] = {"date_status": "owner disputed"}
+            else:
+                self.owner_facts[asset] = {"confirmed_capture_date": date}
+        tag = self.project()[0][FACE]
+        self.assertEqual(tag["status"], "conflict")
+        self.assertIsNone(tag["effective_stage"])
+        self.assertFalse(tag["visual_disagreement"])
+        self.assertEqual(
+            len(tag["provenance"]["camera_sequence_conflict"]["reviewed_anchors"]), 2
+        )
+        self.owner_facts[PHOTO] = {"confirmed_capture_date": "2006-03-10"}
+        self.assertEqual(self.project()[0][FACE]["effective_stage"], "adult")
 
     def test_owner_and_registry_birth_conflict(self):
         self.registered = [(SUBJECT, 1980)]
@@ -263,6 +313,12 @@ class AgeProjectionTest(unittest.TestCase):
         self.assertEqual(tags[FACE]["effective_stage"], "young_adult")
         self.assertNotIn("reviewed_age", tags[PEER])
         self.assertIsNone(tags[PEER]["effective_stage"])
+        self.disputed[PHOTO] = {"date_status": "owner disputed"}
+        tags, counts = self.project()
+        self.assertEqual(tags[FACE]["reviewed_age"], 18)
+        self.assertTrue(tags[FACE]["other_age_evidence_conflict"])
+        self.assertIsNone(tags[PEER]["effective_stage"])
+        self.assertEqual(counts["flagged_conflicts"], 2)
         self.rows[1] = (PEER, PHOTO, SUBJECT, "Duplicate detection", json.dumps(BOX))
         tags, _ = self.project()
         self.assertFalse(any("reviewed_age" in tag for tag in tags.values()))

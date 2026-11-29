@@ -14,7 +14,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlencode, urlsplit
 from uuid import UUID
 
-from age_rules import KNOWN_STAGES
+from age_rules import AGE_MAP, KNOWN_STAGES
 from library_backfill import HERE
 from library_links import (
     action_spans,
@@ -259,9 +259,10 @@ def page(db, query, *, current=False, root=None):
         ).fetchone()
     )
     if has_age:
-        clauses["age-conflicts"] = (
-            "EXISTS (SELECT 1 FROM source.faces f JOIN source.face_age_tags a ON a.face=f.face WHERE f.photo=p.id AND a.flagged=1)"
-        )
+        clauses.update({"age-conflicts": "1", "age-derived": "1"})
+    stage = query.get("stage", [""])[0] if view == "age-derived" else ""
+    if stage and stage not in KNOWN_STAGES:
+        raise ValueError("Unknown life stage")
     if view not in clauses:
         view = "ocr"
     try:
@@ -277,9 +278,22 @@ def page(db, query, *, current=False, root=None):
         values.append(asset)
     if current:
         where += " AND EXISTS (SELECT 1 FROM source.photos s WHERE s.asset=p.id AND s.checksum=p.checksum)"
-    if q and view == "age-conflicts":
-        where += " AND EXISTS (SELECT 1 FROM source.faces f JOIN source.face_age_tags a ON a.face=f.face WHERE f.photo=p.id AND a.flagged=1 AND f.name=? COLLATE NOCASE)"
-        values.append(q)
+    if has_age and view in {"age-conflicts", "age-derived"}:
+        filters = [
+            "f.photo=p.id",
+            "a.flagged=1" if view == "age-conflicts" else "a.status='derived'",
+        ]
+        if q:
+            filters.append("f.name=? COLLATE NOCASE")
+            values.append(q)
+        if stage:
+            filters.append("a.stage=?")
+            values.append(stage)
+        where += (
+            " AND EXISTS (SELECT 1 FROM source.faces f JOIN source.face_age_tags a ON a.face=f.face WHERE "
+            + " AND ".join(filters)
+            + ")"
+        )
     elif q:
         where += " AND (p.id IN (SELECT photo FROM words WHERE words MATCH ?)"
         values.append(
@@ -369,11 +383,21 @@ def page(db, query, *, current=False, root=None):
     }
     if has_age:
         labels["age-conflicts"] = "Flagged age tags"
+        labels["age-derived"] = "Ages supported by dates or review"
     options = "".join(
         f'<option value="{k}" {"selected" if k == view else ""}>{label}</option>'
         for k, label in labels.items()
     )
-    controls = f'<p>Select a name to highlight its face. Select an action to highlight its actor. Life stages use birth and capture evidence when available. Visual estimates and conflicts are labeled. Other-person references remain unlinked unless verified.</p><form><label>Show <select name="view">{options}</select></label> <label>Image text or name <input name="q" value="{escape(q, quote=True)}"></label> <button>Search</button></form>'
+    stage_control = ""
+    if view == "age-derived":
+        choices = '<option value="">Any stage</option>' + "".join(
+            f'<option value="{key}" {"selected" if key == stage else ""}>{key.replace("_", " ")}</option>'
+            for _, _, key in AGE_MAP
+        )
+        stage_control = (
+            f'<label>Life stage <select name="stage">{choices}</select></label> '
+        )
+    controls = f'<p>Select a name to highlight its face. Select an action to highlight its actor. Life stages use birth and capture evidence when available. Visual estimates and conflicts are labeled. Other-person references remain unlinked unless verified.</p><form><label>Show <select name="view">{options}</select></label> <label>Image text or name <input name="q" value="{escape(q, quote=True)}"></label> {stage_control}<button>Search</button></form>'
     if root is not None and (root / "participant-progress.json").is_file():
         progress = json.loads((root / "participant-progress.json").read_text())
         controls = (
@@ -386,7 +410,17 @@ def page(db, query, *, current=False, root=None):
         if 1 <= n <= pages:
             controls += (
                 ' <a href="?'
-                + escape(urlencode({"view": view, "q": q, "page": n}), quote=True)
+                + escape(
+                    urlencode(
+                        {
+                            "view": view,
+                            "q": q,
+                            "page": n,
+                            **({"stage": stage} if stage else {}),
+                        }
+                    ),
+                    quote=True,
+                )
                 + '">'
                 + label
                 + "</a>"
