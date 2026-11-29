@@ -59,6 +59,15 @@ Unresolved identities stay usable as anonymous scoped references and can be mapp
 later without relabeling the original observations. Do not prescribe an extractor
 or require every modality for every analysis.
 
+Use native or self-describing identity evidence before asking the user to label
+every entity. Content can support automatic attribution under the task's authorized
+policy: for example, a source-linked self-introduction may name a speaker cluster.
+Retain the exact claim/span, attributed speaker, method and uncertainty; distinguish
+self-identification from someone else's introduction, a mention, quotation or an
+uncertain recognized name. Later cross-source matching is a separate claim. Human
+correction remains available; human naming is not mandatory for every supported
+attribution, and an automatic attribution does not create a native identity record.
+
 Transcription was a missing prerequisite in the recording-edit incident linked
 below, not the generic pipeline. Whatever representation is selected, qualify its
 content, attribution and boundary precision before relying on it for a dependent

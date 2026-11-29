@@ -34,6 +34,9 @@ Derive addressable source-bound units with extent, typed attributes, participant
 references, provenance and uncertainty. Keep local clusters/tracks, cross-source
 matches and confirmed person mappings distinct and correctable without repeating
 compatible extraction. A whole-file transcript or description is not attribution.
+Exploit native/self-describing identity evidence before requesting manual labels;
+source-backed automatic attribution and later matching are separate claims, with
+uncertainty and correction preserved rather than mandatory human naming.
 Source alignment does not establish meaning. Test the requested category against
 a near miss; separate integrity, semantics, boundary precision and output fidelity,
 and invalidate rejected interpretations. Choose representations from the outcome,

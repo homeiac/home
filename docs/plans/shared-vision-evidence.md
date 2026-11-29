@@ -86,6 +86,13 @@ queries before scaling. All gates below are currently open.
 | S12 audio and typed attributes | Validate numeric/enum/reference types, units, targets, cardinality and timed values on independently addressable sections/utterances. Stereo/resampling/VAD gaps, clipped utterances, offset/drift and overlapping speakers retain exact source mapping and explicit export precision loss. Distinguish within-recording speaker clusters, cross-recording voice matches and reviewed person mappings; repeated local labels, unknown/conflicting matches and split/merge corrections must not fabricate identity or misattach content. Anonymous-voice and later person-filtered queries use current mappings; with analytical endpoints disabled, mapping/attribute corrections change membership without repeating compatible ASR/diarization/voice extraction. Local speaker IDs do not become people; acoustic measurements do not become tone judgments. |
 | S13 cheering and multimodal retrieval | “Highlights with lots of cheering” uses stored sound-event spans, deduplicated duration/coverage and declared intensity/rubric scope linked to the correct moment. Loud music/commentary, gain changes, clipping, unrelated later cheers and missing/silent/unprocessed audio are counterexamples. With analytical endpoints disabled, tone/cheering queries make zero ASR/diarization/audio-feature/sound-model/LLM calls, including cold caches. Normal client playback remains available. |
 
+S12 also exercises source-backed automatic attribution: a clear self-introduction
+may name its own speaker cluster without mandatory manual labeling. Fixtures must
+separate another person's introduction, mention/quotation, ambiguous recognized
+name and later cross-recording match; preserve exact claim/span provenance and
+correction state without creating a native person ID. A corrected name or rejected
+match changes only dependent query membership and retains original observations.
+
 Outcome accuracy is evaluated separately from schema/query equivalence. An action
 index can faithfully return wrong model labels; holdout recall, false positives,
 actor/direction/outcome correctness and boundary quality must also pass. Record

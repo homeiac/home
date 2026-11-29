@@ -346,6 +346,16 @@ by anonymous voice reference or current confirmed person mapping, with the same
 access, correction and freshness rules as visual tracks and face bindings.
 These are proposed logical contracts, not implemented or evaluated voice recognition.
 
+Reviewed person mappings are not the only permitted attribution route. Under an
+authorized identity policy, a clear self-introduction can seed an automatic named
+voice assertion with exact source span, speaker-cluster binding, recognized name,
+method and uncertainty. It remains distinct from a verified native person binding
+and subsequent voice-match evidence. Preserve self-introduction versus third-party
+introduction/mention/quotation and ambiguous recognition as separate cases; do not
+transfer a name to another voice by proximity. Human confirmation/correction can
+revise the assertion but is not a compulsory naming step when the content supports
+attribution. Existing native-ID publication authority remains unchanged.
+
 Video and audio clocks require a declared mapping with offset, drift and uncertainty
 when needed, including edited clips, resampling, VAD-removed silence and channel
 changes. Unsupported synchronization cannot prove which delivery a reaction

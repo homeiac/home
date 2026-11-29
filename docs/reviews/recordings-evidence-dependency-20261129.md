@@ -76,3 +76,9 @@ design and S12 acceptance distinguish diarization, cross-recording voice matchin
 and reviewed person identity. Transcription remains the missing prerequisite in
 this incident, not a complete solution to attribution. No voice-recognition or
 speaker-query implementation/evaluation is claimed by these documentation changes.
+
+A further clarification permits source-backed automatic naming from self-identifying
+content. Human labeling is not mandatory for every voice. Guidance now preserves
+the exact identity claim/span and speaker provenance, distinguishes introductions,
+mentions and uncertain recognition, and separates that attribution from later
+matching and verified native identity. No automatic identification result is claimed.
