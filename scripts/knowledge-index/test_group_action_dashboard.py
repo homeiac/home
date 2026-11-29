@@ -15,6 +15,10 @@ from unittest.mock import patch
 report = importlib.import_module("gen-group-action-dashboard")
 
 
+def details(board):
+    return next(panel["panels"] for panel in board["panels"] if panel.get("collapsed"))
+
+
 class GroupActionDashboardTest(unittest.TestCase):
     def setUp(self):
         self.root = tempfile.TemporaryDirectory()
@@ -50,24 +54,57 @@ class GroupActionDashboardTest(unittest.TestCase):
         dashboard = report.dashboard(
             [self.load()], self.data["start_ns"], "Reference window"
         )
-        chart = next(p for p in dashboard["panels"] if p["id"] == 2)
+        chart = next(p for p in details(dashboard) if p["id"] == 32)
         self.assertEqual(
             [q["expr"] for q in chart["targets"]],
             ["vector(1 * 60 / 60.0)", "vector(2 * 60 / 60.0)", "vector(3 * 60 / 60.0)"],
         )
         self.assertIn(
             "| 5 (3 / 2) | 3 (1 / 2) | 6 | 6.00 | Unmeasured | 0.1 h · 1970-01-01 00:06:01 UTC |",
-            next(p for p in dashboard["panels"] if p["id"] == 3)["options"]["content"],
+            next(p for p in details(dashboard) if p["id"] == 33)["options"]["content"],
         )
 
     def test_zero_progress_does_not_get_a_finish_time(self):
         self.data.update(states={"deferred": 2}, projected_queue_disposition_hours=None)
         for key in ["new_complete_checkpoints", "reader_verified_new_useful_photos"]:
             self.data[key] = {"mac-metal": 0, "rtx3070": 0}
-        row = report.dashboard([self.load()], 1, "Held")["panels"][3]["options"][
-            "content"
-        ]
+        board = report.dashboard([self.load()], 1, "Held")
+        row = next(p for p in details(board) if p["id"] == 33)["options"]["content"]
+        self.assertEqual(
+            next(p for p in board["panels"] if p["id"] == 3)["targets"], []
+        )
         self.assertIn("Unmeasured | Unmeasured", row)
+
+    def test_overview_matches_photo_layout_and_excludes_diagnostic_arms(self):
+        board = report.dashboard(
+            [self.load("Before"), self.load("Stopped control"), self.load("After")],
+            1,
+            "Held",
+            comparison_labels=["Before", "After"],
+        )
+        panels = board["panels"]
+        self.assertEqual(
+            [p["type"] for p in panels[:11]],
+            ["row"] + ["stat"] * 6 + ["timeseries"] * 2 + ["bargauge"] * 2,
+        )
+        self.assertEqual(
+            [p["gridPos"]["x"] for p in panels[1:11]],
+            [0, 4, 8, 12, 16, 20, 0, 12, 0, 12],
+        )
+        self.assertEqual([p["gridPos"]["w"] for p in panels[1:11]], [4] * 6 + [12] * 4)
+        for p in panels[7:9]:
+            self.assertTrue(p["targets"][0]["range"])
+            self.assertIn("backend", p["targets"][0]["expr"])
+        for p in panels[9:11]:
+            self.assertEqual(
+                [q["legendFormat"] for q in p["targets"]], ["Before", "After"]
+            )
+        self.assertFalse(any(p["type"] == "text" for p in panels))
+        all_ids = [p["id"] for p in panels + details(board)]
+        self.assertEqual(len(all_ids), len(set(all_ids)))
+        self.assertNotIn("$photo_stage", json.dumps(panels))
+        with self.assertRaisesRegex(ValueError, "Comparison labels"):
+            report.dashboard([self.load()], 1, "", comparison_labels=["Missing"])
 
     def test_inconsistent_evidence_is_rejected(self):
         for key, value in [
@@ -142,10 +179,10 @@ class GroupActionDashboardTest(unittest.TestCase):
             "2-4": {"states": {"complete": 2, "withheld": 1}, "verified_photos": 2},
         }
         board = report.dashboard([self.load()], 10**9, "Hold", work_mix=mix)
-        row = next(p for p in board["panels"] if p["id"] == 3)["options"]["content"]
+        row = next(p for p in details(board) if p["id"] == 33)["options"]["content"]
         self.assertIn("1970-01-01 00:04:01 UTC", row)
         self.assertIn("1970-01-01 00:06:01 UTC", row)
-        sensitivity = next(p for p in board["panels"] if p["id"] == 12)["options"][
+        sensitivity = next(p for p in details(board) if p["id"] == 34)["options"][
             "content"
         ]
         self.assertIn("1970-01-01 00:12:01 UTC", sensitivity)
@@ -158,7 +195,7 @@ class GroupActionDashboardTest(unittest.TestCase):
         # A measurement with no multi-face terminals cannot project the priority queue.
         self.data["by_native_face_count"]["2-4"]["states"] = {}
         single_only = report.dashboard([self.load()], 10**9, "Hold", work_mix=mix)
-        row = next(p for p in single_only["panels"] if p["id"] == 3)["options"][
+        row = next(p for p in details(single_only) if p["id"] == 33)["options"][
             "content"
         ]
         self.assertIn("Unmeasured | 0.1 h", row)
@@ -172,13 +209,13 @@ class GroupActionDashboardTest(unittest.TestCase):
         rows = [("3 Mac / 3 RTX", "Camera frame skips", stop)]
         dashboard = report.dashboard([self.load()], 1, "Held", rows)
         self.assertEqual(
-            len(next(p for p in dashboard["panels"] if p["id"] == 2)["targets"]), 3
+            len(next(p for p in details(dashboard) if p["id"] == 32)["targets"]), 3
         )
         self.assertIn(
             "Camera frame skips",
             next(
                 p
-                for p in dashboard["panels"]
+                for p in details(dashboard)
                 if p["title"] == "Configurations stopped during warm-up"
             )["options"]["content"],
         )
@@ -201,7 +238,7 @@ class GroupActionDashboardTest(unittest.TestCase):
                 }
             },
         )
-        costs = next(p for p in board["panels"] if p["id"] == 5)["options"]["content"]
+        costs = next(p for p in details(board) if p["id"] == 5)["options"]["content"]
         self.assertIn("W1: 1 / 0 × 5, 3 / 0 × 26", costs)
 
     def test_different_fixed_cohorts_cannot_be_compared(self):
