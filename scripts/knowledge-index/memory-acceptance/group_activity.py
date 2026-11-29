@@ -6,6 +6,7 @@ import re
 from collections import defaultdict
 from io import BytesIO
 
+from face_layout import single_row
 from journey_faces import VERBS
 from PIL import ImageDraw
 
@@ -168,7 +169,7 @@ def target_spans(targets):
     return spans
 
 
-def group_clauses(people):
+def group_clauses(people, order=()):
     """Retain the actor set, predicate and directed recipients of each group claim."""
     grouped = defaultdict(list)
     for actor, actions in people.items():
@@ -177,7 +178,37 @@ def group_clauses(people):
             grouped[entry["action"], targets].append(actor)
     clauses = []
     for (action, targets), actors in sorted(grouped.items()):
-        spans = face_list(actors)
+        if (
+            order
+            and set(actors) == set(order)
+            and not targets
+            and action in {"standing", "sitting"}
+        ):
+            if len(order) == 3:
+                left, middle, right = order
+                verb, code = predicate(action)
+                clauses.append(
+                    [
+                        {"face": middle},
+                        {"text": " "},
+                        {
+                            "verb": verb + " between",
+                            "code": code,
+                            "actors": [middle],
+                            "targets": [("photo left", left), ("photo right", right)],
+                        },
+                        {"text": " "},
+                        {"face": left},
+                        {"text": " and "},
+                        {"face": right},
+                        {"text": "."},
+                    ]
+                )
+                continue
+            actors = list(order)
+            spans = [{"text": "From left to right in the photo, "}, *face_list(actors)]
+        else:
+            spans = face_list(actors)
         spans.extend(
             [
                 {"text": " "},
@@ -232,7 +263,9 @@ def reviewed_observations(reviewed, mapping, identity):
             subjects.update(verb["roles"].values())
             subjects.update(p["face"] for p in verb.get("participants", []))
         if subjects <= valid.keys():
-            result[valid[claim["subject"]]].append(spans)
+            sentences = result[valid[claim["subject"]]]
+            if spans not in sentences:
+                sentences.append(spans)
     return result
 
 
@@ -284,6 +317,8 @@ def project(card, decision, checksum, identity, reviewed=None):
         }
         supplemental[fid] = [a for a in actions if a["code"] not in known]
     claims = []
+    originals = card.get("claims", []) + card.get("individual", [])
+    reused_rows = []
     for actor, actions in supplemental.items():
         uid = mapping[actor]
         spans = []
@@ -320,9 +355,21 @@ def project(card, decision, checksum, identity, reviewed=None):
                     (t["preposition"], mapping[t["face"]]) for t in action["targets"]
                 )
             )
-        claims.append({"subject": uid, "spans": spans})
+        observation = {"subject": uid, "spans": spans}
+        for index, original in enumerate(originals):
+            if original["subject"] == uid and original["spans"] in saved.get(actor, []):
+                reused_rows.append(index)
+                observation["includes_review"] = True
+                if original.get("unresolved_participants"):
+                    missing = observation.setdefault("unresolved_participants", [])
+                    missing.extend(
+                        ref
+                        for ref in original["unresolved_participants"]
+                        if ref not in missing
+                    )
+        claims.append(observation)
     sentences = []
-    for group in group_clauses(supplemental):
+    for group in group_clauses(supplemental, single_row(boxes)):
         spans = []
         for span in group:
             if "face" in span:
@@ -350,7 +397,13 @@ def project(card, decision, checksum, identity, reviewed=None):
                 )
             else:
                 spans.append(span)
-        sentences.append({"spans": spans})
+        sentences.append(
+            {
+                "spans": spans,
+                "group_context": len(actors) > 1
+                or any(p == "photo left" for p, _ in targets),
+            }
+        )
     for actor in sorted(saved):
         for sentence in saved[actor]:
             sentences.append({"spans": sentence, "source": "reviewed"})
@@ -367,4 +420,5 @@ def project(card, decision, checksum, identity, reviewed=None):
         "sentences": sentences,
         "summary": summary,
         "observations": claims,
+        "reused_rows": reused_rows,
     }

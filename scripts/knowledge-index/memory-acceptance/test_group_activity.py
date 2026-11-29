@@ -186,14 +186,33 @@ class GroupActions(unittest.TestCase):
             "input_hash": source_key("asset", "s", boxes),
             "people": {"x": [], "y": []},
         }
-        card = {"asset": "asset", "faces": faces}
+        # The same source can enter the legacy and group views. Preserve other
+        # rows even if their words happen to match a different person's caption.
+        original = {
+            "subject": "x",
+            "spans": spans,
+            "unresolved_participants": ["another person"],
+        }
+        card = {
+            "asset": "asset",
+            "faces": faces,
+            "claims": [original],
+            "individual": [{"subject": "y", "spans": spans}],
+        }
+        review["individual"] = [original]
         identity = {fid: {"box": box} for fid, box in boxes.items()}
         project(card, decision, "s", identity, review)
         self.assertEqual(card["group_activity"]["summary"], "x hugs y.")
+        self.assertEqual(card["group_activity"]["reused_rows"], [0])
+        self.assertEqual(
+            card["group_activity"]["observations"][0]["unresolved_participants"],
+            ["another person"],
+        )
         self.assertEqual(card["group_activity"]["observations"][0]["spans"], spans)
         review["faces"]["y"]["box"] = [0, 0, 1, 1]
         project(card, decision, "s", identity, review)
         self.assertEqual(card["group_activity"]["summary"], "")
+        self.assertEqual(card["group_activity"]["reused_rows"], [])
 
     def test_missing_person_does_not_complete(self):
         with self.assertRaisesRegex(ValueError, "Missing person"):

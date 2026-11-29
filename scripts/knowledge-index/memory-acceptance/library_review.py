@@ -181,7 +181,16 @@ def photo_card(db, row, identity=None, decisions=None, checksum=None):
                         == span["words"]
                     ]
                     spans = link_extra_actions(asset, uid, spans, extras)
-                    spans, missing = link_participants(spans, decision, mapping)
+                    boxes = None
+                    if (
+                        result.get("media_type") == "Photo"
+                        and result.get("date_status") != "composite"
+                        and not any(f.get("depicted_in") for f in result["faces"].values())
+                    ):
+                        # Include every detection, even if it has no legacy job yet.
+                        boxes = {mapping.get(k, stable_id(asset, "immich", k)): v["box"]
+                                 for k, v in identity.items()}
+                    spans, missing = link_participants(spans, decision, mapping, boxes=boxes)
             result["individual"].append(
                 {"subject": uid, "spans": spans, "unresolved_participants": missing}
             )

@@ -59,7 +59,6 @@ def verify(root: Path, asset: str) -> dict:
                 }
                 ref = (verb["code"], frozenset(native[f] for f in faces))
                 expected[native[claim["subject"]]].append(ref)
-                expected_group.append(ref)
         groups = defaultdict(set)
         for fid, actions in saved["people"].items():
             known = {code for code, _ in expected[fid]}
@@ -74,12 +73,32 @@ def verify(root: Path, asset: str) -> dict:
                     (action["code"], frozenset({fid} | {f for _, f in targets}))
                 )
         for (_, code, targets), actors in groups.items():
-            expected_group.append((code, frozenset(actors | {f for _, f in targets})))
+            if len(actors) > 1:
+                expected_group.append(
+                    (code, frozenset(actors | {f for _, f in targets}))
+                )
 
         def click_actions(container):
             observed = []
             for button in container.locator("button[data-action]").all():
                 button.click()
+                if button.get_attribute("data-saved-verb").endswith(" between"):
+                    centers = article.locator(".box").evaluate_all(
+                        """(boxes) => boxes.map(b => {
+                            const r = b.getBoundingClientRect();
+                            return [r.left + r.width / 2, b.dataset.face];
+                        }).sort((a,b) => a[0] - b[0]).map(pair => pair[1])"""
+                    )
+                    written = (
+                        button.locator("..")
+                        .locator("button[data-face]")
+                        .evaluate_all("(buttons) => buttons.map(b => b.dataset.face)")
+                    )
+                    assert len(centers) == 3 and written == [
+                        centers[1],
+                        centers[0],
+                        centers[2],
+                    ]
                 observed.append(
                     (
                         button.get_attribute("data-action-code"),
@@ -88,6 +107,36 @@ def verify(root: Path, asset: str) -> dict:
                 )
             return observed
 
+        # Inspect the entire article, including legacy rows outside group-person.
+        for claim in review.get("claims", []) + review.get("individual", []):
+            spans = claim["spans"]
+            if not any("verb" in s for s in spans):
+                continue
+            sentence = "".join(
+                review["faces"][s["face"]]["name"]
+                if "face" in s
+                else s.get("text", s.get("verb"))
+                for s in spans
+            )
+            actor = native[claim["subject"]]
+            # IDs distinguish the same words spoken about different unnamed faces.
+            copies = article.locator("p").evaluate_all(
+                """(rows, [sentence, actor]) => rows.filter(row => {
+                  const copy = row.cloneNode(true);
+                  copy.querySelectorAll('.mention:not([data-replaced])').forEach(m => m.remove());
+                  return copy.textContent.includes(sentence) && Array.from(
+                    row.querySelectorAll('button[data-immich-face-id]')).some(b => b.dataset.immichFaceId === actor);
+                }).length""",
+                [sentence, actor],
+            )
+            assert copies == 1, (
+                f"Expected one visible reviewed sentence, found {copies}"
+            )
+            subject = article.locator(
+                f'p[data-group-person] button[data-immich-face-id="{actor}"]'
+            ).first
+            subject.click()
+            assert article.locator("output").text_content().count(sentence) == 1
         seen = set()
         individual_clicks = 0
         for row in rows.all():

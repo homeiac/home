@@ -80,10 +80,14 @@ for (const item of JSON.parse((journey || document.getElementById('scenes')).tex
   if (!item.journey_date_note && item.date_status === 'unresolved') element('small', block, 'Age and capture date could not be checked reliably.');
   const section = element('div', block);
   const group = item.group_activity;
-  if (group?.summary) {
+  // Single-person descriptions are already linked in the per-person section.
+  const shared = (group?.sentences || []).filter(s => s.group_context);
+  if (shared.length) {
     element('h3', section, 'What is happening together');
   }
-  const claims = [...(group?.observations || []), ...item.claims, ...item.individual];
+  const reused = new Set(group?.reused_rows || []);
+  const originals = [...item.claims, ...item.individual].filter((_, index) => !reused.has(index));
+  const claims = [...(group?.observations || []), ...originals];
   const solo = claims.length === 1 && item.faces[claims[0].subject];
   const feedback = document.createElement('output');
   feedback.setAttribute('aria-live','polite');
@@ -103,16 +107,17 @@ for (const item of JSON.parse((journey || document.getElementById('scenes')).tex
     feedback.textContent = message;
   }
   const descriptions = new Map();
-  for (const claim of claims) {
-    const actor = claim.subject;
-    const sentence = claim.spans.map(s => s.text ?? s.verb ?? item.faces[s.face].name).join('');
-    descriptions.set(actor, [...(descriptions.get(actor) || []), sentence]);
+  function selectPerson(button, id) {
+    const face = item.faces[id];
+    const text = descriptions.get(id)?.join(' ') || face.name;
+    select(button, {person:id}, face.unnamed && button.dataset.immichFaceId ? text + ' · ' + button.title : text);
   }
   function renderClaim(claim, groupSentence = false) {
     const p = element('p', section);
     if (groupSentence) p.dataset.groupSummary = 'true';
     else p.dataset.subject = claim.subject;
     if (group?.observations.includes(claim)) p.dataset.groupPerson = 'true';
+    if (claim.includes_review) p.dataset.includesReview = 'true';
     if (item.individual.includes(claim)) p.className = 'individual';
     for (const span of claim.spans) {
       if ('text' in span) { p.append(span.text); continue; }
@@ -125,10 +130,7 @@ for (const item of JSON.parse((journey || document.getElementById('scenes')).tex
         b.dataset.immichFaceId = face.immich_face_id || (face.face_namespace === 'immich' ? face.face_id : '');
         if (face.person_id) b.dataset.immichPersonId = face.person_id;
         b.title = b.dataset.immichFaceId ? 'Immich face ID · ' + b.dataset.immichFaceId : face.face_namespace + ' face ID · ' + face.face_id;
-        b.onclick = () => {
-          const text = descriptions.get(span.face)?.join(' ') || face.name;
-          select(b, {person:span.face}, face.unnamed && b.dataset.immichFaceId ? text + ' · ' + b.title : text);
-        };
+        b.onclick = () => selectPerson(b, span.face);
       } else {
         b.dataset.action = span.id;
         b.dataset.actionCode = span.code;
@@ -152,7 +154,7 @@ for (const item of JSON.parse((journey || document.getElementById('scenes')).tex
       note.className = 'participant-gap';
     }
   }
-  for (const claim of group?.sentences || []) renderClaim(claim, true);
+  for (const claim of shared) renderClaim(claim, true);
   if (!item.library || claims.length || item.scene) element(journey ? 'strong' : 'h3', section, item.library ? 'What each person is doing' : item.scene && !claims.length ? 'Scene description' :
     journey && solo ? 'What ' + solo.name + ' is doing' : 'What each person is doing');
   if (item.scene) {
@@ -161,7 +163,7 @@ for (const item of JSON.parse((journey || document.getElementById('scenes')).tex
   }
   for (const claim of claims) renderClaim(claim);
   // Locate every phrase before inserting buttons so offsets refer to the saved captions.
-  for (const p of section.querySelectorAll('p:not([data-group-summary]):not([data-group-person])')) {
+  for (const p of section.querySelectorAll('p:not([data-group-summary]):not([data-group-person]), p[data-includes-review]')) {
     const sentence = p.textContent;
     p.dataset.savedCaption = sentence;
     let offset = 0;
@@ -176,6 +178,12 @@ for (const item of JSON.parse((journey || document.getElementById('scenes')).tex
       const end = sentence.indexOf(mention.words) + mention.words.length;
       const start = end - mention.words.length;
       const covered = nodes.filter(n => n.start < end && n.end > start);
+      // The reviewed action button already selects all of these participants.
+      if (p.hasAttribute('data-includes-review') && !mention.reason && covered.some(({node}) => {
+        if (!node.dataset?.action) return false;
+        const linked = JSON.parse(node.dataset.immichFaceIds);
+        return mention.faces.every(id => linked.includes(item.faces[id].immich_face_id || item.faces[id].face_id));
+      })) continue;
       let anchor = covered.at(-1)?.node;
       if (!anchor) throw Error('Missing caption anchor');
       // Keep a verb button intact when its text also refers to a participant.
@@ -192,7 +200,7 @@ for (const item of JSON.parse((journey || document.getElementById('scenes')).tex
         if (f.person_id) b.dataset.immichPersonId = f.person_id;
         b.title = 'Immich face ID · ' + f.face_id;
         b.setAttribute('aria-pressed','false');
-        b.onclick = () => select(b, {person:id}, label + ' · Immich face ' + f.face_id);
+        b.onclick = () => selectPerson(b, id);
       }
       const individual = mention.faces.length === 1 && !mention.reason;
       // Split at the saved offsets, even when the noun starts inside a verb button.
@@ -225,7 +233,6 @@ for (const item of JSON.parse((journey || document.getElementById('scenes')).tex
       if (mention.reason) element('small', links, mention.reason);
     }
   }
-  descriptions.clear();
   for (const p of section.querySelectorAll('p[data-subject]')) {
     const copy = p.cloneNode(true);
     copy.querySelectorAll('.mention:not([data-replaced])').forEach(el=>el.remove());

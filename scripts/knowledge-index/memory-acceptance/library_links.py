@@ -5,6 +5,7 @@ import json
 import re
 
 from caption_participants import PEOPLE, candidate_phrases
+from face_layout import single_row
 from journey_faces import VERBS as INDIVIDUAL_VERBS
 from openlabel_album import stable_id
 
@@ -180,7 +181,7 @@ def participant_key(
 
 
 def link_participants(
-    spans: list[dict], decision: dict, mapping: dict
+    spans: list[dict], decision: dict, mapping: dict, *, boxes=None
 ) -> tuple[list[dict], list[str]]:
     """Replace only validated literal mentions; preserve action controls and unknowns."""
     unresolved = []
@@ -203,6 +204,29 @@ def link_participants(
             continue
         i = positions[0]
         before, after = spans[i]["text"].split(words, 1)
+        preceding = next((span for span in reversed(spans[:i]) if "verb" in span), None)
+        # A plural mention identifies people in the scene, not the subject's
+        # immediate neighbours. Only refine simple posture captions in a clear row.
+        if (
+            boxes is not None
+            and preceding
+            and preceding["verb"] in {"stands", "sits", "poses"}
+            and len(refs) > 1
+            and before.strip() in {"next to", "beside"}
+        ):
+            order = single_row(boxes)
+            actor = preceding["roles"].get("actor")
+            adjacent = [
+                fid
+                for fid in refs
+                if actor in order
+                and fid in order
+                and abs(order.index(fid) - order.index(actor)) == 1
+            ]
+            if adjacent:
+                refs = adjacent
+            else:
+                before = " with "
         replacement = [{"text": before}]
         for number, face in enumerate(refs):
             if number:
@@ -211,7 +235,6 @@ def link_participants(
         replacement.append({"text": after})
         # A mention belongs to its preceding predicate, not every action in the
         # sentence (standing beside someone does not make them hold the object).
-        preceding = next((span for span in reversed(spans[:i]) if "verb" in span), None)
         if preceding is not None:
             preceding.setdefault("participants", []).extend(
                 {"face": face, "role": "referenced person"} for face in refs

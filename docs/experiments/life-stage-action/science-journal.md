@@ -174,3 +174,20 @@ a clickable name for every native detection. Run
 served page and its saved source evidence. The five-person applause example
 is a synthetic interaction test. These checks cover two real photos and do
 not measure semantic recall across the library.
+
+The browser initially found three renderings of one reviewed sentence on the
+same card and two copies in its face-selection feedback. The group summary,
+person observation and original claim all reused the same saved spans. The
+reader now presents the reviewed sentence once, preserves its links, and shows
+a separate group line when it conveys shared activity or spatial context.
+
+A second photo exposed a different error. Expanding a plural mention after
+“next to” assigned immediate adjacency to both other people in a row. For a
+clearly aligned, closely spaced row the projected caption uses native face
+geometry to identify direct neighbours. A three-person standing or sitting
+group can describe the middle person between their two neighbours. Wider rows
+can list people in image order. Ambiguous rows receive no inferred order. Tests
+cover mirroring, renaming, four faces, overlap, spacing and multiple rows.
+Two served browser checks passed, including clicked face boxes for the middle
+and both neighbours, and a single visible copy of the reviewed interaction.
+No inference calls were needed for this change.

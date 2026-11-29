@@ -76,3 +76,7 @@ observations. Multiple people can share an action. A performer can also act
 as the target of another action. Test three people clapping for a singer,
 simultaneous actions with no evidence of a target, a bystander, and changed
 detections. Keep this pass separately measurable from primary face inference.
+
+Render each reused review sentence once per photo. Match the subject and saved
+linked spans so distinct people and participant roles survive. Repeat the
+browser check for visible captions, face-selection feedback and action clicks.
