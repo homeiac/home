@@ -251,6 +251,41 @@ alongside timed OTel boundaries and measured resource/throughput baselines. Veri
 bounded controls on the actual path before claiming tuning capability. A configured
 telemetry module, stage-name log or synthetic trace is not that verification.
 
+### Separate source agreement from independent support
+
+When the outcome can be derived from qualified metadata, enumerate eligible current
+native entities independently of model-job coverage. Join source, identity and
+reviewed facts at their declared scope; retain explicit unknowns when support is
+missing. A missing inference job should not suppress an otherwise supported
+deterministic result. Preserve original observations and per-entity corrections;
+capture facts about a carrier image do not automatically describe a depicted face.
+Keep precision honest: a birth year alone does not establish an exact age on a
+particular day.
+
+Trace the origin of each agreeing value before treating agreement as corroboration.
+An export, database field and embedded metadata can copy the same erroneous clock.
+Retain owner disputes and provenance dependencies rather than outvoting them with
+correlated copies. Consistency checks such as ordering within a qualified camera
+file family can raise a review flag; an anomaly does not supply a replacement date
+or new confirmed fact. Include shared-origin agreement and contradictory reviewed
+anchors as counterexamples, not just mismatched-value fixtures.
+
+For deterministic refreshes, compare the full effective output identity/content
+digest on identical inputs and count semantic changes separately from provenance
+updates, reused rows and unique affected sources. Zero changes on replay establish
+idempotence, not correctness of the underlying evidence. Check the actual consumer
+and independent stored totals. Measure source inspection, cache lookup, projection
+and query stages separately: a cached replay is not an equivalent cold run, and a
+faster indexed subquery is not the latency of the complete user request.
+
+The [photo age-enrichment journal at ada80176](https://github.com/homeiac/home/blob/ada801760185538dff4cbd790990f15c5212a234/docs/experiments/life-stage-action/science-journal.md#deterministic-library-age-enrichment-november-29)
+provides the implementation evidence for this refinement. It reports dispositions
+for current native detections including those without a usable inference job,
+withheld disputed chronology, identical-output replay and private consumer/SQL/
+dashboard agreement without model calls. Those are owner-recorded results from
+PR #307's private enrichment reader, not an independent revalidation here or a
+claim of canonical publication, universal age accuracy or new inference capacity.
+
 ### Match readiness gates to the claim
 
 Every gate identifies the claim it protects, minimum sufficient evidence, blocked

@@ -70,6 +70,10 @@ threads/contexts, start at that ceiling and descend. Keep production workers int
 Reuse production model clients, parsers, validators, queue and writer. Replay saved
 responses before inference. Preserve harness failures separately from model errors.
 Freeze source/cohort/model/prompt/extraction/rubric/environment and adapter versions.
+For metadata-derived enrichment, check
+[source lineage and replay meaning](../../../docs/methodology/distributed-ai-performance.md#separate-source-agreement-from-independent-support).
+Copied evidence is not independent corroboration; an identical replay proves
+repeatability, not source truth. Eligible native entities need not have a model job.
 Count invalid/abstained quality cases in the full declared denominator; safety stops
 remain partial. Review complete semantic claims, including actor/object attribution.
 
