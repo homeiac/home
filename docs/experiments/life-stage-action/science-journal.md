@@ -287,3 +287,64 @@ the completed enrichment. Refresh receipts separately compare the latest two
 publications. Added provenance alone contributes zero category changes.
 Comparisons between visual and derived stages describe only the people and
 photos with qualifying evidence in this library.
+
+The review query also had a source-scope lookup that scanned the entire identity
+inventory once for each candidate photo. SQLite's query plan confirmed the scan.
+An equivalent indexed lookup by native asset ID and checksum returned exactly
+the same 128 photo IDs in forward/reverse testing. The previous two timings
+were 0.850 and 0.787 seconds. The replacement took 0.0092 and 0.0003 seconds
+on those inputs, and 0.082 seconds for the source fence on 71,225 photos.
+These timings measure the scope lookup, separate from the full review request.
+
+One early camera clock provided a concrete counterexample to relying on
+matching EXIF and Takeout dates. Numbered files in an owner-disputed year
+followed files that the owner had dated to later years. The enrichment now
+withholds the disputed chronology when two distinct, consistently ordered
+reviewed frames in the same camera/file family contradict it. Each warning
+stores the affected source and the native asset IDs of the reviewed anchors.
+The check never assigns a replacement year. The review page displayed and
+highlighted each of three different native faces in the same flagged photo.
+In a separate two-person photo, each adult tag highlighted its own face.
+
+To reproduce the transition counts, run
+`python3 scripts/knowledge-index/memory-acceptance/report_age_tags.py` on the
+private reader host. Add `--person` and the current Immich name to obtain counts
+per prior and effective category, including distinct affected photos.
+
+#### First completed library age pass, 2026-11-29 UTC
+
+The scoped inventory contained 71,225 photos. All 82,808 current native face
+detections across 31,385 photos received a decision. The other 39,840 photos
+had no current face to tag.
+
+| Comparison to the saved category | Faces |
+| --- | ---: |
+| Reclassified | 10,660 |
+| Withheld a previously assigned category | 8,071 |
+| Added a previously missing category | 12 |
+| Unchanged | 64,065 |
+
+The 18,743 changes affected 14,488 distinct photos. The conflict flag was set
+on 17,915 faces. It can accompany a valid factual category when the saved
+visual estimate disagrees. Final dispositions were 21,706 derived categories,
+51,127 labeled visual estimates and 9,975 faces with no effective category.
+The camera-sequence warning covered 431 photos. No model requests were made.
+
+The storage-host pass took 32m08s including the early diagnostic restart.
+It found 23,781 agreeing clock pairs, 462 disagreements and 7,142 cases with
+insufficient capture metadata. Owner review, camera history and depicted dates
+are applied after this step. A repeat completed in 27.725s. It reused 31,369
+source-version decisions, rechecked 16 uncatalogued sources, and reproduced
+the same evidence hash. Catalog lookup accounted for 19.637s of that repeat.
+
+The first completed face projection took 3.454s inside the age calculation.
+An independent SQL query reproduced all transition counts. A second publication
+changed zero categories and returned the identical digest over all face tags,
+current person IDs and geometry. The deployed reader returned the SQL totals
+for all three tested name/stage/conflict views. We checked the named face on
+every first-page card in each view (24 each).
+
+The served [age backfill panel](https://grafana.app.home.panderosystems.com/d/knowledge-index/knowledge-index?var-photo_stage=library-age-tag-backfill&viewPanel=254)
+on dashboard version 89 returned `complete = 18,743` changed and
+`reused = 64,065` unchanged. The live Prometheus datasource matched all ten
+first-pass counters in the sealed receipt.

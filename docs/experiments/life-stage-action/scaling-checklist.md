@@ -167,5 +167,8 @@ The [science journal](science-journal.md) now records baseline/during rates and 
   a changed same-age reference, missing evidence and same-input replay.
 - [x] Verify the private reader's face links and visible conflict labels on the
   originally reported two-person card using its actual browser renderer.
-- [ ] Verify the complete first-pass receipt against the published SQL table,
+- [x] Verify the complete first-pass receipt against the published SQL table,
   the live metrics datasource and a repeat of the finished input set.
+  On 2026-11-29 UTC, 18,743 of 82,808 categories changed. The repeat had
+  zero changes and reproduced the full face-tag digest. The [science journal](science-journal.md#first-completed-library-age-pass-2026-11-29-utc)
+  records the source, consumer and live dashboard checks.
