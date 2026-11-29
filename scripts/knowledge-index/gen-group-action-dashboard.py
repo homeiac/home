@@ -72,7 +72,30 @@ def lane_summary(data):
     return ", ".join(pairs) or "Unobserved"
 
 
-def dashboard(windows, observed_ns, decision, stopped=(), components=None):
+def multi_face_remainder(work_mix, reviewed):
+    sizes = {int(size): count(n) for size, n in work_mix["native_face_counts"].items()}
+    if (
+        min(sizes) < 1
+        or work_mix["unknown_or_changed"] != 0
+        or work_mix["scope_sha256"] != reviewed.data["scope_sha256"]
+        or sum(sizes.values()) != reviewed.data["fixed_remaining_photos"]
+        or sum(sizes.values()) != work_mix["same_version_photos"]
+    ):
+        raise ValueError(
+            "Face-count evidence must account for the entire fixed cohort at the same source versions"
+        )
+    return sum(n for size, n in sizes.items() if size > 1), sizes.get(1, 0)
+
+
+def finish(seconds, observed_ns):
+    if seconds is None:
+        return "Unmeasured"
+    return f"{seconds / 3600:.1f} h · {utc(observed_ns + round(seconds * 1e9))}"
+
+
+def dashboard(
+    windows, observed_ns, decision, stopped=(), components=None, work_mix=None
+):
     if not windows or len({w.label for w in windows}) != len(windows):
         raise ValueError("Window names must be present and distinct")
     if (
@@ -85,6 +108,11 @@ def dashboard(windows, observed_ns, decision, stopped=(), components=None):
         != 1
     ):
         raise ValueError("Every window must use the same frozen remainder")
+    multi, single = (
+        multi_face_remainder(work_mix, windows[0])
+        if work_mix is not None
+        else (None, None)
+    )
     panels = []
     y = 0
 
@@ -114,8 +142,9 @@ def dashboard(windows, observed_ns, decision, stopped=(), components=None):
         lines.extend("| " + " | ".join(map(str, row)) + " |" for row in rows)
         note(title, lines + ["", footer], 6 + (len(rows) + 1) // 2)
 
-    note("Group-action decision", [decision], 4)
+    note("Group-action decision", [decision], 5 + 2 * decision.count("\n\n"))
     targets, progress, quality, observations, costs = [], [], [], [], []
+    useful_sensitivity = []
     for reviewed in windows:
         label, data, seconds = reviewed.label, reviewed.data, reviewed.seconds
         terminal, eta = reviewed.terminal_photos, reviewed.projected_seconds
@@ -134,6 +163,45 @@ def dashboard(windows, observed_ns, decision, stopped=(), components=None):
                 }
             )
         saved = data["new_complete_checkpoints"]
+        group_finish = None
+        if multi is not None:
+            strata = data.get("by_native_face_count") or {}
+            group_done = sum(
+                count(n)
+                for k, bucket in strata.items()
+                if k in {"2-4", "5-8", "9-16", "17+"}
+                for state, n in bucket["states"].items()
+                if state in TERMINAL
+            )
+            if group_done > terminal:
+                raise ValueError(
+                    "Multi-face terminal count exceeds the full-window total"
+                )
+            if group_done:
+                group_finish = multi * seconds / group_done
+        if multi is not None:
+            group_positive = sum(
+                count(bucket.get("verified_photos", 0))
+                for k, bucket in strata.items()
+                if k in {"2-4", "5-8", "9-16", "17+"}
+            )
+            all_positive = sum(verified.values())
+            useful_sensitivity.append(
+                (
+                    label,
+                    f"{all_positive * 60 / seconds:.2f}",
+                    finish(
+                        multi * seconds / group_positive if group_positive else None,
+                        observed_ns,
+                    ),
+                    finish(
+                        data["fixed_remaining_photos"] * seconds / all_positive
+                        if all_positive
+                        else None,
+                        observed_ns,
+                    ),
+                )
+            )
         progress.append(
             (
                 label,
@@ -141,10 +209,8 @@ def dashboard(windows, observed_ns, decision, stopped=(), components=None):
                 f"{sum(verified.values())} ({verified['mac-metal']} / {verified['rtx3070']})",
                 terminal,
                 f"{terminal * 60 / seconds:.2f}",
-                f"{eta / 3600:.1f} h" if eta is not None else "No pace",
-                utc(observed_ns + round(eta * 1e9))
-                if eta is not None
-                else "Unavailable",
+                finish(group_finish, observed_ns),
+                finish(eta, observed_ns),
             )
         )
         states = data["states"]
@@ -209,7 +275,7 @@ def dashboard(windows, observed_ns, decision, stopped=(), components=None):
         max(7, 2 * len(windows) + 2),
         datasource=DS,
         targets=targets,
-        description="Each distinct native photo with at least one action confirmed in the served private reader counts once. Combined includes both backends. Values are fixed to the recorded intervals.",
+        description="Window labels give group lanes on Mac Metal first and RTX second. Each distinct native photo with at least one action confirmed in the served private reader counts once. Combined includes both backends. Values are fixed to the recorded intervals.",
         fieldConfig={
             "defaults": {
                 "unit": "suffix: photos/min",
@@ -234,11 +300,16 @@ def dashboard(windows, observed_ns, decision, stopped=(), components=None):
             "Reader-verified photos (Mac / RTX)",
             "Terminal photos",
             "Terminal/min",
-            "Time remaining",
-            "Projected finish",
+            "Multi-face groups · duration and finish",
+            "Full queue · duration and finish",
         ),
         progress,
-        f"All projections use the same **{remaining:,} pending or running photos** observed at {utc(observed_ns)}. Terminal photos include completed, reused, withheld and permanently failed photos. The estimate assumes a stable mix and no arrivals. The number of remaining photos capable of yielding a supported action is unknown.",
+        (
+            f"**The priority group stage contains {multi:,} photos with two or more native faces.** This estimate uses the measured terminal rate for multi-face photos. The full queue also includes **{single:,} single-face photos**. Its estimate extrapolates the observed rate to that population. "
+            if multi is not None
+            else ""
+        )
+        + f"All projections use the same **{remaining:,} pending or running photos** observed at {utc(observed_ns)}. Terminal photos include completed, reused, withheld and permanently failed photos. The estimate assumes a stable mix and no arrivals. The number of remaining photos capable of yielding a supported action is unknown.",
     )
     table(
         "Actor support and processing outcomes",
@@ -306,7 +377,7 @@ def dashboard(windows, observed_ns, decision, stopped=(), components=None):
     ]
     add(
         "stat",
-        "Running group-action jobs by GPU",
+        "Running group-action jobs by GPU · standing target 3 each",
         4,
         datasource=DS,
         targets=[
@@ -327,7 +398,7 @@ def dashboard(windows, observed_ns, decision, stopped=(), components=None):
             "textMode": "value_and_name",
             "reduceOptions": {"calcs": ["lastNotNull"]},
         },
-        description="Distinct group-photo jobs currently claimed on each GPU, collected from the queue. A claim can include preparation or a wait for the model. The separate participant worker and configured serving contexts have different counts. Values expire three minutes after the most recent queue read.",
+        description="The standing allocation is three full-duty group workers on Mac Metal and three on RTX. Each value is a fresh count of group-photo jobs currently claimed on that GPU. A worker can prepare input or wait for its model call. The separately reserved Mac participant worker is excluded. Values expire three minutes after the most recent queue read.",
     )
     add(
         "timeseries",
@@ -357,6 +428,20 @@ def dashboard(windows, observed_ns, decision, stopped=(), components=None):
     running, live_rate = panels[-2:]
     running["id"], live_rate["id"] = 10, 11
     panels = [panels[0], running, *panels[1:3], live_rate, *panels[3:-2]]
+    if useful_sensitivity:
+        table(
+            "Useful-only sensitivity · if every remaining photo yielded an action",
+            (
+                "Window",
+                "Verified positives/min",
+                f"{multi:,} positive group photos",
+                f"{remaining:,} positive photos",
+            ),
+            useful_sensitivity,
+            "These are hypothetical durations and dates for the stated number of positive reader results. Withheld photos and errors do not contribute to this rate. The actual remaining count of positive outputs is unknown. Use the queue-disposition estimates above for backlog drain.",
+        )
+        panels[-1]["id"] = 12
+        panels.insert(4, panels.pop())
     top = 0
     for panel in panels:
         panel["gridPos"]["y"] = top
@@ -412,7 +497,13 @@ def main():
         default=[],
         help="Hashed component review of a combined comparison window (repeat per component)",
     )
+    parser.add_argument(
+        "--work-mix",
+        type=Path,
+        help="Private source-version-bound fixed-work-mix.json for the multi-face forecast",
+    )
     args = parser.parse_args()
+    work_mix = json.loads(args.work_mix.read_bytes()) if args.work_mix else None
     components = {}
     for path in args.component:
         raw = path.read_bytes()
@@ -430,7 +521,12 @@ def main():
     print(
         json.dumps(
             dashboard(
-                windows, scope["observed_ns"], args.decision, args.stopped, components
+                windows,
+                scope["observed_ns"],
+                args.decision,
+                args.stopped,
+                components,
+                work_mix,
             ),
             indent=2,
             ensure_ascii=False,

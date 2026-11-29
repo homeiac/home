@@ -56,7 +56,7 @@ class GroupActionDashboardTest(unittest.TestCase):
             ["vector(1 * 60 / 60.0)", "vector(2 * 60 / 60.0)", "vector(3 * 60 / 60.0)"],
         )
         self.assertIn(
-            "| 5 (3 / 2) | 3 (1 / 2) | 6 | 6.00 | 0.1 h | 1970-01-01 00:06:01 UTC |",
+            "| 5 (3 / 2) | 3 (1 / 2) | 6 | 6.00 | Unmeasured | 0.1 h · 1970-01-01 00:06:01 UTC |",
             next(p for p in dashboard["panels"] if p["id"] == 3)["options"]["content"],
         )
 
@@ -67,7 +67,7 @@ class GroupActionDashboardTest(unittest.TestCase):
         row = report.dashboard([self.load()], 1, "Held")["panels"][3]["options"][
             "content"
         ]
-        self.assertIn("No pace | Unavailable", row)
+        self.assertIn("Unmeasured | Unmeasured", row)
 
     def test_inconsistent_evidence_is_rejected(self):
         for key, value in [
@@ -129,6 +129,42 @@ class GroupActionDashboardTest(unittest.TestCase):
         self.data["reader_verified_new_useful_photos"]["mac-metal"] = -1
         with self.assertRaisesRegex(ValueError, "nonnegative"):
             self.load()
+
+    def test_group_projection_uses_multi_face_terminal_rate_and_matching_scope(self):
+        mix = {
+            "native_face_counts": {"1": 24, "2": 12},
+            "unknown_or_changed": 0,
+            "scope_sha256": "a" * 64,
+            "same_version_photos": 36,
+        }
+        self.data["by_native_face_count"] = {
+            "1": {"states": {"complete": 3}},
+            "2-4": {"states": {"complete": 2, "withheld": 1}, "verified_photos": 2},
+        }
+        board = report.dashboard([self.load()], 10**9, "Hold", work_mix=mix)
+        row = next(p for p in board["panels"] if p["id"] == 3)["options"]["content"]
+        self.assertIn("1970-01-01 00:04:01 UTC", row)
+        self.assertIn("1970-01-01 00:06:01 UTC", row)
+        sensitivity = next(p for p in board["panels"] if p["id"] == 12)["options"][
+            "content"
+        ]
+        self.assertIn("1970-01-01 00:12:01 UTC", sensitivity)
+        self.assertIn("1970-01-01 00:06:01 UTC", sensitivity)
+        self.assertIn("24 single-face photos", row)
+        with self.assertRaisesRegex(ValueError, "same source versions"):
+            report.dashboard(
+                [self.load()], 1, "Hold", work_mix={**mix, "unknown_or_changed": 1}
+            )
+        # A measurement with no multi-face terminals cannot project the priority queue.
+        self.data["by_native_face_count"]["2-4"]["states"] = {}
+        single_only = report.dashboard([self.load()], 10**9, "Hold", work_mix=mix)
+        row = next(p for p in single_only["panels"] if p["id"] == 3)["options"][
+            "content"
+        ]
+        self.assertIn("Unmeasured | 0.1 h", row)
+        self.data["by_native_face_count"]["2-4"]["states"]["complete"] = 7
+        with self.assertRaisesRegex(ValueError, "exceeds"):
+            report.dashboard([self.load()], 1, "Hold", work_mix=mix)
 
     def test_warmup_stop_has_no_throughput_or_eta(self):
         stop = Path(self.root.name) / "stop.json"
