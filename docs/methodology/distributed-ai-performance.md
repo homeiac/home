@@ -175,6 +175,14 @@ No measured winner means a provisional decision with explicit gaps, not “best.
 For an established approach, reuse its decision record while its assumptions hold;
 new outcomes, repeated misses or a failed resource trial can reopen decomposition.
 
+Choose representative sources by outcome-relevant context, not convenience proxies
+such as duration alone. Record the evidence for the setting/activity stratum and
+remaining uncertainty before using it to evaluate the requested outcome. Preserve
+off-target examples as counterexamples where useful, but do not let their success
+substitute for the intended setting. A source selected after inspecting its content
+to guide the next implementation change is development data, not a newly independent
+holdout; keep independently curated evaluation selection under its frozen protocol.
+
 Bind acceptance to the evaluated source/group scope and profile version. A pilot
 pass does not automatically admit the expanded collection; recheck individual
 claims/groups as scope grows, since stable aggregate metrics can hide weak members.

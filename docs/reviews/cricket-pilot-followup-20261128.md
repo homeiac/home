@@ -427,3 +427,11 @@ tracking remains provisional with fragmentation, small-person localization and
 false-region gaps. The human label validates this example, not automatic ranking,
 album-wide tracking quality or additional capacity. The sealed evidence archive is
 unchanged, with feedback retained as a separate versioned record.
+
+The user then rejected the practice session as representative of the requested
+match outcome and asked for a real-match source. The owner reports choosing the
+next development candidate from cached visual setting cues rather than duration,
+with current source/access checks before preview. Those cues do not by themselves
+confirm formal rules or an outcome. Duration-only selection was inadequate; retain
+the practice evidence as a separate counterexample and assess the requested setting
+directly. This targeted selection creates neither a new holdout nor a quality result.
