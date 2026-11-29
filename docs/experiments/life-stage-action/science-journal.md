@@ -89,11 +89,20 @@ minutes; stale identity inventories fail closed after fifteen minutes.
 The owner-scoped inventory contained 71,225 photos and 82,808 visible native face
 detections. The full actor-link projection audit found no dangling face/actor IDs or
 duplicate action occurrences. One audit after reused-caption support produced
-86,947 action spans; this is a count of selectable spans, not photos, model calls,
+86,947 action spans before the final conservative modifier guard; this is a count of selectable spans, not photos, model calls,
 semantic-quality confirmations or canonical publications. The unverified secondary
-participant count was 16,366 observations; the resolver's candidate scope is 6,869
+participant candidate count initially reported 16,366 observations. That included
+2,839 generic subjects already replaced by reused native placeholders; the corrected
+count is 13,527 before applying the separately saved participant decisions. The
+final audit consumes those decisions too. The resolver's candidate scope is 6,869
 photos, a different denominator. Progress in the private reader distinguishes it
 from completed primary inference (76,644 complete, 4,600 reused, 1,255 withheld).
+
+At audit timestamp `1795937905.8891919`, after applying saved secondary decisions,
+the reader projected 86,943 action spans and 13,507 still-unresolved participant
+observations across the same 71,225 photos/82,808 native faces. The live pass was
+still running, so the secondary counts are timestamped observations, not a final
+resolution claim. Raw cached subjects are no longer counted as missing companions.
 
 Validation: 27 focused tests plus 13 subtests passed; JavaScript syntax and scoped
 Ruff checks passed. Five served examples passed authentication/no-store, exact asset

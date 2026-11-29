@@ -57,7 +57,20 @@ def audit_cards(root: Path) -> dict:
                     (row[0],),
                 )
             }
-            card = photo_card(db, row, identity)
+            folder = root / "reader-participants" / row[0]
+            decisions = (
+                {
+                    p.stem: json.loads(p.read_text())
+                    for p in folder.glob("*.json")
+                    if p.stat().st_size < 65536
+                }
+                if folder.is_dir()
+                else {}
+            )
+            checksum = db.execute(
+                "SELECT checksum FROM photos WHERE id=?", (row[0],)
+            ).fetchone()[0]
+            card = photo_card(db, row, identity, decisions, checksum)
             coverage = validate_card(card)
             counts["photos"] += 1
             counts["native_faces"] += sum(
