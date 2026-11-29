@@ -1,0 +1,343 @@
+#!/usr/bin/env python3
+"""Build a Grafana comparison from closed, aggregate-only photo-window reviews."""
+
+import argparse
+import json
+import math
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from hashlib import sha256
+from pathlib import Path
+
+BACKENDS = {"mac-metal": "Mac Metal", "rtx3070": "RTX 3070"}
+DS = {"type": "prometheus", "uid": "prometheus"}
+TERMINAL = ("complete", "withheld", "reused", "error")
+
+
+def utc(ns):
+    return datetime.fromtimestamp(ns / 1e9, UTC).strftime("%Y-%m-%d %H:%M:%S UTC")
+
+
+def count(value):
+    if type(value) is not int or value < 0:
+        raise ValueError("Expected a nonnegative integer count")
+    return value
+
+
+@dataclass(frozen=True)
+class Window:
+    label: str
+    data: dict
+    seconds: float
+    terminal_photos: int
+    projected_seconds: float | None
+    receipt_hash: str
+
+
+def window(label: str, path: Path | str) -> Window:
+    """Check per-GPU counts and recompute the disposition projection."""
+    raw = Path(path).read_bytes()
+    data = json.loads(raw)
+    elapsed = (data["end_ns"] - data["start_ns"]) / 1e9
+    if elapsed <= 0 or not math.isclose(elapsed, data["duration_s"], abs_tol=0.001):
+        raise ValueError("Closed window timestamps and elapsed seconds must agree")
+    saved = data["new_complete_checkpoints"]
+    verified = data["reader_verified_new_useful_photos"]
+    if saved.keys() != BACKENDS.keys() or verified.keys() != BACKENDS.keys():
+        raise ValueError("Expected Mac Metal and RTX 3070 backend counts")
+    if any(count(verified[b]) > count(saved[b]) for b in BACKENDS):
+        raise ValueError("Reader-verified outputs exceed saved checkpoints")
+    if sum(saved.values()) != data["states"].get("complete", 0):
+        raise ValueError("Complete checkpoint breakdown does not match the total")
+    terminal = sum(count(data["states"].get(s, 0)) for s in TERMINAL)
+    eta_seconds = (
+        count(data["fixed_remaining_photos"]) * elapsed / terminal if terminal else None
+    )
+    hours = data["projected_queue_disposition_hours"]
+    if (hours is None) != (eta_seconds is None) or (
+        hours is not None and not math.isclose(eta_seconds / 3600, hours, rel_tol=1e-9)
+    ):
+        raise ValueError("Queue projection differs from the measured terminal rate")
+    return Window(label, data, elapsed, terminal, eta_seconds, sha256(raw).hexdigest())
+
+
+def dashboard(windows, observed_ns, decision):
+    if not windows or len({w.label for w in windows}) != len(windows):
+        raise ValueError("Window names must be present and distinct")
+    if (
+        len(
+            {
+                (w.data["fixed_remaining_photos"], w.data["scope_sha256"])
+                for w in windows
+            }
+        )
+        != 1
+    ):
+        raise ValueError("Every window must use the same frozen remainder")
+    panels = []
+    y = 0
+
+    def add(kind, title, height, **config):
+        nonlocal y
+        panels.append(
+            dict(
+                id=len(panels) + 1,
+                type=kind,
+                title=title,
+                gridPos={"x": 0, "y": y, "w": 24, "h": height},
+                **config,
+            )
+        )
+        y += height
+
+    def note(title, lines, height):
+        add(
+            "text",
+            title,
+            height,
+            options={"mode": "markdown", "content": "\n".join(lines)},
+        )
+
+    def table(title, headings, rows, footer):
+        lines = ["| " + " | ".join(headings) + " |", "|" + "---|" * len(headings)]
+        lines.extend("| " + " | ".join(map(str, row)) + " |" for row in rows)
+        note(title, lines + ["", footer], 6 + (len(rows) + 1) // 2)
+
+    note("Group-action decision", [decision], 4)
+    targets, progress, quality, observations, costs = [], [], [], [], []
+    for reviewed in windows:
+        label, data, seconds = reviewed.label, reviewed.data, reviewed.seconds
+        terminal, eta = reviewed.terminal_photos, reviewed.projected_seconds
+        verified = data["reader_verified_new_useful_photos"]
+        for backend, total in [
+            *((BACKENDS[b], verified[b]) for b in BACKENDS),
+            ("Combined", sum(verified.values())),
+        ]:
+            targets.append(
+                {
+                    "refId": f"Q{len(targets) + 1}",
+                    "expr": f"vector({total} * 60 / {seconds})",
+                    "legendFormat": f"{label} · {backend}",
+                    "instant": True,
+                    "range": False,
+                }
+            )
+        saved = data["new_complete_checkpoints"]
+        progress.append(
+            (
+                label,
+                f"{sum(saved.values())} ({saved['mac-metal']} / {saved['rtx3070']})",
+                f"{sum(verified.values())} ({verified['mac-metal']} / {verified['rtx3070']})",
+                terminal,
+                f"{terminal * 60 / seconds:.2f}",
+                f"{eta / 3600:.1f} h" if eta is not None else "No pace",
+                utc(observed_ns + round(eta * 1e9))
+                if eta is not None
+                else "Unavailable",
+            )
+        )
+        states = data["states"]
+        quality.append(
+            (
+                label,
+                data["verified_actions"],
+                data["verified_actors_with_actions"],
+                data["verified_actors_abstaining"],
+                states.get("withheld", 0),
+                states.get("deferred", 0),
+                states.get("error", 0),
+                sum(data["verification_failures"].values()),
+            )
+        )
+        mix = data.get("lane_mix_samples", {})
+        typical = "Unobserved"
+        if mix:
+            most_common = max(mix, key=mix.get)
+            lanes = json.loads(most_common)
+            typical = (
+                f"{lanes.get('mac-metal', 0)} / {lanes.get('rtx3070', 0)} "
+                f"({mix[most_common]}/{sum(mix.values())} samples)"
+            )
+        costs.append(
+            (
+                label,
+                *(
+                    f"{details['seconds_p95']:.1f} s"
+                    if details.get("seconds_p95") is not None
+                    else "No terminal observation"
+                    for details in (data["backend_details"][b] for b in BACKENDS)
+                ),
+                f"{data['terminal_p95_s']:.1f} s"
+                if data["terminal_p95_s"] is not None
+                else "No terminal observation",
+                typical,
+                data.get("participant_delta", {}).get("photos_scanned", "Unobserved"),
+            )
+        )
+        observations.append(
+            (
+                label,
+                utc(data["start_ns"]),
+                utc(data["end_ns"]),
+                f"{seconds:.2f}",
+                "Retrospective"
+                if data["historically_reconstructed"]
+                else "Forward sampled",
+                "`" + reviewed.receipt_hash[:16] + "`",
+            )
+        )
+    add(
+        "bargauge",
+        "Reader-verified group-action photos per minute · closed windows",
+        max(7, 2 * len(windows) + 2),
+        datasource=DS,
+        targets=targets,
+        description="Each distinct native photo with at least one action confirmed in the served private reader counts once. Combined includes both backends. Values are fixed to the recorded intervals.",
+        fieldConfig={
+            "defaults": {
+                "unit": "suffix: photos/min",
+                "decimals": 2,
+                "min": 0,
+                "color": {"mode": "palette-classic"},
+            },
+            "overrides": [],
+        },
+        options={
+            "orientation": "horizontal",
+            "displayMode": "basic",
+            "reduceOptions": {"calcs": ["lastNotNull"]},
+        },
+    )
+    remaining = windows[0].data["fixed_remaining_photos"]
+    table(
+        "Queue disposition and projected finish",
+        (
+            "Window",
+            "Complete checkpoints (Mac / RTX)",
+            "Reader-verified photos (Mac / RTX)",
+            "Terminal photos",
+            "Terminal/min",
+            "Time remaining",
+            "Projected finish",
+        ),
+        progress,
+        f"All projections use the same **{remaining:,} pending or running photos** observed at {utc(observed_ns)}. Terminal photos include completed, reused, withheld and permanently failed photos. The estimate assumes a stable mix and no arrivals. The number of remaining photos capable of yielding a supported action is unknown.",
+    )
+    table(
+        "Actor support and processing outcomes",
+        (
+            "Window",
+            "Actions read back",
+            "Actors with actions",
+            "Actor abstentions",
+            "Withheld photos",
+            "Deferred jobs",
+            "Terminal errors",
+            "Readback failures",
+        ),
+        quality,
+        "The reader check covers saved action and native actor bindings. Semantic accuracy and canonical PostgreSQL publication were unmeasured in these windows. A retry can later finish.",
+    )
+    table(
+        "Terminal job latency and protected participant progress",
+        (
+            "Window",
+            "Mac p95",
+            "RTX p95",
+            "Combined p95",
+            "Most frequent running Mac / RTX",
+            "Participant photos scanned",
+        ),
+        costs,
+        "Small samples make p95 sensitive to a single slow photo. Participant scans are a separate workload and carry no group-action completion credit.",
+    )
+    table(
+        "Window timing and receipt references",
+        ("Window", "Start", "End", "Seconds", "Collection", "Review SHA-256 prefix"),
+        observations,
+        "Retrospective windows reconstruct queue outcomes and check the current served card. A forward window also captures the running lane and peer samples.",
+    )
+    checkpoints = 'knowledge_index_photo_stage_backend_completed{stage="library-group-actions",backend=~"mac-metal|rtx3070"}'
+    fresh = 'time() - max(knowledge_index_photo_stage_updated_timestamp_seconds{stage="library-group-actions"}) < 180'
+    add(
+        "timeseries",
+        "Live complete checkpoints per minute by GPU",
+        8,
+        datasource=DS,
+        targets=[
+            {
+                "refId": "A",
+                "expr": f"(max by(backend) (clamp_min(deriv({checkpoints}[15m]), 0)) * 60) and on() ({fresh})",
+                "legendFormat": "{{backend}}",
+                "instant": False,
+                "range": True,
+            }
+        ],
+        description="The live queue exporter counts saved group decisions. The closed-window comparison above additionally verifies native identity, actor bindings and the served card. A stale progress timestamp hides the live rates.",
+        fieldConfig={
+            "defaults": {"unit": "suffix: photos/min", "min": 0, "decimals": 2},
+            "overrides": [],
+        },
+        options={
+            "legend": {"displayMode": "list", "placement": "bottom"},
+            "tooltip": {"mode": "multi"},
+        },
+    )
+    return {
+        "uid": "group-action-tuning",
+        "title": "Photo group-action tuning",
+        "schemaVersion": 39,
+        "tags": ["knowledge-index", "photos"],
+        "editable": False,
+        "timezone": "browser",
+        "time": {"from": "now-1d", "to": "now"},
+        "links": [
+            {
+                "title": "Knowledge Index live queue",
+                "url": "/d/knowledge-index/knowledge-index?var-photo_stage=library-group-actions",
+            }
+        ],
+        "panels": panels,
+    }
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--window",
+        nargs=2,
+        metavar=("LABEL", "REVIEW_JSON"),
+        action="append",
+        required=True,
+    )
+    parser.add_argument(
+        "--scope",
+        type=Path,
+        required=True,
+        help="Private frozen scope.json for these windows (only its count and observation time are published)",
+    )
+    parser.add_argument(
+        "--decision", required=True, help="Reviewed aggregate comparison conclusion"
+    )
+    args = parser.parse_args()
+    windows = [window(*w) for w in args.window]
+    scope_bytes = args.scope.read_bytes()
+    scope_hash = sha256(scope_bytes).hexdigest()
+    scope = json.loads(scope_bytes)
+    for reviewed in windows:
+        if (
+            reviewed.data["scope_sha256"] != scope_hash
+            or len(scope["jobs"]) != reviewed.data["fixed_remaining_photos"]
+        ):
+            raise ValueError("Window does not reference the supplied backlog snapshot")
+    print(
+        json.dumps(
+            dashboard(windows, scope["observed_ns"], args.decision),
+            indent=2,
+            ensure_ascii=False,
+        )
+    )
+
+
+if __name__ == "__main__":
+    main()
