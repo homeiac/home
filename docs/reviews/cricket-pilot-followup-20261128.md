@@ -1,6 +1,6 @@
 # Cricket pilot and required follow-through
 
-Date: 2026-11-28 (America/Los_Angeles). Status: pilot in progress; no human review
+Date: 2026-11-28 (America/Los_Angeles). Status: packet prepared; no human review
 result, extractor implementation or production telemetry is certified here.
 
 Manager/playbook owner: `01a22334-71a9-75b1-a461-a7f40301aa39`.
@@ -32,7 +32,7 @@ checks closure and guidance changes, with domain/integration review as applicabl
 
 | ID | Required deliverable and current evidence | Exit evidence and next milestone |
 | --- | --- | --- |
-| CP01 useful review packet | In progress; user is temporal reviewer. Existing suggestions are not validated facts. | Inspectable packet, verified source/access provenance and attributed feedback/corrections; state exactly which stored-query round-trip is exercised. At packet delivery, identify observed usability/localization/evidence gaps without inventing quality scores. |
+| CP01 useful review packet | Packet prepared and archive integrity checked; user review and real correction/query round-trip pending. Existing suggestions are not validated facts. | Inspectable packet, verified source/access provenance and attributed feedback/corrections; state exactly which stored-query round-trip is exercised. At packet delivery, identify observed usability/localization/evidence gaps without inventing quality scores. |
 | CP02 durable keyframe extraction | Required, not verified by PR #301's replaceable preparation cache or PR #306's synthetic adapter. Link [S01/S02/S04](../plans/shared-vision-evidence.md#durable-storage-and-query-acceptance) and the [storage design](../architecture/media-evidence-storage.md). | Actual selected frame bytes plus immutable source/profile-keyed manifests, decoded PTS/time base and transforms, selection/coverage reasons, verified readback and restart/downstream reuse without unnecessary decoding. Exercise crash/retry, retained-reference protection and deletion/access behavior within the admitted scope; retain existing native/canonical authority. At CP01 delivery, name the earliest bounded producer slice and only its actual storage/source/resource dependencies. Do not wait for a pose or LLM winner to specify independent extraction mechanics. |
 | CP03 extraction tracing and controls | Required alongside CP02. S1's executed stage markers carry identity but have no OTel spans or elapsed timings and cannot close this item. Link S10 and [instrumentation acceptance](../../.agents/skills/shared-workload/references/implementation-coordination.md#build-diagnosis-and-tuning-into-the-selected-slice). | Timed, correlated actual queue/read/decode/select/write/readback spans, effective profiles, success/failure/reuse cases, resource observations and useful throughput/storage costs. Identify the measured bottleneck or explicitly unresolved cause. Verify bounded concurrency/threads/queues, backpressure, drain/cancel and rollback. Capacity trials require a protected baseline and highest safe shared allowance from current reservations, with admitted ceiling-first trials and reverse repeats; no arbitrary saturation. CP02's implementation proposal carries these tests, not a later telemetry retrofit. |
 | CP04 reusable observations and queries | Pose/tracking/audio and typed query contracts remain open to the extent unimplemented. S1 verifies only disposable query mechanics. | Preserve applicable S01–S13 obligations and per-stage justification. Store selected observations and versioned interpretations separately; ordinary stored action/attribute queries require no new analysis. Pilot feedback informs the smallest needed next evidence stage, not a mandatory detector/pose/model bundle. |
@@ -90,3 +90,38 @@ unnecessary gate or unsupported completion claim. It independently derived that
 CP02/CP03 remain paired delivery obligations and cannot close through CP01 or S1.
 This is a guidance review, not workload or semantic validation. Markdown/link and
 skill validation also passed; no diagram or runtime change is part of this update.
+
+## Packet milestone and follow-through decision
+
+Private archive: `~/Library/Application Support/photo-memory-acceptance/cricket-discovery/2026-11-28/three-video-review/`.
+The manager read `milestone.md` and independently verified the four submitted
+digests, all 47 manifest entries and private file/root permissions. Hash verification
+read archived bytes without interpreting media or executing packet helpers; it does
+not independently reproduce remote access checks, source truth or playback.
+
+| Artifact | SHA-256 |
+| --- | --- |
+| `packet.json` | `c637fc017cc8c3512fd00bd138cce618c1fc65518345b4294e7eb495633814d6` |
+| `receipt.json` | `87d732e4ed5808de670de3edb96c2d30cb3a76b342ba0f175e09dd6da2c06fec` |
+| `manifest.json` | `d181a316b0caf42f1f3a20124c67a67ba9bbb60610d040902cb5f8aaf9640867` |
+| `milestone.md` | `c8a279adbce842a0c9488a0a0e41fc9a07bb10fa787443b1b365b0c83ffedef3` |
+
+Packet preparation is complete; human audiovisual adequacy, labels, useful bounds
+and real correction/query round-trip remain pending. Private candidate IDs bind
+answer hash and proposal index; production event IDs remain null. The historical
+suggestions cannot override uncollected current corrections. No real input was
+passed through S1's synthetic adapter. The packet records full-file reads separately
+from emitted fields, including prepared JSON containing encoded frames; no claim
+of unread or unexposed payloads is made merely because the output was filtered.
+
+The owner proposes reusing adequate stored frames in the next producer/consumer
+slice and introducing timings first in the existing evidence-assembly path. The
+manager's reconciliation is explicit: user moment feedback governs event-specific
+selection/adequacy, not independent manifest, timestamp-fidelity, restart and
+instrumentation mechanics. Prepare the bounded CP02 proposal without an indefinite
+wait for labels; preserve unknown time/geometry instead of relabeling requested
+sample offsets as decoded PTS. Any needed new extraction has its own admitted
+source/profile/resource bounds. Instrumenting assembly helpers is incremental work,
+not CP03 completion: actual extraction read/decode/select/write/reuse spans and
+controls accompany the producer implementation. No new execution scope is granted
+by this reconciliation. The user-facing packet handoff can proceed now.
