@@ -63,6 +63,9 @@ class GroupWindowTest(unittest.TestCase):
             },
         ]
         report = summarize(rows, 300, 600, 0)
+        self.assertEqual(
+            summarize(rows, 59, 600, 0)["verified_photos_in_full_60s_blocks"], []
+        )
         self.assertEqual(report["terminal_p95_s"], 20)
         self.assertEqual(
             report["reader_verified_new_useful_photos"], {"mac-metal": 1, "rtx3070": 0}

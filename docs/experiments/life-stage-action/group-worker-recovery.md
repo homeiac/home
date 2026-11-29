@@ -125,3 +125,16 @@ weights/model request and agreement checks, and check pause/primary/peer
 eligibility again before the next submission. Carry the timer across photos
 inside the lane, including failed requests. First test the unpaced lane, then
 a reduced duty and bracket any promising result against the nearest control.
+
+### Corrected protected baseline
+
+The original production group service had three Mac and three RTX lanes at
+full duty, alongside one Mac participant lane. The user explicitly asked
+that this baseline keep running. The earlier operator treated the occupied
+group lanes as removable trials and took RTX below that floor. That violated
+the scaling playbook. Record those windows as diagnostics only. Restore
+the three full-duty RTX group lanes and three Mac group lanes with the
+tested dispatcher recovery fixes. From this point, service-pressure alerts
+hold additional demand; they do not authorize reducing the baseline. Observe
+the restored workload, current outputs and camera impact side by side. An
+experimental increment requires separately measured surplus capacity.

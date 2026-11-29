@@ -399,7 +399,7 @@ def summarize(rows, seconds, remaining, start):
     valid_times = [
         row["seconds"] for row in done if isinstance(row["seconds"], (int, float))
     ]
-    minute_bins = [0] * max(1, int(seconds // 60))
+    minute_bins = [0] * int(seconds // 60)
     for row in positive:
         idx = int((row["updated"] - start / SECOND) // 60)
         if 0 <= idx < len(minute_bins):

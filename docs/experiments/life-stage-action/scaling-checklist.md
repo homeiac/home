@@ -172,3 +172,23 @@ The [science journal](science-journal.md) now records baseline/during rates and 
   On 2026-11-29 UTC, 18,743 of 82,808 categories changed. The repeat had
   zero changes and reproduced the full face-tag digest. The [science journal](science-journal.md#first-completed-library-age-pass-2026-11-29-utc)
   records the source, consumer and live dashboard checks.
+
+### Whole-photo face/action linking on the shared GPUs
+
+- [x] Freeze the initial 28,589-photo queue by asset and input version.
+  Preserve the split of 13,310 multi-face and 15,279 single-face photos.
+- [x] Trace the two independent ways a healthy lane can disappear. Reproduce
+  the blocked peer-observer case and a ten-minute boundary with a 31-face
+  source still running. Exercise source change, crash recovery and live
+  claims during inventory refresh in SQLite.
+- [x] Expose actual Mac and RTX group claims, reporter freshness and verified
+  before/after outcomes in Grafana. Keep the participant lane separate.
+- [x] Record the operator's reduction of production workers as a baseline
+  protection violation. Restore and verify the full 3/3 group allocation.
+  Keep reduced-worker diagnostics out of eligible production selections.
+- [x] Confirm all 61 post-fix samples at the full 3 Mac / 3 RTX group
+  allocation. Verify 41 positive photos, eight withheld decisions and three
+  terminal errors, with 171 supported actions delivered to the reader.
+- [x] Compare identical remaining-work scope, both backend rates and terminal
+  versus useful-output projections. Preserve peer camera pressure and source-mix
+  differences alongside the result. See the [closed windows and limitations](science-journal.md#restored-full-duty-worker-results).

@@ -348,3 +348,154 @@ The served [age backfill panel](https://grafana.app.home.panderosystems.com/d/kn
 on dashboard version 89 returned `complete = 18,743` changed and
 `reused = 64,065` unchanged. The live Prometheus datasource matched all ten
 first-pass counters in the sealed receipt.
+
+### Group face/action linking on Mac and RTX, 2026-11-29 UTC
+
+The original 18:33:52–18:43:52 UTC window delivered **19 distinct photos**.
+The authenticated private reader returned all 95 agreed actions with the
+expected native actor, directed participants and geometry. The 19 photos
+contained 131 native face detections. The worker abstained on 36 faces.
+One additional photo timed out and went back to the queue. The worker checked
+two label orders per batch of up to four actors. These 19 photos required
+78 requests given their face counts.
+The 11 photos with 2–4 faces had a median terminal time of 47 seconds. The
+three with 17 or more had a median of 221 seconds.
+
+| Historical ten-minute result | Mac Metal | RTX 3070 | Combined |
+| --- | ---: | ---: | ---: |
+| New reader-verified photos | 6 | 13 | 19 |
+| Verified photos per minute | 0.60 | 1.30 | 1.90 |
+
+At that pace, 28,589 photos would take **250.8 hours**. The frozen remaining
+queue included 13,310 multi-face and 15,279 single-face photos. These samples
+contain multi-face photos, which the dispatcher takes first. The projection
+is conditional on this mix and no new arrivals.
+
+The later five-minute control starting 18:44:57 UTC produced zero completions.
+Every one of its 31 samples showed one Mac group job and zero RTX group jobs.
+RTX GPU utilization had a median of 1%. One Mac participant worker continued
+processing. The six configured group lanes represent a maximum. Code inspection
+and a failing-then-passing recovery fixture showed that a missing peer reading
+could retire a lane for the rest of a dispatch. Source and identity lookups
+used indexes. See the [worker recovery plan](group-worker-recovery.md).
+
+Waiting for a fresh positive peer reading restored all six running group slots
+during the first trial. Mac reached 4/4 serving contexts including its
+participant worker. The three RTX group workers competed on a host that also
+runs a CPU camera detector. We stopped the warm-up after multiple camera
+updates showed 8–10 skipped frames/s against approximately 15 received.
+First post-drain reading was 15.2 processed and zero skipped. The trial
+produced too little comparable data to assign a stable completion time.
+
+The three-Mac, zero-RTX comparison ran from 18:55:00 through 19:05:00
+UTC. It delivered six new photos and one terminal validation error, with
+28 supported actor slots and ten abstentions on the six successes.
+Across successful photos, 24 model calls accounted for 1,118.2 of 1,123.8
+worker-seconds (99.5%). Model-call time includes serving, visual input
+processing, token generation and transport. Thumbnail reads took 2.81s
+and decode/resize took 0.04s. At 0.60 useful photos/min the comparison
+fell below the predeclared ten-positive minimum. At seven terminal
+decisions per ten minutes the conditional queue-drain estimate was 680.7h.
+
+In this control we observed a separate ten-minute barrier. Once the
+dispatch deadline passed, Mac group claims fell from three to two to one
+while a long photo was still running. The fresh original five-minute
+one-Mac/zero-RTX observation preceded its own dispatch deadline. Both
+lane retirement on an observation failure and retirement at a dispatch
+boundary can reduce the number of active workers.
+
+The next test allowed one continuously busy RTX group worker beside three
+Mac group workers. In 224.9s of warm-up and drain the private reader verified
+13 RTX and three Mac photos; the worker withheld two additional photos.
+These photos had 49 agreed actions and 16 abstaining faces. Across the full
+interval the camera service processed 65.3% of input frames. The preceding
+zero-RTX controls processed 90.0% and 84.9%; they also had independent
+spikes in frame loss. Three distinct severe camera updates triggered the
+stop. No sustainable throughput or completion date was assigned to this arm.
+
+#### Protected allocation and admissible comparison
+
+The production floor before tuning was **three full-duty RTX group lanes,
+three Mac group lanes and one separate Mac participant lane**. The operator
+misclassified the existing group lanes as removable experiments and ran
+zero-RTX and reduced-RTX controls. Those runs do not qualify a production
+setting. The three-RTX configuration was restored at 19:23:34 UTC. A direct
+queue read at 19:24:15 found three actual group claims on each backend and
+one Mac participant lane. The new profiler also read back a fresh two-face,
+two-action photo from each GPU. Grafana panel 10 now reads per-backend
+queue claims and the reporter's observation time, independently of whether
+a long-running asset has changed state.
+
+The private actuator now checks the saved original allocation and refuses
+to replace the restored baseline before creating a pause marker. Future
+experiments need a separately drainable increment with measured headroom
+above those workers. The original and repaired schedulers can be compared
+at the same 3/3 allocation with the same model, requests, actor binding and
+agreement policy. Actual occupancy, input complexity and camera service
+pressure still differ between windows.
+
+#### Restored full-duty worker results
+
+Independent readback covered 19:24:54–19:34:54 UTC. Each five-minute half
+delivered 20 or more new useful photos (20, then 21). All 61 queue samples
+showed three active group jobs per GPU. The participant lane processed 25
+photos and added 11 links. A 31-face job completed on RTX after 292.9s.
+The dispatcher kept healthy lanes claiming new work after the ten-minute
+inventory refresh while other photos remained in progress.
+
+| Same configured group allocation, ten minutes | Earlier | Repaired |
+| --- | ---: | ---: |
+| New Mac reader-verified photos | 6 | 9 |
+| New RTX reader-verified photos | 13 | 32 |
+| Combined verified photos per minute | 1.90 | 4.10 |
+| Withheld / terminal errors | 0 / 0 | 8 / 3 |
+| Terminal queue decisions per minute | 1.90 | 5.20 |
+| Hours for 13,310 multi-face photos to reach a terminal state | 116.8 | 42.7 |
+| Hours for 28,589 photos to reach a terminal state | 250.8 | 91.6 |
+| Hours for 28,589 positive outputs at observed useful rate | 250.8 | 116.2 |
+
+Fixed-scope ETA counts successful, withheld and terminal-error dispositions
+only in the queue-drain rows. A terminal error still needs resolution for a
+successful enrichment. The positive-output row is a sensitivity calculation:
+the number of remaining photos with visually supportable actions is unknown.
+No single-face photos were represented in either measured group window. The
+ten-minute throughput ratio was 2.16×; different face counts, peer demand
+and heavier batches in the historical window limit causal attribution.
+
+The restored workers delivered 171 agreed actions on 144 of 186 face slots,
+with 42 abstentions. All 41 positive and eight withheld saved decisions were
+checked against current native identities and actual reader projections.
+Three invalid responses did not receive success credit. Model requests
+consumed 99.3% of the summed measured Mac worker time and 98.8% on RTX.
+The model, image processing, agreement rule and actor/recipient binding were
+held fixed. A direct visual spot check used the earliest two 2–8-face positive
+photos on each GPU in each window. Some historical actors were too small or
+occluded to judge. In the repaired sample nine predicates were “looking” and
+one was “wearing”. Each linked to its actor, but those labels leave richer
+activities undescribed. A general visual-accuracy score remains unmeasured.
+
+The Mac used all four serving contexts including the participant worker.
+The RTX server had four contexts and three group workers. Its VM used a
+median 91.9% CPU with median CPU pressure of 54.3%. Frigate processed 54.5%
+of arriving camera frames during this window; it remained reachable.
+The original 19-photo anchor lacks comparable camera processed/input data.
+That is a material service cost with existing load. We kept the original
+photo allocation and admitted zero additional workers. A fourth RTX client
+would also need independent claim ownership so rolling it back cannot stop
+or requeue work on a baseline lane. The fixed-time camera measurements and
+queue counts are complete; five direct host samples were missed in the first
+five minutes and are excluded from the host-only summary.
+
+The scaling playbook owner acknowledged the operator error and recorded the
+configured-floor/zero-busy regression for both playbook and skill. On this
+operator's actuator five disposable attempts to replace or throttle the
+restored baseline were rejected before a pause marker or service command.
+See [live workers](https://grafana.app.home.panderosystems.com/d/group-action-tuning/photo-group-action-tuning?viewPanel=10),
+[verified throughput](https://grafana.app.home.panderosystems.com/d/group-action-tuning/photo-group-action-tuning?viewPanel=2)
+and [finish estimates](https://grafana.app.home.panderosystems.com/d/group-action-tuning/photo-group-action-tuning?viewPanel=3).
+
+Private archive on the reader host: under `verification/group-action-tuning-20261129/measurement/`,
+`MANIFEST.json` SHA-256 `f23bc9edf4afdd25def605593fc9c6dae2fe82b6c16e0cbc71b84f352532cfb7`
+covers 313 verified files. The archive includes immutable scope, window events,
+served-readback outcomes, spot checks, CLI comparisons and the actuator guard
+replay. Full media and private person identifiers stay on the reader host.
