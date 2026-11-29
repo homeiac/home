@@ -11,9 +11,14 @@ from chronological_highlights import select_highlights
 from collage_catalogue import catalogue, project, regular_grid
 from openlabel_album import build_scene, card
 from scan_caption_participants import infer
+from scan_caption_participants import contact_reference
 
 
 class ParticipantTests(unittest.TestCase):
+    def test_contact_guard_is_scoped_to_the_person_reference_clause(self):
+        self.assertFalse(contact_reference('stands beside a woman, holding a red object', 'a woman'))
+        self.assertTrue(contact_reference('holds hands with another person', 'another person'))
+        self.assertTrue(contact_reference('is being held by an adult', 'an adult'))
     def setUp(self):
         self.refs = [
             dict(

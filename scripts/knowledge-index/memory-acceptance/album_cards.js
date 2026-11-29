@@ -53,6 +53,14 @@ for (const item of JSON.parse((journey || document.getElementById('scenes')).tex
     const photo = element('img', figure);
     photo.src = item.image;
     photo.alt = 'Album photo from ' + item.date;
+    const fit = () => {
+      if (photo.naturalHeight) {
+        figure.style.width = 'min(100%, ' + (55 * photo.naturalWidth / photo.naturalHeight) + 'vh)';
+        figure.style.margin = '0 auto';
+      }
+    };
+    photo.addEventListener('load', fit);
+    if (photo.complete) fit();
     element('h2', article, 'Recorded date · ' + item.date);
   }
   if (item.journey_date_note) element('small', block, item.journey_date_note);
@@ -73,7 +81,7 @@ for (const item of JSON.parse((journey || document.getElementById('scenes')).tex
   const section = element('div', block);
   const claims = [...item.claims, ...item.individual];
   const solo = claims.length === 1 && item.faces[claims[0].subject];
-  if (!item.library || claims.length || item.scene) element(journey ? 'strong' : 'h3', section, item.library ? 'Face observations' : item.scene && !claims.length ? 'Scene description' :
+  if (!item.library || claims.length || item.scene) element(journey ? 'strong' : 'h3', section, item.library ? 'What each person is doing' : item.scene && !claims.length ? 'Scene description' :
     journey && solo ? 'What ' + solo.name + ' is doing' : 'What each person is doing');
   if (item.scene) {
     element('p', section, item.scene);
@@ -89,6 +97,8 @@ for (const item of JSON.parse((journey || document.getElementById('scenes')).tex
       const box = element('span', figure);
       box.className = 'box ' + role;
       box.dataset.face = id;
+      const sourceFace = item.faces[id];
+      box.dataset.immichFaceId = sourceFace.immich_face_id || (sourceFace.face_namespace === 'immich' ? sourceFace.face_id : '');
       Object.assign(box.style, {left: (cx-w/2)/item.width*100+'%', top: (cy-h/2)/item.height*100+'%',
                                 width: w/item.width*100+'%', height: h/item.height*100+'%'});
     }
@@ -121,6 +131,7 @@ for (const item of JSON.parse((journey || document.getElementById('scenes')).tex
         };
       } else {
         b.dataset.action = span.id;
+        b.dataset.actionCode = span.code;
         b.dataset.savedVerb = span.verb;
         const labels = Object.entries(span.roles).map(([role,id]) =>
           ({actor:'Actor', held_person:'Held person', recipient:'Recipient'}[role] || role) + ' · ' + item.faces[id].name);
@@ -130,13 +141,19 @@ for (const item of JSON.parse((journey || document.getElementById('scenes')).tex
           roles[ref.role + '-' + i] = ref.face;
           labels.push(ref.role + ' · ' + item.faces[ref.face].name);
         }
+        b.dataset.immichFaceIds = JSON.stringify(Object.values(roles).map(id =>
+          item.faces[id].immich_face_id || (item.faces[id].face_namespace === 'immich' ? item.faces[id].face_id : '')).filter(Boolean));
+        b.title = span.code + ' · ' + labels.join(' / ');
         b.onclick = () => select(b, roles, [span.verb, span.code, ...labels].join(' / '));
       }
+    }
+    if (claim.unresolved_participants?.length) {
+      const note = element('small', section, 'Other participant references are not yet verified: ' + claim.unresolved_participants.join(', ') + '.');
+      note.className = 'participant-gap';
     }
   }
   // Locate every phrase before inserting buttons so offsets refer to the saved captions.
   for (const p of section.querySelectorAll('p')) {
-    if (p.classList.contains('individual')) continue;
     const sentence = p.textContent;
     p.dataset.savedCaption = sentence;
     let offset = 0;
@@ -298,4 +315,18 @@ for (const item of JSON.parse((journey || document.getElementById('scenes')).tex
     }
   }
   if (!journey) element('a', article, 'Open original in Immich').href = item.original;
+  if (item.library) {
+    const link = element('a', article, 'Link to this enriched photo');
+    link.href = '/?asset=' + encodeURIComponent(item.asset);
+    link.style.display = 'block';
+  }
+}
+// Deep links select only an existing native detection, never a guessed identity.
+if (!journey && location.protocol !== 'file:') {
+  const native = new URLSearchParams(location.search).get('face');
+  if (native) {
+    const button = [...document.querySelectorAll('button[data-immich-face-id]')]
+      .find(b => b.dataset.immichFaceId === native);
+    if (button) button.click();
+  }
 }

@@ -1,25 +1,36 @@
 """Page the private library checkpoint and reuse the album's face/action/OCR renderer."""
 
 import argparse
+import json
+import os
+import secrets
+import sqlite3
+import time
 from contextlib import closing
 from html import escape
 from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-import json
-import os
 from pathlib import Path
-import secrets
-import sqlite3
 from urllib.parse import parse_qs, urlencode, urlsplit
+from uuid import UUID
 
 from library_backfill import HERE
+from library_links import (
+    action_spans,
+    link_extra_actions,
+    link_participants,
+    participant_key,
+    parts_spans,
+    unresolved_mentions,
+    validate_card,
+)
 from openlabel_album import ocr_regions, stable_id
 from review_openlabel import atomic_page, render_review
 
 PAGE_SIZE = 24
 
 
-def photo_card(db, row):
+def photo_card(db, row, identity=None, decisions=None, checksum=None):
     asset, path, day, tags, reviewed = row
     thumb = "https://photos.app.home.panderosystems.com/api/thumbnail?" + urlencode(
         {"path": path}
@@ -27,28 +38,54 @@ def photo_card(db, row):
     result = (
         json.loads(reviewed)
         if reviewed
-        else dict(
-            asset=asset,
-            date=day or "Unknown",
-            width=1,
-            height=1,
-            faces={},
-            claims=[],
-            individual=[],
-            mentions=[],
-            media_type="Photo",
-            original="https://immich.app.home.panderosystems.com/photos/" + asset,
-        )
+        else {
+            "asset": asset,
+            "date": day or "Unknown",
+            "width": 1,
+            "height": 1,
+            "faces": {},
+            "claims": [],
+            "individual": [],
+            "mentions": [],
+            "media_type": "Photo",
+            "original": "https://immich.app.home.panderosystems.com/photos/" + asset,
+        }
     )
     result.update(
         image=thumb, ocr=ocr_regions({"tags": json.loads(tags)}), library=True
     )
-    faces = db.execute(
-        "SELECT asset,person,name,input,status,outcome FROM jobs WHERE photo=? ORDER BY asset",
-        (asset,),
+    faces = list(
+        db.execute(
+            "SELECT asset,person,name,input,status,outcome FROM jobs WHERE photo=? ORDER BY asset",
+            (asset,),
+        )
     )
+    if identity is not None:
+        valid = {}
+        for fid, person, name, raw, state, value in faces:
+            saved = json.loads(raw)
+            now = identity.get(fid)
+            if (
+                now
+                and len(saved["box"]) == len(now["box"]) == 4
+                and all(abs(a - b) < 0.00001 for a, b in zip(saved["box"], now["box"]))
+            ):
+                valid[fid] = (fid, now["person"], now["name"], raw, state, value)
+        faces = list(valid.values())
+        if reviewed and any(
+            (
+                f.get("immich_face_id")
+                or (f["face_id"] if f["face_namespace"] == "immich" else None)
+            )
+            not in valid
+            for f in result["faces"].values()
+            if f.get("immich_face_id") or f["face_namespace"] == "immich"
+        ):
+            return photo_card(
+                db, (asset, path, day, tags, None), identity, decisions, checksum
+            )
+    # Register every face before resolving saved multi-person placeholders.
     for fid, person, name, raw, state, value in faces:
-        value = json.loads(value or "{}")
         uid = stable_id(asset, "immich", fid)
         # Reviewed cards can use a local ID for an independently verified alternate face.
         if reviewed:
@@ -63,45 +100,46 @@ def photo_card(db, row):
         x, y, right, bottom = [max(0, min(1, v)) for v in json.loads(raw)["box"]]
         face = result["faces"].setdefault(
             uid,
-            dict(
-                face_namespace="immich",
-                face_id=fid,
-                box=[
+            {
+                "face_namespace": "immich",
+                "face_id": fid,
+                "box": [
                     (x + right) / 2 * result["width"],
                     (y + bottom) / 2 * result["height"],
                     (right - x) * result["width"],
                     (bottom - y) * result["height"],
                 ],
-            ),
+            },
         )
         face.update(
             name=name or "Unnamed person", unnamed=not bool(name), person_id=person
         )
+    mapping = {
+        f.get("immich_face_id") or f["face_id"]: uid
+        for uid, f in result["faces"].items()
+        if f.get("immich_face_id") or f["face_namespace"] == "immich"
+    }
+    covered = {
+        c["subject"]
+        for c in result["claims"] + result["individual"]
+        if any("verb" in span for span in c["spans"])
+    }
+    for fid, person, name, raw, state, value in faces:
+        value = json.loads(value or "{}")
+        uid = mapping[fid]
         spans = [{"face": uid}]
         stage = value.get("stage")
         if stage:
             spans.append({"text": " · " + stage.replace("_", " ")})
-        if value.get("verb"):
-            verb = value["verb"]
-            spans.extend(
-                [
-                    {"text": " · "},
-                    {
-                        "verb": verb,
-                        "id": stable_id(fid, "bonsai", verb),
-                        "code": value["code"],
-                        "roles": {"actor": uid},
-                    },
-                    {"text": value["action"][len(verb) :]},
-                ]
-            )
+        if uid in covered:
+            if stage:
+                result["faces"][uid]["stage"] = stage
+            continue
+        if value.get("verb") and (linked := action_spans(asset, uid, value)):
+            spans.extend([{"text": " · "}, *linked])
         elif value.get("parts"):
             # Reuse stored subject placeholders so a later name edit changes the reading.
-            words = [
-                {"face": uid} if isinstance(p, dict) else {"text": p}
-                for p in value["parts"]
-                if p
-            ]
+            words = parts_spans(asset, value["parts"], mapping)
             spans = (
                 [*words, {"text": " · " + stage.replace("_", " ")}] if stage else words
             )
@@ -116,13 +154,64 @@ def photo_card(db, row):
                 }
             )
         if not reviewed or len(spans) > 1:
-            result["individual"].append({"subject": uid, "spans": spans})
+            missing = unresolved_mentions(value)
+            decision = (decisions or {}).get(fid)
+            if (
+                identity is not None
+                and checksum
+                and decision
+                and decision.get("input_hash")
+                == participant_key(
+                    asset, fid, value.get("action") or "", checksum, identity
+                )
+            ):
+                valid_decision = all(
+                    ref.get("namespace") == "immich"
+                    and ref.get("face_id") in identity
+                    and ref.get("box") == identity[ref["face_id"]]["box"]
+                    for mention in decision.get("mentions", [])
+                    for ref in mention.get("faces", [])
+                )
+                if valid_decision:
+                    extras = [
+                        span
+                        for span in decision.get("additional_actions", [])
+                        if span.get("actor_face_id") == fid
+                        and (value.get("action") or "")[span["start"] : span["end"]]
+                        == span["words"]
+                    ]
+                    spans = link_extra_actions(asset, uid, spans, extras)
+                    spans, missing = link_participants(spans, decision, mapping)
+            result["individual"].append(
+                {"subject": uid, "spans": spans, "unresolved_participants": missing}
+            )
+    if identity is not None:
+        for fid, native in identity.items():
+            if fid in mapping:
+                continue
+            x, y, right, bottom = native["box"]
+            uid = stable_id(asset, "immich", fid)
+            result["faces"][uid] = {
+                "face_namespace": "immich",
+                "face_id": fid,
+                "person_id": native["person"],
+                "name": native["name"] or "Unnamed person",
+                "unnamed": not bool(native["name"]),
+                "box": [
+                    (x + right) / 2 * result["width"],
+                    (y + bottom) / 2 * result["height"],
+                    (right - x) * result["width"],
+                    (bottom - y) * result["height"],
+                ],
+                "action_withheld": "Saved observation unavailable for this current detection.",
+            }
+    validate_card(result)
     return result
 
 
-def page(db, query):
+def page(db, query, *, current=False, root=None):
     q = query.get("q", [""])[0].strip()[:200]
-    view = query.get("view", ["ocr"])[0]
+    view = query.get("view", ["results"])[0]
     clauses = {
         "ocr": "p.region_count>0",
         "faces": "EXISTS (SELECT 1 FROM jobs j WHERE j.photo=p.id)",
@@ -137,11 +226,28 @@ def page(db, query):
         number = 1
     where = clauses[view]
     values = []
+    asset = query.get("asset", [""])[0]
+    if asset:
+        asset = str(UUID(asset))
+        where = "p.id=?"
+        values.append(asset)
+    if current:
+        where += (
+            " AND p.id IN (SELECT asset FROM source.photos WHERE checksum=p.checksum)"
+        )
     if q:
-        where += " AND p.id IN (SELECT photo FROM words WHERE words MATCH ?)"
+        where += " AND (p.id IN (SELECT photo FROM words WHERE words MATCH ?)"
         values.append(
             " AND ".join('"' + word.replace('"', '""') + '"' for word in q.split())
         )
+        if current:
+            where += " OR p.id IN (SELECT photo FROM source.faces WHERE name LIKE ? ESCAPE '\\')"
+            values.append(
+                "%"
+                + q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+                + "%"
+            )
+        where += ")"
     count = db.execute(
         "SELECT count(*) FROM photos p WHERE " + where, values
     ).fetchone()[0]
@@ -153,7 +259,28 @@ def page(db, query):
         + " ORDER BY p.day DESC,p.id LIMIT ? OFFSET ?",
         [*values, PAGE_SIZE, (number - 1) * PAGE_SIZE],
     )
-    cards = [photo_card(db, row) for row in rows]
+    cards = []
+    for row in rows:
+        identity = None
+        if current:
+            identity = {
+                fid: {"person": person, "name": name, "box": json.loads(box)}
+                for fid, person, name, box in db.execute(
+                    "SELECT face,person,name,box FROM source.faces WHERE photo=?",
+                    (row[0],),
+                )
+            }
+        decisions, checksum = {}, None
+        if root is not None and current:
+            folder = root / "reader-participants" / row[0]
+            if folder.is_dir():
+                for path in folder.glob("*.json"):
+                    if path.stat().st_size < 65536:
+                        decisions[path.stem] = json.loads(path.read_text())
+            checksum = db.execute(
+                "SELECT checksum FROM photos WHERE id=?", (row[0],)
+            ).fetchone()[0]
+        cards.append(photo_card(db, row, identity, decisions, checksum))
     template = (
         (HERE / "openlabel_review.html")
         .read_text()
@@ -170,20 +297,28 @@ def page(db, query):
     )
     labels = {
         "ocr": "With image text",
-        "results": "New face results",
+        "results": "Saved face and action results",
         "faces": "With faces",
         "all": "All photos",
     }
     options = "".join(
-        f'<option value="{k}" {"selected" if k==view else ""}>{label}</option>'
+        f'<option value="{k}" {"selected" if k == view else ""}>{label}</option>'
         for k, label in labels.items()
     )
-    controls = f'<form><label>Show <select name="view">{options}</select></label> <label>Image text or name <input name="q" value="{escape(q,quote=True)}"></label> <button>Search</button></form>'
+    controls = f'<p>Select a name to highlight its face. Select an action to highlight its actor. Life stages are visual estimates. Other-person references remain unlinked unless verified.</p><form><label>Show <select name="view">{options}</select></label> <label>Image text or name <input name="q" value="{escape(q, quote=True)}"></label> <button>Search</button></form>'
+    if root is not None and (root / "participant-progress.json").is_file():
+        progress = json.loads((root / "participant-progress.json").read_text())
+        controls = (
+            f"<p>Additional-person linking: {int(progress.get('photos_scanned', 0)):,} / "
+            f"{int(progress.get('total_photos', 0)):,} photos scanned; "
+            f"{int(progress.get('linked_mentions', 0)):,} references linked; "
+            f"{int(progress.get('unresolved_mentions', 0)):,} unresolved. Known actor links are already available.</p>"
+        ) + controls
     for label, n in (("Previous", number - 1), ("Next", number + 1)):
         if 1 <= n <= pages:
             controls += (
                 ' <a href="?'
-                + escape(urlencode(dict(view=view, q=q, page=n)), quote=True)
+                + escape(urlencode({"view": view, "q": q, "page": n}), quote=True)
                 + '">'
                 + label
                 + "</a>"
@@ -201,8 +336,8 @@ def serve(root, port):
         atomic_page(keyfile, secrets.token_urlsafe(32))
     key = keyfile.read_text()
     launcher = f"""<!doctype html><meta charset="utf-8"><meta name="referrer" content="no-referrer"><title>Open private photo library</title>
-<form method="post" action="http://{address}/open"><input type="hidden" name="access" value="{escape(key)}"><button>Open private photo library</button></form>
-<script>document.forms[0].submit()</script>"""
+<form method="post" action="http://{address}/open"><input type="hidden" name="access" value="{escape(key)}"><input type="hidden" name="destination" value=""><button>Open private photo library</button></form>
+<script>document.forms[0].elements.destination.value=location.hash.slice(1);document.forms[0].submit()</script>"""
     atomic_page(root / "Photo library.html", launcher)
 
     class Reader(BaseHTTPRequestHandler):
@@ -216,18 +351,26 @@ def serve(root, port):
                 length = int(self.headers.get("Content-Length", "0"))
             except ValueError:
                 return self.send_error(400)
-            if not 0 < length < 256:
+            if not 0 < length < 512:
                 return self.send_error(400)
-            given = parse_qs(
-                self.rfile.read(length).decode("ascii", errors="replace")
-            ).get("access", [""])[0]
+            form = parse_qs(self.rfile.read(length).decode("ascii", errors="replace"))
+            given = form.get("access", [""])[0]
             if not secrets.compare_digest(given.encode(), key.encode()):
                 return self.send_error(403)
+            destination = parse_qs(form.get("destination", [""])[0])
+            try:
+                target = (
+                    "/?asset=" + str(UUID(destination["asset"][0]))
+                    if destination.get("asset")
+                    else "/?view=results"
+                )
+            except (ValueError, AttributeError):
+                return self.send_error(400)
             self.send_response(303)
             self.send_header(
                 "Set-Cookie", f"library={key}; HttpOnly; SameSite=Lax; Path=/"
             )
-            self.send_header("Location", "/")
+            self.send_header("Location", target)
             self.send_header("Cache-Control", "no-store")
             self.end_headers()
 
@@ -240,13 +383,35 @@ def serve(root, port):
                 cookie.value.encode(), key.encode()
             ):
                 return self.send_error(403)
+            projection = root / "reader-identity.sqlite3"
+            if not projection.is_file():
+                return self.send_error(
+                    503, "Refresh the private identity inventory before viewing results"
+                )
             with closing(
                 sqlite3.connect(
                     (root / "library.sqlite3").as_uri() + "?mode=ro", uri=True
                 )
             ) as db:
+                db.execute(
+                    "ATTACH DATABASE ? AS source", (projection.as_uri() + "?mode=ro",)
+                )
                 db.execute("BEGIN")
-                content = page(db, parse_qs(url.query)).encode()
+                owner, library, observed = db.execute(
+                    "SELECT owner,library,observed FROM source.metadata"
+                ).fetchone()
+                if time.time() - observed > 900 or db.execute(
+                    "SELECT owner,library FROM scope"
+                ).fetchone() != (owner, library):
+                    return self.send_error(
+                        503, "Identity inventory is stale or outside the reader scope"
+                    )
+                try:
+                    content = page(
+                        db, parse_qs(url.query), current=True, root=root
+                    ).encode()
+                except ValueError:
+                    return self.send_error(400, "Invalid photo link")
             self.send_response(200)
             self.send_header("Content-Type", "text/html; charset=utf-8")
             self.send_header("Cache-Control", "no-store")

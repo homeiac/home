@@ -68,3 +68,52 @@ The direct DuckDB query agrees with the shared projection engine for all three r
 The self-contained shared projection helper is pinned to [commit 3143ecb in PR #295](https://github.com/homeiac/home/pull/295). All three photo objectives were replayed through its committed CLI and independently checked against the DuckDB query; decisions, reasons and projections are unchanged. Each evidence row records the updated full source SHA-256 and revision. The helper is offline and does not admit or execute a trial. Broader qualification/native-accounting integration is a separate follow-up and is not claimed complete here.
 
 The generic offline implementation is now committed in [PR #296](https://github.com/homeiac/home/pull/296) (`7627b49`, neutral observers/safety) and [PR #297](https://github.com/homeiac/home/pull/297) (`fd953d0`, native accounting and completion gate), stacked on helper [PR #295](https://github.com/homeiac/home/pull/295) (`3143ecb`). Independent review of the affected native/capacity/adapter paths passed 65 focused tests before the final commits. The coordinating chat reports 318 integrated tests plus 43 subtests, and exact replay of the three photo objectives. These are code and offline-replay results: the decision remains `not_admitted`, `proceed=false`. The media accounting bridge and ordered execution gates remain pending. No live CPU trial or deployment is implied.
+# Enrichment reader integration: November 28, 2026
+
+The inference queue being drained did not prove delivery of face/action tags. The
+library reader tagged only the leading verb, skipped participant processing for
+individual observations, mapped every reused placeholder to the main actor, and
+had no per-photo route. Links previously supplied opened the Immich original rather
+than this reader. This is a delivery defect, not missing inference.
+
+The integration now projects native face IDs, current person labels and actor-bound
+action spans from saved results. Generic participant replacements require separate
+caption/checksum/native-geometry-bound decisions; model agreement is labeled local
+two-label-order evidence, not human truth. A referenced companion is attached only
+to its preceding predicate, so standing beside someone does not make them a
+participant in a later object-holding action. Reused descriptive/copula captions
+retain their saved subject and expose sitting/looking controls without new age or
+primary-action inference. Names refresh independently of descriptions every five
+minutes; stale identity inventories fail closed after fifteen minutes.
+
+The owner-scoped inventory contained 71,225 photos and 82,808 visible native face
+detections. The full actor-link projection audit found no dangling face/actor IDs or
+duplicate action occurrences. One audit after reused-caption support produced
+86,947 action spans; this is a count of selectable spans, not photos, model calls,
+semantic-quality confirmations or canonical publications. The unverified secondary
+participant count was 16,366 observations; the resolver's candidate scope is 6,869
+photos, a different denominator. Progress in the private reader distinguishes it
+from completed primary inference (76,644 complete, 4,600 reused, 1,255 withheld).
+
+Validation: 27 focused tests plus 13 subtests passed; JavaScript syntax and scoped
+Ruff checks passed. Five served examples passed authentication/no-store, exact asset
+selection, real thumbnail decode and current native-box correspondence. Actual
+Chrome checks clicked all 28 face/action controls across named, unnamed, multi-person,
+reused and reviewed examples, comparing highlighted native IDs to the control's
+declared actors/participants. The native-face deep link selected its intended face.
+This checks delivery mechanics; it does not claim every saved caption is correct.
+
+The reader has a hashed private release and rollback. The extra participant pass
+uses one existing Mac context serially, resumes after reboot, preserves source
+results and withholds failed unchanged inputs instead of repeatedly retrying them.
+The queue was still running at this checkpoint. No original media, Immich caption,
+canonical PostgreSQL schema, model serving capacity or main worker lane policy was
+changed. Reader/queue aggregate telemetry is exported through the existing library
+metrics service; private metadata and account usage readings stay local.
+
+Reproduce without inference:
+
+```sh
+python3 scripts/knowledge-index/memory-acceptance/audit_library_links.py PRIVATE_ROOT --cards
+python3 -m pytest scripts/knowledge-index/memory-acceptance/test_library_links.py scripts/knowledge-index/memory-acceptance/test_library_worker.py scripts/knowledge-index/memory-acceptance/test_caption_participants.py -q
+```
