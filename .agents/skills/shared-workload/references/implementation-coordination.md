@@ -77,6 +77,9 @@ repository is not evidence that this execution path is instrumented.
   utilization, saturation and errors, so bottleneck attribution follows evidence.
   Use targeted system profiling when spans cannot explain the cost; “DTrace-like”
   diagnosis means causal visibility, not a requirement to install DTrace everywhere.
+  Name composite subprocess work honestly: one span covering decode, selection,
+  transforms and encoding cannot isolate decoder cost. Resource controls cover
+  inspection/helper subprocesses too when those tools perform the bounded work.
 - Establish the protected baseline and highest safe shared allowance from current
   demand, reservations and measured limits. After implementation and quality are
   qualified, start capacity trials at that bounded ceiling, descend and reverse

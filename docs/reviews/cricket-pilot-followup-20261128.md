@@ -172,3 +172,27 @@ G owns checkpoint acceptance. Reuse existing architecture/design and record only
 the affected implementation delta. Submit the working code, failed/final fixtures,
 retained artifacts and trace receipts for independent review; do not substitute
 another general planning cycle for this admitted work.
+
+## Draft producer review findings
+
+The generated-frame implementation is under review in `cricket-frame-producer`;
+there is no final exact-head acceptance in this entry. The domain mentor reports
+three focused timing/geometry tests plus seven subtests passed against existing
+generated sources, covering content-verified rotation and exact boundary selection.
+The manager inspected the draft source; it distinguishes requested offsets from
+observed PTS, rejects unsupported geometry and uses actual SDK spans through the
+existing local telemetry journal. These observations are not final workload proof.
+
+A separate manager auditor performed static review only and raised two P2 findings:
+the fixture `ffprobe -show_frames` decoder omitted the one-thread bound, and newly
+created store directories lacked containing-directory synchronization before
+publication. Both were sent to the implementation owner for reconciliation and
+focused regression coverage; closure requires the final code and evidence.
+
+The same review distinguishes PNG blob identity from source/time sample identity
+and notes that the FFmpeg span combines decode, selection, transform and encoding.
+A later parsing/validation span cannot independently measure internal selection
+cost. Updated storage S02/S04 acceptance and coordinated-work skill guidance now
+require boundary/content fixtures, initial namespace durability and honest composite
+span attribution. This promotes supported acceptance requirements, not a claim
+that the draft fixes or all production observability obligations have passed.

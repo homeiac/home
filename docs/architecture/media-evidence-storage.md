@@ -92,6 +92,13 @@ Use uniqueness and generation fencing for retry races. A manifest is ready only
 after referenced objects are available. Retain verified outputs on partial failure;
 recover abandoned objects without making incomplete results discoverable as ready.
 
+For file-backed storage, include initial directory creation in the durability
+protocol: persist newly created directory entries in their parents before
+acknowledging publication. Syncing entries inside a child does not by itself
+establish that child's name in its parent. Exercise initialization and sync failures
+as well as later object/manifest commit failures; state filesystem assumptions.
+For other storage backends, verify the equivalent namespace/publication guarantee.
+
 Garbage collection marks eligible unreferenced objects, observes a grace period,
 then rechecks references and leases before deletion. Reference creation and deletion
 must share a concurrency protocol so a collector cannot delete a newly pinned blob.
@@ -169,6 +176,15 @@ explicitly convert OpenLABEL's interval representation at import/export boundari
 Do not silently convert inclusive ends with `+1` unless the indexed unit and mapping
 justify it. A track may contain multiple disjoint observed ranges. Sparse samples
 do not prove continuous motion through unobserved gaps.
+
+An extractor's selection policy must be tested at exact and just-after timestamp
+boundaries. For an at-or-after policy, retain rational time arithmetic through the
+conversion to decoder ticks and verify the observed filter time base; rounding a
+requested offset must not select an earlier frame. Validate display transforms on
+asymmetric image content so clockwise/counterclockwise mistakes cannot pass through
+dimensions alone. Record actual output dimensions and fit rounding. Declare the
+adapter's supported sample-aspect-ratio/display-matrix subset and explicitly reject
+unsupported transforms rather than silently assigning them a familiar rotation.
 
 2D pixels, normalized coordinates, relative depth and calibrated metric 3D are
 different profiles. Keep projection/calibration provenance when available. Queries
@@ -441,6 +457,10 @@ Include source read, decode, selection, pose/tracking, persist/manifest commit,
 projection and query stages in correlated OTel traces as applicable. Measure storage
 by retention class, bytes/source minute, write/read amplification, cache hits versus
 new work, reference/orphan counts, deletion backlog, freshness and query latency.
+Label composite tool spans by the operations they actually include. A decoder
+subprocess may also select, transform and encode; a subsequent validation span is
+not a measurement of that tool's internal selection cost. Use additional profiling
+only when needed to distinguish those costs before attributing a bottleneck.
 Correlate CPU/IO/memory and co-tenant evidence before attributing bottlenecks. Include
 bounded writer concurrency, batches, chunk sizes, queue/backpressure and drain/
 rollback controls in the implementation. Apply current shared-budget admission and
