@@ -297,3 +297,24 @@ further videos, precise localization and the real correction/query round-trip re
 open. No production correction, canonical publication or inference was reported.
 The generic acceptance guidance now separates observation, scoped context/rules and
 adjudication, with a context-changing counterexample instead of a new cricket heuristic.
+
+### Motion evidence remains missing
+
+The user next asked whether motion tracking demonstrates a batting motion. The
+implementation owner inspected retained DEV-1 evidence without new extraction,
+inference or live reads: all 30 suggestions lack non-null subject location,
+tracking, pose/keypoints and delivery-start fields. The prompted candidates repeat
+caption-based batting labels; one rationale describes holding a bat/stance rather
+than an observed swing. The owner also distinguishes the existing sampled-crop
+identity-continuity helper from a measured swing trajectory. No tracking evidence
+was retained in these proposals.
+
+This establishes a gap in retained motion/localization evidence, not absence of
+the action. User-reviewed actor/role/outcome remains separate from measured motion
+and exact boundaries. The next implementation proposal must address the requested
+motion claim with adequate temporal evidence and explicit uncertainty; no particular
+model or new execution scope is selected by this finding. Carry durable source-timed
+frame/evidence reuse and actual-path tracing into that proposal. CP01's useful
+localization and correction/query round-trip remain open; static activity labels
+or the helper's name cannot close them. These are owner-reported findings, not a
+manager inspection of private media or a semantic accuracy result.
