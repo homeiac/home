@@ -109,3 +109,16 @@ head to `https://github.com/homeiac/home.git`, then create the draft against
 `master`. Automatic approval review previously rejected that action for missing
 direct trusted-user destination authorization. The owner must obtain it before
 retrying; this local review is neither that authorization nor a proxy-push request.
+
+## Subsequent external delivery
+
+On 2026-11-28 (America/Los_Angeles), the user directly authorized pushing
+`codex/cricket-synthetic-query` to `https://github.com/homeiac/home.git`. The
+implementation owner published through normal approval tooling and opened
+[draft PR #306](https://github.com/homeiac/home/pull/306). The manager independently
+read GitHub metadata: open, draft, unmerged, base `master`, exact head `7bab9494`
+(full hash above), three changed files. Deploy Docs and Claude Code Review workflow
+jobs reported success. This is not a claim that every external review ran or passed.
+The earlier publication hold is resolved for this delivery; local G5 scope and
+unresolved semantic/production obligations are unchanged. No merge or deployment
+follows from publication.

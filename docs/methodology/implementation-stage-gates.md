@@ -99,6 +99,30 @@ available receipts. Do not fabricate historical approvals or pretend later user
 requirements were in an earlier brief. Identify missing deliverables before approving
 the next stage. Preserve completed work while reviewing its claims and scope.
 
+## Carry required deliverables across slices
+
+Use the existing outcome register/checkpoint ledger to retain required work that a
+narrow slice does not implement. For each open deliverable record its requirement
+source, accountable owner, current evidence/state, linked acceptance criteria,
+actual blocking dependency, next executable step and revisit milestone. Distinguish
+required pending work from an optional candidate and from an evidence-backed
+rejection. Changing the implementation slice does not silently change the outcome.
+
+At a pilot or PR checkpoint, reconcile what closed and what remains. A human review
+packet, cache replay or synthetic query test may be useful without supplying durable
+evidence production or production telemetry. Name those remaining deliverables
+when required; do not close them through adjacent test coverage or indefinitely
+defer them behind unrelated semantic/model selection. Work that can proceed under
+existing authorization should proceed; genuinely new execution retains its own
+scope. Reuse approved architecture/design and review only the affected delta.
+
+For an extraction stage, link durable artifact/source-time/lifecycle acceptance and
+actual-path tracing/controls to the same implementation slice. Storage fixtures or
+trace-context markers alone do not certify a running extractor. Retained evidence
+can make a review pilot inference-free without making the missing producer optional.
+The manager checks this carry-forward record at the next milestone and hands it
+to any successor; another general planning document is not the exit criterion.
+
 ## Fresh-agent audit at any checkpoint
 
 Before extending a hold, apply

@@ -225,6 +225,32 @@ method on a different representative analysis; copying the discovered domain's
 checklist alone does not fix discovery. Keep this retrospective evidence-backed:
 omitted, explicitly deferred and independently rejected steps are different cases.
 
+Test completeness independently of successful matches. Change source versions
+without editing stored events, with and without derived claims, in each implemented
+query view. Account explicitly for stale/unknown work before filtering it out of
+matching; preserve authorized scope and intentional lifecycle exclusions. Include
+dependent linked events as well as the returned event. Full line/branch coverage
+does not establish that these response contracts were exercised. The
+[cricket S1 review](../reviews/cricket-s1-g5-review-20261128.md) records a concrete
+failure and regression; it establishes synthetic mechanics, not media accuracy.
+
+Keep processing coverage separate from event coverage. A saved response for every
+scheduled window, repeated scene descriptions or zero proposals does not establish
+that all actions were observed or that none occurred. Retain window/sample timing,
+selection gaps and response provenance, then check event localization against
+adequate reference evidence. Keep original-source identity separate from preparation
+and answer generations: matching source metadata does not establish equal derived
+bytes, and a changed preparation file alone does not prove changed source media.
+
+Carry remaining required producer/storage/observability deliverables through the
+[milestone record](implementation-stage-gates.md#carry-required-deliverables-across-slices).
+Existing-evidence review tests usefulness and exposes gaps; it cannot by itself
+complete a durable extraction stage. For that stage, include immutable selected
+artifacts and manifests, observed source timing, restart/reuse and lifecycle checks
+alongside timed OTel boundaries and measured resource/throughput baselines. Verify
+bounded controls on the actual path before claiming tuning capability. A configured
+telemetry module, stage-name log or synthetic trace is not that verification.
+
 ### Match readiness gates to the claim
 
 Every gate identifies the claim it protects, minimum sufficient evidence, blocked

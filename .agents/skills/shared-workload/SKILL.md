@@ -47,6 +47,14 @@ modality access early, assess the complete helper's read/output scope, and disti
 logical data writes from documented coordination side effects. Preserve failed
 receipts; revise overly broad gates explicitly rather than repeating failed probes.
 
+Carry required but unimplemented outcomes across narrow slices using the
+[open-deliverable record](../../../docs/methodology/implementation-stage-gates.md#carry-required-deliverables-across-slices).
+A reuse pilot or synthetic test closes only its named claims. Keep durable evidence
+production and actual-path instrumentation separately owned and open when required;
+record the next actionable step and real dependency, not just "later". Reconcile
+this record at milestones without restarting approved discovery or requiring a
+model winner before independent storage/telemetry mechanics can progress.
+
 Before scaling, expand stage-by-physical-pool coverage with `plan-compute-trials.py
 POLICY --inventory`. Include CPUs without endpoints and deduplicate hosts/guests.
 Each unmeasured candidate needs readiness/timing/quality evidence, demonstrated
