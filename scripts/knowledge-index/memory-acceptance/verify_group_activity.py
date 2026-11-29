@@ -2,6 +2,9 @@
 
 import argparse
 import json
+import sqlite3
+from collections import Counter, defaultdict
+from contextlib import closing
 from pathlib import Path
 from uuid import UUID
 
@@ -36,47 +39,82 @@ def verify(root: Path, asset: str) -> dict:
         article.wait_for()
         rows = article.locator("p[data-group-person]")
         assert rows.count() == len(saved["people"])
+        with closing(
+            sqlite3.connect((root / "library.sqlite3").as_uri() + "?mode=ro", uri=True)
+        ) as db:
+            record = db.execute(
+                "SELECT card FROM reviewed WHERE photo=?", (asset,)
+            ).fetchone()
+        review = json.loads(record[0]) if record else {}
+        expected = defaultdict(list)
+        expected_group = []
+        native = {
+            u: f.get("immich_face_id") or f["face_id"]
+            for u, f in review.get("faces", {}).items()
+        }
+        for claim in review.get("claims", []) + review.get("individual", []):
+            for verb in (s for s in claim["spans"] if "verb" in s):
+                faces = set(verb["roles"].values()) | {
+                    p["face"] for p in verb.get("participants", [])
+                }
+                ref = (verb["code"], frozenset(native[f] for f in faces))
+                expected[native[claim["subject"]]].append(ref)
+                expected_group.append(ref)
+        groups = defaultdict(set)
+        for fid, actions in saved["people"].items():
+            known = {code for code, _ in expected[fid]}
+            for action in actions:
+                if action["code"] in known:
+                    continue
+                targets = tuple(
+                    (t["preposition"], t["face"]) for t in action["targets"]
+                )
+                groups[action["action"], action["code"], targets].add(fid)
+                expected[fid].append(
+                    (action["code"], frozenset({fid} | {f for _, f in targets}))
+                )
+        for (_, code, targets), actors in groups.items():
+            expected_group.append((code, frozenset(actors | {f for _, f in targets})))
+
+        def click_actions(container):
+            observed = []
+            for button in container.locator("button[data-action]").all():
+                button.click()
+                observed.append(
+                    (
+                        button.get_attribute("data-action-code"),
+                        frozenset(native_highlights(article)),
+                    )
+                )
+            return observed
+
         seen = set()
-        expected_groups = {}
         individual_clicks = 0
         for row in rows.all():
-            subject = row.locator("button[data-immich-face-id]").first
+            subject_id = row.get_attribute("data-subject")
+            subject = row.locator(f'button[data-face="{subject_id}"]').first
             fid = subject.get_attribute("data-immich-face-id")
             assert fid in saved["people"] and fid not in seen
             seen.add(fid)
             subject.click()
-            assert article.locator(".box").get_attribute("data-immich-face-id") == fid
-            actions = row.locator("button[data-action]")
-            assert actions.count() == len(saved["people"][fid])
-            for button, action in zip(actions.all(), saved["people"][fid], strict=True):
-                targets = tuple(
-                    (t["preposition"], t["face"]) for t in action["targets"]
-                )
-                key = (action["action"], action["code"], targets)
-                expected_groups.setdefault(key, set()).add(fid)
-                assert button.get_attribute("data-action-code") == action["code"]
-                button.click()
-                expected = {fid} | {face for _, face in targets}
-                assert native_highlights(article) == expected
-                individual_clicks += 1
+            assert native_highlights(article) == {fid}
+            clicked = click_actions(row)
+            assert Counter(clicked) == Counter(expected[fid]), (
+                "Individual action roles differ from saved evidence"
+            )
+            individual_clicks += len(clicked)
         group_rows = article.locator("p[data-group-summary]")
-        assert group_rows.count() == len(expected_groups)
-        sentences = []
-        for row, (key, actors) in zip(
-            group_rows.all(), sorted(expected_groups.items()), strict=True
-        ):
-            _, code, targets = key
-            button = row.locator("button[data-action]")
-            assert button.get_attribute("data-action-code") == code
-            button.click()
-            assert native_highlights(article) == actors | {f for _, f in targets}
-            sentences.append(row.inner_text())
+        clicked = [entry for row in group_rows.all() for entry in click_actions(row)]
+        assert Counter(clicked) == Counter(expected_group), (
+            "Combined action roles differ from saved evidence"
+        )
+        sentences = group_rows.all_text_contents()
         browser.close()
     return {
         "asset": asset,
         "people": len(seen),
         "individual_action_clicks": individual_clicks,
-        "group_action_clicks": len(sentences),
+        "group_action_clicks": len(clicked),
         "summary": " ".join(sentences),
     }
 

@@ -70,6 +70,33 @@ The self-contained shared projection helper is pinned to [commit 3143ecb in PR #
 The generic offline implementation is now committed in [PR #296](https://github.com/homeiac/home/pull/296) (`7627b49`, neutral observers/safety) and [PR #297](https://github.com/homeiac/home/pull/297) (`fd953d0`, native accounting and completion gate), stacked on helper [PR #295](https://github.com/homeiac/home/pull/295) (`3143ecb`). Independent review of the affected native/capacity/adapter paths passed 65 focused tests before the final commits. The coordinating chat reports 318 integrated tests plus 43 subtests, and exact replay of the three photo objectives. These are code and offline-replay results: the decision remains `not_admitted`, `proceed=false`. The media accounting bridge and ordered execution gates remain pending. No live CPU trial or deployment is implied.
 # Enrichment reader integration: November 28, 2026
 
+### Root cause verified against the original implementation
+
+Revision `43e0d7862617b020fc1e1ed7748c6df36fd13198` predates the library
+linking changes. In `library_backfill.py:249` the producer inserts one job per
+native face. `library_worker.py:46` asks about that marked person alone. Its
+action schema accepts a verb and caption text; `infer` saves the verb, code and
+text and returns complete for a known stage and nonempty action (lines 256–282).
+The current job supplies the actor ID. No output field or completion condition
+requires an ID for another participant or an additional predicate in the text.
+The original `library_review.py:84` creates exactly one actor role for the
+leading verb and appends the caption suffix as text. On the reused-parts path
+it also replaces every dictionary placeholder with the current subject.
+`album_cards.js:139` skips phrase attachment for individual descriptions.
+`photo-stage-metrics.py:29` counts job statuses; it cannot detect either gap.
+
+Offline replay of that revision over the current saved checkpoint reproduced a
+three-face group card with three primary actor links. The third actor's caption
+suffix referenced two other people, with zero participant IDs attached. A
+mocked model response containing a second participant and a secondary action
+also produced a complete job with no participant field. Replaying the original
+six-example selection on the current checkpoint yielded six available primary
+actor links in the enriched card projection. This replay does not reconstruct
+historical browser state. The original example script selected photo, date,
+name and outcome, omitting the face ID; the supplied original-photo URLs did
+not deliver the enriched card. Native subject linking, counterpart coverage
+and delivery through the user-facing link are distinct checks.
+
 The inference queue being drained did not prove delivery of face/action tags. The
 library reader tagged only the leading verb, skipped participant processing for
 individual observations, mapped every reused placeholder to the main actor, and
@@ -126,3 +153,24 @@ Reproduce without inference:
 python3 scripts/knowledge-index/memory-acceptance/audit_library_links.py PRIVATE_ROOT --cards
 python3 -m pytest scripts/knowledge-index/memory-acceptance/test_library_links.py scripts/knowledge-index/memory-acceptance/test_library_worker.py scripts/knowledge-index/memory-acceptance/test_caption_participants.py -q
 ```
+
+### Whole-photo actions and group activity, November 29
+
+The group worker processes the full photograph with native face boxes, requests
+every detected subject in bounded batches, and checks a second label order.
+The reader renders the shared actors and recipients as well as each person's
+actions. Existing reviewed action spans contribute when their face IDs and
+geometry still match. The second real photo demonstrated why this matters:
+the model agreed on two simple predicates, while its saved review also
+contained two verified interactions. Reading the saved review restored those
+roles without another inference request.
+
+Two served three-person photos passed the private browser check. In one,
+three individual standing buttons and one group standing button highlighted
+the expected faces. In the other, five individual action buttons and five
+group action buttons matched the saved actors and recipients. Both included
+a clickable name for every native detection. Run
+`verify_group_activity.py ROOT --asset UUID` to repeat the check against the
+served page and its saved source evidence. The five-person applause example
+is a synthetic interaction test. These checks cover two real photos and do
+not measure semantic recall across the library.

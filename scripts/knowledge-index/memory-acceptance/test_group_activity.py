@@ -70,6 +70,27 @@ class GroupActions(unittest.TestCase):
         )
         self.assertEqual(obs[-1]["spans"][-1]["text"], " · action unclear")
 
+    def test_two_recipients_and_multiple_actions_for_one_actor(self):
+        people = {
+            "a": [
+                {
+                    "action": "holding",
+                    "code": "ACT.009",
+                    "targets": [
+                        {"preposition": "", "face": "b"},
+                        {"preposition": "", "face": "c"},
+                    ],
+                },
+                {"action": "smiling", "code": "ACT.005", "targets": []},
+            ],
+            "b": [],
+            "c": [],
+        }
+        self.assertEqual(
+            summarize(people, {k: k.upper() for k in people}),
+            "A holds B and C. A smiles.",
+        )
+
     def test_direction_disagreement_keeps_action_only(self):
         boxes = {"a": [0, 0, 0.2, 0.2], "b": [0.2, 0.2, 0.4, 0.4]}
         answers = iter(
@@ -127,6 +148,52 @@ class GroupActions(unittest.TestCase):
         self.assertEqual(card["group_activity"]["summary"], "X is rowing.")
         self.assertEqual(people["f"][0]["code"], "activity.en.rowing")
         self.assertEqual(next(iter(card["faces"].values()))["face_id"], "f")
+
+    def test_reviewed_interaction_survives_unclear_model_and_stale_target_withholds_it(
+        self,
+    ):
+        boxes = {"x": [0, 0, 0.2, 0.2], "y": [0.5, 0.5, 0.7, 0.7]}
+        faces = {
+            fid: {
+                "face_namespace": "immich",
+                "face_id": fid,
+                "name": fid,
+                "box": [10, 10, 20, 20] if fid == "x" else [60, 60, 20, 20],
+            }
+            for fid in boxes
+        }
+        spans = [
+            {"face": "x"},
+            {"text": " "},
+            {
+                "verb": "hugs",
+                "code": "ACT.013",
+                "id": "hug",
+                "roles": {"actor": "x", "recipient": "y"},
+            },
+            {"text": " "},
+            {"face": "y"},
+            {"text": "."},
+        ]
+        review = {
+            "width": 100,
+            "height": 100,
+            "faces": faces,
+            "claims": [{"subject": "x", "spans": spans}],
+        }
+        decision = {
+            "profile": PROFILE,
+            "input_hash": source_key("asset", "s", boxes),
+            "people": {"x": [], "y": []},
+        }
+        card = {"asset": "asset", "faces": faces}
+        identity = {fid: {"box": box} for fid, box in boxes.items()}
+        project(card, decision, "s", identity, review)
+        self.assertEqual(card["group_activity"]["summary"], "x hugs y.")
+        self.assertEqual(card["group_activity"]["observations"][0]["spans"], spans)
+        review["faces"]["y"]["box"] = [0, 0, 1, 1]
+        project(card, decision, "s", identity, review)
+        self.assertEqual(card["group_activity"]["summary"], "")
 
     def test_missing_person_does_not_complete(self):
         with self.assertRaisesRegex(ValueError, "Missing person"):

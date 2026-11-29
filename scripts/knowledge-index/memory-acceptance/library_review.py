@@ -285,7 +285,8 @@ def page(db, query, *, current=False, root=None):
             from group_activity import project
             group = root / "reader-group-activity" / (row[0] + ".json")
             if group.is_file():
-                project(card, json.loads(group.read_text()), checksum, identity)
+                project(card, json.loads(group.read_text()), checksum, identity,
+                        json.loads(row[4]) if row[4] else None)
         cards.append(card)
     template = (
         (HERE / "openlabel_review.html")

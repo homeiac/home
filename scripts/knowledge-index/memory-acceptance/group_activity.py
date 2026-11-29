@@ -147,6 +147,27 @@ def observe_scene(image, boxes, call):
     return people
 
 
+def face_list(ids):
+    spans = []
+    for i, fid in enumerate(ids):
+        if i:
+            separator = ", " if i < len(ids) - 1 else " and " if i == 1 else ", and "
+            spans.append({"text": separator})
+        spans.append({"face": fid})
+    return spans
+
+
+def target_spans(targets):
+    by_preposition = defaultdict(list)
+    for prep, fid in targets:
+        by_preposition[prep].append(fid)
+    spans = []
+    for prep, ids in by_preposition.items():
+        spans.append({"text": f" {prep} " if prep else " "})
+        spans.extend(face_list(ids))
+    return spans
+
+
 def group_clauses(people):
     """Retain the actor set, predicate and directed recipients of each group claim."""
     grouped = defaultdict(list)
@@ -156,18 +177,7 @@ def group_clauses(people):
             grouped[entry["action"], targets].append(actor)
     clauses = []
     for (action, targets), actors in sorted(grouped.items()):
-        spans = []
-        for i, fid in enumerate(actors):
-            if i:
-                sep = (
-                    " and "
-                    if len(actors) == 2
-                    else ", and "
-                    if i == len(actors) - 1
-                    else ", "
-                )
-                spans.append({"text": sep})
-            spans.append({"face": fid})
+        spans = face_list(actors)
         spans.extend(
             [
                 {"text": " "},
@@ -179,8 +189,7 @@ def group_clauses(people):
                 },
             ]
         )
-        for prep, target in targets:
-            spans.extend([{"text": f" {prep} " if prep else " "}, {"face": target}])
+        spans.extend(target_spans(targets))
         spans.append({"text": "."})
         clauses.append(spans)
     return clauses
@@ -196,7 +205,38 @@ def summarize(people, names):
     )
 
 
-def project(card, decision, checksum, identity):
+def reviewed_observations(reviewed, mapping, identity):
+    """Reuse saved action spans only when every referenced native occurrence still matches."""
+    if not reviewed or reviewed.get("media_type", "Photo") != "Photo":
+        return {}
+    valid = {}
+    for uid, face in reviewed["faces"].items():
+        native = face.get("immich_face_id") or (
+            face["face_id"] if face["face_namespace"] == "immich" else None
+        )
+        if native not in mapping or mapping[native] != uid or face.get("depicted_in"):
+            continue
+        x, y, r, b = [max(0, min(1, n)) for n in identity[native]["box"]]
+        w, h = reviewed["width"], reviewed["height"]
+        expected = ((x + r) * w / 2, (y + b) * h / 2, (r - x) * w, (b - y) * h)
+        if all(abs(a - b) <= 1.0 for a, b in zip(face["box"], expected, strict=True)):
+            valid[uid] = native
+    result = defaultdict(list)
+    for claim in reviewed.get("claims", []) + reviewed.get("individual", []):
+        spans = claim["spans"]
+        subjects = {s["face"] for s in spans if "face" in s} | {claim["subject"]}
+        verbs = [s for s in spans if "verb" in s]
+        if not verbs:
+            continue
+        for verb in verbs:
+            subjects.update(verb["roles"].values())
+            subjects.update(p["face"] for p in verb.get("participants", []))
+        if subjects <= valid.keys():
+            result[valid[claim["subject"]]].append(spans)
+    return result
+
+
+def project(card, decision, checksum, identity, reviewed=None):
     """Project a saved decision only for the same original and face geometry."""
     from openlabel_album import stable_id
 
@@ -232,12 +272,30 @@ def project(card, decision, checksum, identity):
             ],
         }
         mapping[fid] = uid
-    names = {fid: card["faces"][mapping[fid]]["name"] for fid in people}
+    saved = reviewed_observations(reviewed, mapping, identity)
+    # Keep the richer reviewed wording/roles. Only add independently observed new predicates.
+    supplemental = {}
+    for fid, actions in people.items():
+        known = {
+            s["code"]
+            for sentence in saved.get(fid, [])
+            for s in sentence
+            if "verb" in s
+        }
+        supplemental[fid] = [a for a in actions if a["code"] not in known]
     claims = []
-    for actor, actions in people.items():
+    for actor, actions in supplemental.items():
         uid = mapping[actor]
-        spans = [{"face": uid}]
-        if not actions:
+        spans = []
+        for sentence in saved.get(actor, []):
+            if spans:
+                spans.append({"text": " "})
+            spans.extend(sentence)
+        if spans and actions:
+            spans.append({"text": " "})
+        if not spans or actions:
+            spans.append({"face": uid})
+        if not actions and actor not in saved:
             spans.append({"text": " · action unclear"})
         for i, action in enumerate(actions):
             kind = action["action"]
@@ -257,20 +315,14 @@ def project(card, decision, checksum, identity):
                     ],
                 }
             )
-            for target in action["targets"]:
-                spans.extend(
-                    [
-                        {
-                            "text": (" " + target["preposition"] + " ")
-                            if target["preposition"]
-                            else " "
-                        },
-                        {"face": mapping[target["face"]]},
-                    ]
+            spans.extend(
+                target_spans(
+                    (t["preposition"], mapping[t["face"]]) for t in action["targets"]
                 )
+            )
         claims.append({"subject": uid, "spans": spans})
     sentences = []
-    for group in group_clauses(people):
+    for group in group_clauses(supplemental):
         spans = []
         for span in group:
             if "face" in span:
@@ -299,8 +351,20 @@ def project(card, decision, checksum, identity):
             else:
                 spans.append(span)
         sentences.append({"spans": spans})
+    for actor in sorted(saved):
+        for sentence in saved[actor]:
+            sentences.append({"spans": sentence, "source": "reviewed"})
+    summary = " ".join(
+        "".join(
+            card["faces"][s["face"]]["name"]
+            if "face" in s
+            else s.get("text", s.get("verb"))
+            for s in clause["spans"]
+        )
+        for clause in sentences
+    )
     card["group_activity"] = {
         "sentences": sentences,
-        "summary": summarize(people, names),
+        "summary": summary,
         "observations": claims,
     }

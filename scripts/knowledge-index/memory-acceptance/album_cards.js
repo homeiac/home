@@ -82,7 +82,6 @@ for (const item of JSON.parse((journey || document.getElementById('scenes')).tex
   const group = item.group_activity;
   if (group?.summary) {
     element('h3', section, 'What is happening together');
-
   }
   const claims = [...(group?.observations || []), ...item.claims, ...item.individual];
   const solo = claims.length === 1 && item.faces[claims[0].subject];
