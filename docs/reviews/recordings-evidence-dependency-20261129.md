@@ -67,3 +67,12 @@ and reported no blocker; that is not independent validation of its experiment.
 The owner also noted a normal-speed check of a difficult recording was underway:
 one admitted introduction sample does not establish quality across the collection.
 No new accuracy result is inferred from that check.
+
+The user subsequently clarified that generic guidance must produce attributed,
+addressable evidence units, not prescribe a transcript-first pipeline. Audio sections
+need content attributes and anonymous voice references that can later map to people.
+The playbook and skill now center that modality-independent contract; the media
+design and S12 acceptance distinguish diarization, cross-recording voice matching
+and reviewed person identity. Transcription remains the missing prerequisite in
+this incident, not a complete solution to attribution. No voice-recognition or
+speaker-query implementation/evaluation is claimed by these documentation changes.

@@ -40,14 +40,30 @@ The researcher must discover these prerequisites without waiting for the user to
 name transcription, OCR, tracks, keyframes or structured observations. Choose only
 representations that can support the particular claim; none is a universal first step.
 
-For speech-content editing, a suitable sequence is: inventory and preserve originals
-→ recover useful project evidence → obtain qualified timestamped transcription
-across the requested scope → distinguish the requested semantic category in context
-→ verify original-source boundaries → render derivative copies → check both removed
-and retained content. Transcript qualification includes checking against the audio;
-uncertain speech or coarse timestamps cannot establish an exact cut. Filenames,
-acoustic alignment, project metadata, cursor selections and repeated interview
-structure can establish placement without establishing meaning or edit intent.
+The reusable output is **addressable evidence units with attributed properties**,
+not merely a whole-file description. Give each unit a stable reference, source/version
+binding, temporal or spatial extent where applicable, typed content attributes,
+participant/entity references, provenance and uncertainty. Bind each attribute to
+the unit or participant it describes; co-occurrence does not establish attribution.
+Keep raw observations, derived interpretations and human corrections independently
+versioned so applications can revise attributes or identity mappings without repeating
+compatible expensive extraction. Missing attributes remain explicit gaps.
+
+Derive the units and order from the outcome: audio may need sections, utterances,
+sound events and speaker references; images may need regions and depicted entities;
+video may need frame observations, tracks and events. Plain transcript text alone
+does not establish speaker attribution or reusable segment semantics; reuse qualified
+attributed or structured transcripts when available. Distinguish a local
+speaker/track label, a proposed cross-source match and a confirmed person mapping.
+Unresolved identities stay usable as anonymous scoped references and can be mapped
+later without relabeling the original observations. Do not prescribe an extractor
+or require every modality for every analysis.
+
+Transcription was a missing prerequisite in the recording-edit incident linked
+below, not the generic pipeline. Whatever representation is selected, qualify its
+content, attribution and boundary precision before relying on it for a dependent
+transformation. Filenames, alignment, project metadata and repeated structure can
+establish placement without establishing meaning or edit intent.
 
 Before applying a category-dependent transformation, test a positive example and a
 near miss that must be preserved. For example, general feedback after an interview

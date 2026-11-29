@@ -30,10 +30,14 @@ Domain examples illustrate the method; they are not a mandatory model pipeline.
 
 Before content-dependent decisions, derive the
 [minimum interpretable evidence and dependency order](../../../docs/methodology/distributed-ai-performance.md#establish-interpretable-evidence-before-dependent-decisions).
-Discover prerequisites such as qualified transcription for speech-content edits;
-source alignment does not establish meaning. Test the requested category against
-a near miss before transforming content. Keep integrity, semantics, source-time
-precision and output fidelity separate, and invalidate rejected interpretations.
+Derive addressable source-bound units with extent, typed attributes, participant
+references, provenance and uncertainty. Keep local clusters/tracks, cross-source
+matches and confirmed person mappings distinct and correctable without repeating
+compatible extraction. A whole-file transcript or description is not attribution.
+Source alignment does not establish meaning. Test the requested category against
+a near miss; separate integrity, semantics, boundary precision and output fidelity,
+and invalidate rejected interpretations. Choose representations from the outcome,
+not a prescribed modality pipeline.
 
 For managed implementation, follow the
 [stage checkpoints](../../../docs/methodology/implementation-stage-gates.md).
