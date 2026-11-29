@@ -658,6 +658,42 @@ sampled window. Preserve every failed, partial and unmeasured arm distinctly.
 
 ### Complete the requested tuning outcome
 
+#### Enforce protected floors before actuation
+
+Every actuator, including a temporary release-swap or pacing helper, must enforce
+the existing [capacity contract](../reference/capacity-trial-registration.md)
+before creating a pause marker, draining requests or touching a service. Freeze
+original per-workload, per-backend allocation floors from deployed settings and
+acknowledged owner reservations, including full/limited request duty and scheduled
+lanes. Record current busy/idle occupancy separately. Idle observations do not lower
+protected allocation; `observed_idle` is not permission to erase a reservation.
+Worker-count equality alone is insufficient if pacing reduces protected request duty.
+
+Require an independently drainable experimental increment. Check the complete
+candidate, control, rollback and pacing plans against the frozen floor, including
+their intermediate transitions. Reject any plan that restarts, resizes or throttles
+protected workers to obtain a measurement. Missing or changed floor evidence holds
+the experiment. A separately authorized production repair/reconfiguration is a
+different operation and cannot be disguised as a capacity trial.
+
+Make these assertions executable in the actuator's tests, with side effects spied
+or disabled; a checklist or guard after the first mutation is insufficient:
+
+| Regression | Required result before any side effect |
+| --- | --- |
+| Configured/reserved RTX workers = 3 at full duty; observed busy = 0 | Reject baseline 0, baseline 1 and throttled baseline 3; retain configured floor and separate occupancy |
+| Candidate/control/rollback preserves final counts but pauses or restarts a protected worker in transit | Reject before pause-marker creation or service mutation |
+| Experimental increment cannot drain without stopping protected workers | Hold; do not use the baseline as the experimental increment |
+| Fresh measured surplus is zero | Keep the full baseline running and measure it; no forced trial or fabricated spare capacity |
+| Valid descending/reverse-repeat plan | Start with the highest measured surplus after all reservations, then step down only the increment; reverse repeats preserve the same floor and duty |
+
+Peer pressure can hold or roll back added demand; it does not
+authorize withdrawing protected workers. Runs that departed from the protected
+baseline remain diagnostic and ineligible for selected-capacity or speedup claims.
+Record restoration and a fresh complete baseline window separately. These are
+required actuator acceptance tests, not a claim that every existing helper already
+implements them; registration/offline qualification does not itself actuate capacity.
+
 A readiness probe or single correct answer starts qualification. To select a setting, measure the shared allowance after peer reservations and system demand, use an aggregate CPU quota as well as thread/context limits, then test from that ceiling downward. Keep input, model, prompt and quality cohort fixed within comparisons. Test the same applicable quality baseline when comparing combined and separate calls. Parsing success alone does not establish workload correctness; visual tasks also require correct actor/action attribution.
 
 Reuse production clients, parsers and validators in the trial harness. Check saved-response replay first, including accepted fenced JSON and null/withheld responses. Correct an adapter mismatch before repeating its immutable candidate, and preserve the failed diagnostic receipt.

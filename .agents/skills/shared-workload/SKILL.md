@@ -86,6 +86,16 @@ Verify process/port/lock cleanup before another owner submits. Derive the maximu
 shared allowance after measured demand/reservations; bound aggregate CPU as well as
 threads/contexts, start at that ceiling and descend. Keep production workers intact.
 
+Require the actuator's executable
+[pre-actuation floor checks](../../../docs/methodology/distributed-ai-performance.md#enforce-protected-floors-before-actuation)
+before pause markers or service changes. Freeze deployed/reserved per-workload/backend
+floors including request duty; occupancy is separate. Configured RTX=3/busy=0 must
+reject baseline 0, 1 or throttled 3. Candidates, controls, rollback and intermediate
+transitions cannot restart/resize/throttle protected workers for measurement. Require
+an independently drainable increment; try the highest measured surplus, step down
+only that surplus and reverse-repeat. Zero surplus means measure the intact baseline.
+Departures are diagnostic, not qualifying capacity evidence.
+
 Reuse production model clients, parsers, validators, queue and writer. Replay saved
 responses before inference. Preserve harness failures separately from model errors.
 Freeze source/cohort/model/prompt/extraction/rubric/environment and adapter versions.
