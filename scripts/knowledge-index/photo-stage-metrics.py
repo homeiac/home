@@ -16,6 +16,8 @@ STATES = ("pending", "running", "complete", "reused", "failed", "withheld")
 HELP = {
     "knowledge_index_photo_stage_items": ("gauge", "Current photo count by processing stage and disposition."),
     "knowledge_index_photo_stage_completed_total": ("counter", "New successful results committed in the active stage run."),
+    "knowledge_index_photo_stage_backend_observed_timestamp_seconds": ("gauge", "Unix time the reporter finished reading current backend job counts."),
+    "knowledge_index_photo_stage_backend_running": ("gauge", "Current photo jobs claimed by each inference backend."),
     "knowledge_index_photo_stage_backend_completed": ("gauge", "Current committed inference results by local backend."),
     "knowledge_index_photo_stage_updated_timestamp_seconds": ("gauge", "Unix time of the most recent stage progress report."),
     "knowledge_index_photo_stage_phase_p95_seconds": ("gauge", "Observed p95 phase duration in seconds."),

@@ -18,7 +18,6 @@ from group_activity import PREPOSITIONS, PROFILE, observe_scene, source_key
 from library_worker import observe
 from PIL import Image, ImageOps
 
-
 # Ollama accepts JSON Schema. Keep the same vocabulary, actor checks and two-pass
 # agreement as the Mac client, while constraining spelling and field types.
 ACTION_SCHEMA = {
@@ -104,7 +103,7 @@ def current(root, asset):
         return row[0], boxes, source_key(asset, row[1], boxes)
 
 
-def process(root, asset, backend, endpoint, *, before_request=None):
+def process(root, asset, backend, endpoint, *, before_request=None, after_request=None):
     asset = str(UUID(asset))
     source = current(root, asset)
     if source is None:
@@ -115,6 +114,7 @@ def process(root, asset, backend, endpoint, *, before_request=None):
     dest = folder / (asset + ".json")
     if dest.exists() and json.loads(dest.read_text()).get("input_hash") == key:
         return "reused"
+    preview_start = time.monotonic()
     with urlopen(
         "https://photos.app.home.panderosystems.com/api/thumbnail?"
         + urlencode({"path": path}),
@@ -123,16 +123,32 @@ def process(root, asset, backend, endpoint, *, before_request=None):
         raw = reply.read(8_000_001)
     if len(raw) > 8_000_000:
         raise ValueError("Oversize preview")
+    decode_start = time.monotonic()
     with Image.open(BytesIO(raw)) as original:
         image = ImageOps.exif_transpose(original).convert("RGB")
     image.thumbnail((1280, 1280))
+    timing = {
+        "thumbnail_read_seconds": round(decode_start - preview_start, 4),
+        "decode_resize_seconds": round(time.monotonic() - decode_start, 4),
+        "model_request_seconds": [],
+    }
 
     def call(jpeg, prompt):
         if before_request is not None:
             before_request()
-        return observe(
-            backend, endpoint, [jpeg], prompt, ACTION_SCHEMA, output_tokens=640
-        )
+        start = time.monotonic()
+        returned = False
+        try:
+            answer = observe(
+                backend, endpoint, [jpeg], prompt, ACTION_SCHEMA, output_tokens=640
+            )
+            returned = True
+            return answer
+        finally:
+            elapsed = time.monotonic() - start
+            if after_request is not None:
+                after_request(elapsed, returned)
+            timing["model_request_seconds"].append(round(elapsed, 4))
 
     people = observe_scene(image, boxes, call)
     if current(root, asset) != source:
@@ -144,6 +160,7 @@ def process(root, asset, backend, endpoint, *, before_request=None):
         "backend": backend,
         "scope": "two label orders agree",
         "observed": time.time(),
+        "timing": timing,
     }
     with tempfile.NamedTemporaryFile(mode="w", dir=folder, delete=False) as temp:
         json.dump(result, temp)
