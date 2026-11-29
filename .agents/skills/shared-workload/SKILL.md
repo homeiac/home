@@ -73,6 +73,11 @@ production and actual-path instrumentation separately owned and open when requir
 record the next actionable step and real dependency, not just "later". Reconcile
 this record at milestones without restarting approved discovery or requiring a
 model winner before independent storage/telemetry mechanics can progress.
+When missing evidence blocks the requested result, prioritize the smallest authorized
+producer slice that closes it. Do not repeat manual-review packets that ask the user
+to discover what the system was asked to find. Use targeted research/challenge to
+support execution; reuse approved designs and avoid restarting broad planning.
+Human review should validate useful candidates, while uncertainty remains explicit.
 
 Before scaling, expand stage-by-physical-pool coverage with `plan-compute-trials.py
 POLICY --inventory`. Include CPUs without endpoints and deduplicate hosts/guests.

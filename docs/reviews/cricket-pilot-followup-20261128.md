@@ -318,3 +318,16 @@ frame/evidence reuse and actual-path tracing into that proposal. CP01's useful
 localization and correction/query round-trip remain open; static activity labels
 or the helper's name cannot close them. These are owner-reported findings, not a
 manager inspection of private media or a semantic accuracy result.
+
+### Sequencing correction following direct user instruction
+
+The user then explicitly instructed the implementation owner to start scaling the
+CPU-oriented motion work. Repeatedly recording the missing temporal evidence while
+asking the user to locate moments was a sequencing failure, including in manager
+guidance. The implementation owner reported starting a bounded motion-localization
+implementation/pilot with targeted research/challenge and CPU-owner coordination,
+reusing the durable producer and tracing design. This is execution intent under
+direct user authorization, not a completed pilot or measured scalability result.
+No broad discovery restart or new manager paperwork gate is required for that named
+scope. Candidate motion, confirmed swing, identity and outcome remain separate;
+existing resource ownership and production publication boundaries still apply.

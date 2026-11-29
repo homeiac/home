@@ -36,6 +36,15 @@ interpretable evidence it needs. Name the representation, its required coverage,
 how it will be qualified, and the dependency order **before selecting compute or
 making a content-dependent edit**. Recover suitable existing evidence first;
 produce missing evidence instead of inferring meaning from workflow conventions.
+When a concrete evidence gap blocks the requested result, make the next bounded
+slice produce that evidence under the available authorization. A gap register is
+not progress by itself. Do not keep handing empty or inadequate candidates to the
+user to discover the moments, entities or answers the system was asked to locate.
+Reuse approved design and storage/telemetry mechanisms, and use targeted research
+and challenge to resolve execution choices without restarting broad discovery.
+Human review can qualify candidates; it should not silently replace the missing
+discovery capability. Measure useful evidence produced, coverage and resource cost
+before calling the route fast or scalable.
 The researcher must discover these prerequisites without waiting for the user to
 name transcription, OCR, tracks, keyframes or structured observations. Choose only
 representations that can support the particular claim; none is a universal first step.
