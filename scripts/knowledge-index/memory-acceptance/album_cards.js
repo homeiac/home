@@ -154,6 +154,24 @@ for (const item of JSON.parse((journey || document.getElementById('scenes')).tex
       note.className = 'participant-gap';
     }
   }
+  const ages = Object.entries(item.faces).filter(([, face]) => face.age_tag);
+  if (item.library && ages.length) {
+    element('h3', section, 'Life stages');
+    for (const [id, face] of ages) {
+      const tag = face.age_tag;
+      const stage = tag.effective_stage?.replaceAll('_', ' ');
+      const age = tag.reviewed_age ?? tag.age_turned;
+      let label = stage || (tag.status === 'composite' ? 'pictured date unknown' : 'age unknown');
+      if (tag.status === 'visual_only') label += ' (visual estimate)';
+      if (tag.reviewed_age != null) label += ' · confirmed age ' + age;
+      else if (age != null && tag.provenance.capture?.capture_year) {
+        label += ' · turned ' + age + ' in ' + tag.provenance.capture.capture_year;
+      }
+      if (tag.visual_disagreement) label += ' · visual estimate disagrees';
+      if (tag.recorded_date_conflict || tag.status === 'conflict') label += ' · age/date conflict';
+      renderClaim({subject:id, spans:[{face:id},{text:' · ' + label}]});
+    }
+  }
   for (const claim of shared) renderClaim(claim, true);
   if (!item.library || claims.length || item.scene) element(journey ? 'strong' : 'h3', section, item.library ? 'What each person is doing' : item.scene && !claims.length ? 'Scene description' :
     journey && solo ? 'What ' + solo.name + ' is doing' : 'What each person is doing');

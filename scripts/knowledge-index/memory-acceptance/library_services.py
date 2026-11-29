@@ -10,6 +10,7 @@ import plistlib
 import subprocess
 import sys
 
+from age_metrics import render as render_age_metrics
 from library_backfill import HERE, connect
 from review_openlabel import atomic_page
 
@@ -81,7 +82,7 @@ def report(root, host):
         lines.extend(
             f'{name}{{stage="{stage}"{label}}} {value}' for label, value in values
         )
-    metrics.publish_textfile("\n".join(lines) + "\n", host, stage)
+    metrics.publish_textfile("\n".join(lines) + "\n" + render_age_metrics(root), host, stage)
 
 
 def install(root, rtx, host):

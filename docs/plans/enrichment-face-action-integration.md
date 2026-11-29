@@ -1,5 +1,31 @@
 # Enrichment face/action delivery
 
+## Scaling follow-up (2026-11-28)
+
+Apply shared-workload guidance at manager revision e8b310d7. First expose a
+read-only query over saved decisions through the same current-source/native-face
+validation and card projection as the reader; return names, actions, face IDs and
+key-free review URLs. This must require no model request or thumbnail fetch.
+Then reconcile independent outcome research/challenge, measure queue/prepare/model/
+write/consumer timings and distinguish inherently unresolved evidence from runnable
+work. Preserve existing inference and contact-role safeguards while evaluating
+reuse and shared-queue backend parallelism. Coordinate reservations before live
+capacity changes; compare unique useful durable outputs and fixed-remainder ETA,
+not raw requests. Record quality, unresolved/error dispositions, actual served
+readback and per-backend before/after in the journal and Grafana. Do not equate
+queue drain with all-person semantic coverage.
+
+Before capacity tuning, correct source age tags deterministically. Persist
+user-confirmed birth years privately against owner-scoped native person IDs. Reuse
+the approved calendar-year age map (0–2, 3–5, 6–12, 13–17, 18–25, 26+) and existing
+explicitly confirmed capture-date evidence. Materialize effective tags into the
+saved source outcomes while retaining original model stage and provenance. Never
+promote an unqualified recorded/file date or a collage date to capture evidence.
+Known birth year without reliable capture evidence yields an explicit age/date
+review state, not a confidently displayed model category. Join current native
+assignment/geometry/checksum before writing; a changed person must invalidate the
+old derivation. This is a no-inference tag repair, independent of VLM link scaling.
+
 User outcome: open a link to an enriched photo and select every saved person's
 name or supported action to highlight its native Immich face. Names must resolve
 from person IDs; saved observation text must not become identity authority.
@@ -89,3 +115,16 @@ composites and account separately for photos without native detections. Publish
 accepted group results through the existing reader and per-backend photo-stage
 panels. Preserve the participant worker and let returning primary demand take
 precedence. Validate newly served Mac and RTX results before reporting rollout.
+
+### Library age correction and measurement
+
+Run deterministic enrichment for every current native face, including detections
+without a model result. Publish the effective age category alongside the current
+identity snapshot. Keep the model output untouched for audit and action reuse.
+Use owner-scoped native birth records and reviewed birth years, corroborated
+capture evidence and explicit owner corrections. Disputed dates and known
+composites withhold the category. Retain photo-specific reviewed ages across
+refreshes. Measure unique face category transitions, affected photos, conflicts,
+missing evidence and per-person direction of visual errors. Compare the reader
+and query against persisted tags, and replay unchanged inputs. This stage adds
+no requests to the shared inference pool.

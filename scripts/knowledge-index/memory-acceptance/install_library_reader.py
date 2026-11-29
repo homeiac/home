@@ -60,7 +60,9 @@ def prepare_release(root: Path, *, shared_observer=False):
     return revision, source
 
 
-def install(root: Path, pilot: Path, reader_only: bool = False) -> dict:
+def install(
+    root: Path, pilot: Path, reader_only: bool = False, age_pipeline: bool = False
+) -> dict:
     revision, source = prepare_release(root)
     label = "com.panderosystems.private-photo-library-review"
     plist = Path.home() / "Library/LaunchAgents" / (label + ".plist")
@@ -138,6 +140,43 @@ def install(root: Path, pilot: Path, reader_only: bool = False) -> dict:
         )
     identity_plist.write_bytes(plistlib.dumps(identity))
     subprocess.run(["launchctl", "bootstrap", target, str(identity_plist)], check=True)
+    if age_pipeline:
+        # Refresh age evidence separately so source-header I/O never delays serving new identities.
+        capture_label = "com.panderosystems.private-photo-library-age-evidence"
+        capture_plist = plist.with_name(capture_label + ".plist")
+        capture = dict(
+            identity,
+            Label=capture_label,
+            RunAtLoad=False,
+            StartInterval=3600,
+            ProgramArguments=[python, str(source / "age_capture_source.py"), str(root)],
+            StandardOutPath=str(root / "age-capture.log"),
+            StandardErrorPath=str(root / "age-capture.log"),
+        )
+        if (
+            subprocess.run(
+                ["launchctl", "print", target + "/" + capture_label],
+                capture_output=True,
+                check=False,
+            ).returncode
+            == 0
+        ):
+            subprocess.run(
+                ["launchctl", "bootout", target + "/" + capture_label], check=True
+            )
+        capture_plist.write_bytes(plistlib.dumps(capture))
+        subprocess.run(
+            ["launchctl", "bootstrap", target, str(capture_plist)], check=True
+        )
+        result = {
+            "reader_release": revision,
+            "rollback_plist": str(backup),
+            "identity_refresh_seconds": 300,
+            "age_evidence_refresh_seconds": 3600,
+            "inference_workers_changed": False,
+        }
+        (root / "reader-release.json").write_text(json.dumps(result, indent=2))
+        return result
     participant_label = "com.panderosystems.private-photo-library-participants"
     participant = dict(
         config,
@@ -203,5 +242,12 @@ if __name__ == "__main__":
     parser.add_argument("root", type=Path)
     parser.add_argument("--pilot", type=Path, required=True)
     parser.add_argument("--reader-only", action="store_true")
+    parser.add_argument(
+        "--age-pipeline",
+        action="store_true",
+        help="Update only reader, identity and age evidence services",
+    )
     args = parser.parse_args()
-    print(json.dumps(install(args.root, args.pilot, args.reader_only)))
+    print(
+        json.dumps(install(args.root, args.pilot, args.reader_only, args.age_pipeline))
+    )

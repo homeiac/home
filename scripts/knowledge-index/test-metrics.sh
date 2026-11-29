@@ -184,6 +184,7 @@ have.add("photo_app_db_duration_seconds_bucket")  # OTel histogram, checked agai
 have.update("photo_frigate_" + name for name in runpy.run_path(here + "/export-frigate-metrics.py")["HELP"])
 have.update(runpy.run_path(here + "/audio-story/worker.py")["HELP"])
 have.update(runpy.run_path(here + "/photo-stage-metrics.py")["HELP"])
+have.add(runpy.run_path(here + "/memory-acceptance/age_metrics.py")["METRIC"])
 # Exercise the recovery publisher against a tiny frozen ledger, then register its actual metric names.
 import sqlite3
 fixture = pathlib.Path(w) / "caption-recovery.sqlite3"

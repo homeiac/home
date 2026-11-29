@@ -14,6 +14,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlencode, urlsplit
 from uuid import UUID
 
+from age_rules import KNOWN_STAGES
 from library_backfill import HERE
 from library_links import (
     action_spans,
@@ -128,7 +129,7 @@ def photo_card(db, row, identity=None, decisions=None, checksum=None):
         value = json.loads(value or "{}")
         uid = mapping[fid]
         spans = [{"face": uid}]
-        stage = value.get("stage")
+        stage = value.get("stage") if identity is None else None
         if stage:
             spans.append({"text": " · " + stage.replace("_", " ")})
         if uid in covered:
@@ -185,12 +186,18 @@ def photo_card(db, row, identity=None, decisions=None, checksum=None):
                     if (
                         result.get("media_type") == "Photo"
                         and result.get("date_status") != "composite"
-                        and not any(f.get("depicted_in") for f in result["faces"].values())
+                        and not any(
+                            f.get("depicted_in") for f in result["faces"].values()
+                        )
                     ):
                         # Include every detection, even if it has no legacy job yet.
-                        boxes = {mapping.get(k, stable_id(asset, "immich", k)): v["box"]
-                                 for k, v in identity.items()}
-                    spans, missing = link_participants(spans, decision, mapping, boxes=boxes)
+                        boxes = {
+                            mapping.get(k, stable_id(asset, "immich", k)): v["box"]
+                            for k, v in identity.items()
+                        }
+                    spans, missing = link_participants(
+                        spans, decision, mapping, boxes=boxes
+                    )
             result["individual"].append(
                 {"subject": uid, "spans": spans, "unresolved_participants": missing}
             )
@@ -214,6 +221,24 @@ def photo_card(db, row, identity=None, decisions=None, checksum=None):
                 ],
                 "action_withheld": "Saved observation unavailable for this current detection.",
             }
+    if identity is not None:
+        for fid, native in identity.items():
+            uid = mapping.get(fid, stable_id(asset, "immich", fid))
+            if native.get("age_tag"):
+                tag = native["age_tag"]
+                result["faces"][uid].update(
+                    age_tag=tag, stage=tag.get("effective_stage")
+                )
+                if reviewed:
+                    # Legacy age suffixes are separate spans; keep every linked action.
+                    labels = {" · " + stage.replace("_", " ") for stage in KNOWN_STAGES}
+                    for claim in result["claims"] + result["individual"]:
+                        if claim["subject"] == uid:
+                            claim["spans"] = [
+                                span
+                                for span in claim["spans"]
+                                if span.get("text") not in labels
+                            ]
     validate_card(result)
     return result
 
@@ -227,6 +252,16 @@ def page(db, query, *, current=False, root=None):
         "results": "EXISTS (SELECT 1 FROM jobs j WHERE j.photo=p.id AND j.status='complete')",
         "all": "1",
     }
+    has_age = (
+        current
+        and db.execute(
+            "SELECT 1 FROM source.sqlite_master WHERE name='face_age_tags'"
+        ).fetchone()
+    )
+    if has_age:
+        clauses["age-conflicts"] = (
+            "EXISTS (SELECT 1 FROM source.faces f JOIN source.face_age_tags a ON a.face=f.face WHERE f.photo=p.id AND a.flagged=1)"
+        )
     if view not in clauses:
         view = "ocr"
     try:
@@ -241,10 +276,11 @@ def page(db, query, *, current=False, root=None):
         where = "p.id=?"
         values.append(asset)
     if current:
-        where += (
-            " AND p.id IN (SELECT asset FROM source.photos WHERE checksum=p.checksum)"
-        )
-    if q:
+        where += " AND EXISTS (SELECT 1 FROM source.photos s WHERE s.asset=p.id AND s.checksum=p.checksum)"
+    if q and view == "age-conflicts":
+        where += " AND EXISTS (SELECT 1 FROM source.faces f JOIN source.face_age_tags a ON a.face=f.face WHERE f.photo=p.id AND a.flagged=1 AND f.name=? COLLATE NOCASE)"
+        values.append(q)
+    elif q:
         where += " AND (p.id IN (SELECT photo FROM words WHERE words MATCH ?)"
         values.append(
             " AND ".join('"' + word.replace('"', '""') + '"' for word in q.split())
@@ -273,9 +309,17 @@ def page(db, query, *, current=False, root=None):
         identity = None
         if current:
             identity = {
-                fid: {"person": person, "name": name, "box": json.loads(box)}
-                for fid, person, name, box in db.execute(
-                    "SELECT face,person,name,box FROM source.faces WHERE photo=?",
+                fid: {
+                    "person": person,
+                    "name": name,
+                    "box": json.loads(box),
+                    "age_tag": json.loads(detail) if detail else None,
+                }
+                for fid, person, name, box, detail in db.execute(
+                    """SELECT f.face,f.person,f.name,f.box,a.detail FROM source.faces f
+                    LEFT JOIN source.face_age_tags a ON a.face=f.face WHERE f.photo=?"""
+                    if has_age
+                    else "SELECT face,person,name,box,NULL FROM source.faces WHERE photo=?",
                     (row[0],),
                 )
             }
@@ -292,10 +336,16 @@ def page(db, query, *, current=False, root=None):
         card = photo_card(db, row, identity, decisions, checksum)
         if current and root is not None:
             from group_activity import project
+
             group = root / "reader-group-activity" / (row[0] + ".json")
             if group.is_file():
-                project(card, json.loads(group.read_text()), checksum, identity,
-                        json.loads(row[4]) if row[4] else None)
+                project(
+                    card,
+                    json.loads(group.read_text()),
+                    checksum,
+                    identity,
+                    json.loads(row[4]) if row[4] else None,
+                )
         cards.append(card)
     template = (
         (HERE / "openlabel_review.html")
@@ -317,11 +367,13 @@ def page(db, query, *, current=False, root=None):
         "faces": "With faces",
         "all": "All photos",
     }
+    if has_age:
+        labels["age-conflicts"] = "Flagged age tags"
     options = "".join(
         f'<option value="{k}" {"selected" if k == view else ""}>{label}</option>'
         for k, label in labels.items()
     )
-    controls = f'<p>Select a name to highlight its face. Select an action to highlight its actor. Life stages are visual estimates. Other-person references remain unlinked unless verified.</p><form><label>Show <select name="view">{options}</select></label> <label>Image text or name <input name="q" value="{escape(q, quote=True)}"></label> <button>Search</button></form>'
+    controls = f'<p>Select a name to highlight its face. Select an action to highlight its actor. Life stages use birth and capture evidence when available. Visual estimates and conflicts are labeled. Other-person references remain unlinked unless verified.</p><form><label>Show <select name="view">{options}</select></label> <label>Image text or name <input name="q" value="{escape(q, quote=True)}"></label> <button>Search</button></form>'
     if root is not None and (root / "participant-progress.json").is_file():
         progress = json.loads((root / "participant-progress.json").read_text())
         controls = (

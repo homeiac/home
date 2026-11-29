@@ -229,3 +229,61 @@ whole-photo observations against the current source checksum and all native
 boxes, then requires the same predicate and target set across all faces.
 Both produced matching live reader links without inference. Group coverage
 grows as the backfill commits.
+
+### Deterministic library age enrichment, November 29
+
+The inference checkpoint contained visual age categories. Its two manually
+corrected face outcomes covered one photo. The worker's ordinary inference
+result had no join to a birth year or capture-date authority. The correction
+now runs during every native identity refresh. It writes one effective age
+record per current native face, including a face without a settled inference
+job. The review page and saved-action query consume this same published table.
+
+Use the shared-workload playbook at master b649fbe7. The outcome researcher
+found the catalog extraction can prefer Takeout and Immich can fall back to
+file dates. Independent challenge found three owner-disputed dates, six known
+composites, an exact age attached to one reviewed subject, and 878 current
+detections without a usable saved job. The selected metadata path checks the
+original camera DateTimeOriginal against the source Takeout timestamp, accepts
+owner-confirmed capture facts, and retains disputed dates as vetoes. A depicted
+face requires component evidence. Owner birth-year assertions and Immich birth
+records resolve by current native group ID. Conflicting birth records withhold
+the category. A same-age review is scoped to the specific photo and current
+pair. A visual estimate remains labeled as such for a person without a birth
+year. An age calculated from a year means the age reached in that calendar year.
+
+The collector publishes private capture evidence with source versions. The
+five-minute identity process builds face assignments and age tags in the same
+temporary SQLite database and publishes them by atomic rename. Each tag retains
+the visual stage, effective category, provenance and conflict reasons. The
+enrichment checkpoint preserves the original model outputs for replay. An hourly
+metadata refresh picks up new or changed sources. No model calls or inference
+worker reallocations are part of this stage.
+
+From the repository root, run the following for current counts or add
+`--person` and an exact Immich display name for an individual.
+
+```sh
+python3 scripts/knowledge-index/memory-acceptance/report_age_tags.py
+```
+
+The underlying query counts unique face IDs. For photo counts use
+`count(DISTINCT f.photo)`. Within each refreshed private
+`reader-identity.sqlite3` snapshot:
+
+```sql
+SELECT previous_stage, stage, status, flagged, count(*) AS faces
+FROM face_age_tags
+GROUP BY previous_stage, stage, status, flagged;
+
+SELECT count(*) AS changed_faces, count(DISTINCT f.photo) AS affected_photos
+FROM face_age_tags AS a
+JOIN faces AS f ON f.face = a.face
+WHERE a.previous_stage IS NOT a.stage;
+```
+
+The first completed backfill receipt compares the prior saved categories with
+the completed enrichment. Refresh receipts separately compare the latest two
+publications. Added provenance alone contributes zero category changes.
+Comparisons between visual and derived stages describe only the people and
+photos with qualifying evidence in this library.

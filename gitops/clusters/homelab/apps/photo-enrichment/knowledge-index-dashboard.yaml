@@ -16282,6 +16282,177 @@ data:
             }
           },
           "description": "Identical 10-photo target sample, same prompt and validation. The release check requires valid results, stage agreement or a reported alternative, and full GPU residency. The runs used one warmed runner, with concurrency tested in forward and reverse order. Each setting processed the same sample twice. Slots are concurrent requests sent by the worker."
+        },
+        {
+          "id": 301,
+          "type": "stat",
+          "title": "Age tags changed in the initial library repair",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "h": 7,
+            "w": 12,
+            "x": 0,
+            "y": 607
+          },
+          "targets": [
+            {
+              "expr": "max(knowledge_index_photo_age_tag_faces{instance=~\"$instance\",scope=\"backfill\",measure=\"scanned_faces\"})",
+              "legendFormat": "Face records scanned",
+              "refId": "A",
+              "instant": true,
+              "range": false
+            },
+            {
+              "expr": "max(knowledge_index_photo_age_tag_faces{instance=~\"$instance\",scope=\"backfill\",measure=\"changed_categories\"})",
+              "legendFormat": "Changed categories",
+              "refId": "B",
+              "instant": true,
+              "range": false
+            },
+            {
+              "expr": "max(knowledge_index_photo_age_tag_faces{instance=~\"$instance\",scope=\"backfill\",measure=\"categories_added\"})",
+              "legendFormat": "New category",
+              "refId": "C",
+              "instant": true,
+              "range": false
+            },
+            {
+              "expr": "max(knowledge_index_photo_age_tag_faces{instance=~\"$instance\",scope=\"backfill\",measure=\"categories_reclassified\"})",
+              "legendFormat": "Different category",
+              "refId": "D",
+              "instant": true,
+              "range": false
+            },
+            {
+              "expr": "max(knowledge_index_photo_age_tag_faces{instance=~\"$instance\",scope=\"backfill\",measure=\"categories_withheld\"})",
+              "legendFormat": "Previous category withheld",
+              "refId": "E",
+              "instant": true,
+              "range": false
+            },
+            {
+              "expr": "max(knowledge_index_photo_age_tag_faces{instance=~\"$instance\",scope=\"backfill\",measure=\"unchanged_categories\"})",
+              "legendFormat": "Same category",
+              "refId": "F",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "locale",
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  }
+                ]
+              },
+              "color": {
+                "mode": "palette-classic"
+              },
+              "decimals": 0,
+              "noValue": "Awaiting age-tag receipt"
+            },
+            "overrides": []
+          },
+          "options": {
+            "textMode": "value_and_name",
+            "graphMode": "none",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            }
+          },
+          "description": "One face is one unit. The three change types sum to changed categories. The first committed repair remains visible after later refreshes."
+        },
+        {
+          "id": 302,
+          "type": "stat",
+          "title": "Age evidence at the latest completed refresh",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "h": 7,
+            "w": 12,
+            "x": 12,
+            "y": 607
+          },
+          "targets": [
+            {
+              "expr": "max(knowledge_index_photo_age_tag_faces{instance=~\"$instance\",scope=\"latest\",measure=\"derived\"})",
+              "legendFormat": "From confirmed facts",
+              "refId": "A",
+              "instant": true,
+              "range": false
+            },
+            {
+              "expr": "max(knowledge_index_photo_age_tag_faces{instance=~\"$instance\",scope=\"latest\",measure=\"visual_only\"})",
+              "legendFormat": "Visual estimate only",
+              "refId": "B",
+              "instant": true,
+              "range": false
+            },
+            {
+              "expr": "max(knowledge_index_photo_age_tag_faces{instance=~\"$instance\",scope=\"latest\",measure=\"evidence_unknown\"})",
+              "legendFormat": "Insufficient evidence",
+              "refId": "C",
+              "instant": true,
+              "range": false
+            },
+            {
+              "expr": "max(knowledge_index_photo_age_tag_faces{instance=~\"$instance\",scope=\"latest\",measure=\"flagged_conflicts\"})",
+              "legendFormat": "Flagged for conflict",
+              "refId": "D",
+              "instant": true,
+              "range": false
+            },
+            {
+              "expr": "max(knowledge_index_photo_age_tag_faces{instance=~\"$instance\",scope=\"latest\",measure=\"changed_categories\"})",
+              "legendFormat": "Changed this refresh",
+              "refId": "E",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "locale",
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  }
+                ]
+              },
+              "color": {
+                "mode": "palette-classic"
+              },
+              "decimals": 0,
+              "noValue": "Awaiting age-tag receipt"
+            },
+            "overrides": []
+          },
+          "options": {
+            "textMode": "value_and_name",
+            "graphMode": "none",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            }
+          },
+          "description": "Conflict flags can overlap other counts. The values come from the most recent completed age-tag pass."
         }
       ],
       "refresh": "1m",

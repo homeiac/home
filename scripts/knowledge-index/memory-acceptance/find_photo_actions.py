@@ -36,9 +36,9 @@ def find(root, *, people, person, stage, action, shared, limit):
             "SELECT owner,library FROM scope"
         ).fetchone() != (owner, library):
             raise ValueError("Refresh current identity before querying")
-        sql = """SELECT p.id,p.checksum,f.face,f.name,f.box,j.input,j.outcome
+        sql = """SELECT p.id,p.checksum,f.face,f.name,f.box,j.input,j.outcome,age.stage,age.status
         FROM photos p JOIN i.photos s ON s.asset=p.id AND s.checksum=p.checksum
-        JOIN i.faces f ON f.photo=p.id LEFT JOIN jobs j ON j.asset=f.face AND j.photo=p.id
+        JOIN i.faces f ON f.photo=p.id LEFT JOIN i.face_age_tags age ON age.face=f.face LEFT JOIN jobs j ON j.asset=f.face AND j.photo=p.id
         WHERE (?='' OR f.name=? COLLATE NOCASE) AND (SELECT count(*) FROM i.faces x WHERE x.photo=p.id)=?"""
         params = [person, person, people]
         if shared:
@@ -49,9 +49,17 @@ def find(root, *, people, person, stage, action, shared, limit):
         sql += " ORDER BY p.id,f.face"
         results = []
         seen = set()
-        for asset, checksum, fid, name, rawbox, rawjob, rawout in db.execute(
-            sql, params
-        ):
+        for (
+            asset,
+            checksum,
+            fid,
+            name,
+            rawbox,
+            rawjob,
+            rawout,
+            effective,
+            age_status,
+        ) in db.execute(sql, params):
             if asset in seen:
                 continue
             if shared:
@@ -106,18 +114,13 @@ def find(root, *, people, person, stage, action, shared, limit):
                 ):
                     continue
                 out = json.loads(rawout)
-                tag = out.get("age_tag", {})
-                effective = (
-                    out.get("stage")
-                    if not tag or tag.get("status") == "derived"
-                    else None
-                )
                 if stage and effective != stage:
                     continue
                 details = {
                     "person": name or "Unnamed person",
                     "face_id": fid,
                     "life_stage": effective,
+                    "age_basis": age_status,
                     "action": out["action"],
                 }
             seen.add(asset)

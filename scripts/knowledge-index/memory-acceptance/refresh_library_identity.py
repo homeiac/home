@@ -7,6 +7,7 @@ of saved observation text.
 """
 
 import argparse
+import fcntl
 import json
 import os
 import sqlite3
@@ -17,9 +18,18 @@ from contextlib import closing
 from pathlib import Path
 
 from library_backfill import inventory
+from review_openlabel import atomic_page
+from update_age_tags import fill
 
 
-def refresh(root: Path, pilot: Path) -> dict:
+def refresh(root: Path, pilot: Path, seal_backfill=False) -> dict:
+    os.umask(0o077)
+    with (root / "age-identity-refresh.lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        return _refresh(root, pilot, seal_backfill)
+
+
+def _refresh(root: Path, pilot: Path, seal_backfill: bool) -> dict:
     sys.path.insert(0, str(pilot / "reproduction"))
     from common import api_js, pg
 
@@ -44,14 +54,19 @@ def refresh(root: Path, pilot: Path) -> dict:
     try:
         with closing(sqlite3.connect(temporary)) as db, db:
             db.executescript("""CREATE TABLE metadata(owner TEXT,library TEXT,observed REAL);
-                CREATE TABLE photos(asset TEXT PRIMARY KEY,checksum TEXT);
+                CREATE TABLE photos(asset TEXT PRIMARY KEY,checksum TEXT,path TEXT,day TEXT);
                 CREATE TABLE faces(face TEXT PRIMARY KEY,photo TEXT,person TEXT,name TEXT,box TEXT);
                 CREATE INDEX face_photo ON faces(photo);""")
             db.execute(
                 "INSERT INTO metadata VALUES(?,?,?)", (owner, library, time.time())
             )
-            for asset, _path, _day, checksum, _ocr, _regions, faces in rows:
-                db.execute("INSERT INTO photos VALUES(?,?)", (asset, checksum))
+            for asset, path, day, checksum, _ocr, _regions, faces in rows:
+                if not path.startswith("/external/gphotos/"):
+                    raise ValueError("Unknown photo path mapping")
+                db.execute(
+                    "INSERT INTO photos VALUES(?,?,?,?)",
+                    (asset, checksum, path.removeprefix("/external/gphotos/"), day),
+                )
                 db.executemany(
                     "INSERT INTO faces VALUES(?,?,?,?,?)",
                     [
@@ -59,11 +74,25 @@ def refresh(root: Path, pilot: Path) -> dict:
                         for fid, person, name, box in faces
                     ],
                 )
+            stats = fill(db, root, pilot, pg)
+            if seal_backfill and stats["capture_assets_pending"]:
+                raise ValueError(
+                    "Cannot seal before all current photos with faces have a capture-evidence disposition"
+                )
             count = db.execute("SELECT count(*) FROM faces").fetchone()[0]
         temporary.replace(root / "reader-identity.sqlite3")
+        atomic_page(
+            root / "age-tag-progress.json",
+            json.dumps({**stats, **stats["refresh_delta"]}),
+        )
+        if seal_backfill:
+            receipt = root / "age-tag-backfill.json"
+            if not receipt.exists():
+                atomic_page(receipt, json.dumps(stats))
     finally:
         temporary.unlink(missing_ok=True)
     return {
+        "age_refresh_changes": stats["refresh_changes"],
         "photos": len(rows),
         "faces": count,
         "inference_calls": 0,
@@ -75,5 +104,10 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root", type=Path)
     parser.add_argument("--pilot", type=Path, required=True)
+    parser.add_argument(
+        "--seal-backfill",
+        action="store_true",
+        help="Save the first completed rollout counts",
+    )
     args = parser.parse_args()
-    print(json.dumps(refresh(args.root, args.pilot)))
+    print(json.dumps(refresh(args.root, args.pilot, args.seal_backfill)))

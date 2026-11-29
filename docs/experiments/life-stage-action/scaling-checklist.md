@@ -158,3 +158,14 @@ A separate bounded read-only peer check found 32 unique assets with decode error
 ## Queryable CPU throughput, finish time and bottleneck evidence
 
 The [science journal](science-journal.md) now records baseline/during rates and projected time for the same remaining face-job snapshot, with a runnable DuckDB query over the existing timing evidence JSON. The shared completion-objective engine's exact HOLD decision/reasons and input fingerprint are displayed alongside diagnostic checkpoint projections. CPU prompt/generation timings identify the measured slow stage; CPU-versus-memory causation stays explicitly unestablished. GPU/backend counts, replay counts, private receipts and publication gaps stay distinct. Grafana panels 299–300 use these recorded shared-engine results. The generic qualification engine remains owned by the coordinated chat; no independent promotion gate or live trial is added here.
+
+### Age enrichment acceptance
+
+- [x] Inspect the original worker and native stores, bind birth years by native
+  group ID, include unsettled/missing jobs, and preserve raw visual readings.
+- [x] Exercise stale identity, disputed dates, depicted people, reviewed ages,
+  a changed same-age reference, missing evidence and same-input replay.
+- [x] Verify the private reader's face links and visible conflict labels on the
+  originally reported two-person card using its actual browser renderer.
+- [ ] Verify the complete first-pass receipt against the published SQL table,
+  the live metrics datasource and a repeat of the finished input set.
