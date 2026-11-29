@@ -206,6 +206,15 @@ costs. An inexpensive preparation stage may offer negligible savings beside a sl
 service stage. Record the measured reason for not assigning work to an inventoried
 pool; this differs from omitting that pool or declaring it incompatible without evidence.
 
+Verify bounds at the work-producing stage, not only at its output: retaining a
+short interval does not prove that decoding or scanning stopped at that interval.
+Check effective resource controls after runtime/model initialization and calls that
+can reset them, with actual process/resource observations for the claimed bound.
+An initial thread-setting call is not proof of continued enforcement, and a runtime's
+configured thread count is not a measurement of simultaneously active threads.
+Preserve failed qualification separately from useful diagnostic outputs; use a
+bounded corrected run to demonstrate enforcement before making scaling claims.
+
 Inventory the integration effort as well as the hardware: current service/device
 owner, supported API/feed or existing-output reuse, model contract, data-source fit,
 contention and transfer overhead. Compare an isolated worker, supported service/feed

@@ -100,6 +100,9 @@ transitions cannot restart/resize/throttle protected workers for measurement. Re
 an independently drainable increment; try the highest measured surplus, step down
 only that surplus and reverse-repeat. Zero surplus means measure the intact baseline.
 Departures are diagnostic, not qualifying capacity evidence.
+Verify work bounds independently of retained-output bounds. Recheck effective
+controls after initialization/calls that may reset them; compare configuration with
+actual resource behavior, and retain failed qualification before a bounded retry.
 
 Reuse production model clients, parsers, validators, queue and writer. Replay saved
 responses before inference. Preserve harness failures separately from model errors.
