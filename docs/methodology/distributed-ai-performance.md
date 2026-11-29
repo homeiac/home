@@ -68,6 +68,13 @@ uncertain recognized name. Later cross-source matching is a separate claim. Huma
 correction remains available; human naming is not mandatory for every supported
 attribution, and an automatic attribution does not create a native identity record.
 
+Names and aliases are attributes, not entity keys. Include a namesake fixture:
+two distinct entities share a name, receive different user-supplied aliases and
+remain separate under later matching or label changes. Retain explicit user
+separation as a versioned correction constraint; a matching name must not override
+it. Correct labels and mappings without repeating compatible extraction or upgrading
+the confidence of the underlying observations.
+
 Transcription was a missing prerequisite in the recording-edit incident linked
 below, not the generic pipeline. Whatever representation is selected, qualify its
 content, attribution and boundary precision before relying on it for a dependent

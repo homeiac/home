@@ -93,6 +93,13 @@ name and later cross-recording match; preserve exact claim/span provenance and
 correction state without creating a native person ID. A corrected name or rejected
 match changes only dependent query membership and retains original observations.
 
+Across entity-bearing modalities, include namesake/alias fixtures: two opaque entity
+references share a display name, the user explicitly separates them and supplies
+different aliases, and later name-based matching cannot merge them. Updating an
+alias changes effective display/search behavior without transferring observations,
+upgrading attribution confidence or repeating compatible feature extraction. The
+separation assertion and any explicit superseding correction retain provenance.
+
 Outcome accuracy is evaluated separately from schema/query equivalence. An action
 index can faithfully return wrong model labels; holdout recall, false positives,
 actor/direction/outcome correctness and boundary quality must also pass. Record

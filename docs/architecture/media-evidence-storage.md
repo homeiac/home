@@ -157,6 +157,14 @@ cannot become a native identifier. Stable corrected occurrences remain separate
 from model tracks. A new tracker generation or ambiguous split/merge requires an
 explicit reviewed crosswalk before transferring an identity assertion.
 
+Use opaque entity references independently of display names and aliases. Alias
+assertions retain their target, source/reviewer, scope and revision; the same name
+may belong to multiple entities. An explicit user assertion that two entities are
+distinct constrains automatic matching until explicitly superseded, including when
+their names coincide. Label changes must not merge their observations or strengthen
+source-specific attribution quality. Preserve raw features and invalidate only
+dependent identity/query projections; a nickname edit is not a new extraction input.
+
 Use native identifier types at integration boundaries, `bigint` for PTS/decode
 ordinals, positive integer time-base numerator/denominator, nullable finite floating
 coordinates and typed vocabulary/status keys. Interval projections use declared
