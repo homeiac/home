@@ -97,6 +97,9 @@ protocol: persist newly created directory entries in their parents before
 acknowledging publication. Syncing entries inside a child does not by itself
 establish that child's name in its parent. Exercise initialization and sync failures
 as well as later object/manifest commit failures; state filesystem assumptions.
+On retry, an existing ancestor may be the leftover result of a failed parent sync.
+Re-establish the required ancestor durability through a declared trusted boundary;
+directory existence alone does not settle interrupted initialization.
 For other storage backends, verify the equivalent namespace/publication guarantee.
 
 Garbage collection marks eligible unreferenced objects, observes a grace period,

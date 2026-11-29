@@ -1,7 +1,8 @@
 # Cricket pilot and required follow-through
 
-Date: 2026-11-28 (America/Los_Angeles). Status: packet prepared; no human review
-result, extractor implementation or production telemetry is certified here.
+Date: 2026-11-28 (America/Los_Angeles). Status: packet prepared; generated-fixture
+producer locally implemented/tested with integration review pending. No human
+review result, production extractor or production telemetry is certified here.
 
 Manager/playbook owner: `01a22334-71a9-75b1-a461-a7f40301aa39`.
 Implementation owner: `01a2234f-7b69-78a1-99cd-3e11a4b32789`.
@@ -33,8 +34,8 @@ checks closure and guidance changes, with domain/integration review as applicabl
 | ID | Required deliverable and current evidence | Exit evidence and next milestone |
 | --- | --- | --- |
 | CP01 useful review packet | Packet prepared and archive integrity checked; user review and real correction/query round-trip pending. Existing suggestions are not validated facts. | Inspectable packet, verified source/access provenance and attributed feedback/corrections; state exactly which stored-query round-trip is exercised. At packet delivery, identify observed usability/localization/evidence gaps without inventing quality scores. |
-| CP02 durable keyframe extraction | Required, not verified by PR #301's replaceable preparation cache or PR #306's synthetic adapter. Link [S01/S02/S04](../plans/shared-vision-evidence.md#durable-storage-and-query-acceptance) and the [storage design](../architecture/media-evidence-storage.md). | Actual selected frame bytes plus immutable source/profile-keyed manifests, decoded PTS/time base and transforms, selection/coverage reasons, verified readback and restart/downstream reuse without unnecessary decoding. Exercise crash/retry, retained-reference protection and deletion/access behavior within the admitted scope; retain existing native/canonical authority. At CP01 delivery, name the earliest bounded producer slice and only its actual storage/source/resource dependencies. Do not wait for a pose or LLM winner to specify independent extraction mechanics. |
-| CP03 extraction tracing and controls | Required alongside CP02. S1's executed stage markers carry identity but have no OTel spans or elapsed timings and cannot close this item. Link S10 and [instrumentation acceptance](../../.agents/skills/shared-workload/references/implementation-coordination.md#build-diagnosis-and-tuning-into-the-selected-slice). | Timed, correlated actual queue/read/decode/select/write/readback spans, effective profiles, success/failure/reuse cases, resource observations and useful throughput/storage costs. Identify the measured bottleneck or explicitly unresolved cause. Verify bounded concurrency/threads/queues, backpressure, drain/cancel and rollback. Capacity trials require a protected baseline and highest safe shared allowance from current reservations, with admitted ceiling-first trials and reverse repeats; no arbitrary saturation. CP02's implementation proposal carries these tests, not a later telemetry retrofit. |
+| CP02 durable keyframe extraction | Generated-fixture implementation at local `6972654c`, integration review pending; full user outcome remains open. This is separate from PR #301's preparation cache and PR #306's synthetic query adapter. Link [S01/S02/S04](../plans/shared-vision-evidence.md#durable-storage-and-query-acceptance) and the [storage design](../architecture/media-evidence-storage.md). | Actual selected frame bytes plus immutable source/profile-keyed manifests, decoded PTS/time base and transforms, selection/coverage reasons, verified readback and restart/downstream reuse without unnecessary decoding. Exercise crash/retry, retained-reference protection and deletion/access behavior within the admitted scope; retain existing native/canonical authority. Real-media usefulness, consumer/authority integration and lifecycle binding remain to be verified. Do not wait for a pose or LLM winner to specify independent extraction mechanics. |
+| CP03 extraction tracing and controls | Actual local SDK spans and bounded controls implemented alongside CP02; production bottleneck/tuning qualification remains open. S1's older stage markers are distinct evidence. Link S10 and [instrumentation acceptance](../../.agents/skills/shared-workload/references/implementation-coordination.md#build-diagnosis-and-tuning-into-the-selected-slice). | Timed, correlated actual queue/read/decode/select/write/readback spans, effective profiles, success/failure/reuse cases, resource observations and useful throughput/storage costs. Identify the measured bottleneck or explicitly unresolved cause. Verify bounded concurrency/threads/queues, backpressure, drain/cancel and rollback. Capacity trials require a protected baseline and highest safe shared allowance from current reservations, with admitted ceiling-first trials and reverse repeats; no arbitrary saturation. CP02's implementation carries these tests, not a later telemetry retrofit. |
 | CP04 reusable observations and queries | Pose/tracking/audio and typed query contracts remain open to the extent unimplemented. S1 verifies only disposable query mechanics. | Preserve applicable S01–S13 obligations and per-stage justification. Store selected observations and versioned interpretations separately; ordinary stored action/attribute queries require no new analysis. Pilot feedback informs the smallest needed next evidence stage, not a mandatory detector/pose/model bundle. |
 
 CP02/CP03 stay visibly required even if CP01 succeeds entirely with retained data.
@@ -196,3 +197,64 @@ cost. Updated storage S02/S04 acceptance and coordinated-work skill guidance now
 require boundary/content fixtures, initial namespace durability and honest composite
 span attribution. This promotes supported acceptance requirements, not a claim
 that the draft fixes or all production observability obligations have passed.
+
+## Initial exact-head producer review
+
+Decision: **changes requested** at `683cb0918e9dd7db0ba6de00a57e80012972df60`.
+The manager verified the four submitted source/report hashes and 114 private archive
+entries at `cp02-cp03-generated` beside the pilot archive. It independently ran the
+producer plus existing telemetry tests on the existing final/static generated
+corpora: **38 tests plus 7 subtests passed**, 293 statements/92 branches at 100%.
+No new corpus was generated. The existing pytest-asyncio configuration warning
+remains. M confirmed the exact-head timing/presentation scope and four focused
+tests plus seven subtests; other archive/coverage claims are not attributed to M.
+
+The manager then reproduced a remaining P2 without media or subprocess execution:
+create `anchor/new-parent/new-artifacts`, fail the first sync of `anchor` after
+creating `new-parent`, then retry. Recovery returns success after syncing only the
+descendant parents; it never settles the failed `anchor` sync. The independent
+auditor confirmed this statically. The new initialization test exercises a failed
+call but asserts directory existence, not recovery of ancestor durability.
+
+Require a focused retry fix through an explicit trusted durable boundary and a
+directory-only assertion of the necessary sync sequence. Do not treat pre-existing
+ancestors after a failed attempt as proof they were durably published. Other
+probe-thread, sample/blob identity and composite-span findings are resolved in
+the inspected source; historical unbounded-probe receipts remain unverified.
+The owner may correct and recheck this within the existing local scope; final
+acceptance, external publication and broader CP02/CP03 outcomes remain open.
+
+## Recovery re-review at `6972654c`
+
+Superseding finding decision: **ancestor-recovery P2 closed; G5 integration review
+still pending** at `6972654c4cb0fa86c0a953e8afd05234270e2650` on local
+`codex/cricket-frame-producer`. The explicit caller-provisioned namespace anchor
+bounds initialization/recovery; every descendant-parent edge is synced on each
+attempt. The regression checks the actual ordered chain after failures at three
+levels and rejects invalid anchors/depths. The caller's anchor durability remains
+an explicit prerequisite, not an inference from directory existence.
+
+Manager verification: inspected the narrow source/test/report delta and clean head,
+matched all three submitted hashes, verified all 10 entries in the separate
+`cp02-cp03-ancestor-recovery` archive, and independently passed two directory-only
+tests plus seven subtests. No decoder or corpus generation was used in this recheck.
+The independent auditor confirmed exact-head closure statically. M confirmed that
+the unchanged timing/presentation/sample-identity review carries to this revision.
+K's full storage/lifecycle/shared-boundary review remains pending alongside its
+separate active task; no integration sign-off is invented.
+
+The owner reports a combined final run of 39 tests plus 14 subtests, with 295
+statements/94 branches at 100%, on existing generated fixtures. That combined run
+is owner evidence; the manager's earlier combined run was 38/7 at `683cb091`.
+The initial 10-sample/7-blob/97-span capture remains immutable historical evidence
+at `683cb091`, not a new capture of the revised constructor. Recovery manifest:
+`0b39bd7273a0e5b98245f28f387c070ecdc4e76dc98c2c362a0412bd2fe6e70c`.
+Recovery receipt: `b070836bf243f714624b9b817e76fe375d396da1152fd82ae76b97f22cb03e07`.
+
+This is actual generated-media extraction, immutable artifacts, readback/reuse and
+SDK instrumentation under bounded local tests, not another unimplemented plan.
+It still does not establish useful real cricket keyframes, production permissions,
+tenant/deletion providers, canonical publication, long-recording efficiency or live
+resource tuning. No push, merge, real-media execution or production scope follows
+from closure of the manager's finding. Guidance records retain the failed versions
+and distinguish namespace recovery from mere successful path creation.
