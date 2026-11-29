@@ -18,3 +18,13 @@ resources:
   - caption-worker
   - whisper.yaml
   - audio-worker
+configMapGenerator:
+  - name: grafana-dashboard-group-actions
+    namespace: monitoring
+    files: [group-action-tuning.json]
+    options:
+      disableNameSuffixHash: true
+      labels:
+        grafana_dashboard: "1"
+      annotations:
+        grafana_folder: Homelab

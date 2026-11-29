@@ -1,0 +1,179 @@
+"""Exercise the receipt-to-Grafana boundary with small synthetic closed windows."""
+
+import contextlib
+import hashlib
+import importlib
+import io
+import json
+import runpy
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+report = importlib.import_module("gen-group-action-dashboard")
+
+
+class GroupActionDashboardTest(unittest.TestCase):
+    def setUp(self):
+        self.root = tempfile.TemporaryDirectory()
+        self.addCleanup(self.root.cleanup)
+        self.path = Path(self.root.name) / "review.json"
+        self.data = {
+            "start_ns": 1_000_000_000,
+            "end_ns": 61_000_000_000,
+            "duration_s": 60.0,
+            "new_complete_checkpoints": {"mac-metal": 3, "rtx3070": 2},
+            "reader_verified_new_useful_photos": {"mac-metal": 1, "rtx3070": 2},
+            "states": {"complete": 5, "withheld": 1, "deferred": 1},
+            "fixed_remaining_photos": 36,
+            "projected_queue_disposition_hours": 0.1,
+            "scope_sha256": "a" * 64,
+            "verified_actions": 4,
+            "verified_actors_with_actions": 3,
+            "verified_actors_abstaining": 2,
+            "verification_failures": {"stale": 2},
+            "historically_reconstructed": False,
+            "terminal_p95_s": 30,
+            "backend_details": {
+                "mac-metal": {"seconds_p95": 30},
+                "rtx3070": {"seconds_p95": 17},
+            },
+        }
+
+    def load(self, label="Before"):
+        self.path.write_text(json.dumps(self.data))
+        return report.window(label, self.path)
+
+    def test_chart_uses_unique_reader_results_and_distinct_terminal_projection(self):
+        dashboard = report.dashboard(
+            [self.load()], self.data["start_ns"], "Reference window"
+        )
+        chart = next(p for p in dashboard["panels"] if p["id"] == 2)
+        self.assertEqual(
+            [q["expr"] for q in chart["targets"]],
+            ["vector(1 * 60 / 60.0)", "vector(2 * 60 / 60.0)", "vector(3 * 60 / 60.0)"],
+        )
+        self.assertIn(
+            "| 5 (3 / 2) | 3 (1 / 2) | 6 | 6.00 | 0.1 h | 1970-01-01 00:06:01 UTC |",
+            next(p for p in dashboard["panels"] if p["id"] == 3)["options"]["content"],
+        )
+
+    def test_zero_progress_does_not_get_a_finish_time(self):
+        self.data.update(states={"deferred": 2}, projected_queue_disposition_hours=None)
+        for key in ["new_complete_checkpoints", "reader_verified_new_useful_photos"]:
+            self.data[key] = {"mac-metal": 0, "rtx3070": 0}
+        row = report.dashboard([self.load()], 1, "Held")["panels"][3]["options"][
+            "content"
+        ]
+        self.assertIn("No pace | Unavailable", row)
+
+    def test_inconsistent_evidence_is_rejected(self):
+        for key, value in [
+            ("duration_s", 59),
+            ("new_complete_checkpoints", {"mac-metal": 3}),
+            ("reader_verified_new_useful_photos", {"mac-metal": 4, "rtx3070": 2}),
+            ("states", {"complete": 4}),
+            ("projected_queue_disposition_hours", 0.2),
+        ]:
+            previous = self.data[key]
+            self.data[key] = value
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                self.load()
+            self.data[key] = previous
+
+    def test_cli_binds_private_scope_and_exports_aggregate_evidence_only(self):
+        scope = Path(self.root.name) / "scope.json"
+        scope.write_text(
+            json.dumps(
+                {"jobs": {f"private-{i}": "a" for i in range(36)}, "observed_ns": 10**9}
+            )
+        )
+        self.data["lane_mix_samples"] = {'{"mac-metal": 1}': 6, "{}": 1}
+        self.data["scope_sha256"] = hashlib.sha256(scope.read_bytes()).hexdigest()
+        self.load()
+        argv = [
+            "report",
+            "--window",
+            "Before",
+            str(self.path),
+            "--scope",
+            str(scope),
+            "--decision",
+            "Retain current settings",
+            "--component",
+            str(self.path),
+        ]
+        with (
+            patch.object(sys, "argv", argv),
+            contextlib.redirect_stdout(io.StringIO()) as collected,
+        ):
+            runpy.run_path(report.__file__, run_name="__main__")
+        self.assertNotIn("private-", collected.getvalue())
+        self.assertIn("1 / 0 × 6", collected.getvalue())
+        self.data["scope_sha256"] = "x"
+        self.load()
+        with (
+            patch.object(sys, "argv", argv),
+            self.assertRaisesRegex(ValueError, "supplied backlog"),
+        ):
+            report.main()
+
+    def test_empty_duplicate_labels_and_negative_counts(self):
+        with self.assertRaisesRegex(ValueError, "distinct"):
+            report.dashboard([], 1, "")
+        before = self.load()
+        with self.assertRaisesRegex(ValueError, "distinct"):
+            report.dashboard([before, before], 1, "")
+        self.data["reader_verified_new_useful_photos"]["mac-metal"] = -1
+        with self.assertRaisesRegex(ValueError, "nonnegative"):
+            self.load()
+
+    def test_warmup_stop_has_no_throughput_or_eta(self):
+        stop = Path(self.root.name) / "stop.json"
+        stop.write_text(json.dumps({"full_window_closed": False}))
+        rows = [("3 Mac / 3 RTX", "Camera frame skips", stop)]
+        dashboard = report.dashboard([self.load()], 1, "Held", rows)
+        self.assertEqual(
+            len(next(p for p in dashboard["panels"] if p["id"] == 2)["targets"]), 3
+        )
+        self.assertIn(
+            "Camera frame skips",
+            next(
+                p
+                for p in dashboard["panels"]
+                if p["title"] == "Configurations stopped during warm-up"
+            )["options"]["content"],
+        )
+        stop.write_text("{}")
+        with self.assertRaisesRegex(ValueError, "unclosed measurement window"):
+            report.dashboard([self.load()], 1, "Held", rows)
+
+    def test_combined_window_uses_only_its_pinned_component_occupancies(self):
+        self.data["components"] = [{"review_sha256": "aaa"}]
+        w = self.load()
+        with self.assertRaisesRegex(ValueError, "hashed component"):
+            report.dashboard([w], 1, "Hold")
+        board = report.dashboard(
+            [w],
+            1,
+            "Hold",
+            components={
+                "aaa": {
+                    "lane_mix_samples": {'{"mac-metal":1}': 5, '{"mac-metal":3}': 26}
+                }
+            },
+        )
+        costs = next(p for p in board["panels"] if p["id"] == 5)["options"]["content"]
+        self.assertIn("W1: 1 / 0 × 5, 3 / 0 × 26", costs)
+
+    def test_different_fixed_cohorts_cannot_be_compared(self):
+        before = self.load()
+        self.data["scope_sha256"] = "b" * 64
+        with self.assertRaisesRegex(ValueError, "same frozen remainder"):
+            report.dashboard([before, self.load("After")], 1, "Held")
+
+
+if __name__ == "__main__":
+    unittest.main()
