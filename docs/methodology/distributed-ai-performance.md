@@ -282,6 +282,13 @@ change instead of restarting discovery for a routine fix.
    identity/time/coordinate semantics, versions and invalidation dependencies.
    A new concept may need explicit enrichment; a query must not silently create
    unavailable evidence. Record remaining evidence gaps with owners and tests.
+   Measure coverage for the subjects/regions the outcome depends on, not just total
+   frames, objects or processed intervals. Complete scanning can coexist with missing
+   the target. A successful crop/tile rescue is feasibility evidence until evaluated
+   over the relevant sequence; preserve input resolution, coordinate transforms,
+   overlap deduplication and added inference cost. Reusing pixels avoids decoding,
+   not necessarily model work. A shared activity/role does not transfer one reviewed
+   identity to every participant performing it.
    For transformations as well as queries, record the minimum interpretable
    representation and which decisions must wait for its qualification, following
    the [dependency rule](#establish-interpretable-evidence-before-dependent-decisions).

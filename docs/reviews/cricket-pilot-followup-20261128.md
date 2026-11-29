@@ -353,3 +353,22 @@ evidence and actual stage traces while measuring access-pattern costs. Multiple
 people and independent actions must not collapse into a single scene-motion label;
 unresolved associations stay explicit. CPU start remains coordinated with the photo
 owner's current comparison window, without altering protected photo allocations.
+
+### Target coverage finding from the serial pass
+
+The implementation owner subsequently reports 14 chunks processing the DEV-1
+timeline from 0 to 407.928 seconds and 33 unreviewed movement episodes. Continuity
+reinterpretation reused saved poses in 0.252 seconds with no model or video-decode
+calls. These are owner measurements, not independently verified manager results.
+Processed timeline coverage does not establish action recall or sufficient subject
+coverage: the owner found target-pose coverage in only 3 of 233 sampled frames in
+one wide-shot window despite a visible batter.
+
+A same-model tiled rescue recovered the target pose in three retained JPEG samples;
+the owner then started a serial affected-window pass. This is provisional feasibility
+evidence, not a motion/identity result. Retained JPEG reuse avoids original-video
+decoding but does not eliminate new model work. Preserve the new input/tile profile
+and geometry correspondence. Several children carry bats; the user's reviewed
+identity remains scoped to the reviewed participant/window. The generic acceptance
+rule now requires outcome-relevant subject coverage rather than aggregate extraction
+counts. No fleet scaling or semantic recall is claimed.
