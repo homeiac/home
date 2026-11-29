@@ -410,3 +410,20 @@ journals and an uncommitted code snapshot. The manager has not independently che
 that archive. Human feedback on the preview and exact committed source remain pending;
 no worker process or model-server demand remained according to the owner. Raw media
 and private payloads must not be copied into the public guidance repository.
+
+### Human-confirmed practice swing
+
+The owner subsequently reports that the user labeled the located candidate a
+practice swing. The private correction binds the source and preview byte hashes;
+the owner reports independent file readback. The user confirmed the activity, not
+the owner-proposed exact interval. This is a positive batting-motion example and
+a counterexample to treating motion as a shot from a delivery. It does not establish
+ball contact, outcome or native identity. Earlier actor/role/not-out feedback remains
+separate and unsuperseded; no canonical correction/query round-trip is claimed.
+
+This exposed development example can inform acceptance fixtures but cannot become
+an independent holdout. CPU extraction/reuse is working according to the owner;
+tracking remains provisional with fragmentation, small-person localization and
+false-region gaps. The human label validates this example, not automatic ranking,
+album-wide tracking quality or additional capacity. The sealed evidence archive is
+unchanged, with feedback retained as a separate versioned record.
