@@ -23,6 +23,16 @@ subjects and movement, existing metadata or transcripts for facts already presen
 Compare a different model family when it addresses a real gap or plausible outcome
 advantage; no equal-time tournament across all methods is required.
 
+V00 must also identify the earliest useful bottom-up producers, their shared consumer
+uses and small representative quality/cost qualification. Once a producer is adequate
+and authorized, V01–V03 evidence production and its V07 scaling can proceed while
+V04/V06 interpretation experiments consume completed partitions. Do not make solved
+highlight semantics or every future correlation a prerequisite to durable extraction.
+Assess motion/person/face tracking and audio transcription early for cricket, reusing
+existing results and separating expensive identity recognition from anonymous tracks.
+This is a dependency/sequence requirement, not permission to bypass source, quality,
+storage, resource or publication contracts or to run every possible extractor.
+
 Use V01–V07 as planning identifiers, not GitHub PR numbers. Keep each slice behind
 its own capability flag. Preserve live ledgers, corrections and publication paths;
 back up and restore-test state before schema migration. Record actual source/PR,

@@ -28,6 +28,17 @@ outcome and domain research; do not wait for the user to supply each criterion.
 Require researcher/challenger reconciliation and a traceable acceptance matrix.
 Domain examples illustrate the method; they are not a mandatory model pipeline.
 
+Pair outcome planning with
+[bottom-up evidence production](../../../docs/methodology/distributed-ai-performance.md#combine-outcome-planning-with-bottom-up-evidence-production).
+Quickly identify high-reuse extraction work, qualify an established route on relevant
+quality/cost, and begin durable resumable production within authorized scope. Do not
+extend planning after quick discriminating prototypes support a route: choose the
+best-supported approach, run it, and revisit when measured results warrant a change.
+Do not wait for every downstream interpretation to be solved or for the user to name obvious
+prerequisites. Scale usable evidence with existing resource controls; experiment on
+completed partitions while production continues. Keep producer quality and application
+semantic acceptance separate, with tracing/storage/reuse built in from the start.
+
 Before content-dependent decisions, derive the
 [minimum interpretable evidence and dependency order](../../../docs/methodology/distributed-ai-performance.md#establish-interpretable-evidence-before-dependent-decisions).
 Derive addressable source-bound units with extent, typed attributes, participant

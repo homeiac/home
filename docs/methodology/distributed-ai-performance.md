@@ -19,7 +19,8 @@ given approvals it never received.
 Do not default to CPU, GPU, LLM, VLM, computer vision, vectors or any other tool
 family. Establish what the user must be able to do, then research how to divide
 that problem. Select methods for those subproblems; choose hardware and tune
-capacity only after the proposed methods meet the outcome. Existing deployments
+each producer once its evidence quality is adequate for the intended uses. Do not
+wait for every downstream correlation or interpretation to be solved. Existing deployments
 are candidates and constraints, not the problem definition.
 
 Outcome-led does not mean treating every approach as equally plausible. Research
@@ -28,6 +29,51 @@ baseline when they fit. Object detection, pose and tracking are direct baselines
 for locating subjects and measuring posture/movement; a general language model is
 not an interchangeable default. Model-zoo maturity supports the choice of baseline,
 while task-specific evidence establishes whether it solves this library's problem.
+
+### Combine outcome planning with bottom-up evidence production
+
+Discovery must identify both the useful answers and the reusable groundwork that
+makes many answers possible. Quickly inventory available sources and existing
+artifacts, then identify the high-reuse producers: transcription, detection,
+motion/face tracking, keyframe extraction, OCR, metadata or embeddings as applicable.
+The researcher proposes this bottom-up work alongside the outcome decomposition;
+the challenger checks omissions and whether proposed extraction supports several
+likely analyses. Do not wait for the user to enumerate obvious producers or for a
+downstream interpretation failure to expose every missing prerequisite.
+
+Use a small representative quality/cost check to choose an adequate established
+route, then start durable, resumable production across the authorized source scope.
+Time-box quick prototypes of the few plausible approaches around the uncertainty
+that changes the decision. Compare useful evidence quality, coverage and full-stage
+cost on the same representative inputs, then select the best-supported route and
+run it. Do not turn discovery into an exhaustive model tournament or keep planning
+after enough evidence supports a choice. Record the decision and material revisit
+triggers; monitor production and change course when observed failures warrant it.
+Scale the useful producer with measured resource allowance and existing controls
+while applications explore correlations and interpretations on completed evidence.
+Producer acceptance covers source/time/geometry fidelity, relevant subject/language
+coverage, uncertainty and useful retained output; it need not prove every future
+semantic query. Interpretation experiments have their own acceptance criteria.
+Conversely, producing more inadequate observations is not useful scaling.
+
+For each selected producer, name its reusable units, consumer uses, quality gate,
+full-scope workload and remaining-work estimate, storage/query contract, compute or
+service route, owner and earliest authorized start. Measure progress in unique usable
+evidence with explicit gaps, not merely attempted files. Keep per-stage tracing,
+checkpoints, current reservations and bounded controls in the first implementation.
+Independent stages can run concurrently when budgets permit. Start downstream
+experiments as usable partitions arrive; neither wait for the entire library nor
+turn production into repeated one-off manual-review exercises.
+
+For the audio task, timestamped transcription and attributed sections were reusable
+groundwork for later content decisions. Route selection must test multilingual and
+complex speech quality; local availability or CPU cost alone cannot pick the winner.
+For cricket, CPU-oriented motion/person/face tracking, durable frames and audio
+transcription are obvious candidates to assess early, with expensive identity or
+semantic interpretation kept separate where possible. These illustrate discovering
+shared evidence needs, not a mandatory pipeline for every workload. Reuse established
+route evidence while its language, source and runtime assumptions hold; broaden
+validation as production encounters new strata without restarting every decision.
 
 ### Establish interpretable evidence before dependent decisions
 

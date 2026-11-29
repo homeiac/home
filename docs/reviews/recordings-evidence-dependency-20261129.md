@@ -82,3 +82,13 @@ content. Human labeling is not mandatory for every voice. Guidance now preserves
 the exact identity claim/span and speaker provenance, distinguishes introductions,
 mentions and uncertain recognition, and separates that attribution from later
 matching and verified native identity. No automatic identification result is claimed.
+
+The user further clarified that outcome reasoning must promptly identify bottom-up
+work and scale it so later correlation experiments have evidence to use. For these
+recordings, the user's selected OpenAI route was preferred for multilingual/complex
+transcription over the tried alternatives; this is task-specific selection evidence,
+not a claim of universal model superiority or verified accuracy for all drafts.
+The shared guidance now separates producer qualification/production from downstream
+interpretation, allowing experiments over completed partitions while durable extraction
+continues. It corrects the earlier tendency to wait for downstream semantic answers
+before doing the reusable groundwork.
