@@ -215,3 +215,17 @@ validator still apply. Permanent invalid results remain queryable.
 Grafana's existing Knowledge Index panels 273 and 274 consume the new
 `library-group-actions` stage. A Prometheus readback confirmed both backend
 series after the reporter adopted the common metric types and help strings.
+
+Read-only saved action examples, from `scripts/knowledge-index/memory-acceptance`:
+
+```sh
+python3 find_photo_actions.py --people 1 --person Nikhil --stage school_age --action smiling --limit 1
+python3 find_photo_actions.py --people 2 --person Asha --shared --action smiling --limit 1
+```
+
+Here people means current native face occurrences. The first command checks
+saved per-face evidence against current geometry. The second checks completed
+whole-photo observations against the current source checksum and all native
+boxes, then requires the same predicate and target set across all faces.
+Both produced matching live reader links without inference. Group coverage
+grows as the backfill commits.
