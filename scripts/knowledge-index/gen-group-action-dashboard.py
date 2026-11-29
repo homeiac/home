@@ -4,6 +4,7 @@
 import argparse
 import json
 import math
+from copy import deepcopy
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from hashlib import sha256
@@ -93,8 +94,170 @@ def finish(seconds, observed_ns):
     return f"{seconds / 3600:.1f} h · {utc(observed_ns + round(seconds * 1e9))}"
 
 
+def photo_layout(panels, comparisons, multi, remaining):
+    """Use the provisioned Knowledge Index photo row, preserving its positions and styles."""
+    path = (
+        Path(__file__).resolve().parents[2]
+        / "gitops/clusters/homelab/apps/photo-enrichment/knowledge-index-dashboard.yaml"
+    )
+    source = json.loads(path.read_text().split("  knowledge-index.json: |", 1)[1])
+    original = {p["id"]: p for p in source["panels"]}
+    by_id = {p["id"]: p for p in panels}
+    result = []
+
+    def copy_panel(source_id, panel_id, y, **updates):
+        panel = deepcopy(original[source_id])
+        panel.update(id=panel_id, **updates)
+        panel["gridPos"]["y"] = y
+        for target in panel.get("targets", []):
+            target["expr"] = target["expr"].replace(
+                'instance=~"$instance",stage=~"$photo_stage"',
+                'stage="library-group-actions"',
+            )
+        result.append(panel)
+        return panel
+
+    copy_panel(
+        247, 20, 0, title="Photo processing · group-action linking and live tuning"
+    )
+    for source_id in range(248, 254):
+        panel = copy_panel(source_id, source_id, 1)
+        panel.pop("transformations", None)
+        if source_id == 248:
+            panel["description"] = "Group-action photos with a saved or reused result."
+        if source_id == 251:
+            target = panel["targets"][0]
+            target["expr"] = target["expr"].replace(
+                "failed|withheld", "error|failed|withheld"
+            )
+
+    observed = 'knowledge_index_photo_stage_backend_observed_timestamp_seconds{stage="library-group-actions"}'
+    fresh = f"(({observed} > time() - 180) and ({observed} <= time() + 5))"
+    for source_id, panel_id in ((273, 11), (274, 21)):
+        panel = copy_panel(source_id, panel_id, 5)
+        target = panel["targets"][0]
+        target.update(legendFormat="{{backend}}", instant=False, range=True)
+        target["expr"] = f"({target['expr']}) and on(stage) max by(stage) ({fresh})"
+        panel["fieldConfig"]["overrides"] = by_id[10]["fieldConfig"]["overrides"]
+        panel["description"] = (
+            "Saved group-action photos by GPU. The before/after bars below count photos independently checked in the reader."
+        )
+
+    def bars(source_id, panel_id, title, y, values, unit, description):
+        targets = [
+            {
+                "expr": f"vector({value})",
+                "legendFormat": label,
+                "refId": chr(65 + i),
+                "instant": True,
+                "range": False,
+            }
+            for i, (label, value) in enumerate(values)
+            if value is not None
+        ]
+        panel = copy_panel(
+            source_id,
+            panel_id,
+            y,
+            title=title,
+            targets=targets,
+            description=description,
+        )
+        panel["fieldConfig"]["defaults"]["unit"] = unit
+        panel["fieldConfig"]["defaults"].pop("max", None)
+        return panel
+
+    rate_unit = "suffix: photos/min"
+    verified = "Distinct photos with a saved action and actor binding verified in the served reader. Both rates use the recorded window duration."
+    for idx, (backend, name) in enumerate(BACKENDS.items()):
+        bars(
+            275 + idx,
+            22 + idx,
+            f"Group-action linking · {name} before and after",
+            12,
+            [(label, values[backend]) for label, values in comparisons],
+            rate_unit,
+            verified,
+        )
+    bars(
+        275,
+        2,
+        "Reader-verified photos per minute · both GPUs",
+        19,
+        [(label, values["combined"]) for label, values in comparisons],
+        rate_unit,
+        verified,
+    )
+    running = by_id[10]
+    running["gridPos"] = {**original[276]["gridPos"], "y": 19}
+    result.append(running)
+    for source_id, panel_id, metric, title, info in (
+        (
+            275,
+            3,
+            "terminal",
+            "Time to drain the frozen queue",
+            "Completed, reused, withheld and terminal errors count toward drain.",
+        ),
+        (
+            276,
+            12,
+            "positive",
+            "Time if every remaining photo yields an action",
+            "Sensitivity estimate using reader-verified positive photos. The actual number of remaining positives is unknown.",
+        ),
+    ):
+        values = []
+        for label, data in comparisons:
+            if multi is not None:
+                values.append((f"{label} · groups", data[metric + "_groups"]))
+            values.append((f"{label} · all photos", data[metric + "_all"]))
+        bars(
+            source_id,
+            panel_id,
+            title,
+            26,
+            values,
+            "s",
+            info
+            + f" Frozen cohort of {remaining:,} photos. Unmeasured durations have no bar.",
+        )
+    for source_id in (254, 255):
+        panel = copy_panel(source_id, source_id, 33)
+        panel.pop("transformations", None)
+
+    for idx, (backend, name) in enumerate(BACKENDS.items()):
+        bars(
+            275 + idx,
+            24 + idx,
+            f"{name} terminal job latency (p95)",
+            40,
+            [(label, values["p95"][backend]) for label, values in comparisons],
+            "s",
+            "End-to-end terminal job latency in the closed measurement window.",
+        )
+    audit = copy_panel(
+        247, 30, 47, title="Measurement details and stopped trials", collapsed=True
+    )
+    y = 48
+    for panel in panels:
+        if panel["id"] == 10:
+            continue
+        panel["id"] = {2: 32, 3: 33, 12: 34}.get(panel["id"], panel["id"])
+        panel["gridPos"]["y"] = y
+        y += panel["gridPos"]["h"]
+        audit["panels"].append(panel)
+    return result
+
+
 def dashboard(
-    windows, observed_ns, decision, stopped=(), components=None, work_mix=None
+    windows,
+    observed_ns,
+    decision,
+    stopped=(),
+    components=None,
+    work_mix=None,
+    comparison_labels=None,
 ):
     if not windows or len({w.label for w in windows}) != len(windows):
         raise ValueError("Window names must be present and distinct")
@@ -144,6 +307,12 @@ def dashboard(
 
     note("Group-action decision", [decision], 5 + 2 * decision.count("\n\n"))
     targets, progress, quality, observations, costs = [], [], [], [], []
+    comparison_labels = comparison_labels or [w.label for w in windows]
+    if len(set(comparison_labels)) != len(comparison_labels) or set(
+        comparison_labels
+    ) - {w.label for w in windows}:
+        raise ValueError("Comparison labels must identify distinct closed windows")
+    compared = {}
     useful_sensitivity = []
     for reviewed in windows:
         label, data, seconds = reviewed.label, reviewed.data, reviewed.seconds
@@ -202,6 +371,20 @@ def dashboard(
                     ),
                 )
             )
+        positives = sum(verified.values())
+        compared[label] = {
+            **{b: verified[b] * 60 / seconds for b in BACKENDS},
+            "combined": positives * 60 / seconds,
+            "p95": {b: data["backend_details"][b].get("seconds_p95") for b in BACKENDS},
+            "terminal_groups": group_finish,
+            "terminal_all": eta,
+            "positive_groups": multi * seconds / group_positive
+            if multi and group_positive
+            else None,
+            "positive_all": data["fixed_remaining_photos"] * seconds / positives
+            if positives
+            else None,
+        }
         progress.append(
             (
                 label,
@@ -365,7 +548,6 @@ def dashboard(
             "These configurations have no closed comparison window. Their five-minute throughput and finish time remain unmeasured.",
         )
     selector = '{stage="library-group-actions",backend=~"mac-metal|rtx3070"}'
-    checkpoints = "knowledge_index_photo_stage_backend_completed" + selector
     observed = 'knowledge_index_photo_stage_backend_observed_timestamp_seconds{stage="library-group-actions"}'
     fresh = f"(({observed} > time() - 180) and ({observed} <= time() + 5))"
     overrides = [
@@ -400,34 +582,7 @@ def dashboard(
         },
         description="The standing allocation is three full-duty group workers on Mac Metal and three on RTX. Each value is a fresh count of group-photo jobs currently claimed on that GPU. A worker can prepare input or wait for its model call. The separately reserved Mac participant worker is excluded. Values expire three minutes after the most recent queue read.",
     )
-    add(
-        "timeseries",
-        "Live complete checkpoints per minute by GPU",
-        8,
-        datasource=DS,
-        targets=[
-            {
-                "refId": "A",
-                "expr": f"max by(backend) (clamp_min(deriv({checkpoints}[15m]), 0) and on(instance,stage) {fresh}) * 60",
-                "legendFormat": "{{backend}}",
-                "instant": False,
-                "range": True,
-            }
-        ],
-        description="The live queue exporter counts saved group decisions. The closed-window comparison above additionally verifies native identity, actor bindings and the served card. Rates expire three minutes after the most recent queue read.",
-        fieldConfig={
-            "defaults": {"unit": "suffix: photos/min", "min": 0, "decimals": 2},
-            "overrides": overrides,
-        },
-        options={
-            "legend": {"displayMode": "list", "placement": "bottom"},
-            "tooltip": {"mode": "multi"},
-        },
-    )
-    # Keep bookmarked IDs stable when a later run adds a warm-up stop.
-    running, live_rate = panels[-2:]
-    running["id"], live_rate["id"] = 10, 11
-    panels = [panels[0], running, *panels[1:3], live_rate, *panels[3:-2]]
+    panels[-1]["id"] = 10
     if useful_sensitivity:
         table(
             "Useful-only sensitivity · if every remaining photo yielded an action",
@@ -441,17 +596,19 @@ def dashboard(
             "These are hypothetical durations and dates for the stated number of positive reader results. Withheld photos and errors do not contribute to this rate. The actual remaining count of positive outputs is unknown. Use the queue-disposition estimates above for backlog drain.",
         )
         panels[-1]["id"] = 12
-        panels.insert(4, panels.pop())
-    top = 0
-    for panel in panels:
-        panel["gridPos"]["y"] = top
-        top += panel["gridPos"]["h"]
+    panels = photo_layout(
+        panels,
+        [(label, compared[label]) for label in comparison_labels],
+        multi,
+        remaining,
+    )
     return {
         "uid": "group-action-tuning",
         "title": "Photo group-action tuning",
         "schemaVersion": 39,
         "tags": ["knowledge-index", "photos"],
         "editable": False,
+        "refresh": "1m",
         "timezone": "browser",
         "time": {"from": "now-1d", "to": "now"},
         "links": [
@@ -502,6 +659,12 @@ def main():
         type=Path,
         help="Private source-version-bound fixed-work-mix.json for the multi-face forecast",
     )
+    parser.add_argument(
+        "--compare-windows",
+        nargs=2,
+        metavar=("BEFORE", "AFTER"),
+        help="Closed window labels for the overview; all windows remain in the details.",
+    )
     args = parser.parse_args()
     work_mix = json.loads(args.work_mix.read_bytes()) if args.work_mix else None
     components = {}
@@ -527,6 +690,7 @@ def main():
                 args.stopped,
                 components,
                 work_mix,
+                args.compare_windows,
             ),
             indent=2,
             ensure_ascii=False,
