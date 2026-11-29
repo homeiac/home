@@ -1,7 +1,7 @@
 # Cricket pilot and required follow-through
 
 Date: 2026-11-28 (America/Los_Angeles). Status: packet prepared; generated-fixture
-producer locally implemented/tested with integration review pending. No human
+producer locally implemented/tested and reviewed. No human
 review result, production extractor or production telemetry is certified here.
 
 Manager/playbook owner: `01a22334-71a9-75b1-a461-a7f40301aa39`.
@@ -34,7 +34,7 @@ checks closure and guidance changes, with domain/integration review as applicabl
 | ID | Required deliverable and current evidence | Exit evidence and next milestone |
 | --- | --- | --- |
 | CP01 useful review packet | Packet prepared and archive integrity checked; user review and real correction/query round-trip pending. Existing suggestions are not validated facts. | Inspectable packet, verified source/access provenance and attributed feedback/corrections; state exactly which stored-query round-trip is exercised. At packet delivery, identify observed usability/localization/evidence gaps without inventing quality scores. |
-| CP02 durable keyframe extraction | Generated-fixture implementation at local `6972654c`, integration review pending; full user outcome remains open. This is separate from PR #301's preparation cache and PR #306's synthetic query adapter. Link [S01/S02/S04](../plans/shared-vision-evidence.md#durable-storage-and-query-acceptance) and the [storage design](../architecture/media-evidence-storage.md). | Actual selected frame bytes plus immutable source/profile-keyed manifests, decoded PTS/time base and transforms, selection/coverage reasons, verified readback and restart/downstream reuse without unnecessary decoding. Exercise crash/retry, retained-reference protection and deletion/access behavior within the admitted scope; retain existing native/canonical authority. Real-media usefulness, consumer/authority integration and lifecycle binding remain to be verified. Do not wait for a pose or LLM winner to specify independent extraction mechanics. |
+| CP02 durable keyframe extraction | Generated-fixture implementation at local `6972654c` accepted for bounded mechanics; full user outcome remains open. This is separate from PR #301's preparation cache and PR #306's synthetic query adapter. Link [S01/S02/S04](../plans/shared-vision-evidence.md#durable-storage-and-query-acceptance) and the [storage design](../architecture/media-evidence-storage.md). | Actual selected frame bytes plus immutable source/profile-keyed manifests, decoded PTS/time base and transforms, selection/coverage reasons, verified readback and restart/downstream reuse without unnecessary decoding. Exercise crash/retry, retained-reference protection and deletion/access behavior within the admitted scope; retain existing native/canonical authority. Real-media usefulness, consumer/authority integration and lifecycle binding remain to be verified. Do not wait for a pose or LLM winner to specify independent extraction mechanics. |
 | CP03 extraction tracing and controls | Actual local SDK spans and bounded controls implemented alongside CP02; production bottleneck/tuning qualification remains open. S1's older stage markers are distinct evidence. Link S10 and [instrumentation acceptance](../../.agents/skills/shared-workload/references/implementation-coordination.md#build-diagnosis-and-tuning-into-the-selected-slice). | Timed, correlated actual queue/read/decode/select/write/readback spans, effective profiles, success/failure/reuse cases, resource observations and useful throughput/storage costs. Identify the measured bottleneck or explicitly unresolved cause. Verify bounded concurrency/threads/queues, backpressure, drain/cancel and rollback. Capacity trials require a protected baseline and highest safe shared allowance from current reservations, with admitted ceiling-first trials and reverse repeats; no arbitrary saturation. CP02's implementation carries these tests, not a later telemetry retrofit. |
 | CP04 reusable observations and queries | Pose/tracking/audio and typed query contracts remain open to the extent unimplemented. S1 verifies only disposable query mechanics. | Preserve applicable S01–S13 obligations and per-stage justification. Store selected observations and versioned interpretations separately; ordinary stored action/attribute queries require no new analysis. Pilot feedback informs the smallest needed next evidence stage, not a mandatory detector/pose/model bundle. |
 
@@ -258,3 +258,26 @@ tenant/deletion providers, canonical publication, long-recording efficiency or l
 resource tuning. No push, merge, real-media execution or production scope follows
 from closure of the manager's finding. Guidance records retain the failed versions
 and distinguish namespace recovery from mere successful path creation.
+
+## Local G5 decision after integration review
+
+**Approved for the admitted generated-fixture mechanics only** at exact
+`6972654c4cb0fa86c0a953e8afd05234270e2650`. This supersedes the pending-review
+status above; it does not close the full CP02/CP03 user outcomes or admit G6.
+
+K subsequently confirmed the clean exact head and supplied producer/test/report
+hashes. Its static storage/lifecycle/shared-authority review found no blocking issue
+in byte/envelope verification, profile/source/request identity, sample/blob
+separation, PTS/geometry, reader/retirement/collection fencing, manifest-directory
+durability before deletion and the bounded ancestor-recovery chain. It inspected
+the relevant fixtures but ran no tests/decoders and read no private archives.
+No shared-contract amendment was requested. M's domain review, manager verification
+and independent auditor closure remain scoped and attributed as recorded above.
+
+The manager accepts the local implementation and its declared experimental limits.
+External publication, merge, real-media execution, production authorization/native
+binding, retention services, canonical publication and capacity qualification remain
+unadmitted. Injected access callbacks are not a deployed authority. Keep the human
+pilot and future bounded real-evidence validation separate; do not describe this
+decision as useful-highlight or fleet-scale verification. Practical findings are
+reconciled into S02/S04, the storage design and the coordinated-work skill guidance.
