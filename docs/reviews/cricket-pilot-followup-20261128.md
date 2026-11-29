@@ -372,3 +372,41 @@ and geometry correspondence. Several children carry bats; the user's reviewed
 identity remains scoped to the reviewed participant/window. The generic acceptance
 rule now requires outcome-relevant subject coverage rather than aggregate extraction
 counts. No fleet scaling or semantic recall is claimed.
+
+### Located development moment and measured costs
+
+The owner reports completed serial preparation: 177.37 summed wall seconds and
+157.90 CPU seconds for 407.928 seconds of requested timeline union (433.928 seconds
+including overlaps), with 3,261 distinct sampled PTS and 1,243 containing any pose.
+Reported stages include person detection 66.24 seconds, composite decode 34.45
+seconds and pose 29.14 seconds; these are not a complete exclusive stage sum or
+a fleet-capacity qualification. Any-pose coverage is not target-person recall.
+
+The owner inspected a retained sequence at 274.374–275.575 seconds showing bat
+movement across the body, missed by the wrist policy, and prepared an original-audio
+preview for user review. This is an exposed development counterexample, not an
+independent semantic holdout or manager media verification. Region-flow version 2
+took 4.91 wall/3.63 CPU seconds, left 123 of 232 camera fits unknown and ranked that
+sequence eighth with false regions ahead. It is not a qualified top-three finder.
+The reported 0.136-second hash-verified restart used fail-on-call decode/flow guards.
+
+An independent source reviewer reportedly identified six issues, with fixes covering
+body geometry, tiled envelope/runtime identity, flow dependencies and ranking reuse,
+simultaneous-person suppression and optimization-safe invariants. Eleven synthetic
+tests passed under optimized Python according to the owner; no full coverage or
+production result is claimed. At this milestone code/report were uncommitted and
+the private archive was being sealed; exact-head evidence remains pending.
+
+The next demonstrated constraint is small-person localization/track geometry quality,
+not evidence for increased CPU concurrency. Supported interactions, native binding,
+real correction/query readback, canonical publication and production retention remain
+open. The reusable decision is to compare useful outcome recovery and misses alongside
+cost, and preserve cached observations independently from revised ranking policies.
+
+The owner subsequently reported sealing a private archive of 4,206 files and
+499,237,996 bytes, re-reading destination hashes/lengths and verifying restricted
+permissions. It retains failed attempts, provenance, observations, preview, SDK
+journals and an uncommitted code snapshot. The manager has not independently checked
+that archive. Human feedback on the preview and exact committed source remain pending;
+no worker process or model-server demand remained according to the owner. Raw media
+and private payloads must not be copied into the public guidance repository.
