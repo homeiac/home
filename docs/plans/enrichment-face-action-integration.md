@@ -80,3 +80,12 @@ detections. Keep this pass separately measurable from primary face inference.
 Render each reused review sentence once per photo. Match the subject and saved
 linked spans so distinct people and participant roles survive. Repeat the
 browser check for visible captions, face-selection feedback and action clicks.
+
+## Library rollout
+
+Reconcile the owner-scoped current photo inventory into a resumable group queue.
+Prioritize multi-person images, then process single-person images. Exclude known
+composites and account separately for photos without native detections. Publish
+accepted group results through the existing reader and per-backend photo-stage
+panels. Preserve the participant worker and let returning primary demand take
+precedence. Validate newly served Mac and RTX results before reporting rollout.

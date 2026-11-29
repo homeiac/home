@@ -14,9 +14,57 @@ from urllib.parse import urlencode
 from urllib.request import urlopen
 from uuid import UUID
 
-from group_activity import PROFILE, observe_scene, source_key
+from group_activity import PREPOSITIONS, PROFILE, observe_scene, source_key
 from library_worker import observe
 from PIL import Image, ImageOps
+
+
+# Ollama accepts JSON Schema. Keep the same vocabulary, actor checks and two-pass
+# agreement as the Mac client, while constraining spelling and field types.
+ACTION_SCHEMA = {
+    "type": "object",
+    "required": ["people"],
+    "properties": {
+        "people": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "required": ["label", "actions"],
+                "properties": {
+                    "label": {"type": "integer", "minimum": 1},
+                    "actions": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "required": ["action", "preposition", "target"],
+                            "properties": {
+                                "action": {
+                                    "type": "string",
+                                    "pattern": "^[a-z]{1,28}ing$",
+                                },
+                                "preposition": {
+                                    "type": "string",
+                                    "enum": ["", *PREPOSITIONS],
+                                },
+                                "target": {"type": "integer", "minimum": 0},
+                            },
+                        },
+                    },
+                },
+            },
+        }
+    },
+}
+
+
+def eligible(reviewed):
+    return (
+        reviewed.get("media_type", "Photo") == "Photo"
+        and reviewed.get("date_status") != "composite"
+        and not any(
+            face.get("depicted_in") for face in reviewed.get("faces", {}).values()
+        )
+    )
 
 
 def current(root, asset):
@@ -51,18 +99,12 @@ def current(root, asset):
         if not row or not boxes:
             return None
         reviewed = json.loads(row[2] or "{}")
-        if (
-            reviewed.get("media_type", "Photo") != "Photo"
-            or reviewed.get("date_status") == "composite"
-            or any(
-                face.get("depicted_in") for face in reviewed.get("faces", {}).values()
-            )
-        ):
+        if not eligible(reviewed):
             return None
         return row[0], boxes, source_key(asset, row[1], boxes)
 
 
-def process(root, asset, backend, endpoint):
+def process(root, asset, backend, endpoint, *, before_request=None):
     asset = str(UUID(asset))
     source = current(root, asset)
     if source is None:
@@ -86,8 +128,10 @@ def process(root, asset, backend, endpoint):
     image.thumbnail((1280, 1280))
 
     def call(jpeg, prompt):
+        if before_request is not None:
+            before_request()
         return observe(
-            backend, endpoint, [jpeg], prompt, {"type": "object"}, output_tokens=640
+            backend, endpoint, [jpeg], prompt, ACTION_SCHEMA, output_tokens=640
         )
 
     people = observe_scene(image, boxes, call)

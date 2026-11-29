@@ -191,3 +191,27 @@ cover mirroring, renaming, four faces, overlap, spacing and multiple rows.
 Two served browser checks passed, including clicked face boxes for the middle
 and both neighbours, and a single visible copy of the reviewed interaction.
 No inference calls were needed for this change.
+
+### Full library group-action rollout, November 29
+
+The owner-scoped source snapshot contained 71,225 photos. Of 31,385 with a
+native face detection, 31,378 entered the queue. Seven known composites or
+depictions were excluded. Multi-person work takes priority over single-person
+work. The old per-face queue had no pending or running jobs. The existing
+participant worker retained one Mac lane; group work used up to three Metal and
+three RTX lanes. This allocation is a rollout setting, with no speed-optimum
+claim. The ongoing worker yields to primary jobs and fresh peer activity.
+
+Run `group_queue.py ROOT --status` for the mutable queue counts. A saved result
+with no agreed actions is withheld. A saved photo with at least one agreed
+action can still contain individual faces with unknown actions. Existing valid
+results are reused separately from new saves. First-wave reader verification
+covered both backends. Two two-person after-cards each had two individual action
+buttons and one collective button; all six clicks matched their native face IDs.
+One early RTX answer failed verb-format validation. The worker now sends an
+explicit RTX JSON schema; its two independent observation passes and semantic
+validator still apply. Permanent invalid results remain queryable.
+
+Grafana's existing Knowledge Index panels 273 and 274 consume the new
+`library-group-actions` stage. A Prometheus readback confirmed both backend
+series after the reporter adopted the common metric types and help strings.

@@ -13,7 +13,7 @@ from urllib.error import HTTPError, URLError
 from urllib.request import urlopen
 
 
-def install(root: Path, pilot: Path, reader_only: bool = False) -> dict:
+def prepare_release(root: Path, *, shared_observer=False):
     here = Path(__file__).resolve().parent
     inputs = sorted(
         p
@@ -29,6 +29,14 @@ def install(root: Path, pilot: Path, reader_only: bool = False) -> dict:
         here.parent / "enrichers" / name
         for name in ("media_summary.py", "pipeline_metrics.py", "summary_cache.py")
     )
+    if shared_observer:
+        inputs.extend(
+            here.parents[1] / "perf" / name
+            for name in (
+                "observe-shared-workloads.py",
+                "shared-workload-observers.json",
+            )
+        )
     revision = hashlib.sha256(
         b"".join(p.name.encode() + p.read_bytes() for p in inputs)
     ).hexdigest()
@@ -38,8 +46,8 @@ def install(root: Path, pilot: Path, reader_only: bool = False) -> dict:
     source.mkdir(parents=True, exist_ok=True)
     for path in inputs:
         target = (
-            release / "enrichers" / path.name
-            if path.parent.name == "enrichers"
+            release / path.parent.name / path.name
+            if path.parent.name in {"enrichers", "perf"}
             else release / path.name
             if path.parent == here.parent
             else source / path.name
@@ -49,6 +57,11 @@ def install(root: Path, pilot: Path, reader_only: bool = False) -> dict:
             raise ValueError("Immutable reader release differs")
         if not target.exists():
             shutil.copyfile(path, target)
+    return revision, source
+
+
+def install(root: Path, pilot: Path, reader_only: bool = False) -> dict:
+    revision, source = prepare_release(root)
     label = "com.panderosystems.private-photo-library-review"
     plist = Path.home() / "Library/LaunchAgents" / (label + ".plist")
     previous = plist.read_bytes()
