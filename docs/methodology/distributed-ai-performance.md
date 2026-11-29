@@ -175,6 +175,15 @@ No measured winner means a provisional decision with explicit gaps, not “best.
 For an established approach, reuse its decision record while its assumptions hold;
 new outcomes, repeated misses or a failed resource trial can reopen decomposition.
 
+Bind acceptance to the evaluated source/group scope and profile version. A pilot
+pass does not automatically admit the expanded collection; recheck individual
+claims/groups as scope grows, since stable aggregate metrics can hide weak members.
+Keep the prior decision as historical evidence if broader validation withholds it.
+Candidate uncertainty is not monotonic: a new plausible alternative can weaken an
+earlier assignment. Withholding an unqualified competing hypothesis does not prove
+the remaining candidate uniquely correct. Preserve unresolved alternatives and
+coverage limitations rather than manufacture certainty from a filtered candidate set.
+
 ### Inventory hardware during discovery
 
 Include a dated resource inventory in G1, before selecting a model/runtime route.
@@ -213,6 +222,13 @@ end-to-end gain from accelerating a stage, including startup, transfer and coord
 costs. An inexpensive preparation stage may offer negligible savings beside a slow
 service stage. Record the measured reason for not assigning work to an inventoried
 pool; this differs from omitting that pool or declaring it incompatible without evidence.
+
+A serial service limit need not serialize independent local stages. Overlap useful
+CPU preparation/enrichment or compatible-result reuse when dependencies and shared
+budgets permit; measure its contribution to the full job rather than assume more
+service sessions are necessary. Record reused versus newly computed units and their
+scope/profile compatibility. Finishing a parallel stage early proves neither semantic
+quality nor an improvement to completion time unless it reduces the critical path.
 
 Verify bounds at the work-producing stage, not only at its output: retaining a
 short interval does not prove that decoding or scanning stopped at that interval.

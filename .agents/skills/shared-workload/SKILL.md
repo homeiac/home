@@ -113,6 +113,9 @@ Copied evidence is not independent corroboration; an identical replay proves
 repeatability, not source truth. Eligible native entities need not have a model job.
 Count invalid/abstained quality cases in the full declared denominator; safety stops
 remain partial. Review complete semantic claims, including actor/object attribution.
+Revalidate claims/groups when source scope or profile changes; aggregate stability
+cannot carry every pilot acceptance forward. New alternatives can reduce confidence,
+and withholding a competitor does not prove the remaining candidate uniquely correct.
 
 For a finite job, use one fixed remaining-work snapshot and combined unique useful
 production across same-workload backends. Run `completion_objective.py OBJECTIVE
