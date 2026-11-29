@@ -29,6 +29,54 @@ for locating subjects and measuring posture/movement; a general language model i
 not an interchangeable default. Model-zoo maturity supports the choice of baseline,
 while task-specific evidence establishes whether it solves this library's problem.
 
+### Establish interpretable evidence before dependent decisions
+
+Work backward from the requested answer or transformation to the minimum
+interpretable evidence it needs. Name the representation, its required coverage,
+how it will be qualified, and the dependency order **before selecting compute or
+making a content-dependent edit**. Recover suitable existing evidence first;
+produce missing evidence instead of inferring meaning from workflow conventions.
+The researcher must discover these prerequisites without waiting for the user to
+name transcription, OCR, tracks, keyframes or structured observations. Choose only
+representations that can support the particular claim; none is a universal first step.
+
+For speech-content editing, a suitable sequence is: inventory and preserve originals
+→ recover useful project evidence → obtain qualified timestamped transcription
+across the requested scope → distinguish the requested semantic category in context
+→ verify original-source boundaries → render derivative copies → check both removed
+and retained content. Transcript qualification includes checking against the audio;
+uncertain speech or coarse timestamps cannot establish an exact cut. Filenames,
+acoustic alignment, project metadata, cursor selections and repeated interview
+structure can establish placement without establishing meaning or edit intent.
+
+Before applying a category-dependent transformation, test a positive example and a
+near miss that must be preserved. For example, general feedback after an interview
+is not necessarily personal feedback about the interviewer. Include ambiguous
+targets, negation and code switching when relevant. Retain the user's rejection as
+invalidating evidence for dependent interpretations and edit candidates; preserve
+the raw evidence and do not reuse the rejected candidate as an accepted example.
+Integrate this dependency record into the existing acceptance matrix and checkpoints,
+without adding a separate approval ceremony.
+
+Keep transport integrity, input-interval coverage, recognition accuracy, semantic
+category, timestamp precision, edit-boundary confidence and output fidelity as
+distinct claims. Hash equality, matching emitted text and a completed job do not
+prove that the source meaning survived. Qualify speed changes, resampling, compression
+or other preprocessing on representative content before promotion, including
+multilingual/code-switching material, consequential details and first/last content
+where applicable. Preserve original source clocks separately from transformed
+playback and server-session clocks; an uncalibrated clock is not a source-word
+boundary. A useful draft may still carry unresolved intervals and require review.
+
+Persist reusable evidence with source hashes, available model/runtime identity,
+prompt and preprocessing versions (including speed), interval coverage, uncertainty
+and resumable per-interval receipts. Record unavailable identity fields as unknown.
+Correction and interpretation revisions must not overwrite original responses.
+Use the existing [storage contract](../architecture/media-evidence-storage.md) for
+retention, invalidation and consumer reuse. The
+[recordings retrospective](../reviews/recordings-evidence-dependency-20261129.md)
+records the failure that exposed this missing dependency check.
+
 ### Research agent and independent challenger
 
 For a new workload or a material change of approach, use two distinct agents:
@@ -103,6 +151,20 @@ support and existing implementations before proposing custom ports. Refresh occu
 and reservations before any later admitted test; discovery inventory cannot confer
 future headroom or substitute for stage timings and quality evidence.
 
+Include service/account constraints alongside physical pools: route, account or
+workspace scope, concurrent-session/request limits, quotas, permissions, current
+occupancy and the dated source of each limit. Separate computers do not inherently
+provide independent service capacity, and recognition quality at a playback speed
+does not establish parallel-worker eligibility. Conversely, a limit on one route
+does not establish that the whole task cannot scale through another qualified route.
+Respect the user's chosen route and existing reservations.
+
+Measure the actual stage costs before distributing work. Bound the possible
+end-to-end gain from accelerating a stage, including startup, transfer and coordination
+costs. An inexpensive preparation stage may offer negligible savings beside a slow
+service stage. Record the measured reason for not assigning work to an inventoried
+pool; this differs from omitting that pool or declaring it incompatible without evidence.
+
 Inventory the integration effort as well as the hardware: current service/device
 owner, supported API/feed or existing-output reuse, model contract, data-source fit,
 contention and transfer overhead. Compare an isolated worker, supported service/feed
@@ -170,6 +232,9 @@ change instead of restarting discovery for a routine fix.
    identity/time/coordinate semantics, versions and invalidation dependencies.
    A new concept may need explicit enrichment; a query must not silently create
    unavailable evidence. Record remaining evidence gaps with owners and tests.
+   For transformations as well as queries, record the minimum interpretable
+   representation and which decisions must wait for its qualification, following
+   the [dependency rule](#establish-interpretable-evidence-before-dependent-decisions).
 4. **Specify positive and counterexample cases.** Define expected answers, bounds,
    participants and exclusions on a small representative fixture. Include a near
    miss that changes one condition at a time, an unknown/partial case and a

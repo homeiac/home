@@ -28,6 +28,13 @@ outcome and domain research; do not wait for the user to supply each criterion.
 Require researcher/challenger reconciliation and a traceable acceptance matrix.
 Domain examples illustrate the method; they are not a mandatory model pipeline.
 
+Before content-dependent decisions, derive the
+[minimum interpretable evidence and dependency order](../../../docs/methodology/distributed-ai-performance.md#establish-interpretable-evidence-before-dependent-decisions).
+Discover prerequisites such as qualified transcription for speech-content edits;
+source alignment does not establish meaning. Test the requested category against
+a near miss before transforming content. Keep integrity, semantics, source-time
+precision and output fidelity separate, and invalidate rejected interpretations.
+
 For managed implementation, follow the
 [stage checkpoints](../../../docs/methodology/implementation-stage-gates.md).
 Discovery plus registered outcomes is the first approval package; plan, architecture,
@@ -39,6 +46,11 @@ do not open a passed-through device or benchmark it merely to fill an inventory 
 Maintain a restartable audit index so a fresh agent can independently check any
 stage from the playbook and artifacts. An artifact request is not approval, and
 process coordination after independent discovery is not premature solution steering.
+
+Inventory service/account concurrency limits as well as physical pools. Separate
+route constraints from general scalability and quality from worker eligibility.
+Use measured stage costs and transfer overhead to justify distributing work; retain
+source clocks and qualify preprocessing/speed changes before promoting their output.
 
 Apply [claim-specific readiness](../../../docs/methodology/distributed-ai-performance.md#match-readiness-gates-to-the-claim).
 Name the evidence and operations each gate governs. Missing semantic observation
