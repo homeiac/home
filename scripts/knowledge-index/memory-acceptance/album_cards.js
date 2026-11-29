@@ -79,14 +79,13 @@ for (const item of JSON.parse((journey || document.getElementById('scenes')).tex
   if (item.date_status === 'composite') element('small', block, 'Composite image · component photos may have different capture dates.');
   if (!item.journey_date_note && item.date_status === 'unresolved') element('small', block, 'Age and capture date could not be checked reliably.');
   const section = element('div', block);
-  const claims = [...item.claims, ...item.individual];
-  const solo = claims.length === 1 && item.faces[claims[0].subject];
-  if (!item.library || claims.length || item.scene) element(journey ? 'strong' : 'h3', section, item.library ? 'What each person is doing' : item.scene && !claims.length ? 'Scene description' :
-    journey && solo ? 'What ' + solo.name + ' is doing' : 'What each person is doing');
-  if (item.scene) {
-    element('p', section, item.scene);
-    element('small', section, 'Original subject action withheld · ' + item.reason);
+  const group = item.group_activity;
+  if (group?.summary) {
+    element('h3', section, 'What is happening together');
+
   }
+  const claims = [...(group?.observations || []), ...item.claims, ...item.individual];
+  const solo = claims.length === 1 && item.faces[claims[0].subject];
   const feedback = document.createElement('output');
   feedback.setAttribute('aria-live','polite');
   function select(button, roles, message) {
@@ -110,9 +109,11 @@ for (const item of JSON.parse((journey || document.getElementById('scenes')).tex
     const sentence = claim.spans.map(s => s.text ?? s.verb ?? item.faces[s.face].name).join('');
     descriptions.set(actor, [...(descriptions.get(actor) || []), sentence]);
   }
-  for (const claim of claims) {
+  function renderClaim(claim, groupSentence = false) {
     const p = element('p', section);
-    p.dataset.subject = claim.subject;
+    if (groupSentence) p.dataset.groupSummary = 'true';
+    else p.dataset.subject = claim.subject;
+    if (group?.observations.includes(claim)) p.dataset.groupPerson = 'true';
     if (item.individual.includes(claim)) p.className = 'individual';
     for (const span of claim.spans) {
       if ('text' in span) { p.append(span.text); continue; }
@@ -152,8 +153,16 @@ for (const item of JSON.parse((journey || document.getElementById('scenes')).tex
       note.className = 'participant-gap';
     }
   }
+  for (const claim of group?.sentences || []) renderClaim(claim, true);
+  if (!item.library || claims.length || item.scene) element(journey ? 'strong' : 'h3', section, item.library ? 'What each person is doing' : item.scene && !claims.length ? 'Scene description' :
+    journey && solo ? 'What ' + solo.name + ' is doing' : 'What each person is doing');
+  if (item.scene) {
+    element('p', section, item.scene);
+    element('small', section, 'Original subject action withheld · ' + item.reason);
+  }
+  for (const claim of claims) renderClaim(claim);
   // Locate every phrase before inserting buttons so offsets refer to the saved captions.
-  for (const p of section.querySelectorAll('p')) {
+  for (const p of section.querySelectorAll('p:not([data-group-summary]):not([data-group-person])')) {
     const sentence = p.textContent;
     p.dataset.savedCaption = sentence;
     let offset = 0;

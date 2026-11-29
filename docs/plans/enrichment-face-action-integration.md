@@ -66,3 +66,13 @@ continues after malformed responses and fences failed unchanged inputs. Its live
 progress is displayed on the reader and exported as aggregate metrics. Canonical
 publication, full-caption semantic accuracy and all-reference resolution remain
 separate claims; no production scene table or Immich-description write was made.
+
+## Per-person actions and combined group activity
+
+Queue the whole photo from its current native detections. For each detected
+face retain the visible actions or an explicit unknown. Retain actor and
+recipient IDs separately, then build the group sentence from those same
+observations. Multiple people can share an action. A performer can also act
+as the target of another action. Test three people clapping for a singer,
+simultaneous actions with no evidence of a target, a bystander, and changed
+detections. Keep this pass separately measurable from primary face inference.
