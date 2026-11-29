@@ -125,3 +125,50 @@ source/profile/resource bounds. Instrumenting assembly helpers is incremental wo
 not CP03 completion: actual extraction read/decode/select/write/reuse spans and
 controls accompany the producer implementation. No new execution scope is granted
 by this reconciliation. The user-facing packet handoff can proceed now.
+
+## CP02/CP03 bounded implementation admission
+
+Subsequent decision: **approved for local implementation and generated-fixture
+tests only**, under the existing durable-storage/S02/S04/S10 design. This named
+scope supersedes the proposal-only boundary above; no real-media execution follows.
+Implementation owner I submitted this bounded slice independently after the
+carry-forward clarification. Human labels are not a prerequisite for its mechanics.
+
+The manager inspected `cricket/evidence.py` at `7bab9494`: `extract()` seeks with
+requested offsets and appends that offset to `actual_stamps`/`positions`, without
+reading decoder PTS. Existing telemetry provides a local journal exporter. Reuse
+those source/storage/telemetry seams while preserving production cache interfaces;
+do not promote legacy offset metadata into observed timestamps.
+
+Permitted scope: an isolated branch and temporary local fixture/output roots;
+generated synthetic video totaling at most 30 source seconds; at most 64 retained
+frames and 16 MiB of retained frame bytes; serial subprocesses with one decoder
+thread, declared hard per-process deadlines and cancellation. Use the existing
+local toolchain and a local/in-memory telemetry sink. Stop and report a missing
+dependency rather than silently installing/downloading or using a live service.
+No network, live originals, model/device/capacity trial, production database/schema,
+service or resource-allocation changes. No merge, push or deployment is admitted
+by this decision. Preserve the three-video packet and PR #306's reviewed scope.
+
+Deliver immutable source/profile-scoped frame bytes and manifests, separate
+requested offset from observed PTS/timebase, record orientation/geometry and source
+version kind, and exercise reader retrieval. Test nonzero origin/VFR/rotation,
+missing or failed timestamps, source/profile changes, zero-decode compatible reuse,
+crash before commit, interrupted resume/corruption and same-fence reader/cleanup.
+Keep native IDs, application identity and presentation frame IDs separate. Legacy
+unknowns stay unknown; no canonical schema/store authority is created here.
+
+Instrument actual source-read/decode/select/write/reuse/reader execution from the
+first slice with OTel spans, elapsed/error/cancel outcomes, run/attempt/profile
+links, bytes/frame counts and observable bounds. Assert captured spans and cleanup
+on actual fixture paths, not only a mocked telemetry function. Report measured
+fixture timings honestly; these do not qualify real-media throughput, production
+bottlenecks, live tuning or semantic keyframe usefulness. Those CP02/CP03 obligations
+remain open beyond this bounded implementation.
+
+I owns implementation and exact-head test/trace submission; K reviews storage,
+lifecycle and shared-authority boundaries; M reviews timing/presentation semantics;
+G owns checkpoint acceptance. Reuse existing architecture/design and record only
+the affected implementation delta. Submit the working code, failed/final fixtures,
+retained artifacts and trace receipts for independent review; do not substitute
+another general planning cycle for this admitted work.
