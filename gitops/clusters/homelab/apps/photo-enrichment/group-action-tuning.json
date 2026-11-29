@@ -31,8 +31,74 @@
       },
       "options": {
         "mode": "markdown",
-        "content": "The fresh five-minute control delivered **0 reader-verified group photos** with one Mac group job and no RTX group job running in all 31 samples. The earlier ten-minute reference delivered **19**. Both had a configured group ceiling of three Mac and three RTX lanes plus one protected Mac participant lane. Historical in-flight concurrency was unobserved. A post-change measurement is pending."
+        "content": "The 3 Mac / 3 RTX candidate stopped during warm-up when camera frame skipping reached 9.6 fps. The five-minute pre-change control delivered zero reader-verified group photos, with one Mac group job running and no RTX group job across 31 samples. The historical reference delivered 19. A lower-concurrency measurement is pending."
       }
+    },
+    {
+      "id": 10,
+      "type": "stat",
+      "title": "Running group-action jobs by GPU",
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 24,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "max by(backend) (knowledge_index_photo_stage_backend_running{stage=\"library-group-actions\",backend=~\"mac-metal|rtx3070\"} and on(instance,stage) ((knowledge_index_photo_stage_backend_observed_timestamp_seconds{stage=\"library-group-actions\"} > time() - 180) and (knowledge_index_photo_stage_backend_observed_timestamp_seconds{stage=\"library-group-actions\"} <= time() + 5)))",
+          "legendFormat": "{{backend}}",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0,
+          "noValue": "Awaiting fresh queue snapshot"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "mac-metal"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Mac Metal"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "rtx3070"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "RTX 3070"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "graphMode": "none",
+        "textMode": "value_and_name",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      },
+      "description": "Distinct group-photo jobs currently claimed on each GPU, collected from the queue. A claim can include preparation or a wait for the model. The separate participant worker and configured serving contexts have different counts. Values expire three minutes after the most recent queue read."
     },
     {
       "id": 2,
@@ -40,7 +106,7 @@
       "title": "Reader-verified group-action photos per minute · closed windows",
       "gridPos": {
         "x": 0,
-        "y": 4,
+        "y": 8,
         "w": 24,
         "h": 7
       },
@@ -120,7 +186,7 @@
       "title": "Queue disposition and projected finish",
       "gridPos": {
         "x": 0,
-        "y": 11,
+        "y": 15,
         "w": 24,
         "h": 7
       },
@@ -130,12 +196,79 @@
       }
     },
     {
+      "id": 11,
+      "type": "timeseries",
+      "title": "Live complete checkpoints per minute by GPU",
+      "gridPos": {
+        "x": 0,
+        "y": 22,
+        "w": 24,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "max by(backend) (clamp_min(deriv(knowledge_index_photo_stage_backend_completed{stage=\"library-group-actions\",backend=~\"mac-metal|rtx3070\"}[15m]), 0) and on(instance,stage) ((knowledge_index_photo_stage_backend_observed_timestamp_seconds{stage=\"library-group-actions\"} > time() - 180) and (knowledge_index_photo_stage_backend_observed_timestamp_seconds{stage=\"library-group-actions\"} <= time() + 5))) * 60",
+          "legendFormat": "{{backend}}",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "description": "The live queue exporter counts saved group decisions. The closed-window comparison above additionally verifies native identity, actor bindings and the served card. Rates expire three minutes after the most recent queue read.",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "suffix: photos/min",
+          "min": 0,
+          "decimals": 2
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "mac-metal"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Mac Metal"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "rtx3070"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "RTX 3070"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
       "id": 4,
       "type": "text",
       "title": "Actor support and processing outcomes",
       "gridPos": {
         "x": 0,
-        "y": 18,
+        "y": 30,
         "w": 24,
         "h": 7
       },
@@ -150,7 +283,7 @@
       "title": "Terminal job latency and protected participant progress",
       "gridPos": {
         "x": 0,
-        "y": 25,
+        "y": 37,
         "w": 24,
         "h": 7
       },
@@ -165,7 +298,7 @@
       "title": "Window timing and receipt references",
       "gridPos": {
         "x": 0,
-        "y": 32,
+        "y": 44,
         "w": 24,
         "h": 7
       },
@@ -176,44 +309,17 @@
     },
     {
       "id": 7,
-      "type": "timeseries",
-      "title": "Live complete checkpoints per minute by GPU",
+      "type": "text",
+      "title": "Configurations stopped during warm-up",
       "gridPos": {
         "x": 0,
-        "y": 39,
+        "y": 51,
         "w": 24,
-        "h": 8
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "(max by(backend) (clamp_min(deriv(knowledge_index_photo_stage_backend_completed{stage=\"library-group-actions\",backend=~\"mac-metal|rtx3070\"}[15m]), 0)) * 60) and on() (time() - max(knowledge_index_photo_stage_updated_timestamp_seconds{stage=\"library-group-actions\"}) < 180)",
-          "legendFormat": "{{backend}}",
-          "instant": false,
-          "range": true
-        }
-      ],
-      "description": "The live queue exporter counts saved group decisions. The closed-window comparison above additionally verifies native identity, actor bindings and the served card. A stale progress timestamp hides the live rates.",
-      "fieldConfig": {
-        "defaults": {
-          "unit": "suffix: photos/min",
-          "min": 0,
-          "decimals": 2
-        },
-        "overrides": []
+        "h": 7
       },
       "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom"
-        },
-        "tooltip": {
-          "mode": "multi"
-        }
+        "mode": "markdown",
+        "content": "| Group GPU lanes | Observed reason for stop | Stop receipt SHA-256 prefix |\n|---|---|---|\n| 3 Mac Metal / 3 RTX | All six hardware snapshots saw 3 Mac and 3 RTX group claims. The Mac had 4/4 processing contexts in five snapshots, and a separate participant lane was reserved. Camera frame skipping reached 9.6 fps during warm-up. The service guard stopped the arm. A later control with zero group RTX jobs also showed camera skips, so the RTX contribution remains uncertain. Warm-up and drain lasted 106.5 s. Two previously deferred photos were outside the fixed cohort. One had actions read back and one timed out. | `f23609180f5fad5f` |\n\nThese configurations have no closed comparison window. Their five-minute throughput and finish time remain unmeasured."
       }
     }
   ]

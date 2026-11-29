@@ -50,21 +50,21 @@ class GroupActionDashboardTest(unittest.TestCase):
         dashboard = report.dashboard(
             [self.load()], self.data["start_ns"], "Reference window"
         )
-        chart = dashboard["panels"][1]
+        chart = next(p for p in dashboard["panels"] if p["id"] == 2)
         self.assertEqual(
             [q["expr"] for q in chart["targets"]],
             ["vector(1 * 60 / 60.0)", "vector(2 * 60 / 60.0)", "vector(3 * 60 / 60.0)"],
         )
         self.assertIn(
             "| 5 (3 / 2) | 3 (1 / 2) | 6 | 6.00 | 0.1 h | 1970-01-01 00:06:01 UTC |",
-            dashboard["panels"][2]["options"]["content"],
+            next(p for p in dashboard["panels"] if p["id"] == 3)["options"]["content"],
         )
 
     def test_zero_progress_does_not_get_a_finish_time(self):
         self.data.update(states={"deferred": 2}, projected_queue_disposition_hours=None)
         for key in ["new_complete_checkpoints", "reader_verified_new_useful_photos"]:
             self.data[key] = {"mac-metal": 0, "rtx3070": 0}
-        row = report.dashboard([self.load()], 1, "Held")["panels"][2]["options"][
+        row = report.dashboard([self.load()], 1, "Held")["panels"][3]["options"][
             "content"
         ]
         self.assertIn("No pace | Unavailable", row)
@@ -127,6 +127,26 @@ class GroupActionDashboardTest(unittest.TestCase):
         self.data["reader_verified_new_useful_photos"]["mac-metal"] = -1
         with self.assertRaisesRegex(ValueError, "nonnegative"):
             self.load()
+
+    def test_warmup_stop_has_no_throughput_or_eta(self):
+        stop = Path(self.root.name) / "stop.json"
+        stop.write_text(json.dumps({"full_window_closed": False}))
+        rows = [("3 Mac / 3 RTX", "Camera frame skips", stop)]
+        dashboard = report.dashboard([self.load()], 1, "Held", rows)
+        self.assertEqual(
+            len(next(p for p in dashboard["panels"] if p["id"] == 2)["targets"]), 3
+        )
+        self.assertIn(
+            "Camera frame skips",
+            next(
+                p
+                for p in dashboard["panels"]
+                if p["title"] == "Configurations stopped during warm-up"
+            )["options"]["content"],
+        )
+        stop.write_text("{}")
+        with self.assertRaisesRegex(ValueError, "unclosed measurement window"):
+            report.dashboard([self.load()], 1, "Held", rows)
 
     def test_different_fixed_cohorts_cannot_be_compared(self):
         before = self.load()

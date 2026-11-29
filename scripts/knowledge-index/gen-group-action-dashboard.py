@@ -61,7 +61,7 @@ def window(label: str, path: Path | str) -> Window:
     return Window(label, data, elapsed, terminal, eta_seconds, sha256(raw).hexdigest())
 
 
-def dashboard(windows, observed_ns, decision):
+def dashboard(windows, observed_ns, decision, stopped=()):
     if not windows or len({w.label for w in windows}) != len(windows):
         raise ValueError("Window names must be present and distinct")
     if (
@@ -257,8 +257,61 @@ def dashboard(windows, observed_ns, decision):
         observations,
         "Retrospective windows reconstruct queue outcomes and check the current served card. A forward window also captures the running lane and peer samples.",
     )
-    checkpoints = 'knowledge_index_photo_stage_backend_completed{stage="library-group-actions",backend=~"mac-metal|rtx3070"}'
-    fresh = 'time() - max(knowledge_index_photo_stage_updated_timestamp_seconds{stage="library-group-actions"}) < 180'
+    if stopped:
+        stops = []
+        for label, reason, path in stopped:
+            raw = Path(path).read_bytes()
+            if json.loads(raw).get("full_window_closed") is not False:
+                raise ValueError(
+                    "A warm-up stop must explicitly record an unclosed measurement window"
+                )
+            stops.append((label, reason, "`" + sha256(raw).hexdigest()[:16] + "`"))
+        table(
+            "Configurations stopped during warm-up",
+            (
+                "Group GPU lanes",
+                "Observed reason for stop",
+                "Stop receipt SHA-256 prefix",
+            ),
+            stops,
+            "These configurations have no closed comparison window. Their five-minute throughput and finish time remain unmeasured.",
+        )
+    selector = '{stage="library-group-actions",backend=~"mac-metal|rtx3070"}'
+    checkpoints = "knowledge_index_photo_stage_backend_completed" + selector
+    observed = 'knowledge_index_photo_stage_backend_observed_timestamp_seconds{stage="library-group-actions"}'
+    fresh = f"(({observed} > time() - 180) and ({observed} <= time() + 5))"
+    overrides = [
+        {
+            "matcher": {"id": "byName", "options": key},
+            "properties": [{"id": "displayName", "value": name}],
+        }
+        for key, name in BACKENDS.items()
+    ]
+    add(
+        "stat",
+        "Running group-action jobs by GPU",
+        4,
+        datasource=DS,
+        targets=[
+            {
+                "refId": "A",
+                "expr": f"max by(backend) (knowledge_index_photo_stage_backend_running{selector} and on(instance,stage) {fresh})",
+                "legendFormat": "{{backend}}",
+                "instant": True,
+                "range": False,
+            }
+        ],
+        fieldConfig={
+            "defaults": {"decimals": 0, "noValue": "Awaiting fresh queue snapshot"},
+            "overrides": overrides,
+        },
+        options={
+            "graphMode": "none",
+            "textMode": "value_and_name",
+            "reduceOptions": {"calcs": ["lastNotNull"]},
+        },
+        description="Distinct group-photo jobs currently claimed on each GPU, collected from the queue. A claim can include preparation or a wait for the model. The separate participant worker and configured serving contexts have different counts. Values expire three minutes after the most recent queue read.",
+    )
     add(
         "timeseries",
         "Live complete checkpoints per minute by GPU",
@@ -267,22 +320,30 @@ def dashboard(windows, observed_ns, decision):
         targets=[
             {
                 "refId": "A",
-                "expr": f"(max by(backend) (clamp_min(deriv({checkpoints}[15m]), 0)) * 60) and on() ({fresh})",
+                "expr": f"max by(backend) (clamp_min(deriv({checkpoints}[15m]), 0) and on(instance,stage) {fresh}) * 60",
                 "legendFormat": "{{backend}}",
                 "instant": False,
                 "range": True,
             }
         ],
-        description="The live queue exporter counts saved group decisions. The closed-window comparison above additionally verifies native identity, actor bindings and the served card. A stale progress timestamp hides the live rates.",
+        description="The live queue exporter counts saved group decisions. The closed-window comparison above additionally verifies native identity, actor bindings and the served card. Rates expire three minutes after the most recent queue read.",
         fieldConfig={
             "defaults": {"unit": "suffix: photos/min", "min": 0, "decimals": 2},
-            "overrides": [],
+            "overrides": overrides,
         },
         options={
             "legend": {"displayMode": "list", "placement": "bottom"},
             "tooltip": {"mode": "multi"},
         },
     )
+    # Keep bookmarked IDs stable when a later run adds a warm-up stop.
+    running, live_rate = panels[-2:]
+    running["id"], live_rate["id"] = 10, 11
+    panels = [panels[0], running, *panels[1:3], live_rate, *panels[3:-2]]
+    top = 0
+    for panel in panels:
+        panel["gridPos"]["y"] = top
+        top += panel["gridPos"]["h"]
     return {
         "uid": "group-action-tuning",
         "title": "Photo group-action tuning",
@@ -319,6 +380,14 @@ def main():
     parser.add_argument(
         "--decision", required=True, help="Reviewed aggregate comparison conclusion"
     )
+    parser.add_argument(
+        "--stopped",
+        nargs=3,
+        metavar=("LABEL", "REVIEWED_REASON", "STOP_JSON"),
+        action="append",
+        default=[],
+        help="Report a safety stop separately from measured throughput",
+    )
     args = parser.parse_args()
     windows = [window(*w) for w in args.window]
     scope_bytes = args.scope.read_bytes()
@@ -332,7 +401,7 @@ def main():
             raise ValueError("Window does not reference the supplied backlog snapshot")
     print(
         json.dumps(
-            dashboard(windows, scope["observed_ns"], args.decision),
+            dashboard(windows, scope["observed_ns"], args.decision, args.stopped),
             indent=2,
             ensure_ascii=False,
         )
