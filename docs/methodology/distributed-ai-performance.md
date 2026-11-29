@@ -96,6 +96,14 @@ is not necessarily personal feedback about the interviewer. Include ambiguous
 targets, negation and code switching when relevant. Retain the user's rejection as
 invalidating evidence for dependent interpretations and edit candidates; preserve
 the raw evidence and do not reuse the rejected candidate as an accepted example.
+Follow verified source lineage into copies/exports so a changed file identifier
+cannot silently revive a rejected interpretation. Bind transfer to verified source
+versions and measured interval/region correspondence, retaining drift and mapping
+uncertainty. Carry the original rejection and provenance to the supported overlap;
+apply its decision only where its task, claim and context still hold. An export
+that removes surrounding context needs reassessment, not automatic semantic transfer.
+Adjacent material remains independent. Unverified correspondence is unresolved, not permission to
+reuse the rejected interpretation or extend its correction to the whole derivative.
 Integrate this dependency record into the existing acceptance matrix and checkpoints,
 without adding a separate approval ceremony.
 

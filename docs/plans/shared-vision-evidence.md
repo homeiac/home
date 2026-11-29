@@ -100,6 +100,16 @@ alias changes effective display/search behavior without transferring observation
 upgrading attribution confidence or repeating compatible feature extraction. The
 separation assertion and any explicit superseding correction retain provenance.
 
+Correction fixtures also cover a rejected interpretation reappearing in a copy or
+export: verified source-version and measured interval/region correspondence must
+carry correction provenance to the supported overlap, preserving drift/uncertainty and
+leaving adjacent unrelated material unchanged. A new asset ID must not evade the
+correction; unverified correspondence remains unresolved rather than a broad transfer.
+Include a derivative retaining the exact span but removing relevant surrounding
+context: preserve the rejection record, withhold automatic decision transfer until
+its task/claim/context applicability is reassessed, and do not silently reinstate
+the rejected interpretation.
+
 Outcome accuracy is evaluated separately from schema/query equivalence. An action
 index can faithfully return wrong model labels; holdout recall, false positives,
 actor/direction/outcome correctness and boundary quality must also pass. Record

@@ -165,6 +165,16 @@ their names coincide. Label changes must not merge their observations or strengt
 source-specific attribution quality. Preserve raw features and invalidate only
 dependent identity/query projections; a nickname edit is not a new extraction input.
 
+Correction dependencies include verified derivative lineage, not only an original
+asset identifier. A copy/export mapping retains both source versions, correspondence
+evidence, temporal/spatial transform and uncertainty. Carry rejection provenance
+onto the supported overlapping unit/region/interval; apply a label or preservation
+decision only when its original task/claim/context premises remain applicable.
+Retain the originating correction revision and mapped scope; changed semantic
+context remains unresolved pending reassessment. Drift, partial overlap
+and adjacent unrelated material must remain explicit. Unverified lineage cannot
+silently reinstate a rejected interpretation or justify whole-asset propagation.
+
 Use native identifier types at integration boundaries, `bigint` for PTS/decode
 ordinals, positive integer time-base numerator/denominator, nullable finite floating
 coordinates and typed vocabulary/status keys. Interval projections use declared
