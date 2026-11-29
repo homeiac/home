@@ -281,3 +281,19 @@ unadmitted. Injected access callbacks are not a deployed authority. Keep the hum
 pilot and future bounded real-evidence validation separate; do not describe this
 decision as useful-highlight or fleet-scale verification. Practical findings are
 reconciled into S02/S04, the storage design and the coordinated-work skill guidance.
+
+## First human pilot feedback, November 29
+
+The implementation owner reports the first user review of DEV-1: actor and batting
+role identified, and the prompted moment explicitly adjudicated not out. The user
+described informal introductory practice rules for that session. This is attributed
+human feedback, not a manager media evaluation or an official-match ruling. The
+prompted viewing window is not an exact event boundary. Continued participation
+must not become a universal not-out inference.
+
+The owner retained the private correction separately from the original packet and
+suggestions. This advances CP01 from awaiting all feedback to partial human review;
+further videos, precise localization and the real correction/query round-trip remain
+open. No production correction, canonical publication or inference was reported.
+The generic acceptance guidance now separates observation, scoped context/rules and
+adjudication, with a context-changing counterexample instead of a new cricket heuristic.

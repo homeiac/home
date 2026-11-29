@@ -275,6 +275,12 @@ change instead of restarting discovery for a routine fix.
    an observable correlate is not automatically the judgment. Qualifiers such as
    “lots,” “fast” or “struggles” need a declared measure, denominator/comparison
    scope and adjustable threshold or rubric; avoid a hidden universal cutoff.
+   Include a context-changing counterexample when local practice, session rules or
+   workflow conventions can alter the outcome. Store observed behavior, applicable
+   rule/context and explicit adjudication separately, each with source and scope.
+   A reviewed judgment for one moment does not establish exact boundaries, a formal
+   result under another ruleset or a reusable behavior-to-outcome rule. Corrections
+   invalidate dependent interpretations without rewriting the underlying observation.
 5. **Make the operating contract executable.** Define quality/coverage, query
    latency/freshness and cost/storage budgets, retained-output lifecycle and
    observable execution boundaries. If stored-data-only or model-free retrieval
