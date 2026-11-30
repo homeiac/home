@@ -306,6 +306,10 @@ def main() -> None:
     locality = sub.add_parser("check-locality-fitness", help="check source-bound hardware-locality architecture and evidence assumptions offline")
     locality.add_argument("--contract", type=Path, required=True)
     locality.add_argument("--at-ns", type=int, required=True)
+    intake = sub.add_parser("check-autonomous-intake", help="check native replenishment beyond preloaded work without agent assignment")
+    intake.add_argument("--contract", type=Path, required=True)
+    intake.add_argument("--observations", type=Path, required=True)
+    intake.add_argument("--at-ns", type=int, required=True)
     init = sub.add_parser("start", help="resolve the affected resources and create a run contract")
     init.add_argument("--workload", required=True)
     init.add_argument("--run-id", required=True)
@@ -380,6 +384,10 @@ def main() -> None:
         elif args.command == "check-locality-fitness":
             from locality_fitness import check_locality_fitness
             result = check_locality_fitness(json.loads(args.contract.read_text()), args.at_ns)
+        elif args.command == "check-autonomous-intake":
+            from autonomous_intake import check_autonomous_intake
+            result = check_autonomous_intake(json.loads(args.contract.read_text()),
+                                             json.loads(args.observations.read_text()), args.at_ns)
         elif args.command == "check-dashboard-layout":
             from dashboard_layout import check_layout
             result = check_layout(json.loads(args.dashboard.read_text()), args.row_title)

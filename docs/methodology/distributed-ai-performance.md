@@ -190,6 +190,17 @@ service configuration and telemetry. A detached shell or `nohup` alone does not
 establish restart supervision. A login-scoped service must explicitly disclose
 that scope; do not claim logout or machine-reboot recovery without testing it.
 
+Native supervision is necessary but does not prove autonomous intake. A service
+that finishes preloaded assignments and then waits for an agent is not continuing
+production. Require `workload.py check-autonomous-intake` alongside the persistence
+check: demonstrate a native queue claim and durable result outside the original
+assignment set after the agent disconnects. Refill a free slot while other jobs
+continue; never require a whole cohort to drain just to prove replenishment.
+With eligible backlog, current evidence must show actual work, bounded native
+poll/retry, or an evidenced input/authority/budget hold. A living supervisor or an
+agent's next-assignment promise is insufficient. Tests use disposable fixtures;
+native acceptance observes normal work without stopping the protected baseline.
+
 Agree the continuing operating policy once within the user's authorized scope:
 concurrency, input rate, cumulative or rolling work budgets, protected floors,
 current-access checks, pause/resume conditions and stop authority. The runtime

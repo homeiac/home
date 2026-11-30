@@ -98,6 +98,10 @@ override. Run `workload.py check-persistent-worker` against actual service-bound
 disconnect and restart receipts, alongside the live execution check. Missing evidence
 fails; `nohup`, configuration assertions and synthetic tests alone do not qualify a
 deployed worker. Keep useful work independent of reporting and documentation tasks.
+Also require `workload.py check-autonomous-intake`: the native dispatcher must claim
+and commit eligible work beyond its preloaded assignments without agent intervention.
+Refill free slots while other jobs continue. A live supervisor waiting for an agent
+with eligible backlog is a failure, not idle-on-empty or autonomous production.
 Require [automatic reboot recovery](../../../docs/methodology/distributed-ai-performance.md#resume-production-after-host-reboots)
 and `workload.py check-reboot-recovery`: changed host boot identity, native system
 startup without interactive login, restored checkpoints/budgets and new durable

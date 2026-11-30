@@ -140,6 +140,27 @@ adapters must also verify the target storage is persistent and output hashes mat
 actual bytes. A pass establishes supplied evidence consistency, not OS truth,
 authorization or deployed independence without the corresponding observations.
 
+## Autonomous work intake
+
+```bash
+python3 scripts/perf/workload.py check-autonomous-intake \
+  --contract /absolute/private/intake-contract.json \
+  --observations /absolute/private/native-intake.json --at-ns CURRENT_CUTOFF_NS
+```
+
+This required companion to the persistence check rejects a native service that only
+finishes preloaded assignments and then depends on an agent to supply more work.
+The [intake contract](autonomous-intake-contract.md) binds native queue/dispatcher
+evidence to the selected deployment. Qualification crosses the original assignment
+boundary with autonomous eligibility, claim and durable-commit evidence. It accepts
+rolling refill while other original jobs continue, not only whole-batch exhaustion.
+Current eligible backlog must have work, bounded native polling/retry or an evidenced
+hold. Neither a current heartbeat nor repeated polls alone prove useful progress.
+
+The check is offline and cannot authenticate native observations by itself. A pass
+does not replace source access, duplicate-claim fencing, persistent-worker or reboot
+qualification. A missing proof fails acceptance without stopping working production.
+
 ## Evidence-backed production limits
 
 ```bash
@@ -207,6 +228,7 @@ pytest scripts/perf/tests/test_persistent_worker.py
 pytest scripts/perf/tests/test_reboot_recovery.py
 pytest scripts/perf/tests/test_production_limits.py
 pytest scripts/perf/tests/test_locality_fitness.py
+pytest scripts/perf/tests/test_autonomous_intake.py
 ```
 
 Cases include stopped work posing as running, missing child receipts, stale/incorrect
