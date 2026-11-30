@@ -29,7 +29,7 @@ METRIC_NAMES += pipeline_metrics.METRIC_NAMES + source_policy_metrics.METRIC_NAM
 METRIC_NAMES += ('knowledge_index_video_execution_attribution','knowledge_index_video_saved_outputs_per_second','knowledge_index_video_saved_output_rate_available')
 
 OBSERVATION_CONFIG_KEYS = frozenset(('pipeline_observation','pipeline_feeder_progress',
-                                    'source_policy_launch_agent','source_policy_observation','flow_preparation_progress'))
+                                    'source_policy_launch_agent','source_policy_observation','flow_preparation_progress','flow_preparation_registry'))
 
 
 def observation_config(config: dict, path: Path | None = None) -> dict:

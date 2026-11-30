@@ -10,7 +10,7 @@ from .flow_dashboard import build, NODES
 
 
 def test_native_canvas_topology_matches_required_flow():
-    dashboard = build(); panel, = dashboard['panels']
+    dashboard = build(); panel = dashboard['panels'][0]
     assert dashboard == build()
     assert panel['type'] == 'canvas'
     opts = panel['options']
@@ -51,7 +51,7 @@ def test_native_canvas_topology_matches_required_flow():
 
 
 def test_every_field_has_one_scalar_alias_and_display_only_unknown():
-    panel,=build()['panels']
+    panel=build()['panels'][0]
     targets={t['legendFormat']:t for t in panel['targets']}
     assert len(targets)==len(panel['targets'])
     assert len({t['refId'] for t in targets.values()})==len(targets)
@@ -121,3 +121,15 @@ def test_actual_render_regressions():
     assert all(overrides[k]['unit']=='locale' for k in ('Registered videos','Accepted evidence'))
     names={e['name'] for e in panel['options']['root']['elements']}
     assert {'prep-phase-label','prep-alive-label','prep-rate-label','publication-phase-label','publication-alive-label','publication-pending-label'} <= names
+
+
+def test_preparation_routes_are_separate_from_compute_only_roles():
+    dashboard=build();detail=dashboard['panels'][1]
+    assert detail['id']==2 and detail['gridPos']['y']==14
+    fields={t['legendFormat']:t['expr'] for t in detail['targets']}
+    assert 'Staged bytes mac-cpu' in fields and 'Staged bytes still-fawn-host/cpu' in fields
+    assert 'Verified bytes mac-cpu' in fields and 'post_access_pending_sources' in fields['Verified bytes mac-cpu']
+    assert not any('chief-horse' in k for k in fields)
+    assert 'preparation_control' in fields['Route phase still-fawn-host/cpu']
+    assert 'source_budget' not in str(fields) and 'settlement_rate' not in str(fields)
+    assert 'Pumped-piglet originals' in json.dumps(detail)

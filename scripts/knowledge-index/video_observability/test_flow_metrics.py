@@ -154,3 +154,84 @@ def test_whole_ready_requires_its_own_clock_not_the_poll_heartbeat(tmp_path):
     value=load(config,consumer(),110)
     assert value['ready','library']['reason']=='stale' and value['ready','library']['observed']==50
     assert value['preparation','library']['reason']=='fresh'
+
+
+def flow_sample(**changes):
+    value={'schema':'native-preparation-transfer-flow-v1','scope':'household_video_source_ledger',
+           'observed':110,'window_start':100,'window_end':110,'window_seconds':10,
+           'requested_window_seconds':300,'coverage_start':100,
+           'coverage':'partial_since_native_observation_start','state':'partial','reasons':[],
+           'actual_received_bytes':1000,'retained_verified_range_bytes':800,
+           'settlement_rate_bytes_per_second':100,'conservative_charge_bytes':999999}
+    value.update(changes);return value
+
+
+def test_transport_is_shared_and_uses_own_window_clock(tmp_path):
+    config=pool(tmp_path,observed=130,transfer_flow=flow_sample())
+    result=load(config,None,135)
+    shared=result['transport','household-ledger']
+    assert shared['rates']=={'bytes':100}
+    assert shared['items']['actual_received_bytes']==1000
+    assert 'rates' not in result['preparation','library']
+    assert 'rates' not in result['ready','library']
+    assert load(config,None,141)['transport','household-ledger']['reason']=='stale'
+
+
+@pytest.mark.parametrize('change',[
+    {'observed':109},{'window_end':111},{'window_start':99},
+    {'coverage_start':101},{'coverage':'invented'},{'coverage':'complete'},
+    {'settlement_rate_bytes_per_second':99999},{'actual_received_bytes':True},
+    {'scope':'mac-cpu'},{'state':'unknown'},{'reasons':['conflicting_receipt']},
+])
+def test_invalid_transport_does_not_hide_native_occupancy(tmp_path,change):
+    result=load(pool(tmp_path,transfer_flow=flow_sample(**change)),consumer(),110)
+    assert result['transport','household-ledger']['reason']=='invalid'
+    assert result['compute','mac-cpu']['items']['active_processes']==10
+
+
+def test_controller_snapshot_does_not_revive_leaf_or_prove_child_alive(tmp_path):
+    from .test_source_policy_metrics import installed
+    plist,cfg=installed(tmp_path,'r2')
+    runtime=Path(json.loads(cfg.read_text())['runtime'])
+    state=runtime/'stage-feeder/supervisor/state.json';state.parent.mkdir(parents=True)
+    state.write_text(json.dumps({'observed':110,'phase':'feeding','active':{'pid':123}}))
+    config=pool(tmp_path,observed=10);config['source_policy_launch_agent']=str(plist)
+    result=load(config,None,110)
+    assert result['source_supervisor','library']['state']=='supervisor_feeding'
+    assert result['source_supervisor','library']['items']=={}
+    assert result['preparation','library']['reason']=='stale'
+    state.write_text(json.dumps({'observed':110,'phase':'new_unmapped_phase'}))
+    assert load(config,None,110)['source_supervisor','library']['state']=='supervisor_unmapped'
+    assert load(config,None,141)['source_supervisor','library']['reason']=='stale'
+
+
+def owned_flow(**changes):
+    value=consumer(flow_scope='coordinator_owned_jobs',runnable_chunks=0,runnable_observed=100,runnable_state='known',
+                   publication_pending_outputs=2,publication_pending_observed=110,publication_pending_state='known',
+                   publication_queue={'queued':1,'publishing':1,'retry_wait':0,'held_recovery':0})
+    value.update(changes);return value
+
+
+def test_owned_runnable_and_publication_keep_independent_clocks(tmp_path):
+    v=load({},owned_flow(),131)
+    assert v['ready','mac-cpu']['reason']=='stale'
+    assert v['publication_queue','mac-cpu']['items']['pending_outputs']==2
+    assert v['publication_queue','mac-cpu']['observed']==110
+    assert v['publication','mac-cpu']['reason']=='stale'
+
+
+def test_invalid_new_flow_cannot_borrow_legacy_or_publisher_clock():
+    v=load({},owned_flow(runnable_state='unknown',runnable_observed=None,
+                         slot_supply={'runnable_chunks':99,'observed':110},publication_observed=110),110)
+    assert v['ready','mac-cpu']=={'reason':'invalid'}
+    assert v['publication','mac-cpu']['reason']=='fresh'
+    assert v['publication_queue','mac-cpu']['items']['pending_outputs']==2
+    v=load({},owned_flow(publication_queue={'queued':8,'publishing':1,'retry_wait':0,'held_recovery':0}),110)
+    assert v['publication_queue','mac-cpu']=={'reason':'invalid'}
+
+
+def test_native_owned_idle_zero_requires_known_scope_and_clock():
+    v=load({},owned_flow(publication_pending_outputs=0,publication_queue=dict.fromkeys(('queued','publishing','retry_wait','held_recovery'),0)),110)
+    assert v['ready','mac-cpu']['items']['runnable_chunks']==0
+    assert v['publication_queue','mac-cpu']['items']['pending_outputs']==0
+    assert load({},owned_flow(flow_scope='whole_library'),110)['ready','mac-cpu']=={'reason':'invalid'}

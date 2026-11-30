@@ -208,3 +208,11 @@ def test_backend_migration_preserves_whole_workload_acceptance_rate(queue, tmp_p
     assert before['recent'] == {'unknown': 1} and after['recent'] == {'mac-cpu': 1}
     assert sum(before['recent'].values()) == sum(after['recent'].values()) == 1
     assert before['rate_available'] and after['rate_available']
+
+
+def test_physical_still_host_remains_distinct_from_vm108(queue,tmp_path):
+    accepted(queue,tmp_path,'host','still-fawn-host/cpu')
+    accepted(queue,tmp_path,'vm','still-fawn-vm108/cpu')
+    result=read_counts(queue,2,observed=110)
+    assert result['counts']=={'still-fawn-host/cpu':1,'still-fawn-vm108/cpu':1}
+    assert result['recent']=={'still-fawn-host/cpu':1,'still-fawn-vm108/cpu':1}

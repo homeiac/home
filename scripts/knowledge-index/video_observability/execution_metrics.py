@@ -16,7 +16,7 @@ import tempfile
 import time
 from typing import Any
 
-BACKENDS = frozenset(("mac-cpu", "still-fawn-vm108/cpu", "chief-horse-host/cpu",
+BACKENDS = frozenset(("still-fawn-host/cpu", "mac-cpu", "still-fawn-vm108/cpu", "chief-horse-host/cpu",
                       "fun-bedbug-ct112/cpu", "pve-vm107/cpu"))
 MAX_PROVENANCE_BYTES = 1 << 20
 MAX_SNAPSHOT_BYTES = 16 << 20
