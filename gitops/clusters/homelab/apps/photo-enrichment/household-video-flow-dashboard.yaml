@@ -786,7 +786,7 @@ data:
                 "properties": [
                   {
                     "id": "unit",
-                    "value": "suffix: chunks ready/min"
+                    "value": "locale"
                   },
                   {
                     "id": "decimals",
@@ -3044,19 +3044,19 @@ data:
                     "vertical": "scale"
                   },
                   "placement": {
-                    "left": 30.90277777777778,
-                    "right": 53.125,
+                    "left": 31.59722222222222,
+                    "right": 53.81944444444444,
                     "top": 40.3125,
-                    "bottom": 55.78125
+                    "bottom": 56.25
                   },
                   "config": {
                     "text": {
-                      "fixed": "Source count excludes held / claimed",
+                      "fixed": "Held / claimed excluded",
                       "mode": "fixed"
                     },
                     "align": "center",
                     "valign": "middle",
-                    "size": 12,
+                    "size": 11,
                     "color": {
                       "fixed": "#9ba3ae"
                     }
@@ -3075,10 +3075,10 @@ data:
                     "vertical": "scale"
                   },
                   "placement": {
-                    "left": 32.986111111111114,
-                    "right": 55.208333333333336,
-                    "top": 46.875,
-                    "bottom": 49.21875
+                    "left": 37.638888888888886,
+                    "right": 55.416666666666664,
+                    "top": 47.96875,
+                    "bottom": 48.90625
                   },
                   "config": {
                     "text": {
@@ -3088,7 +3088,38 @@ data:
                     },
                     "align": "center",
                     "valign": "middle",
-                    "size": 14,
+                    "size": 12,
+                    "color": {
+                      "fixed": "text"
+                    }
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "transparent"
+                    }
+                  }
+                },
+                {
+                  "name": "ready-rate-label",
+                  "type": "text",
+                  "constraint": {
+                    "horizontal": "scale",
+                    "vertical": "scale"
+                  },
+                  "placement": {
+                    "left": 32.986111111111114,
+                    "right": 62.361111111111114,
+                    "top": 47.96875,
+                    "bottom": 48.90625
+                  },
+                  "config": {
+                    "text": {
+                      "fixed": "Ready/min",
+                      "mode": "fixed"
+                    },
+                    "align": "left",
+                    "valign": "middle",
+                    "size": 10,
                     "color": {
                       "fixed": "text"
                     }
@@ -3426,7 +3457,7 @@ data:
                     },
                     "align": "center",
                     "valign": "middle",
-                    "size": 16,
+                    "size": 13,
                     "color": {
                       "fixed": "text"
                     }
@@ -5524,8 +5555,8 @@ data:
                   "placement": {
                     "left": 32.986111111111114,
                     "right": 55.208333333333336,
-                    "top": 42.65625,
-                    "bottom": 53.28125
+                    "top": 44.0625,
+                    "bottom": 52.8125
                   },
                   "config": {
                     "text": {
