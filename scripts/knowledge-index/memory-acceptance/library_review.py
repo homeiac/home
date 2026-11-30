@@ -373,7 +373,7 @@ def page(db, query, *, current=False, root=None):
         if current and root is not None and (root / "reader-geometry.json").is_file():
             if asset:
                 from reader_geometry import attach
-                attach(card, root, db.execute("SELECT owner,library FROM scope").fetchone(), checksum, identity)
+                attach(card, root, db.execute("SELECT owner,library FROM scope").fetchone(), checksum, identity, row[1])
             else:
                 card["geometry_detail"] = "/?asset=" + row[0]
         cards.append(card)

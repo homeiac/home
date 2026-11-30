@@ -77,6 +77,36 @@ class EvidenceTest(unittest.TestCase):
             (self.root / "reader-group-activity" / (self.asset + ".json")).read_text()
         )
 
+    def test_reviewed_pose_consumer_preserves_exact_markers_and_withholds_anonymous_actions(self):
+        cfg = {"profile": "base", "store": str(self.root), "reviews": {self.asset: {"links": []}}}
+        config = self.root / "reader-geometry.json"
+        config.write_text(json.dumps(cfg))
+        points = {"left_wrist": [3, 0], "left_shoulder": [3, 2], "left_hip": [3, 4]}
+        body = {"face": "a", "index": 0, "points": points}
+        geometry = {"bodies": [body], "selected_profile": "base"}
+        with patch("reader_geometry.load", return_value=(geometry, None)) as load:
+            original = self.plan()
+            self.assertIn("pose.wrist_above_shoulder", [x["code"] for x in original["claims"]["a"]])
+            cfg["compatibility"] = {"bundle_sha256": "fixture", "registry_sha256": "fixture"}
+            config.write_text(json.dumps(cfg))
+            registry = self.root / "compatibility.json"
+            registry.write_text("{}")
+            self.assertEqual(original["dependency_marker"], self.plan()["dependency_marker"])
+            geometry["selected_profile"] = "linux"
+            variant = self.plan()
+            self.assertNotEqual(original["dependency_marker"], variant["dependency_marker"])
+            registry.write_text('{"denied":true}')
+            body["face"] = None
+            denied = self.plan()
+            self.assertNotEqual(variant["dependency_marker"], denied["dependency_marker"])
+            self.assertFalse(denied["claims"]["a"])
+            self.assertIn("action", denied["missing"]["a"])
+            cfg["reviews"] = {}
+            config.write_text(json.dumps(cfg))
+            load.reset_mock()
+            self.assertFalse(self.plan()["claims"]["a"])
+            load.assert_not_called()
+
     def test_existing_caption_typed_targets_negative_conflicts_and_source_recheck(self):
         self.caption("Alex hugs Blair. Blair holds a coffee cup.")
         plan = self.plan()

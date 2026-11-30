@@ -372,6 +372,9 @@ def plan_from_card(
     return plan
 
 
+_GEOMETRY_UNREAD = object()
+
+
 class DependencyScan:
     """Indexed inputs for waking terminal work, using one read snapshot per reconciliation."""
 
@@ -394,7 +397,7 @@ class DependencyScan:
                 return list(row)
         return None
 
-    def marker(self, asset):
+    def marker(self, asset, *, geometry=_GEOMETRY_UNREAD):
         row = self.db.execute(
             "SELECT p.checksum,p.path,r.card FROM photos p LEFT JOIN reviewed r ON r.photo=p.id WHERE p.id=?",
             (asset,),
@@ -430,6 +433,26 @@ class DependencyScan:
             )
         except FileNotFoundError:
             participant_revision = None
+        # Keep legacy markers stable. Only reviewed poses affect named actions.
+        # Frozen receipts must wake if the active registry changed or disappeared.
+        compat = self.geometry.get("compatibility")
+        geometry_policy = []
+        if compat and self.geometry.get("reviews", {}).get(asset):
+            from reader_geometry import load, registry_bytes
+            if geometry is _GEOMETRY_UNREAD:
+                scope = self.db.execute("SELECT owner,library FROM scope").fetchone()
+                boxes = {face: json.loads(box) for face, box, _, _ in native}
+                selected = load(self.geometry, self.root, scope, asset, row[0], row[1], boxes)
+                geometry = selected[0] if selected else {}
+            try:
+                actual = hashlib.sha256(registry_bytes(self.geometry)).hexdigest()
+            except (OSError, ValueError):
+                actual = None
+            # Keep pre-upgrade markers for still-valid, exact Mac reviews.
+            if geometry.get("selected_profile") != self.geometry["profile"] or not any(
+                body.get("face") for body in geometry.get("bodies", ())
+            ):
+                geometry_policy = [compat["bundle_sha256"], compat["registry_sha256"], actual]
         return digest(
             [
                 ROUTE,
@@ -441,6 +464,7 @@ class DependencyScan:
                 participant_revision,
                 self.geometry.get("profile"),
                 self.geometry.get("reviews", {}).get(asset),
+                *geometry_policy,
             ]
         )
 
@@ -459,7 +483,7 @@ def plan_for_asset(root: Path, asset: str, *, db=None):
             return plan_for_asset(root, asset, db=conn)
     from group_activity_worker import eligible
     from library_review import photo_card
-    from reader_geometry import checked_links, open_store
+    from reader_geometry import load as load_geometry
 
     owner, library, stamp = db.execute(
         "SELECT owner,library,observed FROM source.metadata"
@@ -503,27 +527,10 @@ def plan_for_asset(root: Path, asset: str, *, db=None):
     if config.is_file():
         cfg = json.loads(config.read_bytes())
         # No named posture can be reused without a geometry-versioned review.
-        if review := cfg.get("reviews", {}).get(asset):
-            store, hash_value = open_store(
-                cfg["adapter"], cfg["adapter_sha256"], cfg["store"]
-            )
-            payload = store.get(
-                hash_value([owner, library]), asset, checksum, cfg["profile"]
-            )
-            if payload:
-                links = checked_links(review, payload, boxes, hash_value)
-                geometry["bodies"] = [
-                    {
-                        "face": links[b["observation_index"]],
-                        "points": {
-                            j["name"]: (j["x"], j["y"])
-                            for j in b.get("joints") or []
-                            if j["usable"]
-                        },
-                    }
-                    for b in payload["bodies"]
-                    if b["observation_index"] in links
-                ]
+        if cfg.get("reviews", {}).get(asset):
+            stored = load_geometry(cfg, root, (owner, library), asset, checksum, row[1], boxes)
+            if stored:
+                geometry, _ = stored
     descriptions = {}
     if db.execute(
         "SELECT 1 FROM source.sqlite_master WHERE name='photo_descriptions'"
@@ -563,5 +570,5 @@ def plan_for_asset(root: Path, asset: str, *, db=None):
     plan = plan_from_card(card, identity, reviewed, key, geometry, descriptions, legacy)
     plan["source_stamp"] = stamp
     plan["evidence_hash"] = digest([plan["evidence_hash"], stamp])
-    plan["dependency_marker"] = scan.marker(asset)
+    plan["dependency_marker"] = scan.marker(asset, geometry=geometry)
     return plan
