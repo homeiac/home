@@ -159,14 +159,17 @@ def test_unrelated_pool_heartbeat_does_not_erase_bound_prefix(tmp_path,monkeypat
     assert result['observed']==100  # Pool save cannot refresh the bytes' own clock.
 
 
-def test_changed_active_pool_identity_still_rejects_snapshot(tmp_path,monkeypatch):
+@pytest.mark.parametrize('change,reason',[('token','pool_changed'),('active_limit','job_bound')])
+def test_changed_active_pool_identity_still_rejects_snapshot(tmp_path,monkeypatch,change,reason):
     from . import native_routes as module
     mac_fixture(tmp_path);original=module.read
     def change_active_generation(path,*args,**kwargs):
         result=original(path,*args,**kwargs)
         if path.name=='ranges.json':
             pool=tmp_path/'stage-feeder/preparation-pool.json';value=json.loads(pool.read_text())
-            value['jobs']['a']['token']='new-attempt';save(pool,value)
+            if change=='token':value['jobs']['a']['token']='new-attempt'
+            else:value['jobs']={str(i):dict(value['jobs']['a']) for i in range(65)}
+            save(pool,value)
         return result
     monkeypatch.setattr(module,'read',change_active_generation)
-    with pytest.raises(ValueError,match='pool_changed'):module.mac(tmp_path,110)
+    with pytest.raises(ValueError,match=reason):module.mac(tmp_path,110)
