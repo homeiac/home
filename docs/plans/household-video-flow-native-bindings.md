@@ -63,3 +63,29 @@ Validation at this candidate: 164 tests plus 18 subtests passed. Nine real Promt
 cases passed; 71 live expressions were syntactically valid. Regeneration preceded
 final tests; an earlier generated-artifact mismatch was corrected, not counted as
 a passing run. Actual installed/served/rendered incremental validation is pending.
+
+Amendment registered 14:11 Pacific before queue-isolation edits: actual normal
+reporter preflight failed on SQLite database-is-locked at its first queue SELECT,
+preventing all telemetry publication despite independent valid native JSON.
+Isolate precisely queue-lock availability failures: omit queue-dependent current
+values/rates and emit a typed queue observation fault, while independent source,
+consumer and controller observations retain their own clocks. Do not refresh cached
+queue counts, invent zero, extend timeouts or hide integrity/authorization failures.
+A real disposable exclusive-lock regression must verify this behavior. V owns
+read-only lock-owner diagnosis; this reporting fix changes no worker/lock owner.
+
+
+Queue isolation and native identity follow-up: 174 tests plus 18 subtests passed,
+including a real exclusive SQLite lock. The queue fault omits current queue counts
+and saved rates; independent native observations still emit. A panel-only Queue
+locked mapping cannot reuse old counts under a fresh exporter heartbeat. Ten real
+Promtool cases include that counterexample. Actual read-only preflight after the
+lock cleared returned 4,483 current dispositions and 70 independent flow samples;
+this is a later cutoff, not proof the earlier lock did not occur.
+
+Owner registry is now installed independently. Validation consumes route IDs,
+source/destination classes, immutable registration-config hashes, selected service
+labels/modules/configs, and physical owner-context digest/selectors. Duplicate
+IDs and a second unique original-preparation route on the same backend fail until
+mapped; cache uploads remain explicitly separate. Registration validation is not
+process liveness. Actual remote service completeness remains an open next slice.

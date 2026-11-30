@@ -34,7 +34,8 @@ def test_native_canvas_topology_matches_required_flow():
     assert not any(e.get('connections') for e in elements.values())
     required = {('library','preparation'),('preparation','ready-buffer'),('ready-buffer','compute-0'),
                 ('library','remote-preparation'),('remote-preparation','remote-cache'),('publication','saved')}
-    required |= {('remote-cache',f'compute-{i}') for i in range(1,len(NODES))}
+    required |= {('remote-cache','compute-1'),('preparation','cache-upload')}
+    required |= {('cache-upload',f'compute-{i}') for i in range(2,len(NODES))}
     required |= {(f'compute-{i}','publication') for i in range(len(NODES))}
     assert edges == required
     assert elements['library']['placement']['left'] < elements['preparation']['placement']['left'] < elements['ready-buffer']['placement']['left'] < elements['compute-0']['placement']['left'] < elements['publication']['placement']['left'] < elements['saved']['placement']['left']

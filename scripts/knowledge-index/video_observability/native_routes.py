@@ -2,6 +2,7 @@
 import hashlib
 import json
 import math
+import plistlib
 from pathlib import Path
 from typing import Any
 
@@ -98,7 +99,7 @@ def load(runtime: Path, now: float, source_host: str | None=None, registry: str 
     if registry is not None:
         native,_=read(Path(registry),runtime)
         if native['schema']!='native-video-preparation-routes-v1':raise ValueError('preparation_registry_schema')
-        validate_inventory({row['backend'] for row in native['routes']})
+        validate_registry(native,runtime)
         result['_registry']={'reason':'fresh','observed':now,'state':'other','items':{}}
     else:result['_registry']={'reason':'not_provided'}
     if source_host is None or source_host.rsplit('@',1)[-1]!='pumped-piglet.maas':
@@ -114,3 +115,44 @@ def load(runtime: Path, now: float, source_host: str | None=None, registry: str 
 def validate_inventory(registered: set[str]) -> None:
     """A newly registered preparation backend needs an explicit native mapper."""
     if registered!=PREPARATION_BACKENDS:raise ValueError('preparation_registry_unmapped')
+
+
+def validate_registry(native: dict, runtime: Path) -> None:
+    """Bind route identities and current service selectors, not a backend set."""
+    expected={'piglet-to-mac-originals':'mac-cpu','piglet-to-still-host-originals':'still-fawn-host/cpu'}
+    routes=native['routes'];ids=[r['id'] for r in routes]
+    if len(ids)!=len(set(ids)):raise ValueError('duplicate_route_id')
+    original=[r for r in routes if r['kind']=='original_preparation']
+    if {r['id'] for r in original}!=set(expected):raise ValueError('preparation_route_unmapped')
+    classifier=native['cache_upload_classification']
+    if classifier['kind']!='cache_upload' or classifier['included_in_original_preparation'] is not False:raise ValueError('upload_classification')
+    if any(r['kind'] not in ('original_preparation','cache_upload') for r in routes):raise ValueError('route_kind')
+    selections={}
+    for route in original:
+        if route['backend']!=expected[route['id']] or route['source']!={'host':'pumped-piglet.maas','kind':'authorized_original'}:
+            raise ValueError('route_source_identity')
+        authority=route['authority'];registered,registered_raw=read(Path(authority['registration_config']),runtime)
+        if hashlib.sha256(registered_raw).hexdigest()!=authority['registration_config_sha256']:raise ValueError('registration_config_digest')
+        plist_path=Path(authority['launch_agent'])
+        with plist_path.open('rb') as stream:raw=stream.read(65537)
+        if len(raw)>65536:raise ValueError('route_plist_size')
+        plist=plistlib.loads(raw);args=plist['ProgramArguments'];flag=authority['config_selector']['argument']
+        if plist.get('Label')!=authority['service_label'] or flag!='--config' or args.count(flag)!=1 or args.index(flag)+1>=len(args):
+            raise ValueError('route_service_selector')
+        module='cricket.feed_supervisor' if route['backend']=='mac-cpu' else 'photo_geometry.remote_preparation_service'
+        if args.count('-m')!=1 or args.index('-m')+1>=len(args) or args[args.index('-m')+1]!=module:raise ValueError('route_service_module')
+        config_path=Path(args[args.index(flag)+1]);cfg,cfg_raw=read(config_path,runtime)
+        if route['backend']=='mac-cpu':
+            if cfg['source_host'].rsplit('@',1)[-1]!=route['source']['host'] or Path(cfg['runtime']).resolve()!=runtime.resolve():raise ValueError('route_source_config')
+            destination=route['destination']
+            if destination['host']!='local-mac' or destination['kind']!='verified_local_cache' or Path(destination['root']).resolve()!=(runtime/'stage-feeder').resolve():raise ValueError('route_destination')
+        else:
+            selector=authority['destination_selector'];owner,owner_raw=read(Path(cfg[selector['config_field']]),runtime)
+            if hashlib.sha256(owner_raw).hexdigest()!=cfg[selector['sha256_field']]:raise ValueError('route_owner_digest')
+            destination=route['destination']
+            if (owner[selector['backend_field']]!=route['backend'] or owner[selector['host_field']]!=destination['host'] or owner[selector['root_field']]!=destination['root'] or destination['kind']!='verified_remote_cache'):
+                raise ValueError('route_owner_destination')
+            selections['physical_source_plist']=str(Path(owner['source_service_plist']).resolve())
+        if plist_path.read_bytes()!=raw or config_path.read_bytes()!=cfg_raw:raise ValueError('route_selection_changed')
+        selections[route['backend']]=str(plist_path.resolve())
+    if selections['physical_source_plist']!=selections['mac-cpu']:raise ValueError('route_source_authority')

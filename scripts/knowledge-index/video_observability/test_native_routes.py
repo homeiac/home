@@ -1,6 +1,7 @@
 """Disposable route/provenance fixtures, no real runtime/process/media access."""
 import hashlib
 import json
+import plistlib
 from pathlib import Path
 
 import pytest
@@ -93,12 +94,50 @@ def test_fresh_old_controller_does_not_bind_new_request(tmp_path):
     assert route['bytes']['items']['verified_prefix_bytes']==40
 
 
+def registry_fixture(root):
+    mac_config=save(root/'releases/mac/config.json',{'runtime':str(root),'source_host':'root@pumped-piglet.maas'})
+    mac_plist=root/'mac.plist';mac_plist.write_bytes(plistlib.dumps({'Label':'mac-source','ProgramArguments':['/usr/bin/python3','-m','cricket.feed_supervisor','--config',str(mac_config)]}))
+    owner=save(root/'releases/physical/owner.json',{'backend':'still-fawn-host/cpu','cache_host':'still-fawn.maas','cache_root':'/cache','source_service_plist':str(mac_plist)})
+    physical_config=save(root/'releases/physical/config.json',{'owner_config':str(owner),'owner_config_sha256':hashlib.sha256(owner.read_bytes()).hexdigest()})
+    physical_plist=root/'physical.plist';physical_plist.write_bytes(plistlib.dumps({'Label':'physical-source','ProgramArguments':['/usr/bin/python3','-m','photo_geometry.remote_preparation_service','--config',str(physical_config)]}))
+    routes=[]
+    for id,backend,cfg,plist,label,destination in (
+        ('piglet-to-mac-originals','mac-cpu',mac_config,mac_plist,'mac-source',{'host':'local-mac','kind':'verified_local_cache','root':str(root/'stage-feeder')}),
+        ('piglet-to-still-host-originals','still-fawn-host/cpu',physical_config,physical_plist,'physical-source',{'host':'still-fawn.maas','kind':'verified_remote_cache','root':'/cache'})):
+        authority={'registration_config':str(cfg),'registration_config_sha256':hashlib.sha256(cfg.read_bytes()).hexdigest(),
+                   'launch_agent':str(plist),'service_label':label,'config_selector':{'argument':'--config'}}
+        if backend!='mac-cpu':authority['destination_selector']={'config_field':'owner_config','sha256_field':'owner_config_sha256','backend_field':'backend','host_field':'cache_host','root_field':'cache_root'}
+        routes.append({'id':id,'backend':backend,'kind':'original_preparation','source':{'host':'pumped-piglet.maas','kind':'authorized_original'},'destination':destination,'authority':authority})
+    return save(root/'native-control/registrations.json',{'schema':'native-video-preparation-routes-v1','routes':routes,'cache_upload_classification':{'kind':'cache_upload','included_in_original_preparation':False}})
+
+
 def test_native_registry_is_consumed_and_missing_is_not_a_pass(tmp_path):
     mac_fixture(tmp_path);physical_fixture(tmp_path)
     value=load(tmp_path,120,'pumped-piglet.maas')
     assert value['_registry']['reason']=='not_provided'
-    registry=save(tmp_path/'native-control/registrations.json',{'schema':'native-video-preparation-routes-v1','routes':[{'backend':b} for b in PREPARATION_BACKENDS]})
+    registry=registry_fixture(tmp_path)
     assert load(tmp_path,120,'pumped-piglet.maas',str(registry))['_registry']['reason']=='fresh'
-    value=json.loads(registry.read_text());value['routes'].append({'backend':'new-preparation-host/cpu'});registry.write_text(json.dumps(value))
+    value=json.loads(registry.read_text());value['routes'].append({**value['routes'][0],'id':'another-route-on-same-backend'});registry.write_text(json.dumps(value))
     with pytest.raises(ValueError,match='unmapped'):load(tmp_path,120,'pumped-piglet.maas',str(registry))
     assert load(tmp_path,120,'different-source.maas')['mac-cpu']['reason']=='source_binding_unavailable'
+
+
+@pytest.mark.parametrize('failure',('duplicate_id','source','destination','changed_config','upload_misclassified','service_label','service_module'))
+def test_registry_identity_selectors_and_transport_classification_fail_closed(tmp_path,failure):
+    from .native_routes import validate_registry
+    p=registry_fixture(tmp_path);v=json.loads(p.read_text());row=v['routes'][0]
+    if failure=='duplicate_id':v['routes'].append(row)
+    elif failure=='source':row['source']['host']='wrong-originals'
+    elif failure=='destination':row['destination']['host']='wrong-cache'
+    elif failure=='changed_config':Path(row['authority']['registration_config']).write_text('{}')
+    elif failure=='upload_misclassified':v['cache_upload_classification']['included_in_original_preparation']=True
+    elif failure=='service_label':row['authority']['service_label']='other'
+    else:
+        plist=Path(row['authority']['launch_agent']);data=plistlib.loads(plist.read_bytes());data['ProgramArguments'][2]='unrelated.module';plist.write_bytes(plistlib.dumps(data))
+    with pytest.raises(ValueError):validate_registry(v,tmp_path)
+
+
+def test_cache_upload_is_explicitly_not_an_original_preparation_worker(tmp_path):
+    from .native_routes import validate_registry
+    p=registry_fixture(tmp_path);v=json.loads(p.read_text());v['routes'].append({'id':'mac-cache-to-chief','kind':'cache_upload','backend':'chief-horse-host/cpu'})
+    validate_registry(v,tmp_path)

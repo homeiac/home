@@ -89,7 +89,7 @@ data:
             },
             {
               "refId": "F2",
-              "expr": "(max((knowledge_index_video_eligible{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) and on(job,instance,scope,stage) ((knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"} > time() - 90) and (knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"} <= time() + 5)))) or on() vector(-1)",
+              "expr": "(max(((knowledge_index_video_eligible{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) and on(job,instance,scope,stage) (knowledge_index_video_queue_observation_available{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",reason=\"available\"} == 1)) and on(job,instance,scope,stage) ((knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"} > time() - 90) and (knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"} <= time() + 5)))) or on() (max((knowledge_index_video_queue_observation_available{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",reason=\"queue_read_locked\"} == 0) and on(job,instance,scope,stage) ((knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"} > time() - 90) and (knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"} <= time() + 5))) * 0 - 5) or on() vector(-1)",
               "legendFormat": "Registered videos",
               "instant": true,
               "range": false,
@@ -97,7 +97,7 @@ data:
             },
             {
               "refId": "F3",
-              "expr": "(sum(max by(state) ((knowledge_index_video_items{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",state=~\"pending|running|blocked_source\"}) and on(job,instance,scope,stage) ((knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"} > time() - 90) and (knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"} <= time() + 5))))) or on() vector(-1)",
+              "expr": "(sum(max by(state) (((knowledge_index_video_items{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",state=~\"pending|running|blocked_source\"}) and on(job,instance,scope,stage) (knowledge_index_video_queue_observation_available{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",reason=\"available\"} == 1)) and on(job,instance,scope,stage) ((knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"} > time() - 90) and (knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"} <= time() + 5))))) or on() (max((knowledge_index_video_queue_observation_available{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",reason=\"queue_read_locked\"} == 0) and on(job,instance,scope,stage) ((knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"} > time() - 90) and (knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"} <= time() + 5))) * 0 - 5) or on() vector(-1)",
               "legendFormat": "Unfinished sources",
               "instant": true,
               "range": false,
@@ -161,15 +161,15 @@ data:
             },
             {
               "refId": "F11",
-              "expr": "(((max(((knowledge_index_video_flow_items{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",component=\"ready\",node=\"still-fawn-host/cpu\",kind=\"runnable_sources\"}) and on(job,instance,scope,stage,component,node) ((knowledge_index_video_flow_observed_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",component=\"ready\",node=\"still-fawn-host/cpu\"} > time() - 30) and (knowledge_index_video_flow_observed_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",component=\"ready\",node=\"still-fawn-host/cpu\"} <= time() + 5)) and on(job,instance,scope,stage,component,node) (knowledge_index_video_flow_observation_available{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",component=\"ready\",node=\"still-fawn-host/cpu\",reason=\"fresh\"} == 1)) and on(job,instance,scope,stage) ((knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"} > time() - 90) and (knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"} <= time() + 5)))) + (max(((knowledge_index_video_flow_items{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",component=\"ready\",node=\"still-fawn-vm108/cpu\",kind=\"runnable_sources\"}) and on(job,instance,scope,stage,component,node) ((knowledge_index_video_flow_observed_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",component=\"ready\",node=\"still-fawn-vm108/cpu\"} > time() - 30) and (knowledge_index_video_flow_observed_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",component=\"ready\",node=\"still-fawn-vm108/cpu\"} <= time() + 5)) and on(job,instance,scope,stage,component,node) (knowledge_index_video_flow_observation_available{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",component=\"ready\",node=\"still-fawn-vm108/cpu\",reason=\"fresh\"} == 1)) and on(job,instance,scope,stage) ((knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"} > time() - 90) and (knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"} <= time() + 5)))) + (max(((knowledge_index_video_flow_items{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",component=\"ready\",node=\"chief-horse-host/cpu\",kind=\"runnable_sources\"}) and on(job,instance,scope,stage,component,node) ((knowledge_index_video_flow_observed_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",component=\"ready\",node=\"chief-horse-host/cpu\"} > time() - 30) and (knowledge_index_video_flow_observed_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",component=\"ready\",node=\"chief-horse-host/cpu\"} <= time() + 5)) and on(job,instance,scope,stage,component,node) (knowledge_index_video_flow_observation_available{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",component=\"ready\",node=\"chief-horse-host/cpu\",reason=\"fresh\"} == 1)) and on(job,instance,scope,stage) ((knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"} > time() - 90) and (knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"} <= time() + 5)))) + (max(((knowledge_index_video_flow_items{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",component=\"ready\",node=\"fun-bedbug-ct112/cpu\",kind=\"runnable_sources\"}) and on(job,instance,scope,stage,component,node) ((knowledge_index_video_flow_observed_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",component=\"ready\",node=\"fun-bedbug-ct112/cpu\"} > time() - 30) and (knowledge_index_video_flow_observed_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",component=\"ready\",node=\"fun-bedbug-ct112/cpu\"} <= time() + 5)) and on(job,instance,scope,stage,component,node) (knowledge_index_video_flow_observation_available{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",component=\"ready\",node=\"fun-bedbug-ct112/cpu\",reason=\"fresh\"} == 1)) and on(job,instance,scope,stage) ((knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"} > time() - 90) and (knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"} <= time() + 5)))) + (max(((knowledge_index_video_flow_items{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",component=\"ready\",node=\"pve-vm107/cpu\",kind=\"runnable_sources\"}) and on(job,instance,scope,stage,component,node) ((knowledge_index_video_flow_observed_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",component=\"ready\",node=\"pve-vm107/cpu\"} > time() - 30) and (knowledge_index_video_flow_observed_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",component=\"ready\",node=\"pve-vm107/cpu\"} <= time() + 5)) and on(job,instance,scope,stage,component,node) (knowledge_index_video_flow_observation_available{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",component=\"ready\",node=\"pve-vm107/cpu\",reason=\"fresh\"} == 1)) and on(job,instance,scope,stage) ((knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"} > time() - 90) and (knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"} <= time() + 5)))))) or on() vector(-1)",
-              "legendFormat": "Remote ready caches",
+              "expr": "(max(((knowledge_index_video_flow_items{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",component=\"preparation_bytes\",node=\"still-fawn-host/cpu\",kind=\"retained_staged_prefix_bytes\"}) and on(job,instance,scope,stage,component,node) (knowledge_index_video_flow_observation_available{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",component=\"preparation_bytes\",node=\"still-fawn-host/cpu\",reason=\"verified_snapshot\"} == 1)) and on(job,instance,scope,stage) ((knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"} > time() - 90) and (knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"} <= time() + 5)))) or on() vector(-1)",
+              "legendFormat": "Still host staged bytes",
               "instant": true,
               "range": false,
               "format": "time_series"
             },
             {
               "refId": "F12",
-              "expr": "(sum(max by(backend) (((knowledge_index_video_saved_outputs_per_second{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",basis=\"accepted_window\",window_seconds=\"900\",backend=\"mac-cpu\"}) and on(job,instance,scope,stage) (knowledge_index_video_saved_output_rate_available{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"} == 1)) and on(job,instance,scope,stage) ((knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"} > time() - 90) and (knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"} <= time() + 5)))) * 60) or on() vector(-1)",
+              "expr": "(sum(max by(backend) (((knowledge_index_video_saved_outputs_per_second{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",basis=\"accepted_window\",window_seconds=\"900\",backend=\"mac-cpu\"}) and on(job,instance,scope,stage) (knowledge_index_video_saved_output_rate_available{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"} == 1)) and on(job,instance,scope,stage) ((knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"} > time() - 90) and (knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"} <= time() + 5)))) * 60) or on() (max((knowledge_index_video_queue_observation_available{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",reason=\"queue_read_locked\"} == 0) and on(job,instance,scope,stage) ((knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"} > time() - 90) and (knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"} <= time() + 5))) * 0 - 5) or on() vector(-1)",
               "legendFormat": "Mac useful rate",
               "instant": true,
               "range": false,
@@ -201,7 +201,7 @@ data:
             },
             {
               "refId": "F16",
-              "expr": "(sum(max by(backend) (((knowledge_index_video_saved_outputs_per_second{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",basis=\"accepted_window\",window_seconds=\"900\",backend=\"still-fawn-host/cpu\"}) and on(job,instance,scope,stage) (knowledge_index_video_saved_output_rate_available{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"} == 1)) and on(job,instance,scope,stage) ((knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"} > time() - 90) and (knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"} <= time() + 5)))) * 60) or on() vector(-1)",
+              "expr": "(sum(max by(backend) (((knowledge_index_video_saved_outputs_per_second{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",basis=\"accepted_window\",window_seconds=\"900\",backend=\"still-fawn-host/cpu\"}) and on(job,instance,scope,stage) (knowledge_index_video_saved_output_rate_available{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"} == 1)) and on(job,instance,scope,stage) ((knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"} > time() - 90) and (knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"} <= time() + 5)))) * 60) or on() (max((knowledge_index_video_queue_observation_available{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",reason=\"queue_read_locked\"} == 0) and on(job,instance,scope,stage) ((knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"} > time() - 90) and (knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"} <= time() + 5))) * 0 - 5) or on() vector(-1)",
               "legendFormat": "Still-fawn \u00b7 host useful rate",
               "instant": true,
               "range": false,
@@ -233,7 +233,7 @@ data:
             },
             {
               "refId": "F20",
-              "expr": "(sum(max by(backend) (((knowledge_index_video_saved_outputs_per_second{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",basis=\"accepted_window\",window_seconds=\"900\",backend=\"still-fawn-vm108/cpu\"}) and on(job,instance,scope,stage) (knowledge_index_video_saved_output_rate_available{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"} == 1)) and on(job,instance,scope,stage) ((knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"} > time() - 90) and (knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"} <= time() + 5)))) * 60) or on() vector(-1)",
+              "expr": "(sum(max by(backend) (((knowledge_index_video_saved_outputs_per_second{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",basis=\"accepted_window\",window_seconds=\"900\",backend=\"still-fawn-vm108/cpu\"}) and on(job,instance,scope,stage) (knowledge_index_video_saved_output_rate_available{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"} == 1)) and on(job,instance,scope,stage) ((knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"} > time() - 90) and (knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"} <= time() + 5)))) * 60) or on() (max((knowledge_index_video_queue_observation_available{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",reason=\"queue_read_locked\"} == 0) and on(job,instance,scope,stage) ((knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"} > time() - 90) and (knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"} <= time() + 5))) * 0 - 5) or on() vector(-1)",
               "legendFormat": "Still-fawn \u00b7 VM108 useful rate",
               "instant": true,
               "range": false,
@@ -265,7 +265,7 @@ data:
             },
             {
               "refId": "F24",
-              "expr": "(sum(max by(backend) (((knowledge_index_video_saved_outputs_per_second{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",basis=\"accepted_window\",window_seconds=\"900\",backend=\"chief-horse-host/cpu\"}) and on(job,instance,scope,stage) (knowledge_index_video_saved_output_rate_available{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"} == 1)) and on(job,instance,scope,stage) ((knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"} > time() - 90) and (knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"} <= time() + 5)))) * 60) or on() vector(-1)",
+              "expr": "(sum(max by(backend) (((knowledge_index_video_saved_outputs_per_second{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",basis=\"accepted_window\",window_seconds=\"900\",backend=\"chief-horse-host/cpu\"}) and on(job,instance,scope,stage) (knowledge_index_video_saved_output_rate_available{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"} == 1)) and on(job,instance,scope,stage) ((knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"} > time() - 90) and (knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"} <= time() + 5)))) * 60) or on() (max((knowledge_index_video_queue_observation_available{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",reason=\"queue_read_locked\"} == 0) and on(job,instance,scope,stage) ((knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"} > time() - 90) and (knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"} <= time() + 5))) * 0 - 5) or on() vector(-1)",
               "legendFormat": "Chief-horse useful rate",
               "instant": true,
               "range": false,
@@ -297,7 +297,7 @@ data:
             },
             {
               "refId": "F28",
-              "expr": "(sum(max by(backend) (((knowledge_index_video_saved_outputs_per_second{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",basis=\"accepted_window\",window_seconds=\"900\",backend=\"fun-bedbug-ct112/cpu\"}) and on(job,instance,scope,stage) (knowledge_index_video_saved_output_rate_available{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"} == 1)) and on(job,instance,scope,stage) ((knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"} > time() - 90) and (knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"} <= time() + 5)))) * 60) or on() vector(-1)",
+              "expr": "(sum(max by(backend) (((knowledge_index_video_saved_outputs_per_second{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",basis=\"accepted_window\",window_seconds=\"900\",backend=\"fun-bedbug-ct112/cpu\"}) and on(job,instance,scope,stage) (knowledge_index_video_saved_output_rate_available{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"} == 1)) and on(job,instance,scope,stage) ((knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"} > time() - 90) and (knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"} <= time() + 5)))) * 60) or on() (max((knowledge_index_video_queue_observation_available{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",reason=\"queue_read_locked\"} == 0) and on(job,instance,scope,stage) ((knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"} > time() - 90) and (knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"} <= time() + 5))) * 0 - 5) or on() vector(-1)",
               "legendFormat": "Fun-bedbug \u00b7 CT112 useful rate",
               "instant": true,
               "range": false,
@@ -329,7 +329,7 @@ data:
             },
             {
               "refId": "F32",
-              "expr": "(sum(max by(backend) (((knowledge_index_video_saved_outputs_per_second{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",basis=\"accepted_window\",window_seconds=\"900\",backend=\"pve-vm107/cpu\"}) and on(job,instance,scope,stage) (knowledge_index_video_saved_output_rate_available{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"} == 1)) and on(job,instance,scope,stage) ((knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"} > time() - 90) and (knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"} <= time() + 5)))) * 60) or on() vector(-1)",
+              "expr": "(sum(max by(backend) (((knowledge_index_video_saved_outputs_per_second{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",basis=\"accepted_window\",window_seconds=\"900\",backend=\"pve-vm107/cpu\"}) and on(job,instance,scope,stage) (knowledge_index_video_saved_output_rate_available{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"} == 1)) and on(job,instance,scope,stage) ((knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"} > time() - 90) and (knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"} <= time() + 5)))) * 60) or on() (max((knowledge_index_video_queue_observation_available{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",reason=\"queue_read_locked\"} == 0) and on(job,instance,scope,stage) ((knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"} > time() - 90) and (knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"} <= time() + 5))) * 0 - 5) or on() vector(-1)",
               "legendFormat": "PVE \u00b7 VM107 useful rate",
               "instant": true,
               "range": false,
@@ -385,7 +385,7 @@ data:
             },
             {
               "refId": "F39",
-              "expr": "(max((knowledge_index_video_items{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",state=\"complete\"}) and on(job,instance,scope,stage) ((knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"} > time() - 90) and (knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"} <= time() + 5)))) or on() vector(-1)",
+              "expr": "(max(((knowledge_index_video_items{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",state=\"complete\"}) and on(job,instance,scope,stage) (knowledge_index_video_queue_observation_available{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",reason=\"available\"} == 1)) and on(job,instance,scope,stage) ((knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"} > time() - 90) and (knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"} <= time() + 5)))) or on() (max((knowledge_index_video_queue_observation_available{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",reason=\"queue_read_locked\"} == 0) and on(job,instance,scope,stage) ((knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"} > time() - 90) and (knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"} <= time() + 5))) * 0 - 5) or on() vector(-1)",
               "legendFormat": "Accepted evidence",
               "instant": true,
               "range": false,
@@ -393,7 +393,7 @@ data:
             },
             {
               "refId": "F40",
-              "expr": "(sum(max by(backend) (((knowledge_index_video_saved_outputs_per_second{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",basis=\"accepted_window\",window_seconds=\"900\"}) and on(job,instance,scope,stage) (knowledge_index_video_saved_output_rate_available{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"} == 1)) and on(job,instance,scope,stage) ((knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"} > time() - 90) and (knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"} <= time() + 5)))) * 60) or on() vector(-1)",
+              "expr": "(sum(max by(backend) (((knowledge_index_video_saved_outputs_per_second{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",basis=\"accepted_window\",window_seconds=\"900\"}) and on(job,instance,scope,stage) (knowledge_index_video_saved_output_rate_available{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"} == 1)) and on(job,instance,scope,stage) ((knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"} > time() - 90) and (knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"} <= time() + 5)))) * 60) or on() (max((knowledge_index_video_queue_observation_available{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",reason=\"queue_read_locked\"} == 0) and on(job,instance,scope,stage) ((knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"} > time() - 90) and (knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"} <= time() + 5))) * 0 - 5) or on() vector(-1)",
               "legendFormat": "All useful rate",
               "instant": true,
               "range": false,
@@ -425,7 +425,7 @@ data:
             },
             {
               "refId": "F44",
-              "expr": "(sum(max by(backend) (((knowledge_index_video_saved_outputs_per_second{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",basis=\"accepted_window\",window_seconds=\"900\",backend=\"unknown\"}) and on(job,instance,scope,stage) (knowledge_index_video_saved_output_rate_available{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"} == 1)) and on(job,instance,scope,stage) ((knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"} > time() - 90) and (knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"} <= time() + 5)))) * 60) or on() vector(-1)",
+              "expr": "(sum(max by(backend) (((knowledge_index_video_saved_outputs_per_second{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",basis=\"accepted_window\",window_seconds=\"900\",backend=\"unknown\"}) and on(job,instance,scope,stage) (knowledge_index_video_saved_output_rate_available{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"} == 1)) and on(job,instance,scope,stage) ((knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"} > time() - 90) and (knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"} <= time() + 5)))) * 60) or on() (max((knowledge_index_video_queue_observation_available{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",reason=\"queue_read_locked\"} == 0) and on(job,instance,scope,stage) ((knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"} > time() - 90) and (knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"} <= time() + 5))) * 0 - 5) or on() vector(-1)",
               "legendFormat": "Unattributed useful rate",
               "instant": true,
               "range": false,
@@ -456,6 +456,10 @@ data:
                     "-1": {
                       "text": "Unknown",
                       "color": "#8e969f"
+                    },
+                    "-5": {
+                      "text": "Queue locked",
+                      "color": "#e02f44"
                     }
                   }
                 }
@@ -485,6 +489,10 @@ data:
                           "-1": {
                             "text": "Unknown",
                             "color": "#8e969f"
+                          },
+                          "-5": {
+                            "text": "Queue locked",
+                            "color": "#e02f44"
                           }
                         }
                       }
@@ -515,6 +523,10 @@ data:
                           "-1": {
                             "text": "Unknown",
                             "color": "#8e969f"
+                          },
+                          "-5": {
+                            "text": "Queue locked",
+                            "color": "#e02f44"
                           }
                         }
                       }
@@ -545,6 +557,10 @@ data:
                           "-1": {
                             "text": "Unknown",
                             "color": "#8e969f"
+                          },
+                          "-5": {
+                            "text": "Queue locked",
+                            "color": "#e02f44"
                           }
                         }
                       }
@@ -575,6 +591,10 @@ data:
                           "-1": {
                             "text": "Unknown",
                             "color": "#8e969f"
+                          },
+                          "-5": {
+                            "text": "Queue locked",
+                            "color": "#e02f44"
                           }
                         }
                       },
@@ -676,6 +696,10 @@ data:
                           "-1": {
                             "text": "Unknown",
                             "color": "#8e969f"
+                          },
+                          "-5": {
+                            "text": "Queue locked",
+                            "color": "#e02f44"
                           }
                         }
                       }
@@ -706,6 +730,10 @@ data:
                           "-1": {
                             "text": "Unknown",
                             "color": "#8e969f"
+                          },
+                          "-5": {
+                            "text": "Queue locked",
+                            "color": "#e02f44"
                           }
                         }
                       }
@@ -736,6 +764,10 @@ data:
                           "-1": {
                             "text": "Unknown",
                             "color": "#8e969f"
+                          },
+                          "-5": {
+                            "text": "Queue locked",
+                            "color": "#e02f44"
                           }
                         }
                       },
@@ -795,6 +827,10 @@ data:
                           "-1": {
                             "text": "Unknown",
                             "color": "#8e969f"
+                          },
+                          "-5": {
+                            "text": "Queue locked",
+                            "color": "#e02f44"
                           }
                         }
                       }
@@ -825,6 +861,10 @@ data:
                           "-1": {
                             "text": "Unknown",
                             "color": "#8e969f"
+                          },
+                          "-5": {
+                            "text": "Queue locked",
+                            "color": "#e02f44"
                           }
                         }
                       }
@@ -855,6 +895,10 @@ data:
                           "-1": {
                             "text": "Unknown",
                             "color": "#8e969f"
+                          },
+                          "-5": {
+                            "text": "Queue locked",
+                            "color": "#e02f44"
                           }
                         }
                       }
@@ -865,16 +909,16 @@ data:
               {
                 "matcher": {
                   "id": "byName",
-                  "options": "Remote ready caches"
+                  "options": "Still host staged bytes"
                 },
                 "properties": [
                   {
                     "id": "unit",
-                    "value": "locale"
+                    "value": "binB"
                   },
                   {
                     "id": "decimals",
-                    "value": 0
+                    "value": 1
                   },
                   {
                     "id": "mappings",
@@ -885,6 +929,10 @@ data:
                           "-1": {
                             "text": "Unknown",
                             "color": "#8e969f"
+                          },
+                          "-5": {
+                            "text": "Queue locked",
+                            "color": "#e02f44"
                           }
                         }
                       }
@@ -915,6 +963,10 @@ data:
                           "-1": {
                             "text": "Unknown",
                             "color": "#8e969f"
+                          },
+                          "-5": {
+                            "text": "Queue locked",
+                            "color": "#e02f44"
                           }
                         }
                       }
@@ -945,6 +997,10 @@ data:
                           "-1": {
                             "text": "Unknown",
                             "color": "#8e969f"
+                          },
+                          "-5": {
+                            "text": "Queue locked",
+                            "color": "#e02f44"
                           }
                         }
                       }
@@ -975,6 +1031,10 @@ data:
                           "-1": {
                             "text": "Unknown",
                             "color": "#8e969f"
+                          },
+                          "-5": {
+                            "text": "Queue locked",
+                            "color": "#e02f44"
                           }
                         }
                       },
@@ -1076,6 +1136,10 @@ data:
                           "-1": {
                             "text": "Unknown",
                             "color": "#8e969f"
+                          },
+                          "-5": {
+                            "text": "Queue locked",
+                            "color": "#e02f44"
                           }
                         }
                       }
@@ -1106,6 +1170,10 @@ data:
                           "-1": {
                             "text": "Unknown",
                             "color": "#8e969f"
+                          },
+                          "-5": {
+                            "text": "Queue locked",
+                            "color": "#e02f44"
                           }
                         }
                       }
@@ -1136,6 +1204,10 @@ data:
                           "-1": {
                             "text": "Unknown",
                             "color": "#8e969f"
+                          },
+                          "-5": {
+                            "text": "Queue locked",
+                            "color": "#e02f44"
                           }
                         }
                       }
@@ -1166,6 +1238,10 @@ data:
                           "-1": {
                             "text": "Unknown",
                             "color": "#8e969f"
+                          },
+                          "-5": {
+                            "text": "Queue locked",
+                            "color": "#e02f44"
                           }
                         }
                       },
@@ -1267,6 +1343,10 @@ data:
                           "-1": {
                             "text": "Unknown",
                             "color": "#8e969f"
+                          },
+                          "-5": {
+                            "text": "Queue locked",
+                            "color": "#e02f44"
                           }
                         }
                       }
@@ -1297,6 +1377,10 @@ data:
                           "-1": {
                             "text": "Unknown",
                             "color": "#8e969f"
+                          },
+                          "-5": {
+                            "text": "Queue locked",
+                            "color": "#e02f44"
                           }
                         }
                       }
@@ -1327,6 +1411,10 @@ data:
                           "-1": {
                             "text": "Unknown",
                             "color": "#8e969f"
+                          },
+                          "-5": {
+                            "text": "Queue locked",
+                            "color": "#e02f44"
                           }
                         }
                       }
@@ -1357,6 +1445,10 @@ data:
                           "-1": {
                             "text": "Unknown",
                             "color": "#8e969f"
+                          },
+                          "-5": {
+                            "text": "Queue locked",
+                            "color": "#e02f44"
                           }
                         }
                       },
@@ -1458,6 +1550,10 @@ data:
                           "-1": {
                             "text": "Unknown",
                             "color": "#8e969f"
+                          },
+                          "-5": {
+                            "text": "Queue locked",
+                            "color": "#e02f44"
                           }
                         }
                       }
@@ -1488,6 +1584,10 @@ data:
                           "-1": {
                             "text": "Unknown",
                             "color": "#8e969f"
+                          },
+                          "-5": {
+                            "text": "Queue locked",
+                            "color": "#e02f44"
                           }
                         }
                       }
@@ -1518,6 +1618,10 @@ data:
                           "-1": {
                             "text": "Unknown",
                             "color": "#8e969f"
+                          },
+                          "-5": {
+                            "text": "Queue locked",
+                            "color": "#e02f44"
                           }
                         }
                       }
@@ -1548,6 +1652,10 @@ data:
                           "-1": {
                             "text": "Unknown",
                             "color": "#8e969f"
+                          },
+                          "-5": {
+                            "text": "Queue locked",
+                            "color": "#e02f44"
                           }
                         }
                       },
@@ -1649,6 +1757,10 @@ data:
                           "-1": {
                             "text": "Unknown",
                             "color": "#8e969f"
+                          },
+                          "-5": {
+                            "text": "Queue locked",
+                            "color": "#e02f44"
                           }
                         }
                       }
@@ -1679,6 +1791,10 @@ data:
                           "-1": {
                             "text": "Unknown",
                             "color": "#8e969f"
+                          },
+                          "-5": {
+                            "text": "Queue locked",
+                            "color": "#e02f44"
                           }
                         }
                       }
@@ -1709,6 +1825,10 @@ data:
                           "-1": {
                             "text": "Unknown",
                             "color": "#8e969f"
+                          },
+                          "-5": {
+                            "text": "Queue locked",
+                            "color": "#e02f44"
                           }
                         }
                       }
@@ -1739,6 +1859,10 @@ data:
                           "-1": {
                             "text": "Unknown",
                             "color": "#8e969f"
+                          },
+                          "-5": {
+                            "text": "Queue locked",
+                            "color": "#e02f44"
                           }
                         }
                       },
@@ -1840,6 +1964,10 @@ data:
                           "-1": {
                             "text": "Unknown",
                             "color": "#8e969f"
+                          },
+                          "-5": {
+                            "text": "Queue locked",
+                            "color": "#e02f44"
                           }
                         }
                       }
@@ -1870,6 +1998,10 @@ data:
                           "-1": {
                             "text": "Unknown",
                             "color": "#8e969f"
+                          },
+                          "-5": {
+                            "text": "Queue locked",
+                            "color": "#e02f44"
                           }
                         }
                       }
@@ -1900,6 +2032,10 @@ data:
                           "-1": {
                             "text": "Unknown",
                             "color": "#8e969f"
+                          },
+                          "-5": {
+                            "text": "Queue locked",
+                            "color": "#e02f44"
                           }
                         }
                       }
@@ -1930,6 +2066,10 @@ data:
                           "-1": {
                             "text": "Unknown",
                             "color": "#8e969f"
+                          },
+                          "-5": {
+                            "text": "Queue locked",
+                            "color": "#e02f44"
                           }
                         }
                       },
@@ -2031,6 +2171,10 @@ data:
                           "-1": {
                             "text": "Unknown",
                             "color": "#8e969f"
+                          },
+                          "-5": {
+                            "text": "Queue locked",
+                            "color": "#e02f44"
                           }
                         }
                       }
@@ -2061,6 +2205,10 @@ data:
                           "-1": {
                             "text": "Unknown",
                             "color": "#8e969f"
+                          },
+                          "-5": {
+                            "text": "Queue locked",
+                            "color": "#e02f44"
                           }
                         }
                       },
@@ -2162,6 +2310,10 @@ data:
                           "-1": {
                             "text": "Unknown",
                             "color": "#8e969f"
+                          },
+                          "-5": {
+                            "text": "Queue locked",
+                            "color": "#e02f44"
                           }
                         }
                       }
@@ -2192,6 +2344,10 @@ data:
                           "-1": {
                             "text": "Unknown",
                             "color": "#8e969f"
+                          },
+                          "-5": {
+                            "text": "Queue locked",
+                            "color": "#e02f44"
                           }
                         }
                       }
@@ -2222,6 +2378,10 @@ data:
                           "-1": {
                             "text": "Unknown",
                             "color": "#8e969f"
+                          },
+                          "-5": {
+                            "text": "Queue locked",
+                            "color": "#e02f44"
                           }
                         }
                       }
@@ -2252,6 +2412,10 @@ data:
                           "-1": {
                             "text": "Unknown",
                             "color": "#8e969f"
+                          },
+                          "-5": {
+                            "text": "Queue locked",
+                            "color": "#e02f44"
                           }
                         }
                       }
@@ -2282,6 +2446,10 @@ data:
                           "-1": {
                             "text": "Unknown",
                             "color": "#8e969f"
+                          },
+                          "-5": {
+                            "text": "Queue locked",
+                            "color": "#e02f44"
                           }
                         }
                       }
@@ -2312,6 +2480,10 @@ data:
                           "-1": {
                             "text": "Unknown",
                             "color": "#8e969f"
+                          },
+                          "-5": {
+                            "text": "Queue locked",
+                            "color": "#e02f44"
                           }
                         }
                       }
@@ -2342,6 +2514,10 @@ data:
                           "-1": {
                             "text": "Unknown",
                             "color": "#8e969f"
+                          },
+                          "-5": {
+                            "text": "Queue locked",
+                            "color": "#e02f44"
                           }
                         }
                       }
@@ -2372,6 +2548,10 @@ data:
                           "-1": {
                             "text": "Unknown",
                             "color": "#8e969f"
+                          },
+                          "-5": {
+                            "text": "Queue locked",
+                            "color": "#e02f44"
                           }
                         }
                       }
@@ -3287,7 +3467,7 @@ data:
                   },
                   "config": {
                     "text": {
-                      "fixed": "Remote prepare",
+                      "fixed": "Prep \u00b7 Still host",
                       "mode": "fixed"
                     },
                     "align": "center",
@@ -3336,37 +3516,6 @@ data:
                   }
                 },
                 {
-                  "name": "remote-alive-label",
-                  "type": "text",
-                  "constraint": {
-                    "horizontal": "scale",
-                    "vertical": "scale"
-                  },
-                  "placement": {
-                    "left": 15.972222222222221,
-                    "right": 79.86111111111111,
-                    "top": 58.75,
-                    "bottom": 36.5625
-                  },
-                  "config": {
-                    "text": {
-                      "fixed": "Alive",
-                      "mode": "fixed"
-                    },
-                    "align": "left",
-                    "valign": "middle",
-                    "size": 11,
-                    "color": {
-                      "fixed": "text"
-                    }
-                  },
-                  "background": {
-                    "color": {
-                      "fixed": "transparent"
-                    }
-                  }
-                },
-                {
                   "name": "remote-prepare-scope",
                   "type": "text",
                   "constraint": {
@@ -3381,7 +3530,7 @@ data:
                   },
                   "config": {
                     "text": {
-                      "fixed": "Originals \u2192 same-node cache",
+                      "fixed": "Originals \u2192 physical host",
                       "mode": "fixed"
                     },
                     "align": "center",
@@ -3444,7 +3593,7 @@ data:
                   },
                   "config": {
                     "text": {
-                      "fixed": "Node-local cache",
+                      "fixed": "Still-host cache",
                       "mode": "fixed"
                     },
                     "align": "center",
@@ -3461,7 +3610,7 @@ data:
                   }
                 },
                 {
-                  "name": "Remote ready caches",
+                  "name": "Still host staged bytes",
                   "type": "metric-value",
                   "constraint": {
                     "horizontal": "scale",
@@ -3475,13 +3624,13 @@ data:
                   },
                   "config": {
                     "text": {
-                      "field": "Remote ready caches",
+                      "field": "Still host staged bytes",
                       "fixed": "",
                       "mode": "field"
                     },
                     "align": "center",
                     "valign": "middle",
-                    "size": 22,
+                    "size": 20,
                     "color": {
                       "fixed": "text"
                     }
@@ -3507,12 +3656,12 @@ data:
                   },
                   "config": {
                     "text": {
-                      "fixed": "whole-source cache entries",
+                      "fixed": "Retained staged bytes",
                       "mode": "fixed"
                     },
                     "align": "center",
                     "valign": "middle",
-                    "size": 12,
+                    "size": 11,
                     "color": {
                       "fixed": "#9ba3ae"
                     }
@@ -3531,19 +3680,19 @@ data:
                     "vertical": "scale"
                   },
                   "placement": {
-                    "left": 30.416666666666668,
-                    "right": 52.916666666666664,
-                    "top": 72.1875,
-                    "bottom": 23.90625
+                    "left": 33.333333333333336,
+                    "right": 55.55555555555556,
+                    "top": 68.4375,
+                    "bottom": 29.0625
                   },
                   "config": {
                     "text": {
-                      "fixed": "Partial copy is not whole-ready",
+                      "fixed": "Staged is not ready",
                       "mode": "fixed"
                     },
                     "align": "center",
                     "valign": "middle",
-                    "size": 12,
+                    "size": 10,
                     "color": {
                       "fixed": "#9ba3ae"
                     }
@@ -5359,6 +5508,69 @@ data:
                   }
                 },
                 {
+                  "name": "cache-upload",
+                  "type": "rectangle",
+                  "constraint": {
+                    "horizontal": "scale",
+                    "vertical": "scale"
+                  },
+                  "placement": {
+                    "left": 31.25,
+                    "right": 52.083333333333336,
+                    "top": 72.65625,
+                    "bottom": 20.3125
+                  },
+                  "config": {
+                    "text": {
+                      "fixed": "",
+                      "mode": "fixed"
+                    }
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "transparent"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "#303943"
+                    },
+                    "width": 1,
+                    "radius": 8
+                  }
+                },
+                {
+                  "name": "cache-upload-title",
+                  "type": "text",
+                  "constraint": {
+                    "horizontal": "scale",
+                    "vertical": "scale"
+                  },
+                  "placement": {
+                    "left": 31.59722222222222,
+                    "right": 52.43055555555556,
+                    "top": 73.90625,
+                    "bottom": 21.40625
+                  },
+                  "config": {
+                    "text": {
+                      "fixed": "Mac cache uploads",
+                      "mode": "fixed"
+                    },
+                    "align": "center",
+                    "valign": "middle",
+                    "size": 13,
+                    "color": {
+                      "fixed": "text"
+                    }
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "transparent"
+                    }
+                  }
+                },
+                {
                   "name": "Preparation seen",
                   "type": "metric-value",
                   "constraint": {
@@ -5646,7 +5858,7 @@ data:
                 "size": "fill",
                 "image": {
                   "mode": "fixed",
-                  "fixed": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNDQwIDY0MCIgcHJlc2VydmVBc3BlY3RSYXRpbz0ibm9uZSI+PGRlZnM+PG1hcmtlciBpZD0iYXJyb3ciIHZpZXdCb3g9IjAgMCAxMCAxMCIgcmVmWD0iMTAiIHJlZlk9IjUiIG1hcmtlcldpZHRoPSI4IiBtYXJrZXJIZWlnaHQ9IjgiIG9yaWVudD0iYXV0byI+PHBhdGggZD0iTTAgMEwxMCA1TDAgMTBaIiBmaWxsPSIjNjI2ZDdhIi8+PC9tYXJrZXI+PC9kZWZzPjxsaW5lIGRhdGEtc291cmNlPSJsaWJyYXJ5IiBkYXRhLXRhcmdldD0icHJlcGFyYXRpb24iIHgxPSIxNzAiIHkxPSIzMDcuNSIgeDI9IjIyNSIgeTI9IjE3Mi41IiBzdHJva2U9IiM2MjZkN2EiIHN0cm9rZS13aWR0aD0iMiIgbWFya2VyLWVuZD0idXJsKCNhcnJvdykiLz48bGluZSBkYXRhLXNvdXJjZT0icHJlcGFyYXRpb24iIGRhdGEtdGFyZ2V0PSJyZWFkeS1idWZmZXIiIHgxPSI0MTUiIHkxPSIxNzIuNSIgeDI9IjQ3NSIgeTI9IjE3Mi41IiBzdHJva2U9IiM2MjZkN2EiIHN0cm9rZS13aWR0aD0iMiIgbWFya2VyLWVuZD0idXJsKCNhcnJvdykiLz48bGluZSBkYXRhLXNvdXJjZT0icmVhZHktYnVmZmVyIiBkYXRhLXRhcmdldD0iY29tcHV0ZS0wIiB4MT0iNjQ1IiB5MT0iMTcyLjUiIHgyPSI3MjUiIHkyPSIxMDQiIHN0cm9rZT0iIzYyNmQ3YSIgc3Ryb2tlLXdpZHRoPSIyIiBtYXJrZXItZW5kPSJ1cmwoI2Fycm93KSIvPjxsaW5lIGRhdGEtc291cmNlPSJsaWJyYXJ5IiBkYXRhLXRhcmdldD0icmVtb3RlLXByZXBhcmF0aW9uIiB4MT0iMTcwIiB5MT0iMzA3LjUiIHgyPSIyMjUiIHkyPSIzOTIuNSIgc3Ryb2tlPSIjNjI2ZDdhIiBzdHJva2Utd2lkdGg9IjIiIG1hcmtlci1lbmQ9InVybCgjYXJyb3cpIi8+PGxpbmUgZGF0YS1zb3VyY2U9InJlbW90ZS1wcmVwYXJhdGlvbiIgZGF0YS10YXJnZXQ9InJlbW90ZS1jYWNoZSIgeDE9IjQxNSIgeTE9IjM5Mi41IiB4Mj0iNDc1IiB5Mj0iMzkyLjUiIHN0cm9rZT0iIzYyNmQ3YSIgc3Ryb2tlLXdpZHRoPSIyIiBtYXJrZXItZW5kPSJ1cmwoI2Fycm93KSIvPjxsaW5lIGRhdGEtc291cmNlPSJyZW1vdGUtY2FjaGUiIGRhdGEtdGFyZ2V0PSJjb21wdXRlLTEiIHgxPSI2NDUiIHkxPSIzOTIuNSIgeDI9IjcyNSIgeTI9IjE4NiIgc3Ryb2tlPSIjNjI2ZDdhIiBzdHJva2Utd2lkdGg9IjIiIG1hcmtlci1lbmQ9InVybCgjYXJyb3cpIi8+PGxpbmUgZGF0YS1zb3VyY2U9InJlbW90ZS1jYWNoZSIgZGF0YS10YXJnZXQ9ImNvbXB1dGUtMiIgeDE9IjY0NSIgeTE9IjM5Mi41IiB4Mj0iNzI1IiB5Mj0iMjY4IiBzdHJva2U9IiM2MjZkN2EiIHN0cm9rZS13aWR0aD0iMiIgbWFya2VyLWVuZD0idXJsKCNhcnJvdykiLz48bGluZSBkYXRhLXNvdXJjZT0icmVtb3RlLWNhY2hlIiBkYXRhLXRhcmdldD0iY29tcHV0ZS0zIiB4MT0iNjQ1IiB5MT0iMzkyLjUiIHgyPSI3MjUiIHkyPSIzNTAiIHN0cm9rZT0iIzYyNmQ3YSIgc3Ryb2tlLXdpZHRoPSIyIiBtYXJrZXItZW5kPSJ1cmwoI2Fycm93KSIvPjxsaW5lIGRhdGEtc291cmNlPSJyZW1vdGUtY2FjaGUiIGRhdGEtdGFyZ2V0PSJjb21wdXRlLTQiIHgxPSI2NDUiIHkxPSIzOTIuNSIgeDI9IjcyNSIgeTI9IjQzMiIgc3Ryb2tlPSIjNjI2ZDdhIiBzdHJva2Utd2lkdGg9IjIiIG1hcmtlci1lbmQ9InVybCgjYXJyb3cpIi8+PGxpbmUgZGF0YS1zb3VyY2U9InJlbW90ZS1jYWNoZSIgZGF0YS10YXJnZXQ9ImNvbXB1dGUtNSIgeDE9IjY0NSIgeTE9IjM5Mi41IiB4Mj0iNzI1IiB5Mj0iNTE0IiBzdHJva2U9IiM2MjZkN2EiIHN0cm9rZS13aWR0aD0iMiIgbWFya2VyLWVuZD0idXJsKCNhcnJvdykiLz48bGluZSBkYXRhLXNvdXJjZT0iY29tcHV0ZS0wIiBkYXRhLXRhcmdldD0icHVibGljYXRpb24iIHgxPSIxMDE1IiB5MT0iMTA0IiB4Mj0iMTA5NSIgeTI9IjMwNy41IiBzdHJva2U9IiM2MjZkN2EiIHN0cm9rZS13aWR0aD0iMiIgbWFya2VyLWVuZD0idXJsKCNhcnJvdykiLz48bGluZSBkYXRhLXNvdXJjZT0iY29tcHV0ZS0xIiBkYXRhLXRhcmdldD0icHVibGljYXRpb24iIHgxPSIxMDE1IiB5MT0iMTg2IiB4Mj0iMTA5NSIgeTI9IjMwNy41IiBzdHJva2U9IiM2MjZkN2EiIHN0cm9rZS13aWR0aD0iMiIgbWFya2VyLWVuZD0idXJsKCNhcnJvdykiLz48bGluZSBkYXRhLXNvdXJjZT0iY29tcHV0ZS0yIiBkYXRhLXRhcmdldD0icHVibGljYXRpb24iIHgxPSIxMDE1IiB5MT0iMjY4IiB4Mj0iMTA5NSIgeTI9IjMwNy41IiBzdHJva2U9IiM2MjZkN2EiIHN0cm9rZS13aWR0aD0iMiIgbWFya2VyLWVuZD0idXJsKCNhcnJvdykiLz48bGluZSBkYXRhLXNvdXJjZT0iY29tcHV0ZS0zIiBkYXRhLXRhcmdldD0icHVibGljYXRpb24iIHgxPSIxMDE1IiB5MT0iMzUwIiB4Mj0iMTA5NSIgeTI9IjMwNy41IiBzdHJva2U9IiM2MjZkN2EiIHN0cm9rZS13aWR0aD0iMiIgbWFya2VyLWVuZD0idXJsKCNhcnJvdykiLz48bGluZSBkYXRhLXNvdXJjZT0iY29tcHV0ZS00IiBkYXRhLXRhcmdldD0icHVibGljYXRpb24iIHgxPSIxMDE1IiB5MT0iNDMyIiB4Mj0iMTA5NSIgeTI9IjMwNy41IiBzdHJva2U9IiM2MjZkN2EiIHN0cm9rZS13aWR0aD0iMiIgbWFya2VyLWVuZD0idXJsKCNhcnJvdykiLz48bGluZSBkYXRhLXNvdXJjZT0iY29tcHV0ZS01IiBkYXRhLXRhcmdldD0icHVibGljYXRpb24iIHgxPSIxMDE1IiB5MT0iNTE0IiB4Mj0iMTA5NSIgeTI9IjMwNy41IiBzdHJva2U9IiM2MjZkN2EiIHN0cm9rZS13aWR0aD0iMiIgbWFya2VyLWVuZD0idXJsKCNhcnJvdykiLz48bGluZSBkYXRhLXNvdXJjZT0icHVibGljYXRpb24iIGRhdGEtdGFyZ2V0PSJzYXZlZCIgeDE9IjEyNjAiIHkxPSIzMDcuNSIgeDI9IjEzMTAiIHkyPSIzMDcuNSIgc3Ryb2tlPSIjNjI2ZDdhIiBzdHJva2Utd2lkdGg9IjIiIG1hcmtlci1lbmQ9InVybCgjYXJyb3cpIi8+PC9zdmc+#:/static-routes"
+                  "fixed": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNDQwIDY0MCIgcHJlc2VydmVBc3BlY3RSYXRpbz0ibm9uZSI+PGRlZnM+PG1hcmtlciBpZD0iYXJyb3ciIHZpZXdCb3g9IjAgMCAxMCAxMCIgcmVmWD0iMTAiIHJlZlk9IjUiIG1hcmtlcldpZHRoPSI4IiBtYXJrZXJIZWlnaHQ9IjgiIG9yaWVudD0iYXV0byI+PHBhdGggZD0iTTAgMEwxMCA1TDAgMTBaIiBmaWxsPSIjNjI2ZDdhIi8+PC9tYXJrZXI+PC9kZWZzPjxsaW5lIGRhdGEtc291cmNlPSJsaWJyYXJ5IiBkYXRhLXRhcmdldD0icHJlcGFyYXRpb24iIHgxPSIxNzAiIHkxPSIzMDcuNSIgeDI9IjIyNSIgeTI9IjE3Mi41IiBzdHJva2U9IiM2MjZkN2EiIHN0cm9rZS13aWR0aD0iMiIgbWFya2VyLWVuZD0idXJsKCNhcnJvdykiLz48bGluZSBkYXRhLXNvdXJjZT0icHJlcGFyYXRpb24iIGRhdGEtdGFyZ2V0PSJyZWFkeS1idWZmZXIiIHgxPSI0MTUiIHkxPSIxNzIuNSIgeDI9IjQ3NSIgeTI9IjE3Mi41IiBzdHJva2U9IiM2MjZkN2EiIHN0cm9rZS13aWR0aD0iMiIgbWFya2VyLWVuZD0idXJsKCNhcnJvdykiLz48bGluZSBkYXRhLXNvdXJjZT0icmVhZHktYnVmZmVyIiBkYXRhLXRhcmdldD0iY29tcHV0ZS0wIiB4MT0iNjQ1IiB5MT0iMTcyLjUiIHgyPSI3MjUiIHkyPSIxMDQiIHN0cm9rZT0iIzYyNmQ3YSIgc3Ryb2tlLXdpZHRoPSIyIiBtYXJrZXItZW5kPSJ1cmwoI2Fycm93KSIvPjxsaW5lIGRhdGEtc291cmNlPSJsaWJyYXJ5IiBkYXRhLXRhcmdldD0icmVtb3RlLXByZXBhcmF0aW9uIiB4MT0iMTcwIiB5MT0iMzA3LjUiIHgyPSIyMjUiIHkyPSIzOTIuNSIgc3Ryb2tlPSIjNjI2ZDdhIiBzdHJva2Utd2lkdGg9IjIiIG1hcmtlci1lbmQ9InVybCgjYXJyb3cpIi8+PGxpbmUgZGF0YS1zb3VyY2U9InJlbW90ZS1wcmVwYXJhdGlvbiIgZGF0YS10YXJnZXQ9InJlbW90ZS1jYWNoZSIgeDE9IjQxNSIgeTE9IjM5Mi41IiB4Mj0iNDc1IiB5Mj0iMzkyLjUiIHN0cm9rZT0iIzYyNmQ3YSIgc3Ryb2tlLXdpZHRoPSIyIiBtYXJrZXItZW5kPSJ1cmwoI2Fycm93KSIvPjxsaW5lIGRhdGEtc291cmNlPSJyZW1vdGUtY2FjaGUiIGRhdGEtdGFyZ2V0PSJjb21wdXRlLTEiIHgxPSI2NDUiIHkxPSIzOTIuNSIgeDI9IjcyNSIgeTI9IjE4NiIgc3Ryb2tlPSIjNjI2ZDdhIiBzdHJva2Utd2lkdGg9IjIiIG1hcmtlci1lbmQ9InVybCgjYXJyb3cpIi8+PGxpbmUgZGF0YS1zb3VyY2U9InByZXBhcmF0aW9uIiBkYXRhLXRhcmdldD0iY2FjaGUtdXBsb2FkIiB4MT0iNDE1IiB5MT0iMTcyLjUiIHgyPSI0NTAiIHkyPSI0ODcuNSIgc3Ryb2tlPSIjNjI2ZDdhIiBzdHJva2Utd2lkdGg9IjIiIG1hcmtlci1lbmQ9InVybCgjYXJyb3cpIi8+PGxpbmUgZGF0YS1zb3VyY2U9ImNhY2hlLXVwbG9hZCIgZGF0YS10YXJnZXQ9ImNvbXB1dGUtMiIgeDE9IjY5MCIgeTE9IjQ4Ny41IiB4Mj0iNzI1IiB5Mj0iMjY4IiBzdHJva2U9IiM2MjZkN2EiIHN0cm9rZS13aWR0aD0iMiIgbWFya2VyLWVuZD0idXJsKCNhcnJvdykiLz48bGluZSBkYXRhLXNvdXJjZT0iY2FjaGUtdXBsb2FkIiBkYXRhLXRhcmdldD0iY29tcHV0ZS0zIiB4MT0iNjkwIiB5MT0iNDg3LjUiIHgyPSI3MjUiIHkyPSIzNTAiIHN0cm9rZT0iIzYyNmQ3YSIgc3Ryb2tlLXdpZHRoPSIyIiBtYXJrZXItZW5kPSJ1cmwoI2Fycm93KSIvPjxsaW5lIGRhdGEtc291cmNlPSJjYWNoZS11cGxvYWQiIGRhdGEtdGFyZ2V0PSJjb21wdXRlLTQiIHgxPSI2OTAiIHkxPSI0ODcuNSIgeDI9IjcyNSIgeTI9IjQzMiIgc3Ryb2tlPSIjNjI2ZDdhIiBzdHJva2Utd2lkdGg9IjIiIG1hcmtlci1lbmQ9InVybCgjYXJyb3cpIi8+PGxpbmUgZGF0YS1zb3VyY2U9ImNhY2hlLXVwbG9hZCIgZGF0YS10YXJnZXQ9ImNvbXB1dGUtNSIgeDE9IjY5MCIgeTE9IjQ4Ny41IiB4Mj0iNzI1IiB5Mj0iNTE0IiBzdHJva2U9IiM2MjZkN2EiIHN0cm9rZS13aWR0aD0iMiIgbWFya2VyLWVuZD0idXJsKCNhcnJvdykiLz48bGluZSBkYXRhLXNvdXJjZT0iY29tcHV0ZS0wIiBkYXRhLXRhcmdldD0icHVibGljYXRpb24iIHgxPSIxMDE1IiB5MT0iMTA0IiB4Mj0iMTA5NSIgeTI9IjMwNy41IiBzdHJva2U9IiM2MjZkN2EiIHN0cm9rZS13aWR0aD0iMiIgbWFya2VyLWVuZD0idXJsKCNhcnJvdykiLz48bGluZSBkYXRhLXNvdXJjZT0iY29tcHV0ZS0xIiBkYXRhLXRhcmdldD0icHVibGljYXRpb24iIHgxPSIxMDE1IiB5MT0iMTg2IiB4Mj0iMTA5NSIgeTI9IjMwNy41IiBzdHJva2U9IiM2MjZkN2EiIHN0cm9rZS13aWR0aD0iMiIgbWFya2VyLWVuZD0idXJsKCNhcnJvdykiLz48bGluZSBkYXRhLXNvdXJjZT0iY29tcHV0ZS0yIiBkYXRhLXRhcmdldD0icHVibGljYXRpb24iIHgxPSIxMDE1IiB5MT0iMjY4IiB4Mj0iMTA5NSIgeTI9IjMwNy41IiBzdHJva2U9IiM2MjZkN2EiIHN0cm9rZS13aWR0aD0iMiIgbWFya2VyLWVuZD0idXJsKCNhcnJvdykiLz48bGluZSBkYXRhLXNvdXJjZT0iY29tcHV0ZS0zIiBkYXRhLXRhcmdldD0icHVibGljYXRpb24iIHgxPSIxMDE1IiB5MT0iMzUwIiB4Mj0iMTA5NSIgeTI9IjMwNy41IiBzdHJva2U9IiM2MjZkN2EiIHN0cm9rZS13aWR0aD0iMiIgbWFya2VyLWVuZD0idXJsKCNhcnJvdykiLz48bGluZSBkYXRhLXNvdXJjZT0iY29tcHV0ZS00IiBkYXRhLXRhcmdldD0icHVibGljYXRpb24iIHgxPSIxMDE1IiB5MT0iNDMyIiB4Mj0iMTA5NSIgeTI9IjMwNy41IiBzdHJva2U9IiM2MjZkN2EiIHN0cm9rZS13aWR0aD0iMiIgbWFya2VyLWVuZD0idXJsKCNhcnJvdykiLz48bGluZSBkYXRhLXNvdXJjZT0iY29tcHV0ZS01IiBkYXRhLXRhcmdldD0icHVibGljYXRpb24iIHgxPSIxMDE1IiB5MT0iNTE0IiB4Mj0iMTA5NSIgeTI9IjMwNy41IiBzdHJva2U9IiM2MjZkN2EiIHN0cm9rZS13aWR0aD0iMiIgbWFya2VyLWVuZD0idXJsKCNhcnJvdykiLz48bGluZSBkYXRhLXNvdXJjZT0icHVibGljYXRpb24iIGRhdGEtdGFyZ2V0PSJzYXZlZCIgeDE9IjEyNjAiIHkxPSIzMDcuNSIgeDI9IjEzMTAiIHkyPSIzMDcuNSIgc3Ryb2tlPSIjNjI2ZDdhIiBzdHJva2Utd2lkdGg9IjIiIG1hcmtlci1lbmQ9InVybCgjYXJyb3cpIi8+PC9zdmc+#:/static-routes"
                 }
               }
             }
@@ -5798,6 +6010,10 @@ data:
                     "-1": {
                       "text": "Unknown",
                       "color": "#8e969f"
+                    },
+                    "-5": {
+                      "text": "Queue locked",
+                      "color": "#e02f44"
                     }
                   }
                 }
@@ -5827,6 +6043,10 @@ data:
                           "-1": {
                             "text": "Unknown",
                             "color": "#8e969f"
+                          },
+                          "-5": {
+                            "text": "Queue locked",
+                            "color": "#e02f44"
                           }
                         }
                       },
@@ -5928,6 +6148,10 @@ data:
                           "-1": {
                             "text": "Unknown",
                             "color": "#8e969f"
+                          },
+                          "-5": {
+                            "text": "Queue locked",
+                            "color": "#e02f44"
                           }
                         }
                       }
@@ -5958,6 +6182,10 @@ data:
                           "-1": {
                             "text": "Unknown",
                             "color": "#8e969f"
+                          },
+                          "-5": {
+                            "text": "Queue locked",
+                            "color": "#e02f44"
                           }
                         }
                       }
@@ -5988,6 +6216,10 @@ data:
                           "-1": {
                             "text": "Unknown",
                             "color": "#8e969f"
+                          },
+                          "-5": {
+                            "text": "Queue locked",
+                            "color": "#e02f44"
                           }
                         }
                       },
@@ -6035,6 +6267,10 @@ data:
                           "-1": {
                             "text": "Unknown",
                             "color": "#8e969f"
+                          },
+                          "-5": {
+                            "text": "Queue locked",
+                            "color": "#e02f44"
                           }
                         }
                       }
@@ -6065,6 +6301,10 @@ data:
                           "-1": {
                             "text": "Unknown",
                             "color": "#8e969f"
+                          },
+                          "-5": {
+                            "text": "Queue locked",
+                            "color": "#e02f44"
                           }
                         }
                       }
@@ -6095,6 +6335,10 @@ data:
                           "-1": {
                             "text": "Unknown",
                             "color": "#8e969f"
+                          },
+                          "-5": {
+                            "text": "Queue locked",
+                            "color": "#e02f44"
                           }
                         }
                       }
@@ -6125,6 +6369,10 @@ data:
                           "-1": {
                             "text": "Unknown",
                             "color": "#8e969f"
+                          },
+                          "-5": {
+                            "text": "Queue locked",
+                            "color": "#e02f44"
                           }
                         }
                       },
@@ -6226,6 +6474,10 @@ data:
                           "-1": {
                             "text": "Unknown",
                             "color": "#8e969f"
+                          },
+                          "-5": {
+                            "text": "Queue locked",
+                            "color": "#e02f44"
                           }
                         }
                       }
@@ -6256,6 +6508,10 @@ data:
                           "-1": {
                             "text": "Unknown",
                             "color": "#8e969f"
+                          },
+                          "-5": {
+                            "text": "Queue locked",
+                            "color": "#e02f44"
                           }
                         }
                       }
@@ -6286,6 +6542,10 @@ data:
                           "-1": {
                             "text": "Unknown",
                             "color": "#8e969f"
+                          },
+                          "-5": {
+                            "text": "Queue locked",
+                            "color": "#e02f44"
                           }
                         }
                       },
@@ -6333,6 +6593,10 @@ data:
                           "-1": {
                             "text": "Unknown",
                             "color": "#8e969f"
+                          },
+                          "-5": {
+                            "text": "Queue locked",
+                            "color": "#e02f44"
                           }
                         }
                       }
@@ -6363,6 +6627,10 @@ data:
                           "-1": {
                             "text": "Unknown",
                             "color": "#8e969f"
+                          },
+                          "-5": {
+                            "text": "Queue locked",
+                            "color": "#e02f44"
                           }
                         }
                       }
@@ -6393,6 +6661,10 @@ data:
                           "-1": {
                             "text": "Unknown",
                             "color": "#8e969f"
+                          },
+                          "-5": {
+                            "text": "Queue locked",
+                            "color": "#e02f44"
                           }
                         }
                       }

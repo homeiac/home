@@ -49,6 +49,12 @@ def exported(raw: str) -> str:
             f'(({stamp} > time() - 90) and ({stamp} <= time() + 5))')
 
 
+def queue_value(raw: str) -> str:
+    """Queue failures cannot borrow independent reporter freshness."""
+    available=metric('queue_observation_available',',reason="available"')
+    return exported(f'({raw}) and on(job,instance,scope,stage) ({available} == 1)')
+
+
 def observed(raw: str, component: str, node: str) -> str:
     labels = f',component="{component}",node="{node}"'
     clock = metric('flow_observed_timestamp_seconds', labels)
@@ -94,11 +100,19 @@ def saved_rate(node: str | None = None) -> str:
     return f'sum(max by(backend) ({qualified})) * 60'
 
 
+def copy_snapshot(node: str, kind: str) -> str:
+    """Last bound copy metadata remains an as-of snapshot, not current activity."""
+    labels=f',component="preparation_bytes",node="{node}",kind="{kind}"'
+    raw=metric('flow_items',labels)
+    available=metric('flow_observation_available',f',component="preparation_bytes",node="{node}",reason="verified_snapshot"')
+    return f'max({exported(f"({raw}) and on(job,instance,scope,stage,component,node) ({available} == 1)")})'
+
+
 def build() -> dict:
     """One fixed topology, percentage placement, scalar alias per field, no motion."""
     targets, elements, overrides, bindings = [], [], [], {}
     routes = []
-    unknown = {'type': 'value', 'options': {'-1': {'text': 'Unknown', 'color': '#8e969f'}}}
+    unknown = {'type': 'value', 'options': {'-1': {'text': 'Unknown', 'color': '#8e969f'},'-5':{'text':'Queue locked','color':'#e02f44'}}}
 
     def place(x: float, y: float, w: float, h: float) -> dict:
         return {'left': 100*x/WIDTH, 'right': 100*(WIDTH-x-w)/WIDTH,
@@ -123,6 +137,9 @@ def build() -> dict:
         # Only this display expression receives the negative sentinel. It never
         # enters a producer, arithmetic, rates or any other target expression.
         display = f'({query}) or on() vector(-1)'
+        if name in ('Registered videos','Unfinished sources','Accepted evidence','All useful rate','Unattributed useful rate') or name.endswith(' useful rate'):
+            locked=exported(metric('queue_observation_available',',reason="queue_read_locked"')+' == 0')
+            display=f'({query}) or on() (max({locked}) * 0 - 5) or on() vector(-1)'
         targets.append({'refId': ref, 'expr': display, 'legendFormat': name,
                         'instant': True, 'range': False, 'format': 'time_series'})
         bindings[name] = {'refId': ref, 'query': query}
@@ -156,9 +173,9 @@ def build() -> dict:
     value('Reporter age',f'time() - max({metric("exporter_timestamp_seconds")})',1210,27,210,32,'s',0,size=18)
 
     library = box('library','Library',15,225,155,165)
-    value('Registered videos',f'max({exported(metric("eligible"))})',20,268,145,38,size=22)
+    value('Registered videos',f'max({queue_value(metric("eligible"))})',20,268,145,38,size=22)
     text('library-unit','registered videos',20,307,145,22,14,'#9ba3ae')
-    pending = f'sum(max by(state) ({exported(metric("items", ",state=~\"pending|running|blocked_source\""))}))'
+    pending = f'sum(max by(state) ({queue_value(metric("items", ",state=~\"pending|running|blocked_source\""))}))'
     value('Unfinished sources',pending,20,339,145,28,'suffix: left',0,size=17)
 
     prep = box('preparation','Prepare & copy',225,90,190,165)
@@ -188,20 +205,14 @@ def build() -> dict:
 
     text('ready-rate-label','Ready/min',475,307,67,20,10,align='left')
 
-    remote_nodes = NODES[1:]
-    def grouped_count(component: str, kind: str) -> str:
-        # Addition is deliberately complete-only: if one node is unobserved,
-        # the group is unknown instead of an understated measured zero.
-        return '(' + ' + '.join('('+count(component,node,kind)+')' for node in remote_nodes) + ')'
-    remote_prep = box('remote-preparation','Remote prepare',225,330,190,125)
+    remote_prep = box('remote-preparation','Prep · Still host',225,330,190,125)
     value('Remote preparation processes',grouped_count('preparation','active_processes'),292,376,118,30,'locale',size=16)
-    text('remote-alive-label','Alive',230,376,60,30,11,align='left')
-    text('remote-prepare-scope','Originals → same-node cache',230,410,180,23,12,'#9ba3ae')
-    remote_cache = box('remote-cache','Node-local cache',475,330,170,125)
+    text('remote-prepare-scope','Originals → physical host',230,410,180,23,12,'#9ba3ae')
+    remote_cache = box('remote-cache','Still-host cache',475,330,170,125)
     elements[-1]['config']['size'] = 13
-    value('Remote ready caches',grouped_count('ready','runnable_sources'),480,371,160,35,size=22)
-    text('remote-ready-unit','whole-source cache entries',480,412,160,22,12,'#9ba3ae')
-    text('remote-ready-note','Partial copy is not whole-ready',438,462,240,25,12,'#9ba3ae')
+    value('Still host staged bytes',copy_snapshot('still-fawn-host/cpu','retained_staged_prefix_bytes'),480,371,160,35,'binB',1,size=20)
+    text('remote-ready-unit','Retained staged bytes',480,412,160,22,11,'#9ba3ae')
+    text('remote-ready-note','Staged is not ready',480,438,160,16,10,'#9ba3ae')
 
     compute_boxes = []
     for i,node in enumerate(NODES):
@@ -228,12 +239,16 @@ def build() -> dict:
     text('publication-note','Mac-owned publication lane',1080,402,195,25,13,'#9ba3ae')
 
     saved = box('saved','Saved',1310,225,120,165)
-    value('Accepted evidence',f'max({exported(metric("items", ",state=\"complete\""))})',1315,268,110,38,size=22)
+    value('Accepted evidence',f'max({queue_value(metric("items", ",state=\"complete\""))})',1315,268,110,38,size=22)
     text('saved-unit','new videos',1315,307,110,22,14,'#9ba3ae')
     value('All useful rate',saved_rate(),1315,341,110,29,'suffix: /min',2,size=18)
     arrow(library,prep);arrow(prep,ready);arrow(ready,compute_boxes[0])
     arrow(library,remote_prep);arrow(remote_prep,remote_cache)
-    for group in compute_boxes[1:]:arrow(remote_cache,group)
+    arrow(remote_cache,compute_boxes[1])
+    upload=box('cache-upload','Mac cache uploads',450,465,240,45)
+    elements[-1]['config']['size']=13
+    arrow(prep,upload)
+    for group in compute_boxes[2:]:arrow(upload,group)
     for group in compute_boxes:arrow(group,publication)
     arrow(publication,saved)
 
@@ -283,11 +298,7 @@ def build() -> dict:
     text('prep-detail-heading','Preparation / copy by executor and destination',20,0,1350,55,20,align='left')
     headers=[('Backend',20,180),('Originals → cache',210,300),('Own phase',530,190),('Staged snapshot',740,160),('Target',915,140),('Verified',1070,150),('Bytes age',1240,160)]
     for title,x,w in headers:text('column-'+title,title,x,70,w,45,13,'#9ba3ae')
-    def snapshot_count(node,kind):
-        labels=f',component="preparation_bytes",node="{node}",kind="{kind}"'
-        raw=metric('flow_items',labels)
-        available=metric('flow_observation_available',f',component="preparation_bytes",node="{node}",reason="verified_snapshot"')
-        return f'max({exported(f"({raw}) and on(job,instance,scope,stage,component,node) ({available} == 1)")})'
+    snapshot_count=copy_snapshot
     for i,node in enumerate(('mac-cpu','still-fawn-host/cpu')):
         y=150+i*155
         text('route-backend-'+node,NAMES[node],20,y,180,65,18,align='left')

@@ -26,6 +26,7 @@ METRIC_NAMES = ('knowledge_index_video_active_workers', 'knowledge_index_video_a
 TIMING_METRICS = ('constraint_observation_available', 'closed_cycle_seconds', 'closed_cycle_outputs', 'closed_cycle_count', 'measured_window_seconds', 'measured_window_start_timestamp_seconds', 'measured_window_end_timestamp_seconds', 'eligible_remaining', 'excluded_remaining', 'conditional_seconds_remaining', 'measured_outputs_per_second', 'queue_asof_timestamp_seconds', 'coordination_idle_seconds', 'allowance_hard_end_timestamp_seconds', 'latest_dispatch_timestamp_seconds', 'renewal_review_timestamp_seconds', 'renewal_owner', 'source_budget_bytes', 'source_rate_limit_bytes_per_second', 'constraint_asof_timestamp_seconds')
 METRIC_NAMES += tuple('knowledge_index_video_'+name for name in TIMING_METRICS)
 METRIC_NAMES += pipeline_metrics.METRIC_NAMES + source_policy_metrics.METRIC_NAMES + flow_metrics.METRIC_NAMES
+METRIC_NAMES += ('knowledge_index_video_queue_observation_available','knowledge_index_video_queue_observation_attempt_timestamp_seconds',)
 METRIC_NAMES += ('knowledge_index_video_execution_attribution','knowledge_index_video_saved_outputs_per_second','knowledge_index_video_saved_output_rate_available')
 
 OBSERVATION_CONFIG_KEYS = frozenset(('pipeline_observation','pipeline_feeder_progress',
@@ -157,8 +158,8 @@ def verified_extent(progress_root,completed):
     return seconds
 
 
-def snapshot(config):
-    """Keep queue scope, closed diagnostic work and evidence units separate."""
+def queue_snapshot(config: dict) -> tuple:
+    """One authoritative read transaction; only lock availability is isolated."""
     with closing(sqlite3.connect(Path(config['queue']).resolve().as_uri()+'?mode=ro',uri=True)) as db:
         db.execute('BEGIN')
         counts=dict(db.execute('SELECT state,count(*) FROM jobs GROUP BY state'))
@@ -173,6 +174,33 @@ def snapshot(config):
                 except ImportError:from library_projection import remaining_seconds
                 whole=remaining_seconds(db,config['library_projection'])
             except (OSError,ValueError,KeyError,TypeError,ImportError):whole=None
+    return counts,execution,meta,n,duration,strata,whole
+
+
+def independent_snapshot(config: dict, reason: str) -> dict:
+    """Keep native component observations alive when the queue read is locked."""
+    observed=time.time();progress=None
+    if config.get('household_progress'):
+        path=Path(config['household_progress'])
+        if path.exists():progress=json.loads(path.read_text())
+    active=None
+    try:active=household_activity(progress,observed)
+    except (KeyError,TypeError,ValueError):pass
+    return {'queue_available':False,'queue_fault':reason,'observed':observed,
+            'flow':flow_metrics.load(config,progress,observed),
+            'pipeline_live':pipeline_metrics.live(config,progress,observed),
+            'pipeline_observation':pipeline_metrics.load(config),
+            'source_policy':source_policy_metrics.load(config),
+            'active_workers':active,'worker_state':household_state(progress,active) if progress is not None else 'library_worker_observation_unavailable'}
+
+
+def snapshot(config):
+    """Keep queue scope, closed diagnostic work and evidence units separate."""
+    try:counts,execution,meta,n,duration,strata,whole=queue_snapshot(config)
+    except sqlite3.OperationalError as error:
+        code=getattr(error,'sqlite_errorcode',None)
+        if code is None or code & 255 not in (sqlite3.SQLITE_BUSY,sqlite3.SQLITE_LOCKED):raise
+        return independent_snapshot(config,'queue_read_locked')
     if set(counts)-{'blocked_source','reused','withheld_metadata','running','complete','failed','pending'}:
         raise ValueError('unknown_queue_state')
     receipt=json.loads(Path(config['joint_receipt']).read_text())
@@ -250,6 +278,16 @@ def render(data):
     pipeline_metrics.render(data.get('pipeline_observation', {'reason':'not_configured'}),gauge,base)
     pipeline_metrics.render_live(data.get('pipeline_live', {}),gauge,base)
     source_policy_metrics.render(data.get('source_policy', {'reason':'not_configured'}),gauge,base)
+    available=data.get('queue_available',True)
+    gauge('queue_observation_available','Authoritative queue read availability; not an item count.',[({**base,'reason':'available' if available else data['queue_fault']},int(available))])
+    gauge('queue_observation_attempt_timestamp_seconds','Queue read attempt completion, not last successful queue progress.',[(base,data['observed'])])
+    if not available:
+        gauge('exporter_timestamp_seconds','Reporter observation time; queue availability is separate.',[(base,data['observed'])])
+        if data['active_workers'] is not None:
+            gauge('active_workers','Current observed video worker processes by scope.',[({**base,'backend':'mac-cpu'},data['active_workers'])])
+        gauge('worker_state','Reported queue operating state.',[({**base,'state':data['worker_state']},1)])
+        gauge('saved_output_rate_available','Native acceptance times are valid for the complete scope; unknown executors retain their own component.',[(base,0)])
+        return '\n'.join(lines)+'\n'
     states=('blocked_source','reused','withheld_metadata','running','complete','failed','pending')
     # SQL claim state remains authoritative even when process occupancy is unknown.
     gauge('items','Registered video job dispositions; running is a durable claim, not process occupancy.',[({**base,'state':s},data['counts'].get(s,0)) for s in states])
@@ -257,7 +295,7 @@ def render(data):
     gauge('source_seconds','Known metadata duration in seconds; unprobed unknown remains excluded.',[(base,data['source_seconds'])])
     gauge('inventory_timestamp_seconds','Native scope snapshot time, distinct from exporter heartbeat.',[(base,data['inventory_observed'])])
     gauge('progress_timestamp_seconds','Last durable queue registration/progress.',[(base,data['queue_updated'])])
-    gauge('exporter_timestamp_seconds','Successful aggregate readback time.',[(base,data['observed'])])
+    gauge('exporter_timestamp_seconds','Reporter observation time; queue availability is separate.',[(base,data['observed'])])
     if data['active_workers'] is not None:
         gauge('active_workers','Current observed video worker processes by scope.',[({**base,'backend':'mac-cpu'},data['active_workers'])])
     gauge('worker_state','Reported queue operating state.',[({**base,'state':data['worker_state']},1)])
@@ -356,6 +394,6 @@ def main():
     data=snapshot(config);text=render(data)
     if a.out:a.out.write_text(text)
     if a.ssh_host:publish(text,a.ssh_host)
-    print(json.dumps({'eligible':data['eligible'],'counts':data['counts'],'diagnostic_new':data['diagnostic_new'],'observed':data['observed'],'execution_attribution':data['execution_attribution']}))
+    print(json.dumps({'eligible':data.get('eligible'),'counts':data.get('counts'),'diagnostic_new':data.get('diagnostic_new'),'observed':data['observed'],'queue_fault':data.get('queue_fault'),'execution_attribution':data.get('execution_attribution')}))
 
 if __name__=='__main__':main()
