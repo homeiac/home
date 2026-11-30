@@ -139,7 +139,8 @@ OPERATORS = {
         "Local Bonsai + Luna captions",
         "All caption producers",
         "media versions",
-        "First retained caption",
+        "First retained caption. 2026-11-30 19:47 UTC eligibility review: 0 of 667 dispatchable. "
+        "112 covered by copy rule, 549 trashed, 1 health-excluded, 5 video source errors with no exact Immich row.",
     ),
     "summary": Operator(
         "Media summary writing",
@@ -280,7 +281,9 @@ def _provider(workloads, key):
         worker_unit = "Active album workers"
     elif key == "library-captions":
         stamp = maximum("knowledge_index_last_run_timestamp_seconds")
-        left = 'max(knowledge_index_caption_coverage{coverage="neither"} and on(instance,job) (knowledge_index_exporter_success == 1))'
+        # An exact gap does not establish native availability, health or copy
+        # eligibility. Only an empty fresh gap set proves zero dispatchable gaps.
+        left = f"({_caption_gaps()} == 0)"
         ttl = 900
     elif key == "summary":
         stamp = maximum("media_pipeline_heartbeat_timestamp_seconds")
@@ -407,7 +410,18 @@ STATE = {
     12: "Service down",
     13: "Output measurement unavailable",
     14: "Fleet scope covered",
+    15: "Dispatch eligibility unknown",
+    16: "No exact caption gaps",
 }
+
+
+def _caption_gaps():
+    """Keep the successful catalog read and its clock on the same exporter."""
+    return (
+        'max(knowledge_index_caption_coverage{coverage="neither"} '
+        'and on(instance,job,hostname) (knowledge_index_exporter_success == 1) '
+        'and on(instance,job,hostname) (' + fresh("knowledge_index_last_run_timestamp_seconds", 900) + '))'
+    )
 
 
 def _state(key, stamp, remaining, worker):
@@ -442,6 +456,8 @@ def _state(key, stamp, remaining, worker):
     elif key == "semantic":
         measured = "max(knowledge_index_action_backfill_verified_throughput_measured)"
         current.append(_current(f"(({measured} == 0)*0 + 13)", stamp))
+    elif key == "library-captions":
+        current.append(f"16 - sgn({_caption_gaps()} >= 0)")
     elif key == "frigate":
         current.append(_current("12 - max(photo_frigate_service_up)", stamp))
     elif key in {"planner", "age", "reuse", "downstream"}:
@@ -501,7 +517,7 @@ def operator_table(panel, workloads, *, y):
             else {
                 "cricket": "album jobs",
                 "immich": "queue operations",
-                "library-captions": "media versions",
+                "library-captions": "dispatchable media versions",
                 "summary": "items",
             }.get(key, "Unknown")
         )
@@ -528,6 +544,12 @@ def operator_table(panel, workloads, *, y):
         # Each side is exactly one sample with value one. group_left copies the
         # numeric label, not a source's identity; missing fields preserve the row.
         row = _label("vector(1)", static)
+        if key == "library-captions":
+            # Keep the live raw count visible beside the eligible-work column.
+            # The historical eligibility check only describes its dated cohort.
+            gap = _numeric_label("raw_gaps", _caption_gaps())
+            row = (f'label_replace(({row} * on() group_left(raw_gaps) {gap}), '
+                   '"remaining_unit", "dispatchable versions · raw gaps: $1", "raw_gaps", "(.+)")')
         for field, value in measures.items():
             row = f"({row} * on() group_left({field}) {_numeric_label(field, value)})"
         rows.append(row)

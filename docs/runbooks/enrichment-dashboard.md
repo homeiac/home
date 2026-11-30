@@ -35,4 +35,8 @@ The six cards and two backend charts use the original Photo processing row as th
 
 After the photo geometry fleet covers the entire current inventory and its base queue drains, panels 9120 and 9147 continue to show the base producer’s measured five-minute cold-save rate. Recent saves roll out of that window before it reaches zero. Missing scope, backlog or rate evidence leaves a gap when the worker heartbeat expires. Current worker counts still require a fresh process observation.
 
+In panel 9130, **Combined library captions** reports the live count of exact media versions missing both captions under **Remainder unit**. **Remaining** counts versions eligible for dispatch. A fresh empty coverage gap proves zero eligible. A nonempty gap needs a native eligibility check. The dated check in **Output scope** applies only to the cohort reviewed at that time, even if a later cohort has the same size.
+
+The November 30, 2026 review matched the 19:45–19:47 UTC catalog cohort to native availability at 19:47 UTC. Of 667 exact gaps, 112 had an existing caption under the library’s album-copy rule, 549 were trashed, one was health-excluded and five videos had recorded source errors with no matching current Immich row. The review found zero dispatchable versions. Catalog and native observations had separate cutoffs. The library’s copy rule uses name, size and annual-folder mapping.
+
 The downstream action row (9284) counts distinct committed local projection batches. Panels 9291 and 9292 keep this all-worker measurement separate from library-wide action coverage. Panel 9293 shows how many sources and evidence rows the checkpoint retained. Library queue size, failures and ETA require their own execution ledger.

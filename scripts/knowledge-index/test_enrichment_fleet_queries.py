@@ -61,7 +61,41 @@ def query_fixtures():
             for i in (9120, 9121, 9130) for t in panels[i]["targets"]
         ],
     }
-    return {"rule_files":[], "tests":[*fleet_cases, *closed_geometry_cases(panels, geometry), executive]}
+    return {"rule_files":[], "tests":[*fleet_cases, *closed_geometry_cases(panels, geometry),
+                                     *caption_eligibility_cases(panels), executive]}
+
+
+def caption_eligibility_cases(panels):
+    """Read the exact caption row that Grafana presents, including unavailable native evidence."""
+    actual = panels[9130]["targets"][0]["expr"]
+    labels = 'job="index",instance="exporter",hostname="catalog"'
+    for name, gaps, success, clock, displayed, eligible, state in [
+        ("same total cannot prove it is the previously reviewed cohort", 667, 1, 1800, "667", "Unknown", "15"),
+        ("new gaps need native classification", 668, 1, 1800, "668", "Unknown", "15"),
+        ("no exact gaps proves exhaustion for these versions", 0, 1, 1800, "0", "0", "16"),
+        ("missing source leaves live gaps and eligible count unknown", None, 1, 1800, "Unknown", "Unknown", "Unobserved"),
+        ("failed source leaves live gaps and eligible count unknown", 0, 0, 1800, "Unknown", "Unknown", "Unobserved"),
+        ("expired catalog leaves live gaps and eligible count unknown", 0, 1, 600, "Unknown", "Unknown", "8"),
+    ]:
+        wanted = 'vector(1)'
+        for label, value in {
+            "workload":"Combined library captions", "remaining":eligible, "state":state,
+            "remaining_unit":f"dispatchable versions · raw gaps: {displayed}",
+        }.items():
+            wanted = f'label_replace({wanted}, "{label}", "{value}", "", "")'
+        observations = {
+            f'knowledge_index_caption_coverage{{{labels},coverage="neither"}}': gaps,
+            f'knowledge_index_exporter_success{{{labels}}}': success,
+            f'knowledge_index_last_run_timestamp_seconds{{{labels}}}': clock,
+        }
+        yield {
+            "name":name, "interval":"1m",
+            "input_series":[{"series":k,"values":f"{v}x30"} for k,v in observations.items() if v is not None],
+            "promql_expr_test":[{
+                "expr": f"count(({actual}) and on(workload,remaining,state,remaining_unit) ({wanted}))",
+                "eval_time":"30m", "exp_samples":[{"labels":"{}", "value":1}],
+            }],
+        }
 
 
 def closed_geometry_cases(panels, geometry):
