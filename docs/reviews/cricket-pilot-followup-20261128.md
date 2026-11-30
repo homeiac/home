@@ -281,3 +281,157 @@ unadmitted. Injected access callbacks are not a deployed authority. Keep the hum
 pilot and future bounded real-evidence validation separate; do not describe this
 decision as useful-highlight or fleet-scale verification. Practical findings are
 reconciled into S02/S04, the storage design and the coordinated-work skill guidance.
+
+## First human pilot feedback, November 29
+
+The implementation owner reports the first user review of DEV-1: actor and batting
+role identified, and the prompted moment explicitly adjudicated not out. The user
+described informal introductory practice rules for that session. This is attributed
+human feedback, not a manager media evaluation or an official-match ruling. The
+prompted viewing window is not an exact event boundary. Continued participation
+must not become a universal not-out inference.
+
+The owner retained the private correction separately from the original packet and
+suggestions. This advances CP01 from awaiting all feedback to partial human review;
+further videos, precise localization and the real correction/query round-trip remain
+open. No production correction, canonical publication or inference was reported.
+The generic acceptance guidance now separates observation, scoped context/rules and
+adjudication, with a context-changing counterexample instead of a new cricket heuristic.
+
+### Motion evidence remains missing
+
+The user next asked whether motion tracking demonstrates a batting motion. The
+implementation owner inspected retained DEV-1 evidence without new extraction,
+inference or live reads: all 30 suggestions lack non-null subject location,
+tracking, pose/keypoints and delivery-start fields. The prompted candidates repeat
+caption-based batting labels; one rationale describes holding a bat/stance rather
+than an observed swing. The owner also distinguishes the existing sampled-crop
+identity-continuity helper from a measured swing trajectory. No tracking evidence
+was retained in these proposals.
+
+This establishes a gap in retained motion/localization evidence, not absence of
+the action. User-reviewed actor/role/outcome remains separate from measured motion
+and exact boundaries. The next implementation proposal must address the requested
+motion claim with adequate temporal evidence and explicit uncertainty; no particular
+model or new execution scope is selected by this finding. Carry durable source-timed
+frame/evidence reuse and actual-path tracing into that proposal. CP01's useful
+localization and correction/query round-trip remain open; static activity labels
+or the helper's name cannot close them. These are owner-reported findings, not a
+manager inspection of private media or a semantic accuracy result.
+
+### Sequencing correction following direct user instruction
+
+The user then explicitly instructed the implementation owner to start scaling the
+CPU-oriented motion work. Repeatedly recording the missing temporal evidence while
+asking the user to locate moments was a sequencing failure, including in manager
+guidance. The implementation owner reported starting a bounded motion-localization
+implementation/pilot with targeted research/challenge and CPU-owner coordination,
+reusing the durable producer and tracing design. This is execution intent under
+direct user authorization, not a completed pilot or measured scalability result.
+No broad discovery restart or new manager paperwork gate is required for that named
+scope. Candidate motion, confirmed swing, identity and outcome remain separate;
+existing resource ownership and production publication boundaries still apply.
+
+### Multiple participants and existing schema seams
+
+The user explicitly requires the shared life-stage-action model: separate scoped
+people, timed actions and supported participant relationships. The manager verified
+the merged `memory-acceptance/openlabel_album.py` action/role relations, native face
+binder, card projection, validation and revision writer at `be6afb1`, and the cricket
+adapter's reuse of that module. Photo marked-caption offsets are text positions,
+not video timestamps. These seams do not by themselves implement anonymous temporal
+track publication or make a track a native person ID.
+
+Knowledge Index supplied branch-only `group_activity.py` observation, grouping and
+reader seams plus projection verification from PR #307 at `98de2041`. Reuse their
+participant/target semantics, not a photo-specific inference method or an assumption
+that this branch is merged. The implementation owner also reported a challenger
+finding that repeated-start decoding is unsuitable for its dense sampling approach
+and selected chronological decoding. That is a proposed execution choice, not a
+measured throughput result. Preserve observed clocks/geometry, durable selected
+evidence and actual stage traces while measuring access-pattern costs. Multiple
+people and independent actions must not collapse into a single scene-motion label;
+unresolved associations stay explicit. CPU start remains coordinated with the photo
+owner's current comparison window, without altering protected photo allocations.
+
+### Target coverage finding from the serial pass
+
+The implementation owner subsequently reports 14 chunks processing the DEV-1
+timeline from 0 to 407.928 seconds and 33 unreviewed movement episodes. Continuity
+reinterpretation reused saved poses in 0.252 seconds with no model or video-decode
+calls. These are owner measurements, not independently verified manager results.
+Processed timeline coverage does not establish action recall or sufficient subject
+coverage: the owner found target-pose coverage in only 3 of 233 sampled frames in
+one wide-shot window despite a visible batter.
+
+A same-model tiled rescue recovered the target pose in three retained JPEG samples;
+the owner then started a serial affected-window pass. This is provisional feasibility
+evidence, not a motion/identity result. Retained JPEG reuse avoids original-video
+decoding but does not eliminate new model work. Preserve the new input/tile profile
+and geometry correspondence. Several children carry bats; the user's reviewed
+identity remains scoped to the reviewed participant/window. The generic acceptance
+rule now requires outcome-relevant subject coverage rather than aggregate extraction
+counts. No fleet scaling or semantic recall is claimed.
+
+### Located development moment and measured costs
+
+The owner reports completed serial preparation: 177.37 summed wall seconds and
+157.90 CPU seconds for 407.928 seconds of requested timeline union (433.928 seconds
+including overlaps), with 3,261 distinct sampled PTS and 1,243 containing any pose.
+Reported stages include person detection 66.24 seconds, composite decode 34.45
+seconds and pose 29.14 seconds; these are not a complete exclusive stage sum or
+a fleet-capacity qualification. Any-pose coverage is not target-person recall.
+
+The owner inspected a retained sequence at 274.374–275.575 seconds showing bat
+movement across the body, missed by the wrist policy, and prepared an original-audio
+preview for user review. This is an exposed development counterexample, not an
+independent semantic holdout or manager media verification. Region-flow version 2
+took 4.91 wall/3.63 CPU seconds, left 123 of 232 camera fits unknown and ranked that
+sequence eighth with false regions ahead. It is not a qualified top-three finder.
+The reported 0.136-second hash-verified restart used fail-on-call decode/flow guards.
+
+An independent source reviewer reportedly identified six issues, with fixes covering
+body geometry, tiled envelope/runtime identity, flow dependencies and ranking reuse,
+simultaneous-person suppression and optimization-safe invariants. Eleven synthetic
+tests passed under optimized Python according to the owner; no full coverage or
+production result is claimed. At this milestone code/report were uncommitted and
+the private archive was being sealed; exact-head evidence remains pending.
+
+The next demonstrated constraint is small-person localization/track geometry quality,
+not evidence for increased CPU concurrency. Supported interactions, native binding,
+real correction/query readback, canonical publication and production retention remain
+open. The reusable decision is to compare useful outcome recovery and misses alongside
+cost, and preserve cached observations independently from revised ranking policies.
+
+The owner subsequently reported sealing a private archive of 4,206 files and
+499,237,996 bytes, re-reading destination hashes/lengths and verifying restricted
+permissions. It retains failed attempts, provenance, observations, preview, SDK
+journals and an uncommitted code snapshot. The manager has not independently checked
+that archive. Human feedback on the preview and exact committed source remain pending;
+no worker process or model-server demand remained according to the owner. Raw media
+and private payloads must not be copied into the public guidance repository.
+
+### Human-confirmed practice swing
+
+The owner subsequently reports that the user labeled the located candidate a
+practice swing. The private correction binds the source and preview byte hashes;
+the owner reports independent file readback. The user confirmed the activity, not
+the owner-proposed exact interval. This is a positive batting-motion example and
+a counterexample to treating motion as a shot from a delivery. It does not establish
+ball contact, outcome or native identity. Earlier actor/role/not-out feedback remains
+separate and unsuperseded; no canonical correction/query round-trip is claimed.
+
+This exposed development example can inform acceptance fixtures but cannot become
+an independent holdout. CPU extraction/reuse is working according to the owner;
+tracking remains provisional with fragmentation, small-person localization and
+false-region gaps. The human label validates this example, not automatic ranking,
+album-wide tracking quality or additional capacity. The sealed evidence archive is
+unchanged, with feedback retained as a separate versioned record.
+
+The user then rejected the practice session as representative of the requested
+match outcome and asked for a real-match source. The owner reports choosing the
+next development candidate from cached visual setting cues rather than duration,
+with current source/access checks before preview. Those cues do not by themselves
+confirm formal rules or an outcome. Duration-only selection was inadequate; retain
+the practice evidence as a separate counterexample and assess the requested setting
+directly. This targeted selection creates neither a new holdout nor a quality result.

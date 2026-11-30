@@ -5,6 +5,12 @@ review. Apply this procedure to new workload IDs through registered adapters; do
 copy the photo/cricket model, worker counts, schema or thresholds into another job.
 Use actual service budgets when they are tighter than the trial defaults.
 
+Use [deterministic execution and layout checks](../reference/workload-execution-checks.md)
+on actual workload adapters and every declared swarm member. The CLI fails rather
+than treating a plan as execution, a stale receipt as current activity or a different
+dashboard arrangement as the requested layout. Keep proof of live adapter adoption
+separate from passing synthetic regression tests.
+
 ## 0. Let the outcome determine the decomposition
 
 For managed implementation, use the
@@ -19,7 +25,8 @@ given approvals it never received.
 Do not default to CPU, GPU, LLM, VLM, computer vision, vectors or any other tool
 family. Establish what the user must be able to do, then research how to divide
 that problem. Select methods for those subproblems; choose hardware and tune
-capacity only after the proposed methods meet the outcome. Existing deployments
+each producer once its evidence quality is adequate for the intended uses. Do not
+wait for every downstream correlation or interpretation to be solved. Existing deployments
 are candidates and constraints, not the problem definition.
 
 Outcome-led does not mean treating every approach as equally plausible. Research
@@ -28,6 +35,193 @@ baseline when they fit. Object detection, pose and tracking are direct baselines
 for locating subjects and measuring posture/movement; a general language model is
 not an interchangeable default. Model-zoo maturity supports the choice of baseline,
 while task-specific evidence establishes whether it solves this library's problem.
+
+### Combine outcome planning with bottom-up evidence production
+
+Discovery must identify both the useful answers and the reusable groundwork that
+makes many answers possible. Quickly inventory available sources and existing
+artifacts, then identify the high-reuse producers: transcription, detection,
+motion/face tracking, keyframe extraction, OCR, metadata or embeddings as applicable.
+The researcher proposes this bottom-up work alongside the outcome decomposition;
+the challenger checks omissions and whether proposed extraction supports several
+likely analyses. Do not wait for the user to enumerate obvious producers or for a
+downstream interpretation failure to expose every missing prerequisite.
+
+Use a small representative quality/cost check to choose an adequate established
+route, then start durable, resumable production across the authorized source scope.
+Time-box quick prototypes of the few plausible approaches around the uncertainty
+that changes the decision. Compare useful evidence quality, coverage and full-stage
+cost on the same representative inputs, then select the best-supported route and
+run it. Do not turn discovery into an exhaustive model tournament or keep planning
+after enough evidence supports a choice. Record the decision and material revisit
+triggers; monitor production and change course when observed failures warrant it.
+Scale the useful producer with measured resource allowance and existing controls
+while applications explore correlations and interpretations on completed evidence.
+Producer acceptance covers source/time/geometry fidelity, relevant subject/language
+coverage, uncertainty and useful retained output; it need not prove every future
+semantic query. Interpretation experiments have their own acceptance criteria.
+Conversely, producing more inadequate observations is not useful scaling.
+
+For each selected producer, name its reusable units, consumer uses, quality gate,
+full-scope workload and remaining-work estimate, storage/query contract, compute or
+service route, owner and earliest authorized start. Measure progress in unique usable
+evidence with explicit gaps, not merely attempted files. Keep per-stage tracing,
+checkpoints, current reservations and bounded controls in the first implementation.
+When the user authorizes a library-wide evidence producer, a motivating application
+or album must not silently narrow eligibility. Register the full authorized scope
+and separate consumer subsets, sampled development cohorts and long/large-source
+backlogs. Library frame/pose/tracking production remains reusable across applications;
+application-specific interpretations do not define its extraction queue.
+Independent stages can run concurrently when budgets permit. Start downstream
+experiments as usable partitions arrive; neither wait for the entire library nor
+turn production into repeated one-off manual-review exercises.
+
+For the audio task, timestamped transcription and attributed sections were reusable
+groundwork for later content decisions. Route selection must test multilingual and
+complex speech quality; local availability or CPU cost alone cannot pick the winner.
+For cricket, CPU-oriented motion/person/face tracking, durable frames and audio
+transcription are obvious candidates to assess early, with expensive identity or
+semantic interpretation kept separate where possible. These illustrate discovering
+shared evidence needs, not a mandatory pipeline for every workload. Reuse established
+route evidence while its language, source and runtime assumptions hold; broaden
+validation as production encounters new strata without restarting every decision.
+
+### Keep authorized production moving
+
+Once a producer is qualified for its stated evidence scope, run resumable production
+within the current resource agreement. A completed batch is a checkpoint, not a new
+discovery or user-approval gate. Honor an explicitly requested starting concurrency;
+record actual ready, input-waiting, CPU-active and completed workers separately.
+Do not silently replace the requested count with a serial ramp. Adjust the added
+work from observed useful output, actual failures and protected workload outcomes.
+
+Before dispatch, the implementation owner verifies the exact runtime/model paths,
+required session registration, source/profile binding, disjoint claims, output
+adoption and owned-process cleanup using the launcher that will actually run. Check
+its effective controls against the current policy; prose changes do not update an
+old executable. Fence or clearly deprecate obsolete launchers so a fresh agent
+cannot accidentally restore superseded stop rules. Preserve historical receipts.
+
+For finite resource windows, record the resource owner, producer owner, cumulative
+byte/work limits, latest dispatch, cleanup deadline and a renewal-review time early
+enough to decide continuation before expiry. The two owners review fresh source and
+peer evidence and arrange continuation or a named competing-work handoff while
+production is still running. Ordinary coordination within ongoing user scope must
+not wait for another human message. Never silently extend an expired limit: if
+renewal is unresolved, drain the affected increment and record administrative idle
+time, the missing decision and responsible owner. Resume through that owner as soon
+as the constraint is resolved; do not call a missing handoff a capacity failure.
+
+The manager verifies actual process/progress evidence and increasing durable output,
+rather than treating a plan, sent message or configured worker count as execution.
+When ready authorized work is idle, resolve the concrete barrier with its owner.
+Keep unrelated qualified producers and downstream consumers moving. Do not add a
+new checkpoint for each normal batch or delay useful work while documenting a lesson.
+
+Require launcher-level regression cases for missing session/runtime prerequisites,
+pressure/swap warnings with continuing useful output, expired bounds without an
+extension, restart with unreaped children, and idempotent adoption after interruption.
+The continuation record must also demonstrate a renewal decision before expiry or
+an explicit bounded drain/idle/handoff outcome. Record these as implemented evidence,
+not as proof supplied by this playbook. Report verified changes, material output or
+an actionable blocker; repeated status relays do not fulfill management ownership.
+
+### Establish interpretable evidence before dependent decisions
+
+Work backward from the requested answer or transformation to the minimum
+interpretable evidence it needs. Name the representation, its required coverage,
+how it will be qualified, and the dependency order **before selecting compute or
+making a content-dependent edit**. Recover suitable existing evidence first;
+produce missing evidence instead of inferring meaning from workflow conventions.
+When a concrete evidence gap blocks the requested result, make the next bounded
+slice produce that evidence under the available authorization. A gap register is
+not progress by itself. Do not keep handing empty or inadequate candidates to the
+user to discover the moments, entities or answers the system was asked to locate.
+Reuse approved design and storage/telemetry mechanisms, and use targeted research
+and challenge to resolve execution choices without restarting broad discovery.
+Human review can qualify candidates; it should not silently replace the missing
+discovery capability. Measure useful evidence produced, coverage and resource cost
+before calling the route fast or scalable.
+The researcher must discover these prerequisites without waiting for the user to
+name transcription, OCR, tracks, keyframes or structured observations. Choose only
+representations that can support the particular claim; none is a universal first step.
+
+The reusable output is **addressable evidence units with attributed properties**,
+not merely a whole-file description. Give each unit a stable reference, source/version
+binding, temporal or spatial extent where applicable, typed content attributes,
+participant/entity references, provenance and uncertainty. Bind each attribute to
+the unit or participant it describes; co-occurrence does not establish attribution.
+Keep raw observations, derived interpretations and human corrections independently
+versioned so applications can revise attributes or identity mappings without repeating
+compatible expensive extraction. Missing attributes remain explicit gaps.
+
+Derive the units and order from the outcome: audio may need sections, utterances,
+sound events and speaker references; images may need regions and depicted entities;
+video may need frame observations, tracks and events. Plain transcript text alone
+does not establish speaker attribution or reusable segment semantics; reuse qualified
+attributed or structured transcripts when available. Distinguish a local
+speaker/track label, a proposed cross-source match and a confirmed person mapping.
+Unresolved identities stay usable as anonymous scoped references and can be mapped
+later without relabeling the original observations. Do not prescribe an extractor
+or require every modality for every analysis.
+
+Use native or self-describing identity evidence before asking the user to label
+every entity. Content can support automatic attribution under the task's authorized
+policy: for example, a source-linked self-introduction may name a speaker cluster.
+Retain the exact claim/span, attributed speaker, method and uncertainty; distinguish
+self-identification from someone else's introduction, a mention, quotation or an
+uncertain recognized name. Later cross-source matching is a separate claim. Human
+correction remains available; human naming is not mandatory for every supported
+attribution, and an automatic attribution does not create a native identity record.
+
+Names and aliases are attributes, not entity keys. Include a namesake fixture:
+two distinct entities share a name, receive different user-supplied aliases and
+remain separate under later matching or label changes. Retain explicit user
+separation as a versioned correction constraint; a matching name must not override
+it. Correct labels and mappings without repeating compatible extraction or upgrading
+the confidence of the underlying observations.
+
+Transcription was a missing prerequisite in the recording-edit incident linked
+below, not the generic pipeline. Whatever representation is selected, qualify its
+content, attribution and boundary precision before relying on it for a dependent
+transformation. Filenames, alignment, project metadata and repeated structure can
+establish placement without establishing meaning or edit intent.
+
+Before applying a category-dependent transformation, test a positive example and a
+near miss that must be preserved. For example, general feedback after an interview
+is not necessarily personal feedback about the interviewer. Include ambiguous
+targets, negation and code switching when relevant. Retain the user's rejection as
+invalidating evidence for dependent interpretations and edit candidates; preserve
+the raw evidence and do not reuse the rejected candidate as an accepted example.
+Follow verified source lineage into copies/exports so a changed file identifier
+cannot silently revive a rejected interpretation. Bind transfer to verified source
+versions and measured interval/region correspondence, retaining drift and mapping
+uncertainty. Carry the original rejection and provenance to the supported overlap;
+apply its decision only where its task, claim and context still hold. An export
+that removes surrounding context needs reassessment, not automatic semantic transfer.
+Adjacent material remains independent. Unverified correspondence is unresolved, not permission to
+reuse the rejected interpretation or extend its correction to the whole derivative.
+Integrate this dependency record into the existing acceptance matrix and checkpoints,
+without adding a separate approval ceremony.
+
+Keep transport integrity, input-interval coverage, recognition accuracy, semantic
+category, timestamp precision, edit-boundary confidence and output fidelity as
+distinct claims. Hash equality, matching emitted text and a completed job do not
+prove that the source meaning survived. Qualify speed changes, resampling, compression
+or other preprocessing on representative content before promotion, including
+multilingual/code-switching material, consequential details and first/last content
+where applicable. Preserve original source clocks separately from transformed
+playback and server-session clocks; an uncalibrated clock is not a source-word
+boundary. A useful draft may still carry unresolved intervals and require review.
+
+Persist reusable evidence with source hashes, available model/runtime identity,
+prompt and preprocessing versions (including speed), interval coverage, uncertainty
+and resumable per-interval receipts. Record unavailable identity fields as unknown.
+Correction and interpretation revisions must not overwrite original responses.
+Use the existing [storage contract](../architecture/media-evidence-storage.md) for
+retention, invalidation and consumer reuse. The
+[recordings retrospective](../reviews/recordings-evidence-dependency-20261129.md)
+records the failure that exposed this missing dependency check.
 
 ### Research agent and independent challenger
 
@@ -78,6 +272,23 @@ No measured winner means a provisional decision with explicit gaps, not “best.
 For an established approach, reuse its decision record while its assumptions hold;
 new outcomes, repeated misses or a failed resource trial can reopen decomposition.
 
+Choose representative sources by outcome-relevant context, not convenience proxies
+such as duration alone. Record the evidence for the setting/activity stratum and
+remaining uncertainty before using it to evaluate the requested outcome. Preserve
+off-target examples as counterexamples where useful, but do not let their success
+substitute for the intended setting. A source selected after inspecting its content
+to guide the next implementation change is development data, not a newly independent
+holdout; keep independently curated evaluation selection under its frozen protocol.
+
+Bind acceptance to the evaluated source/group scope and profile version. A pilot
+pass does not automatically admit the expanded collection; recheck individual
+claims/groups as scope grows, since stable aggregate metrics can hide weak members.
+Keep the prior decision as historical evidence if broader validation withholds it.
+Candidate uncertainty is not monotonic: a new plausible alternative can weaken an
+earlier assignment. Withholding an unqualified competing hypothesis does not prove
+the remaining candidate uniquely correct. Preserve unresolved alternatives and
+coverage limitations rather than manufacture certainty from a filtered candidate set.
+
 ### Inventory hardware during discovery
 
 Include a dated resource inventory in G1, before selecting a model/runtime route.
@@ -102,6 +313,45 @@ current availability and empirical end-to-end suitability separate. Review runti
 support and existing implementations before proposing custom ports. Refresh occupancy
 and reservations before any later admitted test; discovery inventory cannot confer
 future headroom or substitute for stage timings and quality evidence.
+
+Include service/account constraints alongside physical pools: route, account or
+workspace scope, concurrent-session/request limits, quotas, permissions, current
+occupancy and the dated source of each limit. Separate computers do not inherently
+provide independent service capacity, and recognition quality at a playback speed
+does not establish parallel-worker eligibility. Conversely, a limit on one route
+does not establish that the whole task cannot scale through another qualified route.
+Respect the user's chosen route and existing reservations.
+
+Distinguish service time, admission/lock wait and whole-batch barriers in actual-path
+traces. Ten worker contexts waiting for inputs are not ten busy model workers. If
+source staging dominates, test a bounded ready queue that overlaps the admitted
+source reader with extraction instead of increasing model concurrency. Retain the
+global read-rate limit, aggregate memory bound, source authority/hash checks,
+disjoint claims and restart-safe adoption. Compare end-to-end durable output and
+peer impact, including waiting and transfer, not just model-stage speed. Keep the
+active qualified producer unchanged while preparing and reviewing this improvement.
+
+Measure the actual stage costs before distributing work. Bound the possible
+end-to-end gain from accelerating a stage, including startup, transfer and coordination
+costs. An inexpensive preparation stage may offer negligible savings beside a slow
+service stage. Record the measured reason for not assigning work to an inventoried
+pool; this differs from omitting that pool or declaring it incompatible without evidence.
+
+A serial service limit need not serialize independent local stages. Overlap useful
+CPU preparation/enrichment or compatible-result reuse when dependencies and shared
+budgets permit; measure its contribution to the full job rather than assume more
+service sessions are necessary. Record reused versus newly computed units and their
+scope/profile compatibility. Finishing a parallel stage early proves neither semantic
+quality nor an improvement to completion time unless it reduces the critical path.
+
+Verify bounds at the work-producing stage, not only at its output: retaining a
+short interval does not prove that decoding or scanning stopped at that interval.
+Check effective resource controls after runtime/model initialization and calls that
+can reset them, with actual process/resource observations for the claimed bound.
+An initial thread-setting call is not proof of continued enforcement, and a runtime's
+configured thread count is not a measurement of simultaneously active threads.
+Preserve failed qualification separately from useful diagnostic outputs; use a
+bounded corrected run to demonstrate enforcement before making scaling claims.
 
 Inventory the integration effort as well as the hardware: current service/device
 owner, supported API/feed or existing-output reuse, model contract, data-source fit,
@@ -170,6 +420,16 @@ change instead of restarting discovery for a routine fix.
    identity/time/coordinate semantics, versions and invalidation dependencies.
    A new concept may need explicit enrichment; a query must not silently create
    unavailable evidence. Record remaining evidence gaps with owners and tests.
+   Measure coverage for the subjects/regions the outcome depends on, not just total
+   frames, objects or processed intervals. Complete scanning can coexist with missing
+   the target. A successful crop/tile rescue is feasibility evidence until evaluated
+   over the relevant sequence; preserve input resolution, coordinate transforms,
+   overlap deduplication and added inference cost. Reusing pixels avoids decoding,
+   not necessarily model work. A shared activity/role does not transfer one reviewed
+   identity to every participant performing it.
+   For transformations as well as queries, record the minimum interpretable
+   representation and which decisions must wait for its qualification, following
+   the [dependency rule](#establish-interpretable-evidence-before-dependent-decisions).
 4. **Specify positive and counterexample cases.** Define expected answers, bounds,
    participants and exclusions on a small representative fixture. Include a near
    miss that changes one condition at a time, an unknown/partial case and a
@@ -178,6 +438,12 @@ change instead of restarting discovery for a routine fix.
    an observable correlate is not automatically the judgment. Qualifiers such as
    “lots,” “fast” or “struggles” need a declared measure, denominator/comparison
    scope and adjustable threshold or rubric; avoid a hidden universal cutoff.
+   Include a context-changing counterexample when local practice, session rules or
+   workflow conventions can alter the outcome. Store observed behavior, applicable
+   rule/context and explicit adjudication separately, each with source and scope.
+   A reviewed judgment for one moment does not establish exact boundaries, a formal
+   result under another ruleset or a reusable behavior-to-outcome rule. Corrections
+   invalidate dependent interpretations without rewriting the underlying observation.
 5. **Make the operating contract executable.** Define quality/coverage, query
    latency/freshness and cost/storage budgets, retained-output lifecycle and
    observable execution boundaries. If stored-data-only or model-free retrieval
@@ -540,6 +806,28 @@ JSON/SQLite evidence is derived; it must not become another canonical annotation
 content store. Semantic quality stays workload-owned and uses its production parser,
 reviewed examples and saved rubric/results.
 
+### Keep queue disposition separate from process occupancy
+
+A durable `running` or `claimed` job records scheduler state; it does not prove a
+worker is alive or advancing. Keep those rows in queue totals at the stated database
+cutoff even when process telemetry is missing or stale. Withhold the unsupported
+active-worker/CPU-busy measurement instead of reporting zero or removing claimed
+work from the denominator. Only the authoritative reconciliation path may change
+the job disposition after a crash or expired lease.
+
+Use independent timestamps for queue snapshots, process observations and exporter
+heartbeats. A fresh exporter cannot make an old process observation current. Require
+fixtures where the process observer stops while SQL claims remain, the exporter
+stops while metrics remain stored, and a closed run has verified process cleanup.
+The first two must show unavailable current occupancy without losing queued work;
+the last may report the verified closed-run zero, clearly scoped to that run.
+
+Owners must use the served dashboard to choose and check their next action. Compare
+the same panel queries with native state and scope before interpreting a discrepancy
+as stopped workers, missing evidence or spare capacity; repair missing instrumentation
+and verify the served values again. Dashboard publication alone does not close this
+operational check.
+
 ## 2. Place the work
 
 ```mermaid
@@ -604,6 +892,16 @@ no projected time reduction holds candidate review. The projection reports the
 fixed work, both durations/rates, finish-time delta and evidence hash.
 
 Capture adjacent baseline/trial/recovery controls and predeclare reverse repeats.
+Before cost trials, verify the actual metadata, source-version and access-binding
+path on bounded representative inputs; an assumed API field is not readiness.
+Reuse an existing authoritative metadata seam before proposing endpoint changes.
+Measure metadata/access checks separately from preview/transfer work, since those
+checks may dominate a proposed optimization. Read-only diagnostic selection must not
+reserve or mutate production queue entries merely to obtain a sample; test concurrent
+selection and crash behavior before execution. Freeze native outcomes and source
+receipts at each report cutoff so replay cannot silently observe later state.
+Count only new useful completions in the declared window; earlier completions and
+reused outputs cannot manufacture an increment's production gain.
 If a no-increment control also slows, retain the observed stop but do not claim the
 increment caused it. Investigate placement, mode/profile, input difficulty and
 retained-stage reuse. Never repeat controls until a favorable one passes, replace
@@ -611,6 +909,68 @@ the anchor with the slowest sample, or interpret a wall-clock deadline as a comp
 sampled window. Preserve every failed, partial and unmeasured arm distinctly.
 
 ### Complete the requested tuning outcome
+
+#### Memory pressure is a warning, not a stop condition
+
+**Do not stop or reduce authorized workers merely because memory pressure rises,
+swap activity increases or a pressure indicator changes state.** These signals
+describe resource conditions; they do not establish workload failure. Useful work
+may continue under memory pressure. Do not substitute a conservative pressure alarm
+for the user's instruction to start high and measure actual results.
+
+Observe useful throughput, completion latency, allocation/OOM failures, repeated
+crashes, lost progress and actual protected-workload outcomes. Stop or step down
+the experimental increment for demonstrated failures or breached explicit workload
+budgets, not pressure alone. Budgets here mean measured service/outcome limits such as latency, errors or lost
+progress, not a pressure or swap threshold renamed as a budget. Preserve incumbent
+allocations and existing hard resource, time and source-access bounds; this rule
+does not authorize changing them.
+Distinguish an application bug from resource failure before blaming concurrency.
+
+Declare warning and intervention conditions separately in the effective controller
+profile and dashboard. Memory-pressure and swap counters remain valuable diagnostic
+series, but must not be wired to an unconditional kill/step-down rule. Record policy
+changes and their effective time. A trial stopped by an old pressure-only guard is
+inconclusive about stability at that worker count; do not report it as crashing,
+rejected capacity or proof that a smaller worker count is necessary. Preserve that
+receipt rather than retroactively qualifying it under the revised policy.
+
+#### Enforce protected floors before actuation
+
+Every actuator, including a temporary release-swap or pacing helper, must enforce
+the existing [capacity contract](../reference/capacity-trial-registration.md)
+before creating a pause marker, draining requests or touching a service. Freeze
+original per-workload, per-backend allocation floors from deployed settings and
+acknowledged owner reservations, including full/limited request duty and scheduled
+lanes. Record current busy/idle occupancy separately. Idle observations do not lower
+protected allocation; `observed_idle` is not permission to erase a reservation.
+Worker-count equality alone is insufficient if pacing reduces protected request duty.
+
+Require an independently drainable experimental increment. Check the complete
+candidate, control, rollback and pacing plans against the frozen floor, including
+their intermediate transitions. Reject any plan that restarts, resizes or throttles
+protected workers to obtain a measurement. Missing or changed floor evidence holds
+the experiment. A separately authorized production repair/reconfiguration is a
+different operation and cannot be disguised as a capacity trial.
+
+Make these assertions executable in the actuator's tests, with side effects spied
+or disabled; a checklist or guard after the first mutation is insufficient:
+
+| Regression | Required result before any side effect |
+| --- | --- |
+| Configured/reserved RTX workers = 3 at full duty; observed busy = 0 | Reject baseline 0, baseline 1 and throttled baseline 3; retain configured floor and separate occupancy |
+| Candidate/control/rollback preserves final counts but pauses or restarts a protected worker in transit | Reject before pause-marker creation or service mutation |
+| Experimental increment cannot drain without stopping protected workers | Hold; do not use the baseline as the experimental increment |
+| Fresh measured surplus is zero | Keep the full baseline running and measure it; no forced trial or fabricated spare capacity |
+| Valid descending/reverse-repeat plan | Start with the highest measured surplus after all reservations, then step down only the increment; reverse repeats preserve the same floor and duty |
+
+Observed protected-workload failures or breached outcome budgets can hold or roll
+back added demand; memory-pressure or swap signals alone cannot. A budget breach does not
+authorize withdrawing protected workers. Runs that departed from the protected
+baseline remain diagnostic and ineligible for selected-capacity or speedup claims.
+Record restoration and a fresh complete baseline window separately. These are
+required actuator acceptance tests, not a claim that every existing helper already
+implements them; registration/offline qualification does not itself actuate capacity.
 
 A readiness probe or single correct answer starts qualification. To select a setting, measure the shared allowance after peer reservations and system demand, use an aggregate CPU quota as well as thread/context limits, then test from that ceiling downward. Keep input, model, prompt and quality cohort fixed within comparisons. Test the same applicable quality baseline when comparing combined and separate calls. Parsing success alone does not establish workload correctness; visual tasks also require correct actor/action attribution.
 

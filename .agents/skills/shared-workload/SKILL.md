@@ -9,6 +9,14 @@ owns execution, semantic quality and canonical data; shared scripts review evide
 For execution, start `scripts/perf/workload.py` with the actual
 workload/run/stage/resource IDs.
 
+Use the [deterministic execution/layout checks](../../../docs/reference/workload-execution-checks.md):
+`workload.py check-execution --contract ... --observations ... --at-ns ... --require-running`
+fails on stopped/unknown/stale or missing swarm members and inconsistent operational
+receipts. Feed actual adapter evidence, not agent-authored success assertions; bind
+checks to the selected runner and report unimplemented adapter adoption honestly.
+`workload.py check-dashboard-layout --dashboard ... --row-title ...` checks each
+workload's six summary cards and two backend charts against the requested layout.
+Require served JSON checks plus visual reference comparison; mini rows do not qualify.
 For every workload, deliver a discoverable dashboard section alongside execution,
 not only at tuning closure. Follow the playbook's
 [required dashboard contract](../../../docs/methodology/distributed-ai-performance.md#required-workload-dashboard):
@@ -48,6 +56,44 @@ outcome and domain research; do not wait for the user to supply each criterion.
 Require researcher/challenger reconciliation and a traceable acceptance matrix.
 Domain examples illustrate the method; they are not a mandatory model pipeline.
 
+Pair outcome planning with
+[bottom-up evidence production](../../../docs/methodology/distributed-ai-performance.md#combine-outcome-planning-with-bottom-up-evidence-production).
+Quickly identify high-reuse extraction work, qualify an established route on relevant
+quality/cost, and begin durable resumable production within authorized scope. Do not
+extend planning after quick discriminating prototypes support a route: choose the
+best-supported approach, run it, and revisit when measured results warrant a change.
+Do not wait for every downstream interpretation to be solved or for the user to name obvious
+prerequisites. Scale usable evidence with existing resource controls; experiment on
+completed partitions while production continues. Keep producer quality and application
+semantic acceptance separate, with tracing/storage/reuse built in from the start.
+
+Apply [production continuity](../../../docs/methodology/distributed-ai-performance.md#keep-authorized-production-moving):
+normal batches within ongoing scope do not require repeated user approval. Honor
+requested starting concurrency and verify the actual launcher/runtime/session and
+effective controls. Name renewal owners and review time before finite windows expire;
+arrange continuation or handoff without waiting for another human message. Enforce
+actual bounds; distinguish administrative idle from resource failure. The manager
+checks live process/progress and durable output, resolves idle-work barriers and
+reports verified results rather than forwarding preparation updates.
+When a bottleneck appears, split independent fixes into user-authorized agent work
+packages with distinct ownership/tests and an integration owner; reuse existing
+agents, preserve one actuator, and verify adoption rather than counting delegation
+as completion. Keep useful production moving while those fixes proceed.
+
+Before content-dependent decisions, derive the
+[minimum interpretable evidence and dependency order](../../../docs/methodology/distributed-ai-performance.md#establish-interpretable-evidence-before-dependent-decisions).
+Derive addressable source-bound units with extent, typed attributes, participant
+references, provenance and uncertainty. Keep local clusters/tracks, cross-source
+matches and confirmed person mappings distinct and correctable without repeating
+compatible extraction. A whole-file transcript or description is not attribution.
+Exploit native/self-describing identity evidence before requesting manual labels;
+source-backed automatic attribution and later matching are separate claims, with
+uncertainty and correction preserved rather than mandatory human naming.
+Source alignment does not establish meaning. Test the requested category against
+a near miss; separate integrity, semantics, boundary precision and output fidelity,
+and invalidate rejected interpretations. Choose representations from the outcome,
+not a prescribed modality pipeline.
+
 For managed implementation, follow the
 [stage checkpoints](../../../docs/methodology/implementation-stage-gates.md).
 Discovery plus registered outcomes is the first approval package; plan, architecture,
@@ -59,6 +105,11 @@ do not open a passed-through device or benchmark it merely to fill an inventory 
 Maintain a restartable audit index so a fresh agent can independently check any
 stage from the playbook and artifacts. An artifact request is not approval, and
 process coordination after independent discovery is not premature solution steering.
+
+Inventory service/account concurrency limits as well as physical pools. Separate
+route constraints from general scalability and quality from worker eligibility.
+Use measured stage costs and transfer overhead to justify distributing work; retain
+source clocks and qualify preprocessing/speed changes before promoting their output.
 
 Apply [claim-specific readiness](../../../docs/methodology/distributed-ai-performance.md#match-readiness-gates-to-the-claim).
 Name the evidence and operations each gate governs. Missing semantic observation
@@ -74,6 +125,11 @@ production and actual-path instrumentation separately owned and open when requir
 record the next actionable step and real dependency, not just "later". Reconcile
 this record at milestones without restarting approved discovery or requiring a
 model winner before independent storage/telemetry mechanics can progress.
+When missing evidence blocks the requested result, prioritize the smallest authorized
+producer slice that closes it. Do not repeat manual-review packets that ask the user
+to discover what the system was asked to find. Use targeted research/challenge to
+support execution; reuse approved designs and avoid restarting broad planning.
+Human review should validate useful candidates, while uncertainty remains explicit.
 
 Before scaling, expand stage-by-physical-pool coverage with `plan-compute-trials.py
 POLICY --inventory`. Include CPUs without endpoints and deduplicate hosts/guests.
@@ -87,15 +143,49 @@ Verify process/port/lock cleanup before another owner submits. Derive the maximu
 shared allowance after measured demand/reservations; bound aggregate CPU as well as
 threads/contexts, start at that ceiling and descend. Keep production workers intact.
 
+Keep [durable queue claims separate from current process occupancy](../../../docs/methodology/distributed-ai-performance.md#keep-queue-disposition-separate-from-process-occupancy).
+Stale process observations withhold active-worker claims, never SQL queue rows.
+Use served dashboard/native-state comparisons to guide work and verify outcomes.
+
+**Memory pressure and swap activity alone are warnings, not stop/step-down conditions.**
+Follow the [memory-pressure rule](../../../docs/methodology/distributed-ai-performance.md#memory-pressure-is-a-warning-not-a-stop-condition):
+continue useful authorized work; intervene for actual allocation/OOM failures,
+repeated crashes, lost progress or breached explicit protected-workload budgets.
+Keep hard bounds and incumbent floors. Separate application bugs from resource
+failures, and never call a pressure-only guard stop proof of concurrency instability.
+
+Require the actuator's executable
+[pre-actuation floor checks](../../../docs/methodology/distributed-ai-performance.md#enforce-protected-floors-before-actuation)
+before pause markers or service changes. Freeze deployed/reserved per-workload/backend
+floors including request duty; occupancy is separate. Configured RTX=3/busy=0 must
+reject baseline 0, 1 or throttled 3. Candidates, controls, rollback and intermediate
+transitions cannot restart/resize/throttle protected workers for measurement. Require
+an independently drainable increment; try the highest measured surplus, step down
+only that surplus and reverse-repeat. Zero surplus means measure the intact baseline.
+Departures are diagnostic, not qualifying capacity evidence.
+Verify work bounds independently of retained-output bounds. Recheck effective
+controls after initialization/calls that may reset them; compare configuration with
+actual resource behavior, and retain failed qualification before a bounded retry.
+
 Reuse production model clients, parsers, validators, queue and writer. Replay saved
 responses before inference. Preserve harness failures separately from model errors.
+Verify actual metadata/access/version-binding paths before timing a candidate;
+measure their costs separately. Keep read-only diagnostic sampling from mutating production
+queues, freeze report inputs at the cutoff, and exclude earlier/reused completions
+from claimed incremental production.
 Freeze source/cohort/model/prompt/extraction/rubric/environment and adapter versions.
 For metadata-derived enrichment, check
 [source lineage and replay meaning](../../../docs/methodology/distributed-ai-performance.md#separate-source-agreement-from-independent-support).
 Copied evidence is not independent corroboration; an identical replay proves
 repeatability, not source truth. Eligible native entities need not have a model job.
+Verify the input to provider checksums: path/identifier hashes are reference identity,
+not content versions. An exact retained-input digest does not by itself prove current
+original correspondence; test same-path replacement and withhold unsupported freshness.
 Count invalid/abstained quality cases in the full declared denominator; safety stops
 remain partial. Review complete semantic claims, including actor/object attribution.
+Revalidate claims/groups when source scope or profile changes; aggregate stability
+cannot carry every pilot acceptance forward. New alternatives can reduce confidence,
+and withholding a competitor does not prove the remaining candidate uniquely correct.
 
 For a finite job, use one fixed remaining-work snapshot and combined unique useful
 production across same-workload backends. Run `completion_objective.py OBJECTIVE

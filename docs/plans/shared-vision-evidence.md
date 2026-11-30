@@ -23,6 +23,16 @@ subjects and movement, existing metadata or transcripts for facts already presen
 Compare a different model family when it addresses a real gap or plausible outcome
 advantage; no equal-time tournament across all methods is required.
 
+V00 must also identify the earliest useful bottom-up producers, their shared consumer
+uses and small representative quality/cost qualification. Once a producer is adequate
+and authorized, V01–V03 evidence production and its V07 scaling can proceed while
+V04/V06 interpretation experiments consume completed partitions. Do not make solved
+highlight semantics or every future correlation a prerequisite to durable extraction.
+Assess motion/person/face tracking and audio transcription early for cricket, reusing
+existing results and separating expensive identity recognition from anonymous tracks.
+This is a dependency/sequence requirement, not permission to bypass source, quality,
+storage, resource or publication contracts or to run every possible extractor.
+
 Use V01–V07 as planning identifiers, not GitHub PR numbers. Keep each slice behind
 its own capability flag. Preserve live ledgers, corrections and publication paths;
 back up and restore-test state before schema migration. Record actual source/PR,
@@ -83,8 +93,32 @@ queries before scaling. All gates below are currently open.
 | S09 query/storage scale | Declare query/freshness/storage budgets; record p50/p95, bytes/rows scanned, ingest/WAL and amplification, bytes/source minute, schema/version counts, refresh/GC/restore costs. Compare selected joint-row versus array/columnar layouts at representative sizes under ingestion; no unmeasured query-friendly claim. |
 | S10 observability and controls | Actual extraction/persistence/projection/query paths carry correlated traces, timings, reuse state and matched resource evidence. Bounded concurrency/batches/queues, backpressure, drain and rollback work at safe boundaries. Live tuning still requires protected baseline, current reservations and existing admission/repeat gates. |
 | S11 technique and same-delivery joins | “Adil fishing” and “Adil fishing and getting out” use persisted rubric-versioned technique labels and the same-delivery dismissed-batter link with zero query-time model/LLM calls. Reviewed fixtures include a justified reaching shot, ordinary off-side shot, occluded ball, unrelated later wicket, another batter out, Adil catching and an appeal. Unsupported technique/outcome linkage abstains; corrections change filter membership without rerunning unchanged pose. |
-| S12 audio and typed attributes | Validate numeric/enum/reference types, units, targets, cardinality and timed values. Stereo/resampling/VAD gaps, clipped utterances, offset/drift and overlapping speakers retain exact source mapping and explicit export precision loss. Local speaker IDs do not become people; acoustic measurements do not become tone judgments. Speaker/transcript/tone corrections preserve compatible inputs and change effective query membership. |
+| S12 audio and typed attributes | Validate numeric/enum/reference types, units, targets, cardinality and timed values on independently addressable sections/utterances. Stereo/resampling/VAD gaps, clipped utterances, offset/drift and overlapping speakers retain exact source mapping and explicit export precision loss. Distinguish within-recording speaker clusters, cross-recording voice matches and reviewed person mappings; repeated local labels, unknown/conflicting matches and split/merge corrections must not fabricate identity or misattach content. Anonymous-voice and later person-filtered queries use current mappings; with analytical endpoints disabled, mapping/attribute corrections change membership without repeating compatible ASR/diarization/voice extraction. Local speaker IDs do not become people; acoustic measurements do not become tone judgments. |
 | S13 cheering and multimodal retrieval | “Highlights with lots of cheering” uses stored sound-event spans, deduplicated duration/coverage and declared intensity/rubric scope linked to the correct moment. Loud music/commentary, gain changes, clipping, unrelated later cheers and missing/silent/unprocessed audio are counterexamples. With analytical endpoints disabled, tone/cheering queries make zero ASR/diarization/audio-feature/sound-model/LLM calls, including cold caches. Normal client playback remains available. |
+
+S12 also exercises source-backed automatic attribution: a clear self-introduction
+may name its own speaker cluster without mandatory manual labeling. Fixtures must
+separate another person's introduction, mention/quotation, ambiguous recognized
+name and later cross-recording match; preserve exact claim/span provenance and
+correction state without creating a native person ID. A corrected name or rejected
+match changes only dependent query membership and retains original observations.
+
+Across entity-bearing modalities, include namesake/alias fixtures: two opaque entity
+references share a display name, the user explicitly separates them and supplies
+different aliases, and later name-based matching cannot merge them. Updating an
+alias changes effective display/search behavior without transferring observations,
+upgrading attribution confidence or repeating compatible feature extraction. The
+separation assertion and any explicit superseding correction retain provenance.
+
+Correction fixtures also cover a rejected interpretation reappearing in a copy or
+export: verified source-version and measured interval/region correspondence must
+carry correction provenance to the supported overlap, preserving drift/uncertainty and
+leaving adjacent unrelated material unchanged. A new asset ID must not evade the
+correction; unverified correspondence remains unresolved rather than a broad transfer.
+Include a derivative retaining the exact span but removing relevant surrounding
+context: preserve the rejection record, withhold automatic decision transfer until
+its task/claim/context applicability is reassessed, and do not silently reinstate
+the rejected interpretation.
 
 Outcome accuracy is evaluated separately from schema/query equivalence. An action
 index can faithfully return wrong model labels; holdout recall, false positives,

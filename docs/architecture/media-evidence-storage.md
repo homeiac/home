@@ -118,6 +118,17 @@ canonical store. IDs and foreign keys are owner-scoped. Source/profile/result
 revisions are immutable; mutable lifecycle state and current projections are
 separate. All query rows retain the exact evidence and scene revisions they project.
 
+Verify what a provider's checksum actually hashes. A digest of a path or native
+identifier proves reference identity, not a content version; even a cryptographic
+algorithm name does not establish byte provenance. Record fingerprint kind and
+scope explicitly. Keep exact retained-input hashes separate from current-original
+content correspondence. A cached preview's hash can validate its historical bytes
+while remaining stale relative to a same-path replacement. Require an authoritative
+content-revision check or verified original-byte correspondence before asserting
+current-source freshness. Unknown correspondence withholds dependent current claims,
+not the immutable historical observations. Test same-path/different-content with an
+unchanged native checksum and cached preview, including correction/query reuse.
+
 | Relation | Core fields and semantics |
 | --- | --- |
 | `source_version` | `owner_id`, native `asset_id`, `version_id`, source content digest where verified, fingerprint kind, stream ID, media kind, access/deletion revision; a legacy stat fingerprint remains explicitly weaker evidence |
@@ -125,6 +136,7 @@ separate. All query rows retain the exact evidence and scene revisions they proj
 | `frame_sample` | `sample_id`, artifact ID, stream, requested seek time, observed integer PTS, rational time base, decode ordinal, source-time mapping, selection profile/reasons/quality; still images use explicit still semantics |
 | `audio_segment` / `clock_mapping` | Source stream/channels, exact retained input reference, original sample bounds/rate and/or PTS/time base, resampling/normalization profile, source-time offset/drift transform with uncertainty/version; processing sample indices never masquerade as original time |
 | `speaker_track` / `transcript_span` | Recording/run-scoped speaker cluster and overlapping turns, transcript/word spans with ASR/alignment profile, language and correction state; named identity is a separate assertion |
+| `voice_match_assertion` / identity mapping | Versioned evidence-backed relation between scoped speaker clusters, matching profile/score semantics, unknown/conflict/review state; separate optional reviewed person/native-ID binding and dependencies. No globally stable person identity is inferred from a local speaker label. |
 | `evidence_result` | Input-manifest digest, computation profile/weights/runtime/schema digest, immutable payload reference/digest, result state, coverage, attempt provenance; distinguish successful negative, pending and failure |
 | `skeleton_definition` | Version/digest, species/domain, joint names and order, edges, coordinate dimension/convention, units and visibility/confidence semantics |
 | `attribute_definition` | Versioned vocabulary code, allowed target/participant roles, typed value schema and units/enum/reference frame, cardinality, temporal scope, measurement/interpretation/rubric semantics and validation rules |
@@ -155,6 +167,24 @@ binder and relation model. A model's person-array position or local track number
 cannot become a native identifier. Stable corrected occurrences remain separate
 from model tracks. A new tracker generation or ambiguous split/merge requires an
 explicit reviewed crosswalk before transferring an identity assertion.
+
+Use opaque entity references independently of display names and aliases. Alias
+assertions retain their target, source/reviewer, scope and revision; the same name
+may belong to multiple entities. An explicit user assertion that two entities are
+distinct constrains automatic matching until explicitly superseded, including when
+their names coincide. Label changes must not merge their observations or strengthen
+source-specific attribution quality. Preserve raw features and invalidate only
+dependent identity/query projections; a nickname edit is not a new extraction input.
+
+Correction dependencies include verified derivative lineage, not only an original
+asset identifier. A copy/export mapping retains both source versions, correspondence
+evidence, temporal/spatial transform and uncertainty. Carry rejection provenance
+onto the supported overlapping unit/region/interval; apply a label or preservation
+decision only when its original task/claim/context premises remain applicable.
+Retain the originating correction revision and mapped scope; changed semantic
+context remains unresolved pending reassessment. Drift, partial overlap
+and adjacent unrelated material must remain explicit. Unverified lineage cannot
+silently reinstate a rejected interpretation or justify whole-asset propagation.
 
 Use native identifier types at integration boundaries, `bigint` for PTS/decode
 ordinals, positive integer time-base numerator/denominator, nullable finite floating
@@ -330,6 +360,30 @@ establish it or the speaker's internal emotional state. Tone may change within a
 utterance. Unknown tone is not neutral tone. Local diarization labels identify
 segments/clusters, not named people; reviewed/validated identity binding remains
 separate. A crowd shout does not become the visible player's speech by proximity.
+
+Make sections/utterances independently addressable with their own content/category
+attributes and speaker references. A user-facing anonymous voice reference must
+resolve to a recording/run-scoped cluster; repeated labels such as `speaker_0`
+across recordings do not establish the same voice. Within-recording diarization,
+cross-recording voice matching and human-confirmed person mapping are three distinct
+claims. Preserve overlapping speakers, unmatched clusters and conflicting matches.
+Cross-recording matches carry their evidence/profile and uncertainty; a later person
+mapping does not rewrite the immutable diarization output or fabricate a native ID.
+Corrections to a cluster split/merge, match or person mapping append revisions and
+recompute only dependent attributes/projections. Applications can query sections
+by anonymous voice reference or current confirmed person mapping, with the same
+access, correction and freshness rules as visual tracks and face bindings.
+These are proposed logical contracts, not implemented or evaluated voice recognition.
+
+Reviewed person mappings are not the only permitted attribution route. Under an
+authorized identity policy, a clear self-introduction can seed an automatic named
+voice assertion with exact source span, speaker-cluster binding, recognized name,
+method and uncertainty. It remains distinct from a verified native person binding
+and subsequent voice-match evidence. Preserve self-introduction versus third-party
+introduction/mention/quotation and ambiguous recognition as separate cases; do not
+transfer a name to another voice by proximity. Human confirmation/correction can
+revise the assertion but is not a compulsory naming step when the content supports
+attribution. Existing native-ID publication authority remains unchanged.
 
 Video and audio clocks require a declared mapping with offset, drift and uncertainty
 when needed, including edited clips, resampling, VAD-removed silence and channel
