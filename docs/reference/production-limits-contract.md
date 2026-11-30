@@ -13,12 +13,13 @@ Each has an absolute local path and SHA256. Additional pinned config and nested
 runner artifacts may be included. A runner kind is `runner` or ends in `_runner`.
 
 `operating_policy` is exactly mode standing, agent_renewal_required false, and
-pilot_hard_end_ns null. Without selectors for all three flags, those fields must
-exist with identical typed values in the pinned policy JSON (extra native fields
-are allowed). `policy_selectors` may map each semantic flag to artifact_kind and
+pilot_hard_end_ns null. Each flag must exist with identical typed values in the
+pinned policy JSON or be supplied by a selector (extra native fields are allowed).
+`policy_selectors` may map each semantic flag to artifact_kind and
 JSON pointer into exact native JSON when field names differ. Every supplied selector
 is checked. Any semantic flag present in the native policy must agree even when
-selectors are complete; selectors cannot hide conflicting pinned policy values. Missing native evidence remains a gap: do not manufacture normalized
+selectors are complete; selectors cannot hide conflicting pinned policy values.
+Missing native evidence remains a gap: do not manufacture normalized
 configuration or stop valid production to obtain a pass.
 
 `limits` is a list with unique IDs. An honest empty list is valid only when the
