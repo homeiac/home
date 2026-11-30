@@ -67,15 +67,32 @@ def snapshot(config):
     ten=json.loads(Path(config['ten_progress']).read_text()) if config.get('ten_progress') else None
     previous=json.loads(Path(config['previous_trial_receipt']).read_text()) if config.get('previous_trial_receipt') else None
     extent=verified_extent(Path(config['ten_progress']).parent,ten['completed']) if ten else 0
-    return {'household_new':counts.get('complete',0),'trial_verified_seconds':extent,'ten':ten,'previous_trial':previous,'ten_root':str(Path(config['ten_progress']).parent) if ten else None,'observed':time.time(),'inventory_observed':meta['inventory_observed'],'queue_updated':meta['registered'],
-            'counts':counts,'eligible':n,'source_seconds':duration,'worker_state':meta['worker_state'],
+    observed=time.time();active=None;worker_state='library_worker_observation_unavailable'
+    if config.get('household_progress'):
+        progress_path=Path(config['household_progress'])
+        progress=json.loads(progress_path.read_text()) if progress_path.exists() else None
+        active=household_activity(progress,observed)
+        worker_state='closed_library_batch' if progress and progress.get('all_reaped') else ('active_library_batch' if active is not None else 'library_worker_observation_unavailable')
+    return {'household_new':counts.get('complete',0),'trial_verified_seconds':extent,'ten':ten,'previous_trial':previous,'ten_root':str(Path(config['ten_progress']).parent) if ten else None,'observed':observed,'inventory_observed':meta['inventory_observed'],'queue_updated':meta['registered'],
+            'counts':counts,'eligible':n,'source_seconds':duration,'worker_state':worker_state,
             'diagnostic_end':receipt['ended'],'diagnostic_wall':receipt['elapsed'],
             'diagnostic_new':sum(not r['reused'] for r in jobs),'diagnostic_reused':sum(r['reused'] for r in jobs),
             'diagnostic_cpu':receipt['aggregate_cpu_seconds'],'diagnostic_peak_rss':receipt['max_total_rss_bytes'],
             'samples':samples,'occurrences':observations,'supported_poses':poses,'motion_measured':known,
             'motion_unknown':observations-(known or 0),'model_calls':sum(r['model_calls'] for r in jobs),
-            'video_decodes':0,'backend':'mac-cpu','active_workers':0,
+            'video_decodes':0,'backend':'mac-cpu','active_workers':active,
             'scope':'household_library','current_access_ttl':meta['current_access_ttl_seconds']}
+
+
+def household_activity(progress, observed):
+    """Closed owned processes are zero; missing/stale observations are unknown."""
+    if progress is None:return None
+    workers=progress['workers']
+    if progress.get('all_reaped'):
+        if any(w['alive'] for w in workers):raise ValueError('reaped_worker_conflict')
+        return 0
+    if not 0<=observed-progress['observed']<=30:return None
+    return sum(bool(w['alive']) for w in workers)
 
 
 def render(data):
@@ -92,13 +109,15 @@ def render(data):
             lines.append(f'{full}{{{label}}} {value}')
     base={'scope':'household_library','stage':'temporal_evidence'}
     states=('blocked_source','reused','withheld_metadata','running','complete','failed','pending')
-    gauge('items','Registered video jobs by actual disposition.',[({**base,'state':s},data['counts'].get(s,0)) for s in states])
+    # SQL claim state remains authoritative even when process occupancy is unknown.
+    gauge('items','Registered video job dispositions; running is a durable claim, not process occupancy.',[({**base,'state':s},data['counts'].get(s,0)) for s in states])
     gauge('eligible','Authenticated inventory videos, not cricket album size.',[(base,data['eligible'])])
     gauge('source_seconds','Known metadata duration in seconds; unprobed unknown remains excluded.',[(base,data['source_seconds'])])
     gauge('inventory_timestamp_seconds','Native scope snapshot time, distinct from exporter heartbeat.',[(base,data['inventory_observed'])])
     gauge('progress_timestamp_seconds','Last durable queue registration/progress.',[(base,data['queue_updated'])])
     gauge('exporter_timestamp_seconds','Successful aggregate readback time.',[(base,data['observed'])])
-    gauge('active_workers','Current observed video worker processes by scope.',[({**base,'backend':'mac-cpu'},data['active_workers'])])
+    if data['active_workers'] is not None:
+        gauge('active_workers','Current observed video worker processes by scope.',[({**base,'backend':'mac-cpu'},data['active_workers'])])
     gauge('worker_state','Reported queue operating state.',[({**base,'state':data['worker_state']},1)])
     gauge('eta_available','No sustained representative rate/source allowance yet.',[(base,0)])
     gauge('eta_reason','Explicit reason no drain estimate is emitted.',[({**base,'reason':'source_route_not_scaled_no_sustained_rate'},1)])
@@ -113,7 +132,7 @@ def render(data):
     gauge('diagnostic_end_timestamp_seconds','End of closed run, not live worker heartbeat.',[(diag,data['diagnostic_end'])])
     gauge('diagnostic_model_calls','Actual cold calls in this closed run.',[(diag,data['model_calls'])])
     gauge('evidence','Retained units; do not sum these distinct denominators.',[({**diag,'unit':unit},data[key] or 0) for unit,key in [('sampled_frames','samples'),('person_occurrences','occurrences'),('unambiguous_poses','supported_poses'),('motion_measured_occurrences','motion_measured'),('motion_unknown_occurrences','motion_unknown')]])
-    gauge('allocation','Current active extraction allocation; expired diagnostic reservations are not ongoing capacity.',[({**base,'backend':b,'kind':'active_worker'},0) for b in ('mac-cpu','mac-metal','rtx3070')])
+    gauge('allocation','Current active extraction allocation; expired diagnostic reservations are not ongoing capacity.',[({**base,'backend':b,'kind':'active_worker'},data['active_workers'] if b=='mac-cpu' else 0) for b in ('mac-cpu','mac-metal','rtx3070') if b!='mac-cpu' or data['active_workers'] is not None])
     gauge('tuning_available','No qualifying before/after capacity comparison for this producer.',[(base,0)])
     ten=data.get('ten')
     if ten:

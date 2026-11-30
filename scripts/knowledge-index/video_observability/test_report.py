@@ -6,10 +6,23 @@ import hashlib
 import sqlite3
 from pathlib import Path
 import unittest
-from .report import render,METRIC_NAMES,verified_extent,snapshot
+from .report import render,METRIC_NAMES,verified_extent,snapshot,household_activity
 
 
 class ReporterTests(unittest.TestCase):
+    def test_household_actual_activity_freshness(self):
+        p={'workers':[{'alive':True},{'alive':False}],'observed':100}
+        self.assertEqual(household_activity(p,110),1)
+        self.assertIsNone(household_activity(p,131))
+        self.assertIsNone(household_activity(None,110))
+        p['all_reaped']=True
+        with self.assertRaisesRegex(ValueError,'reaped_worker_conflict'):household_activity(p,140)
+        p['workers'][0]['alive']=False
+        self.assertEqual(household_activity(p,140),0)
+        with tempfile.TemporaryDirectory() as tmp:
+            d=self.sample(Path(tmp));d['active_workers']=None;d['counts']['running']=2;text=render(d)
+        self.assertNotIn('knowledge_index_video_active_workers{backend="mac-cpu",scope="household_library"',text)
+        self.assertIn('stage="temporal_evidence",state="running"} 2',text)
     def sample(self,root):
         return {'trial_verified_seconds':29,'observed':100,'inventory_observed':50,'queue_updated':60,'counts':{'blocked_source':3,'reused':1},'eligible':4,'source_seconds':20,'worker_state':'waiting_source_locality_allowance','diagnostic_new':2,'diagnostic_reused':1,'diagnostic_wall':10,'diagnostic_cpu':8,'diagnostic_peak_rss':1000,'diagnostic_end':70,'samples':5,'occurrences':9,'supported_poses':4,'motion_measured':2,'motion_unknown':7,'model_calls':12,'active_workers':0,'ten_root':str(root),'previous_trial':{'desired_workers':10,'error':'memory_guard','ended':80},'ten':{'observed':99,'started':90,'desired_workers':4,'partition_count':4,'unique_video_sources':1,'completed':1,'max_rss':2000,'stepdowns':[],'workers':[{'alive':False,'state':'complete'},{'alive':False,'state':'failed'},{'alive':True,'state':'joints'},{'alive':True,'state':'joints'}],'samples':[{'cpu_active_since_previous_sample':2,'cpu_busy_pct':75,'at':99}]}}
     def test_declarations_once_all_scopes(self):
