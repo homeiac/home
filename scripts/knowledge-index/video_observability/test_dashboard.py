@@ -11,8 +11,9 @@ def test_video_overview_layout_preserves_existing_bookmarks() -> None:
     assert len({p["id"] for p in panels}) == len(panels)
     old = {p["id"] for p in panels if p["id"] <= 300}
     assert old == set(range(1, 301))
-    title = "Video processing · Cricket and household temporal evidence"
+    title = "Video processing · household library temporal evidence"
     assert sum(p["title"] == title for p in panels) == 1
+    assert sum(p["id"] == 301 and p["type"] == "row" for p in panels) == 1
     start = next(index for index, panel in enumerate(panels) if panel["title"] == title)
     panels = panels[start:]
     row_y = panels[0]["gridPos"]["y"]
@@ -34,3 +35,27 @@ def test_video_overview_layout_preserves_existing_bookmarks() -> None:
     assert all("closed batch average" not in t["legendFormat"] or "diagnostic_wall_seconds" in t["expr"] for t in panels[7]["targets"])
     # No absent-series fallback can turn unobserved work into a measured zero.
     assert not any("or vector(0)" in t["expr"] for p in panels[:15] for t in p.get("targets", []))
+
+
+def test_conditional_projection_keeps_scope_clock_and_freshness_explicit() -> None:
+    """Prevent unit or scope mistakes that turn a scenario into a fleet ETA."""
+    namespace = runpy.run_path(str(Path(__file__).parents[1] / "gen-dashboard.py"))
+    generated = namespace["dashboard"]()["panels"]
+    panels = {p["title"]: p for p in generated}
+    # Other workload sections use this same title; select by preserved video ID.
+    eta = next(p for p in generated if p["id"] == 306)
+    assert eta["fieldConfig"]["defaults"]["unit"] == "s"
+    expression = eta["targets"][0]["expr"]
+    assert 'stratum="short_bounded"' in expression
+    assert 'objective="terminal_disposition"' in expression
+    assert all(text in expression for text in ("Whole library", "active_cycles", "elapsed_window", "time() - 90"))
+    for title in ("Timing evidence · window and remainder age", "Operating authority · expiry and renewal"):
+        dated = panels[title]
+        assert dated["fieldConfig"]["defaults"]["unit"] == "dateTimeAsIso"
+        assert all(" * 1000" in target["expr"] for target in dated["targets"])
+    strata = panels["Remaining videos · measured-route eligibility"]
+    assert 'max by(stratum)' in strata["targets"][0]["expr"]
+    assert "time() - 90" in strata["targets"][0]["expr"]
+    text = panels["Video projection · assumptions and next action"]["options"]["content"]
+    assert "Whole-library estimate is a provisional scenario" in text
+    assert "Administrative idle" in text
