@@ -1,5 +1,6 @@
 """Deterministic built-in Canvas flow over native household-video telemetry."""
 
+import base64
 import json
 
 from .flow_metrics import NODES
@@ -88,6 +89,7 @@ def saved_rate(node: str | None = None) -> str:
 def build() -> dict:
     """One fixed topology, percentage placement, scalar alias per field, no motion."""
     targets, elements, overrides, bindings = [], [], [], {}
+    routes = []
     unknown = {'type': 'value', 'options': {'-1': {'text': 'Unknown', 'color': '#8e969f'}}}
 
     def place(x: float, y: float, w: float, h: float) -> dict:
@@ -130,9 +132,15 @@ def build() -> dict:
         return result
 
     def arrow(source: dict, target: dict) -> None:
-        source.setdefault('connections',[]).append({'targetName':target['name'],
-            'source':{'x':1,'y':0},'target':{'x':-1,'y':0},'path':'straight',
-            'direction':'forward','size':{'fixed':2},'color':{'fixed':'#626d7a'}})
+        def point(item: dict, right: bool) -> tuple[float, float]:
+            p = item['placement']
+            return ((100-p['right'] if right else p['left'])*WIDTH/100,
+                    (p['top']+100-p['bottom'])*HEIGHT/200)
+        x1,y1=point(source,True);x2,y2=point(target,False)
+        routes.append(f'<line data-source="{source["name"]}" data-target="{target["name"]}" '
+                      f'x1="{x1:g}" y1="{y1:g}" x2="{x2:g}" y2="{y2:g}" '
+                      'stroke="#626d7a" stroke-width="2" marker-end="url(#arrow)"/>')
+
 
     text('heading','Household video pipeline',15,0,1020,38,22,align='left')
     text('scope','Live observations · arrows show route, not movement',15,38,1050,28,13,'#9ba3ae',align='left')
@@ -231,13 +239,24 @@ def build() -> dict:
     value('Unattributed useful rate',saved_rate('unknown'),1080,548,350,28,'suffix: unattributed videos/min',2,size=14)
     text('window-note','Useful output: original native 15-minute acceptance window',850,581,580,28,12,'#9ba3ae')
 
+    # Canvas 12 native connections retain old pixel endpoints after sidebar
+    # resizing. A static SVG in the native percentage-sized background follows
+    # the exact same coordinate system as the boxes, including live resizes.
+    svg = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 640" '
+           'preserveAspectRatio="none"><defs><marker id="arrow" viewBox="0 0 10 10" '
+           'refX="10" refY="5" markerWidth="8" markerHeight="8" orient="auto">'
+           '<path d="M0 0L10 5L0 10Z" fill="#626d7a"/></marker></defs>'
+           + ''.join(routes) + '</svg>')
+    route_background = {'size':'fill','image':{'mode':'fixed','fixed':
+        'data:image/svg+xml;base64,'+base64.b64encode(svg.encode()).decode()}}
+
     panel = {'id':1,'type':'canvas','title':'Live pipeline · household video evidence',
         'datasource':{'type':'prometheus','uid':'prometheus'},'gridPos':{'x':0,'y':0,'w':24,'h':14},
         'targets':targets,'fieldConfig':{'defaults':{'unit':'short','decimals':0,'noValue':'Unknown',
             'color':{'mode':'thresholds'},'thresholds':{'mode':'absolute','steps':[{'color':'text','value':None}]},
             'mappings':[unknown]},'overrides':overrides},
         'options':{'inlineEditing':False,'panZoom':False,'infinitePan':False,'showAdvancedTypes':False,
-                   'root':{'name':'Household flow','type':'frame','elements':elements}},
+                   'root':{'name':'Household flow','type':'frame','elements':elements,'background':route_background}},
         'description':'Native snapshots only. Process counts are not CPU advancement. Runnable chunks and whole-source candidates use different native clocks and units; source candidates exclude held/claimed snapshots and require native dispatch revalidation. Missing source/ready rates or remote activity remain unknown. Arrows show dependencies, never measured packet motion. Saved counts are private evidence, not reviewed highlights or canonical publication.',
         'links':[{'title':'Workload overview','url':'/d/knowledge-index/knowledge-index?viewPanel=panel-302','targetBlank':False}]}
     dashboard = {'uid':UID,'title':'Household video · live pipeline','schemaVersion':39,'version':1,
