@@ -84,7 +84,54 @@ separate acceptance steps. PR [#323](https://github.com/homeiac/home/pull/323) c
 Local validation passed 19 tests plus five subtests, and 44/44 metrics regressions.
 The generated PromQL check passed 496 expressions before the final heading-only
 change. The shared structural checker passes actual video IDs 302–309.
-Live acceptance is pending for this change. Entire did not run: its local CLI
+The initial live measurement/structure acceptance below passed; exact reference
+height and banner follow-up remain assigned to PR #322. Entire did not run: its local CLI
 was unavailable and the hook skipped; no Entire pass is claimed. The
 implementation owner supplies authoritative aggregate metrics; this change does
 not start workers, renew a lease, alter source limits or create another store.
+
+
+## Live v95 receipt and sequential presentation handoff
+
+PR #323 merged as `66a5199ae5f45e1d0729cb0b24647f04f73fefda`; its full tree
+matches reviewed head `62f9f728`. Both independent scoped reviews, both GitHub
+Claude runs and the documentation build passed. Entire Gates failed because its
+organization credit was exhausted; its agent did not run. No protection bypass
+or Entire approval is claimed.
+
+On 2026-11-30 around 00:00–00:03 PST, both existing Flux objects were Ready at
+that exact master revision. Independent Grafana readback returned provisioned
+version **95**: all **30 video panel definitions matched**, all **50 actual
+datasource queries succeeded**, and none were empty. Occupancy/conditional
+freshness probes continued to withhold expired reports. The shared checker run
+on actual served JSON passed video IDs **302–309** for the six equal 4-column
+cards in order and two equal 12-column timeseries immediately underneath.
+
+Rendered browser checks confirmed the household-first heading, counts, separate
+backend series, active-versus-elapsed rates, eight-cycle accounting, actual dates,
+allowance expiry/renewal/rate/byte constraints and the provisional **2.13-day**
+whole-library scenario. The native snapshot and live view agree on 4,483 total,
+105 saved/reused, 4,366 unfinished and 12 withheld. The observed current library
+state had advanced to an active batch by the final view; it was not frozen as the
+earlier source hold or confused with the closed cached trial.
+
+This is measurement/structure evidence, **not exact screenshot-fidelity closure**.
+The next sequential owner, Knowledge Index PR #322, identified original photo
+heights of four/seven grid units versus video six/eight; it owns that alignment,
+following-row positioning and the other workload sections. It also accepted the
+inherited banner correction (provisional queue scenario can exist while fully
+usable/verified ETA stays unavailable) and one-decimal primary ETA precision.
+These known presentation changes must be read back and rendered after deployment.
+No measurement depends on the layout heights; existing panel IDs remain stable.
+The other workloads must be checked individually rather than inheriting a video
+structure pass.
+
+The immutable private `dashboard-cycle-timing-v95` archive contains 13 hashed
+aggregate receipts/logs/scripts; manifest SHA256
+`6b735dd12e71c3fb435426995625f4f5e3d9ca9b0c4a042e95f27ace8dd2b729`.
+Every file digest was reread and verified; directories/files use 0700/0600.
+Browser screenshots remain native conversation tool images; no standalone PNG
+archive is claimed. No raw original video or model answer was added to this archive.
+
+[Live video ETA card](https://grafana.app.home.panderosystems.com/d/knowledge-index/knowledge-index?orgId=1&viewPanel=panel-306).
+[Live exact whole-library accounting](https://grafana.app.home.panderosystems.com/d/knowledge-index/knowledge-index?orgId=1&viewPanel=panel-328).
