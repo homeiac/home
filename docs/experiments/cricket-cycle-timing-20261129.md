@@ -4,8 +4,9 @@ Date: 2026-11-29 (America/Los_Angeles). Refs #250.
 
 ## Scope and accounting
 
-This reporting change extends the existing Video processing section in Knowledge
-Index. It preserves the six equal summary cards and two equal backend charts in
+This reporting change extends **Video processing · household library temporal
+evidence** in Knowledge Index, covering all 4,483 registered household videos.
+Cricket is one separately scoped consumer/closed diagnostic, not the library scope. It preserves the six equal summary cards and two equal backend charts in
 their original order, and adds closed-cycle timing and operating constraints.
 Household temporal evidence remains distinct from reviewed Cricket highlights,
 closed diagnostics, compatible reuse and canonical publication.
@@ -55,10 +56,35 @@ queue dispositions; existing withholdings remain separate. A fully usable/verifi
 library finish time remains unavailable. This scenario does not promote capacity,
 qualify a long-video route or promise a calendar deadline.
 
+## Initial reconciled snapshot and modelled scenarios
+
+The initial snapshot has 105 saved/reused videos (100 new, five reused), 4,366
+unfinished jobs and 12 withheld: exactly 4,483 registered videos. Its unfinished
+scope is 3,627 eligible-short videos plus 739 longer/larger, with zero unknown
+metadata rows. Withheld work is not counted as usable completion or unfinished
+queue drain.
+
+| View | Initial value | Meaning |
+| --- | ---: | --- |
+| Eligible short, active-cycle pace | 14.33 hours | Conditional terminal drain at eight-cycle active pace |
+| Eligible short, elapsed-window pace | 17.73 hours | Same remaining scope, including the measured recovery gap |
+| Whole unfinished library | 51.13 hours | Provisional size/runtime-weighted serial-baseline scenario, including 739 empirically unqualified longer/larger videos |
+| Fully usable/verified library ETA | Unavailable | Withheld remediation, quality and canonical publication are separate |
+
+The resource owner's renewed time allowance and a recorded source I/O guard hold
+can coexist. The dashboard exposes both; a guard hold is not falsely described as
+a missing renewal or proof of a particular storage/network bottleneck. Historical
+unrenewed administrative idle is displayed separately from that current hold.
+
 ## Delivery status
 
 Source implementation, local tests, reviewed publication, Flux deployment,
 independent served-query verification and rendered browser verification are
-separate acceptance steps. Live acceptance is pending for this change. The
+separate acceptance steps. PR [#323](https://github.com/homeiac/home/pull/323) carries this change.
+Local validation passed 19 tests plus five subtests, and 44/44 metrics regressions.
+The generated PromQL check passed 496 expressions before the final heading-only
+change. The shared structural checker passes actual video IDs 302–309.
+Live acceptance is pending for this change. Entire did not run: its local CLI
+was unavailable and the hook skipped; no Entire pass is claimed. The
 implementation owner supplies authoritative aggregate metrics; this change does
 not start workers, renew a lease, alter source limits or create another store.

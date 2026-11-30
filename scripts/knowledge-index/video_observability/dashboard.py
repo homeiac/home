@@ -59,7 +59,7 @@ def build(panel: Callable[..., dict[str, Any]], row: Callable[..., dict[str, Any
         estimate = metric("conditional_seconds_remaining", selector)
         eta_terms.append(current(f'label_replace(max({estimate}), "stage", "{label}", "", "")'))
     eta = union(*eta_terms)
-    items = [row("Video processing · Cricket and household temporal evidence", 0)]
+    items = [row("Video processing · household library temporal evidence", 0)]
     common = "Units are separate: household videos, closed diagnostic videos, and current trial partitions. These are evidence-stage saves, not reviewed highlights or canonical publication."
     cards = [
         ("Items complete or reused", done, "locale", common),

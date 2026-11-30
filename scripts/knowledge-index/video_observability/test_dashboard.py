@@ -11,8 +11,9 @@ def test_video_overview_layout_preserves_existing_bookmarks() -> None:
     assert len({p["id"] for p in panels}) == len(panels)
     old = {p["id"] for p in panels if p["id"] <= 300}
     assert old == set(range(1, 301))
-    title = "Video processing · Cricket and household temporal evidence"
+    title = "Video processing · household library temporal evidence"
     assert sum(p["title"] == title for p in panels) == 1
+    assert sum(p["id"] == 301 and p["type"] == "row" for p in panels) == 1
     start = next(index for index, panel in enumerate(panels) if panel["title"] == title)
     panels = panels[start:]
     row_y = panels[0]["gridPos"]["y"]

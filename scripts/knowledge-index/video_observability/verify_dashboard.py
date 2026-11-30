@@ -51,7 +51,7 @@ def main() -> None:
     args = parser.parse_args()
     config = yaml.safe_load(args.expected.read_text())
     dashboard = json.loads(config['data']['knowledge-index.json'])
-    start = next(i for i, p in enumerate(dashboard['panels']) if p['title'].startswith('Video processing · Cricket'))
+    start = next(i for i, p in enumerate(dashboard['panels']) if p['type'] == 'row' and p['id'] == 301)
     panels = [dashboard['panels'][start]]
     for panel in dashboard['panels'][start + 1:]:
         if panel['type'] == 'row':
