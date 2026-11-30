@@ -141,3 +141,35 @@ def test_cache_upload_is_explicitly_not_an_original_preparation_worker(tmp_path)
     from .native_routes import validate_registry
     p=registry_fixture(tmp_path);v=json.loads(p.read_text());v['routes'].append({'id':'mac-cache-to-chief','kind':'cache_upload','backend':'chief-horse-host/cpu'})
     validate_registry(v,tmp_path)
+
+
+def test_unrelated_pool_heartbeat_does_not_erase_bound_prefix(tmp_path,monkeypatch):
+    from . import native_routes as module
+    mac_fixture(tmp_path)
+    original=module.read
+    def read_with_heartbeat(path,*args,**kwargs):
+        result=original(path,*args,**kwargs)
+        if path.name=='ranges.json':
+            pool=tmp_path/'stage-feeder/preparation-pool.json';value=json.loads(pool.read_text())
+            value['prepared_source_flow_state']={'unrelated_observed':109};save(pool,value)
+        return result
+    monkeypatch.setattr(module,'read',read_with_heartbeat)
+    result=module.mac(tmp_path,110)
+    assert result['items']['verified_prefix_bytes']==40
+    assert result['observed']==100  # Pool save cannot refresh the bytes' own clock.
+
+
+@pytest.mark.parametrize('change,reason',[('token','pool_changed'),('active_limit','job_bound')])
+def test_changed_active_pool_identity_still_rejects_snapshot(tmp_path,monkeypatch,change,reason):
+    from . import native_routes as module
+    mac_fixture(tmp_path);original=module.read
+    def change_active_generation(path,*args,**kwargs):
+        result=original(path,*args,**kwargs)
+        if path.name=='ranges.json':
+            pool=tmp_path/'stage-feeder/preparation-pool.json';value=json.loads(pool.read_text())
+            if change=='token':value['jobs']['a']['token']='new-attempt'
+            else:value['jobs']={str(i):dict(value['jobs']['a']) for i in range(65)}
+            save(pool,value)
+        return result
+    monkeypatch.setattr(module,'read',change_active_generation)
+    with pytest.raises(ValueError,match=reason):module.mac(tmp_path,110)

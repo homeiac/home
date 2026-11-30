@@ -75,3 +75,11 @@ def test_whole_loader_wrong_role_or_serial_cannot_publish_rate(tmp_path,binding)
     value=project({binding:str(path)},None,510)[('prepared_source_arrivals','mac-cpu')]
     assert value['reason'] in ('invalid','not_provided')
     assert 'rates' not in value
+
+
+@pytest.mark.parametrize('change',[{'schema':'different-producer'}, {'observed':None},
+    {'excluded_closures':-1},{'coverage':'invalid'},{'state':'invalid'},
+    {'reasons':'not-a-list'},{'reasons':[None]}])
+def test_malformed_source_contract_is_not_a_rate(change):
+    value=fixture();value.update(change)
+    assert load(value,lambda:510)=={'reason':'invalid'}

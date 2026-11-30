@@ -162,3 +162,5 @@ ambiguous closures remain explicit nonnumeric states. Never turn diagnostic
 lower-bound closures or ready depth deltas into a complete arrival rate. Unit is
 Mac-supply original source/version child closure, not runnable chunks or remote
 supply. Existing reporter only, no producer writes or worker/service changes.
+
+Snapshot-recovery amendment registered 2026-11-30T23:15:56.992651+00:00 before edits. Test unrelated prepared-flow/heartbeat writes against the active byte-snapshot binding; compare only current active asset/version/root/token identities while retaining source/range/version checks. A changed active generation must still fail. Do not assert this caused an earlier transient without its exception receipt. Existing request-bound physical controller retry may be shown separately from unobserved service processes, with its own clock and explicit lane label; never infer zero or Not dispatched from absent files. Reporter/UI only, no producer/sampler/service changes.
