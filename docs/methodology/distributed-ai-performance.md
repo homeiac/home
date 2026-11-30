@@ -159,6 +159,15 @@ from native state; dashboards cannot depend on a chat refreshing assertions.
 
 Acceptance requires actual controlled evidence, using disposable work where possible:
 
+**Preserve the working baseline throughout replacement and qualification.** Do not
+stop, restart, resize or throttle it to test a candidate supervisor. Qualify the
+candidate alongside it using disjoint claims and an independently drainable
+increment. A handoff must preserve the configured floor and request duty at every
+transition, prove useful replacement output and reconcile claim ownership before
+retiring the old process. A loaded but idle replacement is not baseline continuity.
+If the baseline has already failed, restore the smallest qualified working path;
+do not make optional redesign or reporting a prerequisite for useful production.
+
 - Disconnect the management session while the native supervisor remains active;
   verify additional durable work completes without another agent turn.
 - Restart the supervisor through its native manager; verify a new process instance
@@ -174,6 +183,38 @@ qualify a deployed service. The offline check verifies supplied evidence consist
 not remote process truth or authorization. Keep deployment adoption open until the
 native observations and disconnect/restart tests exist. Finite experiments may keep
 explicit deadlines, but cannot claim this production acceptance by relabeling them.
+
+### Resume production after host reboots
+
+**Production workers must resume automatically after a host reboot without Codex
+or an interactive login.** Native startup must be enabled in a system/cluster boot
+domain, with runtime, model files, credentials/access mechanism, queues, checkpoints
+and resource accounting available in that domain. A GUI LaunchAgent, user shell,
+surviving process ID or `RunAtLoad` alone does not demonstrate unattended boot
+recovery. Preserve useful login-scoped workers while qualifying a boot-capable
+replacement; disclose their limited scope until the stronger evidence exists.
+
+On boot, wait with bounded readiness checks for storage, network and access services;
+do not confuse a temporary unavailable dependency with authorization. Denied access,
+deleted sources and changed versions remain withheld. Reconcile abandoned claims and
+checkpoints before new dispatch. Preserve lifetime charges and finite remaining
+budgets across reboot; only an explicit rolling-window policy may expire rolling
+usage. A reboot must not reset allowances or cause completed work to be re-extracted.
+
+Run `workload.py check-reboot-recovery` against native, digest-bound receipts. The
+check requires a changed **host boot identity**, automatic native startup after that
+boot, restored queue/checkpoint and accounting, and newly committed output without
+re-executing completed jobs. Current observations must match the tested host, new
+boot, service instance and deployment. Restarting a process within the same boot,
+using another host's proof, logging in manually or reporting only configuration
+flags fails this acceptance claim.
+
+Do not reboot shared hosts or drop a working baseline just to manufacture proof.
+Use an authorized isolated qualification environment or evidence from a separately
+authorized maintenance/unplanned reboot. Isolated-test evidence does not certify a
+different production host/service. Keep production reboot acceptance explicitly open
+until matching native evidence exists; the offline checker validates consistency,
+not the truth of arbitrary receipts or permission to reboot.
 
 ### Establish interpretable evidence before dependent decisions
 

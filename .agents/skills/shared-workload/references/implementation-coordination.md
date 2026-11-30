@@ -141,6 +141,12 @@ and independently checks native state. A swarm's management process stopping mus
 not stop already authorized workers, invalidate completed work or strand ready input.
 Finite experiments retain their limits; no agent may silently convert them into
 unbounded production authority.
+Qualify candidate supervisors alongside the working baseline, with disjoint claims
+and an independently drainable increment. Do not stop the baseline to produce
+disconnect/restart evidence. Track reboot recovery separately: require native boot
+identity and automatic startup/checkpoint/accounting proof through
+`check-reboot-recovery`; no shared-host reboot is implied by the check. Login-only
+services remain useful but cannot be described as unattended reboot-qualified.
 
 When messaging is authorized and not held for observation, send material findings
 as they arise and at decision, PR-review and delivery milestones. Use a compact

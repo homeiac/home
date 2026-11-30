@@ -135,6 +135,23 @@ adapters must also verify the target storage is persistent and output hashes mat
 actual bytes. A pass establishes supplied evidence consistency, not OS truth,
 authorization or deployed independence without the corresponding observations.
 
+## Reboot-recovery check
+
+```bash
+python3 scripts/perf/workload.py check-reboot-recovery \
+  --contract /absolute/private/reboot-contract.json \
+  --observations /absolute/private/boot-observations.json \
+  --at-ns CURRENT_CUTOFF_NS
+```
+
+The [reboot receipt contract](worker-reboot-contract.md) adds host and boot identity,
+native boot-domain startup, dependency readiness, checkpoint and cumulative-budget
+continuity. Same-boot process restart, manual-login startup, wrong host/service,
+old-instance evidence, accounting resets or repeated completed work fail. This is
+separate from management-session independence: a login-scoped worker may meet that
+narrower claim while still lacking reboot qualification. Neither check authorizes
+rebooting a host or interrupting a protected baseline to obtain a receipt.
+
 The [source-wait report](../../scripts/perf/source_wait_report.py) partitions
 explicit timing intervals without double-counting overlapping workers or nested
 stages. It preserves unknown lock/admission/transfer timings, separates unplaced
@@ -146,6 +163,7 @@ projection tools measured costs only after their clocks and scope are establishe
 pytest scripts/perf/tests/test_execution_contract.py scripts/perf/tests/test_dashboard_layout.py \
   scripts/perf/tests/test_video_execution_adapter.py scripts/perf/tests/test_source_wait_report.py
 pytest scripts/perf/tests/test_persistent_worker.py
+pytest scripts/perf/tests/test_reboot_recovery.py
 ```
 
 Cases include stopped work posing as running, missing child receipts, stale/incorrect

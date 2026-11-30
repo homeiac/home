@@ -295,6 +295,10 @@ def main() -> None:
     persistent.add_argument("--contract", type=Path, required=True)
     persistent.add_argument("--observations", type=Path, required=True)
     persistent.add_argument("--at-ns", type=int, required=True)
+    reboot = sub.add_parser("check-reboot-recovery", help="check bound evidence of automatic worker recovery across a host reboot")
+    reboot.add_argument("--contract", type=Path, required=True)
+    reboot.add_argument("--observations", type=Path, required=True)
+    reboot.add_argument("--at-ns", type=int, required=True)
     init = sub.add_parser("start", help="resolve the affected resources and create a run contract")
     init.add_argument("--workload", required=True)
     init.add_argument("--run-id", required=True)
@@ -358,6 +362,10 @@ def main() -> None:
             from persistent_worker import check_persistent_worker
             result = check_persistent_worker(json.loads(args.contract.read_text()),
                                              json.loads(args.observations.read_text()), args.at_ns)
+        elif args.command == "check-reboot-recovery":
+            from reboot_recovery import check_reboot_recovery
+            result = check_reboot_recovery(json.loads(args.contract.read_text()),
+                                           json.loads(args.observations.read_text()), args.at_ns)
         elif args.command == "check-dashboard-layout":
             from dashboard_layout import check_layout
             result = check_layout(json.loads(args.dashboard.read_text()), args.row_title)
