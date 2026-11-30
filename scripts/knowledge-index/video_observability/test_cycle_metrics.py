@@ -50,3 +50,11 @@ class CycleMetricsTests(unittest.TestCase):
         self.assertEqual(household_state({'all_reaped':True,'hold_reason':'source_io_guard'},0),'source_io_hold')
         self.assertEqual(household_state({'hold_reason':'source_io_guard'},6),'active_library_batch')
         self.assertEqual(household_state(None,None),'library_worker_observation_unavailable')
+
+    def test_reuse_excluded_from_terminal_rate_and_whole_is_optional(self):
+        m=self.measurement();m['outputs']['reused']=99;emitted={}
+        data={'cycle_measurement':m,'strata':{'remaining':{'short_bounded':20},'excluded':{},'asof':400},'whole_projection':1234}
+        render_timing(data,lambda name,help,rows:emitted.update({name:rows}),{})
+        rows=emitted['conditional_seconds_remaining']
+        self.assertEqual({labels['basis']:value for labels,value in rows},{'active_cycles':200,'elapsed_window':400,'stratum_weighted':1234})
+        self.assertEqual(rows[-1][0]['stratum'],'whole_library')

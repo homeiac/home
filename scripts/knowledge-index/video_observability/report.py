@@ -73,13 +73,15 @@ def render_timing(data,gauge,base):
         for name,key in (('measured_window_start_timestamp_seconds','start'),('measured_window_end_timestamp_seconds','end')):gauge(name,'Frozen measured-window boundary, not exporter heartbeat.',[(base,m[key])])
         durations={'active_cycles':m['phases']['end_to_end'],'elapsed_window':m['end']-m['start']}
         gauge('measured_window_seconds','Measured active cycles versus pause-inclusive window.',[({**base,'basis':k},v) for k,v in durations.items()])
-        terminal=sum(m['outputs'].values())
+        terminal=sum(m['outputs'][key] for key in ('new','withheld','failed'))
         rates=[];estimates=[]
         for basis,seconds in durations.items():
             rates.extend([({**base,'basis':basis,'objective':'new_evidence'},m['outputs']['new']/seconds),({**base,'basis':basis,'objective':'terminal_disposition'},terminal/seconds)])
             if remaining and terminal>0:estimates.append(({**base,'basis':basis,'objective':'terminal_disposition','stratum':'short_bounded'},remaining['remaining']['short_bounded']*seconds/terminal))
         gauge('measured_outputs_per_second','Historical observed rates; not promised future throughput.',rates)
-        gauge('conditional_seconds_remaining','Short-profile terminal-work projection at measured mix and continuity; excludes long, large and unknown inputs.',estimates)
+        if data.get('whole_projection') is not None:
+            estimates.append(({**base,'basis':'stratum_weighted','objective':'terminal_disposition','stratum':'whole_library'},data['whole_projection']))
+        gauge('conditional_seconds_remaining','Conditional terminal-work scenario; whole-library long/large costs extrapolated from measured short baseline, not validated finish promise.',estimates)
     if c:
         gauge('coordination_idle_seconds','Recorded unrenewed administrative gap, not a measured hardware bottleneck.',[({**base,'reason':'expired_interval_no_handoff'},c['administrative_idle_seconds'])])
         for name,key in (('allowance_hard_end_timestamp_seconds','hard_end'),('latest_dispatch_timestamp_seconds','latest_dispatch'),('renewal_review_timestamp_seconds','review_at'),('constraint_asof_timestamp_seconds','observed')):gauge(name,'Explicit resource coordination timestamp; no renewal implied by reporting.',[(base,c[key])])
@@ -119,6 +121,13 @@ def snapshot(config):
         meta={k:json.loads(v) for k,v in db.execute('SELECT key,value FROM metadata')}
         n,duration=db.execute('SELECT count(*),sum(duration_ms)/1000.0 FROM jobs').fetchone()
         strata=remaining_strata(db) if config.get('cycle_measurement') else None
+        whole=None
+        if config.get('library_projection'):
+            try:
+                try:from .library_projection import remaining_seconds
+                except ImportError:from library_projection import remaining_seconds
+                whole=remaining_seconds(db,config['library_projection'])
+            except (OSError,ValueError,KeyError,TypeError,ImportError):whole=None
     if set(counts)-{'blocked_source','reused','withheld_metadata','running','complete','failed','pending'}:
         raise ValueError('unknown_queue_state')
     receipt=json.loads(Path(config['joint_receipt']).read_text())
@@ -147,7 +156,7 @@ def snapshot(config):
         progress=json.loads(progress_path.read_text()) if progress_path.exists() else None
         active=household_activity(progress,observed)
         worker_state=household_state(progress,active)
-    return {'strata':strata,'cycle_measurement':cycle_measurement(config),'constraint_measurement':constraint_measurement(config),'household_new':counts.get('complete',0),'trial_verified_seconds':extent,'ten':ten,'previous_trial':previous,'ten_root':str(Path(config['ten_progress']).parent) if ten else None,'observed':observed,'inventory_observed':meta['inventory_observed'],'queue_updated':meta['registered'],
+    return {'whole_projection':whole,'strata':strata,'cycle_measurement':cycle_measurement(config),'constraint_measurement':constraint_measurement(config),'household_new':counts.get('complete',0),'trial_verified_seconds':extent,'ten':ten,'previous_trial':previous,'ten_root':str(Path(config['ten_progress']).parent) if ten else None,'observed':observed,'inventory_observed':meta['inventory_observed'],'queue_updated':meta['registered'],
             'counts':counts,'eligible':n,'source_seconds':duration,'worker_state':worker_state,
             'diagnostic_end':receipt['ended'],'diagnostic_wall':receipt['elapsed'],
             'diagnostic_new':sum(not r['reused'] for r in jobs),'diagnostic_reused':sum(r['reused'] for r in jobs),
