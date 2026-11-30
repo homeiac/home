@@ -98,7 +98,7 @@ def adopter(runtime: Path, clock: Callable[[],float]) -> dict:
     elif phase=='watching' and pid is None and active.get('pid') is None and active.get('all_reaped') is True:
         # Reaped is durable; fresh watching poll establishes no currently owned attempt.
         if active['observed']>progress['observed']:raise ValueError('adopter_handoff')
-        stamp=progress['observed'];count=0;state='remote_adoption_watching'
+        stamp=progress['observed'];count=0;state='stopped' if progress.get('stopped') is True else 'remote_adoption_watching'
     else:raise ValueError('adopter_state_unresolved')
     if (root/'progress.json').read_bytes()!=raw or (root/'active.json').read_bytes()!=active_raw:
         raise ValueError('adopter_generation_changed')

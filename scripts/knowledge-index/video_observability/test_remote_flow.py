@@ -100,3 +100,10 @@ def test_physical_current_request_selector_and_export_chain(tmp_path):
     assert m.physical(tmp_path,str(registry),lambda:100)['items']['observed_services']==1
     save(base/'export-intent.json',{'preparation_request_sha256':'old-preparation'})
     with pytest.raises(ValueError,match='consumer_binding'):m.physical(tmp_path,str(registry),lambda:100)
+
+
+def test_stopped_adopter_does_not_look_like_active_watcher(tmp_path):
+    progress,_=adopter(tmp_path)
+    progress['stopped']=True;save(tmp_path/'remote-adopter/progress.json',progress)
+    value=m.adopter(tmp_path,lambda:100)
+    assert value['state']=='stopped' and value['items']['active_processes']==0
