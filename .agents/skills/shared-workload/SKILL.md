@@ -102,6 +102,13 @@ Verify process/port/lock cleanup before another owner submits. Derive the maximu
 shared allowance after measured demand/reservations; bound aggregate CPU as well as
 threads/contexts, start at that ceiling and descend. Keep production workers intact.
 
+**Memory pressure and swap activity alone are warnings, not stop/step-down conditions.**
+Follow the [memory-pressure rule](../../../docs/methodology/distributed-ai-performance.md#memory-pressure-is-a-warning-not-a-stop-condition):
+continue useful authorized work; intervene for actual allocation/OOM failures,
+repeated crashes, lost progress or breached explicit protected-workload budgets.
+Keep hard bounds and incumbent floors. Separate application bugs from resource
+failures, and never call a pressure-only guard stop proof of concurrency instability.
+
 Require the actuator's executable
 [pre-actuation floor checks](../../../docs/methodology/distributed-ai-performance.md#enforce-protected-floors-before-actuation)
 before pause markers or service changes. Freeze deployed/reserved per-workload/backend

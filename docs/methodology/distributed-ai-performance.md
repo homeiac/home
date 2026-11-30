@@ -771,6 +771,31 @@ sampled window. Preserve every failed, partial and unmeasured arm distinctly.
 
 ### Complete the requested tuning outcome
 
+#### Memory pressure is a warning, not a stop condition
+
+**Do not stop or reduce authorized workers merely because memory pressure rises,
+swap activity increases or a pressure indicator changes state.** These signals
+describe resource conditions; they do not establish workload failure. Useful work
+may continue under memory pressure. Do not substitute a conservative pressure alarm
+for the user's instruction to start high and measure actual results.
+
+Observe useful throughput, completion latency, allocation/OOM failures, repeated
+crashes, lost progress and actual protected-workload outcomes. Stop or step down
+the experimental increment for demonstrated failures or breached explicit workload
+budgets, not pressure alone. Budgets here mean measured service/outcome limits such as latency, errors or lost
+progress, not a pressure or swap threshold renamed as a budget. Preserve incumbent
+allocations and existing hard resource, time and source-access bounds; this rule
+does not authorize changing them.
+Distinguish an application bug from resource failure before blaming concurrency.
+
+Declare warning and intervention conditions separately in the effective controller
+profile and dashboard. Memory-pressure and swap counters remain valuable diagnostic
+series, but must not be wired to an unconditional kill/step-down rule. Record policy
+changes and their effective time. A trial stopped by an old pressure-only guard is
+inconclusive about stability at that worker count; do not report it as crashing,
+rejected capacity or proof that a smaller worker count is necessary. Preserve that
+receipt rather than retroactively qualifying it under the revised policy.
+
 #### Enforce protected floors before actuation
 
 Every actuator, including a temporary release-swap or pacing helper, must enforce
@@ -800,7 +825,8 @@ or disabled; a checklist or guard after the first mutation is insufficient:
 | Fresh measured surplus is zero | Keep the full baseline running and measure it; no forced trial or fabricated spare capacity |
 | Valid descending/reverse-repeat plan | Start with the highest measured surplus after all reservations, then step down only the increment; reverse repeats preserve the same floor and duty |
 
-Peer pressure can hold or roll back added demand; it does not
+Observed protected-workload failures or breached outcome budgets can hold or roll
+back added demand; memory-pressure or swap signals alone cannot. A budget breach does not
 authorize withdrawing protected workers. Runs that departed from the protected
 baseline remain diagnostic and ineligible for selected-capacity or speedup claims.
 Record restoration and a fresh complete baseline window separately. These are
