@@ -21,7 +21,7 @@ def build(detail: Callable[..., dict[str, Any]], panel: Callable[..., dict[str, 
         detail("Eligible short videos · conditional active time", [(conditional, "Terminal drain · active processing time"), (current(maximum("conditional_seconds_remaining", ',stratum="short_bounded",basis="elapsed_window",objective="terminal_disposition"')), "Terminal drain · measured calendar-span pace")], 0, 29, width=8, unit="s",
                description="Remaining eligible-short jobs divided by closed-cycle terminal dispositions per active end-to-end second. Positive duration <=31,000 ms and positive source size <=67,108,864 bytes. Assumes measured mix/profile, renewed source allowance and available compute. Not calendar time or a guarantee of useful completion. Whole-library ETA remains unavailable."),
         detail("Closed cycles · useful saves vs terminal drain", [(f'max by(basis,objective) ({metric("measured_outputs_per_second", HOUSE)}) * 60', "{{objective}} · {{basis}} / minute")], 8, 29, width=8,
-               description="New useful evidence excludes reuse/withholding/failure. Terminal dispositions include those separately reported outcomes. Historical measured active-cycle rates exclude administrative idle and failed staging; calendar-span rates below include those costs. " + common),
+               description="New useful evidence excludes reuse/withholding/failure. Terminal dispositions are new saves plus terminal withholdings/failures; reuse and retried attempts are excluded. Historical measured active-cycle rates exclude administrative idle and failed staging; calendar-span rates below include those costs. " + common),
         detail("Remaining videos · measured-route eligibility", [(current(f'max by(stratum) ({metric("eligible_remaining", HOUSE)})'), "{{stratum}}")], 16, 29, width=8, unit="locale",
                description="Timestamped native queue pending/running/source-blocked jobs partitioned into eligible-short, known long-or-large and metadata-unknown. Eligibility is not successful processing. No extrapolation of the measured short mix to excluded cohorts."),
         detail("Closed cycles · measured phase wall time", [(f'max by(phase) ({metric("closed_cycle_seconds", HOUSE)})', "{{phase}}")], 0, 34, width=12, unit="s",
@@ -37,7 +37,7 @@ def build(detail: Callable[..., dict[str, Any]], panel: Callable[..., dict[str, 
                description="Authoritative current permission times, not expected completion. A past expiry means permission has expired; do not reinterpret it as remaining processing time. Renewal owner is shown separately. Source/profile/peer limits still apply."),
         detail("Source constraint · admitted read cap", [(current(maximum("source_rate_limit_bytes_per_second")), "Source read rate cap")], 12, 49, width=12, unit="Bps",
                description="Configured admitted source rate ceiling, not measured transfer speed or proof of network saturation."),
-        detail("Renewal owner and constraint freshness", [(current(f'max by(owner) ({metric("renewal_owner", HOUSE)})'), "Renewal owner · {{owner}}"), (f'time() - {maximum("constraint_asof_timestamp_seconds")}', "Constraint observation age (seconds)")], 0, 54, width=12,
+        detail("Renewal owner and constraint freshness", [(current(f'max by(owner) ({metric("renewal_owner", HOUSE)})'), "Renewal owner · {{owner}}"), (f'time() - {maximum("constraint_asof_timestamp_seconds")}', "Constraint observation age (seconds)"), (current(f'time() > bool {maximum("allowance_hard_end_timestamp_seconds")}'), "Time allowance status")], 0, 54, width=12,
                description="Owner marker is1, not worker count; constraint age is seconds. Stale/missing authority must be renewed by its owner before execution. Exporter refresh alone does not renew source permission."),
         detail("Excluded videos · over-bound reasons", [(current(f'max by(reason) ({metric("excluded_remaining", HOUSE)})'), "{{reason}}")], 12, 54, width=12, unit="locale",
                description="Known duration-only, bytes-only and both-bound exclusions partition long_or_large. Missing/nonpositive metadata stays in metadata_unknown instead; excluded work does not disappear from whole-library scope."),
@@ -49,6 +49,24 @@ def build(detail: Callable[..., dict[str, Any]], panel: Callable[..., dict[str, 
     ]
     items[-3]["fieldConfig"]["overrides"].extend([
         {"matcher": {"id": "byRegexp", "options": "^Renewal owner"}, "properties": [{"id": "mappings", "value": [{"type": "value", "options": {"1": {"text": "Assigned"}}}]}]},
+        {"matcher": {"id": "byName", "options": "Time allowance status"}, "properties": [{"id": "mappings", "value": [{"type": "value", "options": {"1": {"text": "Expired · no new submissions", "color": "orange"}, "0": {"text": "Before hard end · other gates apply"}}}]}]},
         {"matcher": {"id": "byName", "options": "Constraint observation age (seconds)"}, "properties": [{"id": "unit", "value": "s"}]},
     ])
+    readable = {
+        "short_bounded": "Eligible short videos", "long_or_large": "Longer or larger videos",
+        "metadata_unknown": "Unknown metadata", "staging_setup": "Staging and setup",
+        "compute_readback": "Compute and readback", "adoption": "Adoption and postprocessing",
+        "end_to_end": "Total active cycle wall time", "active_cycles": "Active cycle wall time",
+        "elapsed_window": "Elapsed measurement span", "expired_interval_no_handoff": "Idle after expiry without handoff",
+        "duration_only": "Duration over bound", "bytes_only": "Size over bound", "both": "Duration and size over bounds",
+    }
+    for index, names in ((2, ("short_bounded", "long_or_large", "metadata_unknown")),
+                         (3, ("staging_setup", "compute_readback", "adoption", "end_to_end")),
+                         (6, ("active_cycles", "elapsed_window", "expired_interval_no_handoff")),
+                         (11, ("duration_only", "bytes_only", "both"))):
+        for name in names:
+            items[index]["fieldConfig"]["overrides"].append({"matcher": {"id": "byName", "options": name}, "properties": [{"id": "displayName", "value": readable[name]}]})
+    for objective, label in (("new_evidence", "New saves"), ("terminal_disposition", "Terminal dispositions")):
+        for basis, denominator in (("active_cycles", "active minute"), ("elapsed_window", "elapsed minute including gaps")):
+            items[1]["fieldConfig"]["overrides"].append({"matcher": {"id": "byName", "options": f"{objective} · {basis} / minute"}, "properties": [{"id": "displayName", "value": f"{label} / {denominator}"}]})
     return items

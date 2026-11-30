@@ -12,11 +12,16 @@ closed diagnostics, compatible reuse and canonical publication.
 
 The first measured reference comprises eight adopted batches: 80 terminal input
 dispositions, 73 new saved outputs and seven metadata withholdings, over
-1,137.995 seconds of active end-to-end batch elapsed time. The disjoint wall-clock
+1,138.048 seconds of active end-to-end batch elapsed time. The disjoint wall-clock
 phases are 638.780 seconds staging/setup, 435.717 seconds compute/readback and
-63.498 seconds postprocessing/adoption. These are batch intervals, not summed
+63.551 seconds postprocessing/adoption. These are batch intervals, not summed
 parallel worker CPU-seconds. Failed staging and pauses are reported separately;
 they are not credited as successful processing time or hidden as model latency.
+The finalized reference uses coordinator release/adoption boundaries; the earlier
+1,137.995-second helper sum used batch-end boundaries. The bound eight-cycle
+artifact, rather than a handwritten total, supplies the displayed measurements.
+Its measured first-start to final-release span is 1,408.184 seconds, including
+the recovery gap within that span and excluding later expiry-related idle.
 
 The largest measured phase is staging/setup. Its share alone does not establish
 whether network, source storage, admission or another resource caused that time.

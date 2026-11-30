@@ -8933,7 +8933,56 @@ data:
               },
               "noValue": "Unavailable \u00b7 no current report"
             },
-            "overrides": []
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "new_evidence \u00b7 active_cycles / minute"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "New saves / active minute"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "new_evidence \u00b7 elapsed_window / minute"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "New saves / elapsed minute including gaps"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "terminal_disposition \u00b7 active_cycles / minute"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Terminal dispositions / active minute"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "terminal_disposition \u00b7 elapsed_window / minute"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Terminal dispositions / elapsed minute including gaps"
+                  }
+                ]
+              }
+            ]
           },
           "options": {
             "textMode": "value_and_name",
@@ -8945,7 +8994,7 @@ data:
               ]
             }
           },
-          "description": "New useful evidence excludes reuse/withholding/failure. Terminal dispositions include those separately reported outcomes. Historical measured active-cycle rates exclude administrative idle and failed staging; calendar-span rates below include those costs. Closed adopted batch wall intervals, not parallel worker-seconds. Reuse, withholdings and failures are not new useful saves. No reviewed highlight or canonical-publication completion is implied.",
+          "description": "New useful evidence excludes reuse/withholding/failure. Terminal dispositions are new saves plus terminal withholdings/failures; reuse and retried attempts are excluded. Historical measured active-cycle rates exclude administrative idle and failed staging; calendar-span rates below include those costs. Closed adopted batch wall intervals, not parallel worker-seconds. Reuse, withholdings and failures are not new useful saves. No reviewed highlight or canonical-publication completion is implied.",
           "transformations": [
             {
               "id": "renameByRegex",
@@ -9017,7 +9066,44 @@ data:
               },
               "noValue": "Unavailable \u00b7 no current report"
             },
-            "overrides": []
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "short_bounded"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Eligible short videos"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "long_or_large"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Longer or larger videos"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "metadata_unknown"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Unknown metadata"
+                  }
+                ]
+              }
+            ]
           },
           "options": {
             "textMode": "value_and_name",
@@ -9101,7 +9187,56 @@ data:
               },
               "noValue": "Unavailable \u00b7 no current report"
             },
-            "overrides": []
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "staging_setup"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Staging and setup"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "compute_readback"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Compute and readback"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "adoption"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Adoption and postprocessing"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "end_to_end"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Total active cycle wall time"
+                  }
+                ]
+              }
+            ]
           },
           "options": {
             "textMode": "value_and_name",
@@ -9381,7 +9516,44 @@ data:
               },
               "noValue": "Unavailable \u00b7 no current report"
             },
-            "overrides": []
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "active_cycles"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Active cycle wall time"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "elapsed_window"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Elapsed measurement span"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "expired_interval_no_handoff"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Idle after expiry without handoff"
+                  }
+                ]
+              }
+            ]
           },
           "options": {
             "textMode": "value_and_name",
@@ -9719,6 +9891,13 @@ data:
               "refId": "B",
               "instant": true,
               "range": false
+            },
+            {
+              "expr": "(time() > bool max(knowledge_index_video_allowance_hard_end_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"})) and on() (max(knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) > time() - 90)",
+              "legendFormat": "Time allowance status",
+              "refId": "C",
+              "instant": true,
+              "range": false
             }
           ],
           "fieldConfig": {
@@ -9753,6 +9932,31 @@ data:
                         "options": {
                           "1": {
                             "text": "Assigned"
+                          }
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Time allowance status"
+                },
+                "properties": [
+                  {
+                    "id": "mappings",
+                    "value": [
+                      {
+                        "type": "value",
+                        "options": {
+                          "1": {
+                            "text": "Expired \u00b7 no new submissions",
+                            "color": "orange"
+                          },
+                          "0": {
+                            "text": "Before hard end \u00b7 other gates apply"
                           }
                         }
                       }
@@ -9856,7 +10060,44 @@ data:
               },
               "noValue": "Unavailable \u00b7 no current report"
             },
-            "overrides": []
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "duration_only"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Duration over bound"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "bytes_only"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Size over bound"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "both"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Duration and size over bounds"
+                  }
+                ]
+              }
+            ]
           },
           "options": {
             "textMode": "value_and_name",
