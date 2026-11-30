@@ -967,7 +967,7 @@ data:
           },
           "options": {
             "mode": "markdown",
-            "content": "| Node / hardware | What the evidence supports |\n|---|---|\n| Mac CPU \u00b7 photo joints | Measured source-read share and window duration are shown alongside. This includes source I/O wait, without a disk saturation claim. |\n| Mac CPU \u00b7 video | Blocked-source count and last guard stop above identify the runtime and time of the observation. A past stop does not explain today\u2019s idle cores. |\n| Mac Metal / piglet RTX | Active action jobs can wait inside a configured lane. Remaining unused device time has no current measured per-caller cause. |\n| Other physical nodes | CPU utilization is observed. Shared-load attribution and allocatable headroom remain unknown. Missing or offline devices have no utilization sample. |"
+            "content": "| Node / hardware | What the evidence supports |\n|---|---|\n| Mac CPU \u00b7 photo joints | The panel alongside shows the share of measured worker time spent reading inputs. This includes source I/O wait, without a disk saturation claim. |\n| Mac CPU \u00b7 video | Blocked-source count and last guard stop above identify the runtime and time of the observation. A past stop does not explain today\u2019s idle cores. |\n| Mac Metal / piglet RTX | Active action jobs can wait inside a configured lane. Remaining unused device time has no current measured per-caller cause. |\n| Other physical nodes | CPU utilization is observed. Shared-load attribution and allocatable headroom remain unknown. Missing or offline devices have no utilization sample. |"
           }
         },
         {
@@ -986,37 +986,51 @@ data:
           },
           "targets": [
             {
-              "expr": "(max(photo_geometry_source_read_fraction) * 100 and on() (((max(photo_geometry_snapshot_timestamp_seconds)) > time() - 120) and ((max(photo_geometry_snapshot_timestamp_seconds)) <= time() + 5)) and on() (((max(photo_geometry_worker_heartbeat_timestamp_seconds)) > time() - 120) and ((max(photo_geometry_worker_heartbeat_timestamp_seconds)) <= time() + 5)) and on() (max(photo_geometry_scope_fresh) == 1)) or on() vector(-1)",
-              "legendFormat": "Source read \u00b7 % window",
+              "expr": "(max(photo_geometry_source_read_fraction) * 100 and on() (((max(photo_geometry_snapshot_timestamp_seconds)) > time() - 120) and ((max(photo_geometry_snapshot_timestamp_seconds)) <= time() + 5)) and on() (max(photo_geometry_scope_fresh) == 1) and on() (((max(photo_geometry_worker_heartbeat_timestamp_seconds)) > time() - 120) and ((max(photo_geometry_worker_heartbeat_timestamp_seconds)) <= time() + 5))) or on() vector(-1)",
+              "legendFormat": "Reading inputs \u00b7 % of measured worker time",
               "refId": "A",
               "instant": true,
               "range": false
             },
             {
-              "expr": "(max(photo_geometry_source_read_window_seconds) and on() (((max(photo_geometry_snapshot_timestamp_seconds)) > time() - 120) and ((max(photo_geometry_snapshot_timestamp_seconds)) <= time() + 5)) and on() (((max(photo_geometry_worker_heartbeat_timestamp_seconds)) > time() - 120) and ((max(photo_geometry_worker_heartbeat_timestamp_seconds)) <= time() + 5)) and on() (max(photo_geometry_scope_fresh) == 1)) or on() vector(-1)",
-              "legendFormat": "Source read window \u00b7 s",
+              "expr": "(max(photo_geometry_source_read_window_seconds) and on() (((max(photo_geometry_snapshot_timestamp_seconds)) > time() - 120) and ((max(photo_geometry_snapshot_timestamp_seconds)) <= time() + 5)) and on() (max(photo_geometry_scope_fresh) == 1) and on() (((max(photo_geometry_worker_heartbeat_timestamp_seconds)) > time() - 120) and ((max(photo_geometry_worker_heartbeat_timestamp_seconds)) <= time() + 5))) or on() vector(-1)",
+              "legendFormat": "Input read \u00b7 summed worker s",
               "refId": "B",
               "instant": true,
               "range": false
             },
             {
-              "expr": "(max(photo_geometry_baseline_active_workers) and on() (((max(photo_geometry_snapshot_timestamp_seconds)) > time() - 120) and ((max(photo_geometry_snapshot_timestamp_seconds)) <= time() + 5)) and on() (((max(photo_geometry_worker_heartbeat_timestamp_seconds)) > time() - 120) and ((max(photo_geometry_worker_heartbeat_timestamp_seconds)) <= time() + 5)) and on() (max(photo_geometry_scope_fresh) == 1)) or on() vector(-1)",
-              "legendFormat": "Baseline workers",
+              "expr": "(max(photo_geometry_rate_window_seconds) and on() (((max(photo_geometry_snapshot_timestamp_seconds)) > time() - 120) and ((max(photo_geometry_snapshot_timestamp_seconds)) <= time() + 5)) and on() (max(photo_geometry_scope_fresh) == 1)) or on() vector(-1)",
+              "legendFormat": "Observation window \u00b7 s",
               "refId": "C",
               "instant": true,
               "range": false
             },
             {
-              "expr": "(max(photo_geometry_increment_active_workers) and on() (((max(photo_geometry_snapshot_timestamp_seconds)) > time() - 120) and ((max(photo_geometry_snapshot_timestamp_seconds)) <= time() + 5)) and on() (((max(photo_geometry_worker_heartbeat_timestamp_seconds)) > time() - 120) and ((max(photo_geometry_worker_heartbeat_timestamp_seconds)) <= time() + 5)) and on() (max(photo_geometry_scope_fresh) == 1)) or on() vector(-1)",
-              "legendFormat": "Additional workers",
+              "expr": "(max(photo_geometry_worker_status_unknown) and on() (((max(photo_geometry_snapshot_timestamp_seconds)) > time() - 120) and ((max(photo_geometry_snapshot_timestamp_seconds)) <= time() + 5)) and on() (max(photo_geometry_scope_fresh) == 1)) or on() vector(-1)",
+              "legendFormat": "Workers with unknown status",
               "refId": "D",
+              "instant": true,
+              "range": false
+            },
+            {
+              "expr": "(max(photo_geometry_baseline_active_workers) and on() (((max(photo_geometry_snapshot_timestamp_seconds)) > time() - 120) and ((max(photo_geometry_snapshot_timestamp_seconds)) <= time() + 5)) and on() (max(photo_geometry_scope_fresh) == 1) and on() (((max(photo_geometry_worker_heartbeat_timestamp_seconds)) > time() - 120) and ((max(photo_geometry_worker_heartbeat_timestamp_seconds)) <= time() + 5))) or on() vector(-1)",
+              "legendFormat": "Verified active baseline workers",
+              "refId": "E",
+              "instant": true,
+              "range": false
+            },
+            {
+              "expr": "(max(photo_geometry_increment_active_workers) and on() (((max(photo_geometry_snapshot_timestamp_seconds)) > time() - 120) and ((max(photo_geometry_snapshot_timestamp_seconds)) <= time() + 5)) and on() (max(photo_geometry_scope_fresh) == 1) and on() (((max(photo_geometry_worker_heartbeat_timestamp_seconds)) > time() - 120) and ((max(photo_geometry_worker_heartbeat_timestamp_seconds)) <= time() + 5))) or on() vector(-1)",
+              "legendFormat": "Verified active additional workers",
+              "refId": "F",
               "instant": true,
               "range": false
             },
             {
               "expr": "(time() - max(photo_geometry_snapshot_timestamp_seconds)) or on() vector(-1)",
               "legendFormat": "Observation age \u00b7 s",
-              "refId": "E",
+              "refId": "G",
               "instant": true,
               "range": false
             }
@@ -1069,7 +1083,7 @@ data:
             "colorMode": "value",
             "orientation": "vertical"
           },
-          "description": "Producer window measurements, physical host CPU/GPU and current claim counts answer different questions. Source-read share is a measured time fraction; full cause attribution is unknown."
+          "description": "For attempts that finished in the observation window, input-read time is summed across workers and divided by their summed job time. Concurrent workers can accumulate more seconds than the observation window. The worker-status count includes missing, invalid or stale process evidence. Active counts require a current heartbeat; stale scope or telemetry displays Unavailable. Disk saturation requires independent device evidence."
         },
         {
           "id": 9140,

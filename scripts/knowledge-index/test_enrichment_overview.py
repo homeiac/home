@@ -64,5 +64,18 @@ class OverviewTest(unittest.TestCase):
             self.all[9101]["targets"][0]["expr"],
         )
 
+    def test_photo_input_read_time_and_observation_duration_are_distinct(self):
+        targets = {t["legendFormat"]: t["expr"] for t in self.all[9113]["targets"]}
+        for label, metric in (
+            ("Reading inputs · % of measured worker time", "photo_geometry_source_read_fraction"),
+            ("Input read · summed worker s", "photo_geometry_source_read_window_seconds"),
+            ("Observation window · s", "photo_geometry_rate_window_seconds"),
+            ("Workers with unknown status", "photo_geometry_worker_status_unknown"),
+        ):
+            self.assertIn(metric, targets[label])
+            self.assertIn("photo_geometry_scope_fresh", targets[label])
+        self.assertNotIn("worker_heartbeat", targets["Workers with unknown status"])
+        self.assertIn("worker_heartbeat", targets["Verified active baseline workers"])
+
     def test_dashboard_fits_kubernetes_configmap_limit(self):
         self.assertLess(len(json.dumps(self.top, indent=2).encode()), 1024 * 1024)
