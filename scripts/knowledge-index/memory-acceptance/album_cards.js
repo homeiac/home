@@ -92,7 +92,7 @@ for (const item of JSON.parse((journey || document.getElementById('scenes')).tex
   const feedback = document.createElement('output');
   feedback.setAttribute('aria-live','polite');
   function select(button, roles, message) {
-    figure.querySelectorAll('.box, .ocr-region').forEach(box => box.remove());
+    figure.querySelectorAll('.box, .ocr-region, .body-joints').forEach(box => box.remove());
     article.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b === button)));
     for (const [role, id] of Object.entries(roles)) {
       const [cx, cy, w, h] = item.faces[id].box;
@@ -104,7 +104,59 @@ for (const item of JSON.parse((journey || document.getElementById('scenes')).tex
       Object.assign(box.style, {left: (cx-w/2)/item.width*100+'%', top: (cy-h/2)/item.height*100+'%',
                                 width: w/item.width*100+'%', height: h/item.height*100+'%'});
     }
+    const selectedFaces = new Set(Object.values(roles).map(id => {
+      const f = item.faces[id];
+      return f.immich_face_id || (f.face_namespace === 'immich' && f.face_id);
+    }));
+    for (const body of item.geometry?.bodies || []) {
+      if (body.face && selectedFaces.has(body.face)) drawBody(body);
+    }
     feedback.textContent = message;
+  }
+  function drawBody(body) {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.classList.add('body-joints');
+    svg.dataset.observation = body.index;
+    svg.setAttribute('viewBox', '0 0 ' + item.geometry.size.join(' '));
+    svg.setAttribute('aria-hidden', 'true');
+    const edges = [['left_shoulder','right_shoulder'],['left_hip','right_hip']];
+    for (const side of ['left_', 'right_']) {
+      for (const [a,b] of [['shoulder','elbow'], ['elbow','wrist'], ['shoulder','hip'], ['hip','knee'], ['knee','ankle']]) {
+        edges.push([side+a,side+b]);
+      }
+    }
+    for (const [a,b] of edges) {
+      if (!body.points[a] || !body.points[b]) continue;
+      const line = document.createElementNS(svg.namespaceURI,'line');
+      const [x1,y1] = body.points[a], [x2,y2] = body.points[b];
+      for (const [k,v] of Object.entries({x1,y1,x2,y2})) line.setAttribute(k,v);
+      svg.append(line);
+    }
+    for (const [cx,cy] of Object.values(body.points)) {
+      const dot = document.createElementNS(svg.namespaceURI,'circle');
+      dot.setAttribute('cx',cx); dot.setAttribute('cy',cy); dot.setAttribute('r',3);
+      svg.append(dot);
+    }
+    figure.append(svg);
+  }
+  if (item.geometry_detail) {
+    element('a', section, 'View photo and saved joints').href = item.geometry_detail;
+  }
+  if (item.geometry) {
+    const poses = element('details', section);
+    element('summary', poses, 'Saved body joints (' + item.geometry.bodies.length + ')');
+    for (const body of item.geometry.bodies) {
+      const member = Object.entries(item.faces).find(([,f]) => body.face &&
+        (f.immich_face_id || (f.face_namespace === 'immich' && f.face_id)) === body.face);
+      const b = element('button', poses, member ? member[1].name : 'Body ' + (body.index+1));
+      b.type = 'button';
+      b.dataset.bodyIndex = body.index;
+      b.onclick = () => {
+        select(b, member ? {person:member[0]} : {}, member ? 'Reviewed face and body match' : 'Face assignment unverified');
+        if (!member) drawBody(body);
+      };
+    }
+    if (!item.geometry.bodies.length) element('p', poses, 'No usable joints were saved for this photo.');
   }
   const descriptions = new Map();
   function selectPerson(button, id) {

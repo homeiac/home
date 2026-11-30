@@ -15,6 +15,7 @@ from contextlib import closing
 from itertools import groupby
 from pathlib import Path
 
+from action_evidence import ROUTE, DependencyScan
 from group_activity import PROFILE, source_key
 from group_activity_worker import eligible, process
 
@@ -36,12 +37,12 @@ def reconcile(root, *, recover_abandoned=True):
         closing(connect(root)) as db,
     ):
         src.execute(
-            "ATTACH DATABASE ? AS ident",
+            "ATTACH DATABASE ? AS source",
             ((root / "reader-identity.sqlite3").as_uri() + "?mode=ro",),
         )
         src.execute("BEGIN")
         owner, library, observed = src.execute(
-            "SELECT owner,library,observed FROM ident.metadata"
+            "SELECT owner,library,observed FROM source.metadata"
         ).fetchone()
         if (
             src.execute("SELECT owner,library FROM scope").fetchone()
@@ -55,7 +56,7 @@ def reconcile(root, *, recover_abandoned=True):
             CREATE INDEX IF NOT EXISTS runnable ON jobs(status,priority,asset);
             CREATE TEMP TABLE inventory(asset TEXT PRIMARY KEY, version TEXT, priority INTEGER);""")
         rows = src.execute("""SELECT p.id,p.checksum,f.face,f.box,r.card FROM photos p
-            JOIN ident.photos i ON i.asset=p.id AND i.checksum=p.checksum JOIN ident.faces f ON f.photo=p.id
+            JOIN source.photos i ON i.asset=p.id AND i.checksum=p.checksum JOIN source.faces f ON f.photo=p.id
             LEFT JOIN reviewed r ON r.photo=p.id ORDER BY p.id""")
         with db:
             # Stage the read-only snapshot before acquiring the main queue writer lock.
@@ -70,6 +71,27 @@ def reconcile(root, *, recover_abandoned=True):
                     "INSERT INTO inventory VALUES(?,?,?)",
                     (asset, key, int(len(group) == 1)),
                 )
+        # Check completed action routes outside the queue writer transaction.
+        # The predicate is indexed by status; workers still claim one indexed row.
+        # A newly deployed route also adopts old terminal v2 results, retaining
+        # their full two-order observations and suppressing duplicate model calls.
+        has_captions = any(
+            c[1] == "outcome" for c in src.execute("PRAGMA table_info(jobs)")
+        )
+        stale = []
+        if has_captions:
+            scan = DependencyScan(root, src)
+            for (
+                aid,
+                version,
+                old,
+            ) in db.execute("""SELECT asset,version,outcome FROM jobs
+                 WHERE status IN ('complete','reused','withheld','partial')"""):
+                out = json.loads(old or "{}")
+                if out.get("route_profile") != ROUTE or scan.marker(aid) != out.get(
+                    "dependency_marker"
+                ):
+                    stale.append((aid, version, old))
         with db:
             db.execute("BEGIN IMMEDIATE")
             # Only the startup owner holding the process flock may recover abandoned claims.
@@ -84,11 +106,16 @@ def reconcile(root, *, recover_abandoned=True):
                 WHERE jobs.status!='running' AND jobs.version!=excluded.version""")
             db.execute("""DELETE FROM jobs WHERE status!='running'
                 AND asset NOT IN (SELECT asset FROM inventory)""")
+            db.executemany(
+                """UPDATE jobs SET status='pending',outcome=NULL,attempts=0,updated=NULL
+                WHERE asset=? AND version=? AND outcome IS ? AND status IN ('complete','reused','withheld','partial')""",
+                stale,
+            )
             stored = {p.stem for p in (root / "reader-group-activity").glob("*.json")}
             missing = [
                 (asset,)
                 for (asset,) in db.execute(
-                    "SELECT asset FROM jobs WHERE status IN ('complete','reused','withheld')"
+                    "SELECT asset FROM jobs WHERE status IN ('complete','reused','withheld','partial')"
                 )
                 if asset not in stored
             ]
@@ -315,11 +342,23 @@ def lane(root, backend, endpoint, deadline, available, stopped=None, duty=None):
                         ),
                         actions=sum(map(len, record["people"].values())),
                     )
+                    if record.get("route_profile") == ROUTE:
+                        outcome.update(
+                            route_profile=ROUTE,
+                            dependency_marker=record.get("dependency_marker"),
+                            evidence_hash=record["evidence_hash"],
+                            unresolved_slots=sum(
+                                map(len, record.get("unresolved", {}).values())
+                            ),
+                            explicitly_withheld=len(record.get("withheld", ())),
+                        )
                     if state == "saved" and "timing" in record:
                         outcome["timing"] = record["timing"]
                     if outcome["actions"] == 0:
                         state = "withheld"
                         outcome["reason"] = "no_agreed_action"
+                    elif record.get("unresolved") or record.get("withheld"):
+                        state = "partial"
                     else:
                         state = "complete" if state == "saved" else "reused"
                 else:
@@ -482,6 +521,7 @@ def report(root, host):
                 "complete",
                 "reused",
                 "withheld",
+                "partial",
                 "error",
                 "deferred",
             )

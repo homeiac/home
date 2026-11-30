@@ -499,3 +499,19 @@ Private archive on the reader host: under `verification/group-action-tuning-2026
 covers 313 verified files. The archive includes immutable scope, window events,
 served-readback outcomes, spot checks, CLI comparisons and the actuator guard
 replay. Full media and private person identifiers stay on the reader host.
+
+### November 29, 2026 · reuse saved action evidence before model dispatch
+
+The native-face inventory supplies face IDs, boxes and assigned person IDs. The refreshed description projection returned 71,225 existing summaries and 706 native descriptions across 71,225 current photos. Each had an indexed modification time and size. The external synchronizer can derive its checksum from the path, so this check alone cannot certify identical original bytes after a replacement.
+
+The saved-only consumer reopened each new action result before marking the current queued version reused. Its first 32 saves took 0.453 seconds. A full pass subsequently examined 26,526 initially pending photos in 306.882 seconds. It saved and read back 17,710, left 8,810 with open or withheld slots, and found six already claimed elsewhere. Including the canary, the private queue held 17,742 newly reused photos, 4,852 multi-face photos, 30,384 face occurrences and 33,828 saved action claims. These routes made zero preview or model requests. The live reader click check covered six photos and eight action controls, including both native face IDs on a two-person example. This verifies linkage on the tested paths. Semantic precision across all new claims and independent PostgreSQL/OpenLABEL publication were not measured by this sweep.
+
+At 5:59 p.m. Pacific a fresh scan found 8,788 pending photos, 8,787 requiring some fallback, one with a withhold, 17,247 unresolved face slots and 19,116 two-order requests versus 24,346 all-actor requests on those same remaining photos. The preceding hour returned 210 recorded model calls from 74 successful Mac jobs and 596 from 203 successful RTX jobs. At a constant 806 such calls/hour, 19,116 requests would take about 23.7 hours. This is a planning estimate only. Eight hours would require approximately 2,390 calls/hour, fewer unresolved batches, or a combination. The new fallback worker was staged for a graceful handoff with the existing six full-duty lanes. A closed window under the new request mix, retries, quality checks and publication catch-up are still needed for an end-to-end ETA.
+
+Reproduce these aggregate counts and preceding-hour rates from the private reader host using the versioned planner:
+
+```sh
+python3 scripts/knowledge-index/memory-acceptance/measure_action_residuals.py "$READER_ROOT"
+```
+
+The selected scope moves as production saves work. The original full pass receipt is under the private reader's `verification/saved-action-route/1796003610831471000/report.json`. The protected worker's staged release is `4fd60a32bb8f65631d0349174226ba7b4cf921aa9ab4c9bcb69036f0aa67f1c2`. Stage-specific photo and video geometry counts have separate denominators. See the [producer and query design](../../architecture/photo-video-action-backfill.md).

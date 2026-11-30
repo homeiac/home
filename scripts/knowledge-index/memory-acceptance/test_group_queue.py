@@ -13,9 +13,10 @@ from pathlib import Path
 from unittest.mock import patch
 from uuid import uuid4
 
+from PIL import Image
+
 import group_activity_worker as worker
 import group_queue as q
-from PIL import Image
 
 
 class QueueTests(unittest.TestCase):
@@ -430,6 +431,17 @@ class QueueTests(unittest.TestCase):
                     self.root, "local", 0, 1, 10, "observer", rtx_duty_percent=invalid
                 )
 
+    @staticmethod
+    def empty_plan(source):
+        return {
+            "input_hash": source[2],
+            "evidence_hash": "test",
+            "people": {f: [] for f in source[1]},
+            "claims": {f: [] for f in source[1]},
+            "withheld": [],
+            "missing": {f: ["action"] for f in source[1]},
+        }
+
     def test_actual_failed_model_request_releases_duty(self):
         asset = str(uuid4())
         boxes = {"f": [0, 0, 1, 1]}
@@ -439,6 +451,9 @@ class QueueTests(unittest.TestCase):
         source = ("example.jpg", boxes, q.source_key(asset, "checksum", boxes))
         with (
             patch.object(worker, "current", return_value=source),
+            patch.object(
+                worker, "plan_for_asset", return_value=self.empty_plan(source)
+            ),
             patch.object(worker, "urlopen", return_value=jpeg),
             patch.object(worker, "observe", side_effect=OSError("offline")),
             patch("builtins.print") as log,
@@ -501,6 +516,9 @@ class QueueTests(unittest.TestCase):
 
         with (
             patch.object(worker, "current", return_value=source),
+            patch.object(
+                worker, "plan_for_asset", return_value=self.empty_plan(source)
+            ),
             patch.object(worker, "urlopen", return_value=jpeg) as preview,
             patch.object(worker, "observe", side_effect=observe) as model,
         ):
@@ -532,6 +550,9 @@ class QueueTests(unittest.TestCase):
                 answers = [{"people": [{"label": n, "actions": []}]} for n in (1, 2)]
                 with (
                     patch.object(worker, "current", side_effect=[source, last]),
+                    patch.object(
+                        worker, "plan_for_asset", return_value=self.empty_plan(source)
+                    ),
                     patch.object(worker, "urlopen", return_value=jpeg),
                     patch.object(worker, "observe", side_effect=answers) as model,
                 ):

@@ -6,12 +6,20 @@ import re
 from collections import defaultdict
 from io import BytesIO
 
+from PIL import ImageDraw
+
 from face_layout import single_row
 from journey_faces import VERBS
-from PIL import ImageDraw
 
 # Each predicate has a stable code, singular form and plural form.
 FORMS = {
+    "posing": ("poses", "pose"),
+    "wearing": ("wears", "wear"),
+    "waving": ("waves", "wave"),
+    "wrist_above_shoulder": (
+        "has a wrist above shoulder height",
+        "have a wrist above shoulder height",
+    ),
     "standing": ("stands", "stand"),
     "sitting": ("sits", "sit"),
     "smiling": ("smiles", "smile"),
@@ -35,6 +43,10 @@ FORMS = {
 }
 CODES = {
     **VERBS,
+    "poses": "ACT.019",
+    "wears": "ACT.006",
+    "waves": "ACT.004",
+    "has a wrist above shoulder height": "pose.wrist_above_shoulder",
     "claps": "ACT.027",
     "sings": "ACT.028",
     "dances": "ACT.029",
@@ -67,7 +79,9 @@ exactly once. Return JSON rows as {"people":[{"label":1,"actions":[
 {"action":"clapping","preposition":"","target":0}]}]}. Use 0 and empty preposition
 for no verified target. Use one lowercase English -ing verb per action. Reuse a listed verb when it fits;
 otherwise supply the specific visible verb, such as rowing. A direct object takes
-an empty preposition and its target label. Examples of verbs: """ + ", ".join(FORMS)
+an empty preposition and its target label. Examples of verbs: """ + ", ".join(
+    a for a in FORMS if a.endswith("ing")
+)
 
 
 def source_key(asset, checksum, boxes):
@@ -78,7 +92,7 @@ def source_key(asset, checksum, boxes):
     ).hexdigest()
 
 
-def observe_scene(image, boxes, call):
+def observe_scene(image, boxes, call, missing=None):
     """Two independent label orders; retain agreed actions even if target disagrees."""
     ordered = sorted(boxes)
     passes = []
@@ -96,10 +110,27 @@ def observe_scene(image, boxes, call):
         marked.save(encoded, "JPEG", quality=90)
         answers = {}
         # Bound response size while keeping every face visible in all calls.
-        for start in range(0, len(ids), 4):
-            wanted = list(labels)[start : start + 4]
+        requested = [
+            label for label, fid in labels.items() if missing is None or fid in missing
+        ]
+        for start in range(0, len(requested), 4):
+            wanted = requested[start : start + 4]
+            hints = {
+                n: missing[labels[n]]
+                for n in wanted
+                if missing and missing[labels[n]] != ["action"]
+            }
+            instruction = (
+                (
+                    "\nResolve the specified visible person targets. The slot 'action' also requests visible actor actions: "
+                    + json.dumps(hints)
+                )
+                if hints
+                else ""
+            )
             output = call(
-                encoded.getvalue(), PROMPT + "\nRequested labels: " + json.dumps(wanted)
+                encoded.getvalue(),
+                PROMPT + instruction + "\nRequested labels: " + json.dumps(wanted),
             )
             seen = set()
             for row in output["people"]:
@@ -114,6 +145,10 @@ def observe_scene(image, boxes, call):
                         item["preposition"],
                         item["target"],
                     )
+                    if action == "wrist_above_shoulder":
+                        raise ValueError(
+                            "Posture measurement is reserved for saved joints"
+                        )
                     predicate(action)
                     if type(target) is not int:
                         raise ValueError("Invalid action")
@@ -126,13 +161,20 @@ def observe_scene(image, boxes, call):
                         )
                     ):
                         raise ValueError("Invalid action target")
-                    facts.add((action, prep, labels.get(target)))
+                    if (
+                        missing is None
+                        or "action" in missing[labels[label]]
+                        or (action in missing[labels[label]] and target)
+                    ):
+                        facts.add((action, prep, labels.get(target)))
                 answers[labels[label]] = facts
             if seen != set(wanted):
                 raise ValueError("Missing person in scene response")
         passes.append(answers)
     people = {}
     for fid in ordered:
+        if missing is not None and fid not in missing:
+            continue
         first, second = (p[fid] for p in passes)
         actions = []
         for action in sorted({a for a, _, _ in first} & {a for a, _, _ in second}):
@@ -269,6 +311,24 @@ def reviewed_observations(reviewed, mapping, identity):
     return result
 
 
+def _covers(span, action, targets):
+    existing = {(k, v) for k, v in span["roles"].items() if k != "actor"}
+    existing.update((q["role"], q["face"]) for q in span.get("participants", ()))
+    # Two-order outputs provide surface prepositions. A direct object
+    # matching an existing typed held person/recipient adds no new fact.
+    normalized = {
+        (
+            "target"
+            if k in {"held_person", "recipient", "participant"}
+            and action["action"] in {"holding", "hugging", "kissing"}
+            else k,
+            v,
+        )
+        for k, v in existing
+    }
+    return not targets or targets <= existing or targets <= normalized
+
+
 def project(card, decision, checksum, identity, reviewed=None):
     """Project a saved decision only for the same original and face geometry."""
     from openlabel_album import stable_id
@@ -306,16 +366,84 @@ def project(card, decision, checksum, identity, reviewed=None):
         }
         mapping[fid] = uid
     saved = reviewed_observations(reviewed, mapping, identity)
-    # Keep the richer reviewed wording/roles. Only add independently observed new predicates.
+    if decision.get("route_profile"):
+        # The reader has freshly prepared these rows, including bound participant decisions.
+        # Keep their original wording, source object and exact roles.
+        saved = reviewed_observations(card, mapping, identity)
+    for fid, facts in decision.get("saved_claims", {}).items():
+        for fact in facts:
+            if (
+                fact["source"] not in {"native_description", "saved_summary"}
+                or fid not in mapping
+            ):
+                continue
+            targets = fact["targets"]
+            if any(t["face"] not in mapping for t in targets):
+                continue
+            uid = mapping[fid]
+            desired = {mapping[t["face"]] for t in targets}
+            existing = [
+                s
+                for sentence in saved.get(fid, [])
+                for s in sentence
+                if "verb" in s
+                and s["code"] == fact["code"]
+                and s["roles"].get("actor") == uid
+            ]
+            if any(
+                desired
+                == (
+                    {v for k, v in s["roles"].items() if k != "actor"}
+                    | {p["face"] for p in s.get("participants", [])}
+                )
+                for s in existing
+            ):
+                continue
+            spans = [
+                {"face": uid},
+                {"text": fact["prefix"]},
+                {
+                    "verb": fact["verb"],
+                    "code": fact["code"],
+                    "id": stable_id(card["asset"], PROFILE, fid, fact["text"]),
+                    "roles": {"actor": uid},
+                    "participants": [
+                        {"role": t["role"], "face": mapping[t["face"]]} for t in targets
+                    ],
+                },
+                {"text": fact["suffix"]},
+            ]
+            spans.extend({"face": mapping[t["face"]]} for t in targets)
+            spans.append({"text": "."})
+            saved.setdefault(fid, []).append(spans)
     supplemental = {}
     for fid, actions in people.items():
-        known = {
-            s["code"]
-            for sentence in saved.get(fid, [])
-            for s in sentence
-            if "verb" in s
-        }
-        supplemental[fid] = [a for a in actions if a["code"] not in known]
+        known = [
+            span
+            for sentence in saved.get(fid, ())
+            for span in sentence
+            if "verb" in span
+        ]
+        supplemental[fid] = []
+        for action in actions:
+            uid = mapping[fid]
+            # Code alone conflates, for example, "looks" and "faces" or
+            # "holds a cup" and "holds a child". Compare predicate and native role endpoints.
+            forms = {action["action"], predicate(action["action"])[0]}
+            matches = [
+                s
+                for s in known
+                if s["code"] == action["code"]
+                and s["roles"].get("actor") == uid
+                and s["verb"].lower() in forms
+            ]
+            targets = {
+                (t.get("role") or t["preposition"] or "target", mapping[t["face"]])
+                for t in action["targets"]
+            }
+
+            if not any(_covers(span, action, targets) for span in matches):
+                supplemental[fid].append(action)
     claims = []
     originals = card.get("claims", []) + card.get("individual", [])
     reused_rows = []
@@ -339,11 +467,17 @@ def project(card, decision, checksum, identity, reviewed=None):
                 {
                     "verb": predicate(kind)[0],
                     "code": action["code"],
-                    "id": stable_id(card["asset"], PROFILE, actor, kind),
+                    "id": stable_id(
+                        card["asset"],
+                        PROFILE,
+                        actor,
+                        kind,
+                        json.dumps(action["targets"], sort_keys=True),
+                    ),
                     "roles": {"actor": uid},
                     "participants": [
                         {
-                            "role": t["preposition"] or "target",
+                            "role": t.get("role") or t["preposition"] or "target",
                             "face": mapping[t["face"]],
                         }
                         for t in action["targets"]

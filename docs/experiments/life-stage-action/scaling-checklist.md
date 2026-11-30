@@ -192,3 +192,12 @@ The [science journal](science-journal.md) now records baseline/during rates and 
 - [x] Compare identical remaining-work scope, both backend rates and terminal
   versus useful-output projections. Preserve peer camera pressure and source-mix
   differences alongside the result. See the [closed windows and limitations](science-journal.md#restored-full-duty-worker-results).
+
+### Reusing evidence before action inference, November 29
+
+- [x] Project existing Immich face occurrences and saved descriptions into the authorized reader inventory. Capture indexed file time and byte size and distinguish path-derived checksums from content evidence.
+- [x] Exercise an inference-free native-face route through the production queue, independently read saved files and click the resulting action controls in the served reader.
+- [x] Measure the remaining missing actor and directed-predicate batches using the same planner that stages fallback work. Preserve ambiguous references and reviewed withholds.
+- [ ] Read back the protected supervisor's natural handoff to the residual-only fallback release and measure its actual completed work per hour.
+- [ ] Establish separate ten-worker results on genuine photo geometry and video tracking partitions. Verify useful outputs, resource effects and peer duty before reporting a fleet completion estimate.
+- [ ] Verify native publication independently for the new action claims and measure completion against the user's full workload.

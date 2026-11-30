@@ -14,9 +14,11 @@ from urllib.parse import urlencode
 from urllib.request import urlopen
 from uuid import UUID
 
+from PIL import Image, ImageOps
+
+from action_evidence import ROUTE, plan_for_asset
 from group_activity import PREPOSITIONS, PROFILE, observe_scene, source_key
 from library_worker import observe
-from PIL import Image, ImageOps
 
 # Ollama accepts JSON Schema. Keep the same vocabulary, actor checks and two-pass
 # agreement as the Mac client, while constraining spelling and field types.
@@ -103,33 +105,70 @@ def current(root, asset):
         return row[0], boxes, source_key(asset, row[1], boxes)
 
 
-def process(root, asset, backend, endpoint, *, before_request=None, after_request=None):
+def process(
+    root,
+    asset,
+    backend,
+    endpoint,
+    *,
+    before_request=None,
+    after_request=None,
+    reuse_only=False,
+):
     asset = str(UUID(asset))
     source = current(root, asset)
     if source is None:
         return "ineligible"
     path, boxes, key = source
     folder = root / "reader-group-activity"
-    folder.mkdir(mode=0o700, exist_ok=True)
     dest = folder / (asset + ".json")
-    if dest.exists() and json.loads(dest.read_text()).get("input_hash") == key:
+    previous = json.loads(dest.read_bytes()) if dest.exists() else {}
+    same_source = (
+        previous.get("input_hash") == key
+        and previous.get("profile") == PROFILE
+        and set(previous.get("people", {})) == set(boxes)
+    )
+    plan = plan_for_asset(root, asset)
+    if plan is None or plan["input_hash"] != key:
+        return "source_changed"
+    if (
+        same_source
+        and previous.get("source_stamp") is not None
+        and previous["source_stamp"] != plan.get("source_stamp")
+    ):
+        same_source = False
+    if (
+        same_source
+        and previous.get("route_profile") == ROUTE
+        and previous.get("evidence_hash") == plan["evidence_hash"]
+        and previous.get("dependency_marker") == plan.get("dependency_marker")
+    ):
         return "reused"
-    preview_start = time.monotonic()
-    with urlopen(
-        "https://photos.app.home.panderosystems.com/api/thumbnail?"
-        + urlencode({"path": path}),
-        timeout=30,
-    ) as reply:
-        raw = reply.read(8_000_001)
-    if len(raw) > 8_000_000:
-        raise ValueError("Oversize preview")
-    decode_start = time.monotonic()
-    with Image.open(BytesIO(raw)) as original:
-        image = ImageOps.exif_transpose(original).convert("RGB")
-    image.thumbnail((1280, 1280))
+    missing = plan["missing"]
+    raw = {}
+    prior_slots = previous.get("model_slots", {}) if same_source else {}
+    legacy = (
+        previous
+        if same_source and "route_profile" not in previous
+        else previous.get("legacy_raw")
+        if same_source
+        else None
+    )
+    prior_answers = previous.get("model_people", {}) if same_source else {}
+    pending = {}
+    for fid, slots in missing.items():
+        if legacy is not None and "action" in slots and len(slots) == 1:
+            # Historic full-label evaluation includes an explicit abstention.
+            raw[fid] = legacy["people"][fid]
+        elif fid in prior_answers and prior_slots.get(fid) == slots:
+            raw[fid] = prior_answers[fid]
+        else:
+            pending[fid] = slots
+    if reuse_only and pending:
+        return "needs_model"
     timing = {
-        "thumbnail_read_seconds": round(decode_start - preview_start, 4),
-        "decode_resize_seconds": round(time.monotonic() - decode_start, 4),
+        "thumbnail_read_seconds": 0.0,
+        "decode_resize_seconds": 0.0,
         "model_request_seconds": [],
     }
 
@@ -150,18 +189,79 @@ def process(root, asset, backend, endpoint, *, before_request=None, after_reques
                 after_request(elapsed, returned)
             timing["model_request_seconds"].append(round(elapsed, 4))
 
-    people = observe_scene(image, boxes, call)
-    if current(root, asset) != source:
+    if pending:
+        preview_start = time.monotonic()
+        with urlopen(
+            "https://photos.app.home.panderosystems.com/api/thumbnail?"
+            + urlencode({"path": path}),
+            timeout=30,
+        ) as reply:
+            image_bytes = reply.read(8_000_001)
+        if len(image_bytes) > 8_000_000:
+            raise ValueError("Oversize preview")
+        decode_start = time.monotonic()
+        with Image.open(BytesIO(image_bytes)) as original:
+            image = ImageOps.exif_transpose(original).convert("RGB")
+        image.thumbnail((1280, 1280))
+        timing["thumbnail_read_seconds"] = round(decode_start - preview_start, 4)
+        timing["decode_resize_seconds"] = round(time.monotonic() - decode_start, 4)
+        raw.update(observe_scene(image, boxes, call, missing=pending))
+    if current(root, asset) != source or plan_for_asset(root, asset) != plan:
         return "source_changed"
+    accepted = {
+        fid: [
+            action
+            for action in actions
+            if not any(
+                [action["action"], t["face"]] in plan.get("blocked", {}).get(fid, ())
+                or t["face"] in plan["withheld"]
+                for t in action["targets"]
+            )
+        ]
+        for fid, actions in raw.items()
+    }
+    people = {fid: list(actions) for fid, actions in plan["people"].items()}
+    for fid, actions in accepted.items():
+        for action in actions:
+            if action not in people[fid]:
+                people[fid].append(action)
+    unresolved = {}
+    for fid, slots in missing.items():
+        failed = [
+            slot
+            for slot in slots
+            if (
+                not accepted[fid]
+                if slot == "action"
+                else not any(
+                    entry["action"] == slot and entry["targets"]
+                    for entry in accepted[fid]
+                )
+            )
+        ]
+        if failed:
+            unresolved[fid] = failed
     result = {
         "profile": PROFILE,
         "input_hash": key,
+        "route_profile": ROUTE,
+        "evidence_hash": plan["evidence_hash"],
+        "dependency_marker": plan.get("dependency_marker"),
+        "source_stamp": plan.get("source_stamp"),
         "people": people,
-        "backend": backend,
-        "scope": "two label orders agree",
+        "saved_claims": plan["claims"],
+        "model_slots": missing,
+        "model_people": raw,
+        "unresolved": unresolved,
+        "withheld": plan["withheld"],
+        "backend": backend if pending else "saved-evidence",
+        "scope": "source-bound saved facts plus two-order agreement on requested residuals",
         "observed": time.time(),
         "timing": timing,
     }
+    if legacy is not None:
+        result["legacy_raw"] = legacy
+    folder.mkdir(mode=0o700, exist_ok=True)
     with tempfile.NamedTemporaryFile(mode="w", dir=folder, delete=False) as temp:
         json.dump(result, temp)
         temp.flush()

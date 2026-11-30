@@ -45,12 +45,15 @@ def initialize(db):
     claims.initialize(db)
 
 
-def inventory(owner, library, pg, *, include_camera=False):
+def inventory(owner, library, pg, *, include_camera=False, include_descriptions=False):
     # All three readings use the same MVCC snapshot. Each result is bound to a scoped photo.
     scope = f"""a."ownerId"='{UUID(owner)}' AND a."libraryId"='{UUID(library)}'
         AND a.type='IMAGE' AND a.visibility='timeline' AND a."deletedAt" IS NULL AND NOT a."isOffline" """
     camera_columns = ",e.make,e.model" if include_camera else ""
-    camera_join = 'LEFT JOIN asset_exif e ON e."assetId"=a.id' if include_camera else ""
+    camera_join = 'LEFT JOIN asset_exif e ON e."assetId"=a.id' if include_camera or include_descriptions else ""
+    if include_descriptions:
+        camera_columns += """,e.description,m.value->>'summary',a."fileModifiedAt",e."fileSizeInByte" """
+        camera_join += """ LEFT JOIN asset_metadata m ON m."assetId"=a.id AND m.key='home.knowledge-index.v1'"""
     return pg(
         f"""BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY;
         SELECT json_build_array(a.id,a."originalPath",to_char(a."localDateTime",'YYYY-MM-DD'),encode(a.checksum,'hex'),

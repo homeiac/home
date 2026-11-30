@@ -36,7 +36,7 @@ def _refresh(root: Path, pilot: Path, seal_backfill: bool) -> dict:
     owner, library = json.loads((pilot / "scope.json").read_text())
     if api_js("console.log(JSON.stringify((await api('/users/me')).id))") != owner:
         raise ValueError("Immich owner changed")
-    rows = inventory(owner, library, pg, include_camera=True)
+    rows = inventory(owner, library, pg, include_camera=True, include_descriptions=True)
     if not rows:
         raise ValueError("Empty scope; retaining previous projection")
     with closing(
@@ -56,11 +56,13 @@ def _refresh(root: Path, pilot: Path, seal_backfill: bool) -> dict:
             db.executescript("""CREATE TABLE metadata(owner TEXT,library TEXT,observed REAL);
                 CREATE TABLE photos(asset TEXT PRIMARY KEY,checksum TEXT,path TEXT,day TEXT,make TEXT,model TEXT);
                 CREATE TABLE faces(face TEXT PRIMARY KEY,photo TEXT,person TEXT,name TEXT,box TEXT);
-                CREATE INDEX face_photo ON faces(photo);""")
+                CREATE INDEX face_photo ON faces(photo);
+                CREATE TABLE photo_descriptions(asset TEXT PRIMARY KEY,checksum TEXT NOT NULL,
+                    native_description TEXT,saved_summary TEXT,file_modified_at TEXT,size_bytes INTEGER);""")
             db.execute(
                 "INSERT INTO metadata VALUES(?,?,?)", (owner, library, time.time())
             )
-            for asset, path, day, checksum, _ocr, _regions, faces, make, model in rows:
+            for asset, path, day, checksum, _ocr, _regions, faces, make, model, description, summary, modified_at, size_bytes in rows:
                 if not path.startswith("/external/gphotos/"):
                     raise ValueError("Unknown photo path mapping")
                 db.execute(
@@ -73,6 +75,10 @@ def _refresh(root: Path, pilot: Path, seal_backfill: bool) -> dict:
                         make,
                         model,
                     ),
+                )
+                db.execute(
+                    "INSERT INTO photo_descriptions VALUES(?,?,?,?,?,?)",
+                    (asset, checksum, description, summary, modified_at, size_bytes)
                 )
                 db.executemany(
                     "INSERT INTO faces VALUES(?,?,?,?,?)",

@@ -68,6 +68,9 @@ def photo_card(db, row, identity=None, decisions=None, checksum=None):
             now = identity.get(fid)
             if (
                 now
+                and (checksum is None or
+                     (saved.get("checksum") == checksum and saved.get("path") == path
+                      and saved.get("photo") == asset and saved.get("id") == fid))
                 and len(saved["box"]) == len(now["box"]) == 4
                 and all(abs(a - b) < 0.00001 for a, b in zip(saved["box"], now["box"]))
             ):
@@ -353,13 +356,26 @@ def page(db, query, *, current=False, root=None):
 
             group = root / "reader-group-activity" / (row[0] + ".json")
             if group.is_file():
-                project(
-                    card,
-                    json.loads(group.read_text()),
-                    checksum,
-                    identity,
-                    json.loads(row[4]) if row[4] else None,
-                )
+                decision = json.loads(group.read_text())
+                if decision.get("route_profile"):
+                    from action_evidence import plan_for_asset
+                    plan = plan_for_asset(root, row[0], db=db)
+                    if (not plan or decision.get("evidence_hash") != plan["evidence_hash"]
+                            or decision.get("dependency_marker") != plan["dependency_marker"]):
+                        # A stale routed view can contain superseded actor or target decisions.
+                        # Current per-face captions remain available independently.
+                        decision = {}
+                if decision:
+                    project(
+                        card, decision, checksum, identity,
+                        json.loads(row[4]) if row[4] else None,
+                    )
+        if current and root is not None and (root / "reader-geometry.json").is_file():
+            if asset:
+                from reader_geometry import attach
+                attach(card, root, db.execute("SELECT owner,library FROM scope").fetchone(), checksum, identity)
+            else:
+                card["geometry_detail"] = "/?asset=" + row[0]
         cards.append(card)
     template = (
         (HERE / "openlabel_review.html")

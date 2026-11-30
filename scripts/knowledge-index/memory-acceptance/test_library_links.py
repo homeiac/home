@@ -74,6 +74,17 @@ class LinkTests(unittest.TestCase):
         )
         self.assertEqual(validate_card(card)["actions"], 2)
 
+    def test_source_change_does_not_transfer_action_even_with_same_face_box(self):
+        box = [0.1, 0.2, 0.3, 0.4]
+        current = {"first": {"person": "p", "name": "Current", "box": box}}
+        value = dict(id="first", photo=self.photo, path=self.row[1], checksum="current", box=box)
+        for field in (None, "id", "photo", "path", "checksum"):
+            with self.subTest(field=field):
+                saved = value if field is None else {**value, field: "different"}
+                self.db.execute("UPDATE jobs SET input=? WHERE asset='first'", (json.dumps(saved),))
+                card = photo_card(self.db, self.row, current, checksum="current")
+                self.assertEqual(validate_card(card)["actions"], 2 if field is None else 0)
+
     def test_geometry_change_does_not_reassign_saved_action(self):
         current = {
             "first": dict(
