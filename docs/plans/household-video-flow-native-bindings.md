@@ -142,3 +142,14 @@ now shares the append-only phase dictionary with the generator; original native
 phase series remain. Conflicting valid codes still fail phase selection. No new
 store/service is added. Grafana's actual12.0.1 formatter test catches the invalid
 old binB unit; copy fields now use the supported IEC bytes unit.
+
+Remote projection implementation registered 2026-11-30T22:45Z before edits in
+isolated `codex/video-native-remote-flow`. Bind bounded current fleet rows to raw
+request digest, backend, run identity and unit status; display observed service
+lower bounds with explicit incomplete coverage, never model occupancy. Resolve
+physical-host consumer from selected owner config and current preparation request,
+not newest directory. Separate remote adoption child from Mac publication using
+its native progress/active agreement and own clocks. Test handoff, partial sibling
+coverage, stale/missing records and request mismatches. No network observation,
+media read, producer write, sampler, service or allocation change. Existing native
+providers only; full required-field acceptance stays open until verified live.

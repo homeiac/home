@@ -36,7 +36,8 @@ def test_native_canvas_topology_matches_required_flow():
                 ('library','remote-preparation'),('remote-preparation','remote-cache'),('publication','saved')}
     required |= {('remote-cache','compute-1'),('preparation','cache-upload')}
     required |= {('cache-upload',f'compute-{i}') for i in range(2,len(NODES))}
-    required |= {(f'compute-{i}','publication') for i in range(len(NODES))}
+    required |= {('compute-0','publication'),('remote-adoption','saved')}
+    required |= {(f'compute-{i}','remote-adoption') for i in range(1,len(NODES))}
     assert edges == required
     assert elements['library']['placement']['left'] < elements['preparation']['placement']['left'] < elements['ready-buffer']['placement']['left'] < elements['compute-0']['placement']['left'] < elements['publication']['placement']['left'] < elements['saved']['placement']['left']
     for e in elements.values():
@@ -73,7 +74,8 @@ def test_counts_rates_and_phase_do_not_infer_activity_or_starvation():
     assert 'kind="runnable_chunks"' in ready and 'source_checkpoint_ready_candidates' not in ready
     assert ' - 30)' in ready and 'time() - 55' in ready and 'time() - 40' in ready and 'reason="fresh"' in ready
     for node in NODES:
-        assert any(f'node="{node}"' in expr and 'active_processes' in expr for expr in targets.values())
+        kind='active_processes' if node=='mac-cpu' else 'observed_services'
+        assert any(f'node="{node}"' in expr and kind in expr for expr in targets.values())
     for name,expr in targets.items():
         if name.endswith(' processes') or name in ('Preparation processes','Publication processes'):
             assert 'completed_by_backend' not in expr and 'configured' not in expr
