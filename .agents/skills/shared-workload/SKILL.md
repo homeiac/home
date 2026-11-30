@@ -84,6 +84,13 @@ override. Run `workload.py check-persistent-worker` against actual service-bound
 disconnect and restart receipts, alongside the live execution check. Missing evidence
 fails; `nohup`, configuration assertions and synthetic tests alone do not qualify a
 deployed worker. Keep useful work independent of reporting and documentation tasks.
+Require [automatic reboot recovery](../../../docs/methodology/distributed-ai-performance.md#resume-production-after-host-reboots)
+and `workload.py check-reboot-recovery`: changed host boot identity, native system
+startup without interactive login, restored checkpoints/budgets and new durable
+output without repeating completed jobs. Login-only LaunchAgents are not proof.
+Never stop a working baseline to qualify replacements or reboot shared hosts merely
+to obtain evidence; use disjoint candidate work and preserve floors through handoff.
+Keep actual production reboot qualification open until matching native proof exists.
 When a bottleneck appears, split independent fixes into user-authorized agent work
 packages with distinct ownership/tests and an integration owner; reuse existing
 agents, preserve one actuator, and verify adoption rather than counting delegation
