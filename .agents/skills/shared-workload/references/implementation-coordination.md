@@ -72,6 +72,24 @@ playbook/skill; do not turn one task's preferred technique into a universal stag
 
 ## Build diagnosis and tuning into the selected slice
 
+Architecture/design owners must use the
+[hardware latency and data-gravity model](../../../../docs/reference/hardware-latency-locality.md).
+Require explicit locality/reuse and bytes-versus-round-trip costs before choosing
+placement or adding workers. Put failures into the earliest useful enforcement layer:
+static fitness checks, compile/type checks, focused behavioral regressions, then live
+measurement. Implementation owners bind `check-locality-fitness` to their selected
+source/configuration and retain actual-path tests; a declared test or passing model
+does not establish deployment adoption. Keep this work parallel to useful production.
+
+The manager and each workload owner must audit actual production limits with
+`workload.py check-production-limits`. Pilot defaults, chat-expiry windows and
+unmeasured worker/rate caps cannot become permanent ceilings by being copied into
+a standing policy. Match runtime controls to current evidence and preserve configured
+baseline duty. Assign removal of an unsupported cap or ready-work barrier to the
+existing actuator; missing proof is not an instruction to stop baseline workers.
+Verify end-to-end unique output and peer outcomes after adoption, not merely a
+policy edit, helper deployment or higher CPU graph.
+
 When implementation exposes a bottleneck, the manager identifies independent fixes
 that can proceed concurrently instead of leaving all work behind the main owner.
 Within the user's delegation authorization, assign bounded implementation packages

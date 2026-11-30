@@ -17,6 +17,11 @@ checks to the selected runner and report unimplemented adapter adoption honestly
 `workload.py check-dashboard-layout --dashboard ... --row-title ...` checks each
 workload's six summary cards and two backend charts against the requested layout.
 Require served JSON checks plus visual reference comparison; mini rows do not qualify.
+The executive overview must include every registered workload, its actual node/backend
+and service/worker, accountable owner, native-unit rate, backlog/state and freshness.
+Require a deterministic inventory-to-served coverage check; missing metrics stay
+visible as unknown, and completed queues remain distinguishable from stalled work.
+Never combine unlike workload units into a misleading total or unlabeled shared scale.
 For every workload, deliver a discoverable dashboard section alongside execution,
 not only at tuning closure. Follow the playbook's
 [required dashboard contract](../../../docs/methodology/distributed-ai-performance.md#required-workload-dashboard):
@@ -75,6 +80,15 @@ arrange continuation or handoff without waiting for another human message. Enfor
 actual bounds; distinguish administrative idle from resource failure. The manager
 checks live process/progress and durable output, resolves idle-work barriers and
 reports verified results rather than forwarding preparation updates.
+Reject [artificial production limits](../../../docs/methodology/distributed-ai-performance.md#justify-production-limits-with-current-evidence).
+Pilot worker/batch/rate settings and chat-expiry windows are not standing ceilings.
+Run `workload.py check-production-limits` against the selected runner's complete
+effective-control inventory and current bound evidence. Retained limits require
+measured contention, correctness, protected-service, hardware or explicit user
+basis; a fresh wrapper cannot renew stale measurements. Fix hidden serial caps and
+unnecessary ready-work barriers through the owner while preserving the baseline.
+Checker failure rejects an acceptance claim, not useful production. Verify higher
+unique durable throughput and peer outcomes; busy workers alone do not qualify.
 Require [agent-independent production](../../../docs/methodology/distributed-ai-performance.md#run-production-without-an-active-codex-session):
 native service supervision, persistent runtime/queue/checkpoints and bounded runtime
 recovery must survive a closed Codex chat or spend-cap interruption. Normal approved
@@ -152,6 +166,15 @@ POLICY --inventory`. Include CPUs without endpoints and deduplicate hosts/guests
 Each unmeasured candidate needs readiness/timing/quality evidence, demonstrated
 incompatibility or an owned deferral/revisit. Occupied GPU slots do not exclude
 independent pools. Preserve coverage gaps in the checklist.
+
+Apply [hardware latency and data gravity](../../../docs/reference/hardware-latency-locality.md)
+in architecture/design: hot working sets and CPU-cache/RAM/storage/network placement,
+bytes moved, fixed access costs, bandwidth, reuse and invalidation. Compare moving
+compute with staging once near compute. Run `workload.py check-locality-fitness` on
+the source-bound design and add implementation regressions for repeated full scans,
+fetch/decode/model reloads and unnecessary batch barriers. Enforce static checks
+before compile/type checks, focused tests and live measurements; never mistake a
+static pass for observed throughput or stop the working baseline to obtain proof.
 
 Coordinate existing chats when user-authorized. Record one actuator per physical
 pool, peer and scheduled reservations, expiry, rollback and acknowledged handoff.

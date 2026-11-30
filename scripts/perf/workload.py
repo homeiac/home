@@ -299,6 +299,13 @@ def main() -> None:
     reboot.add_argument("--contract", type=Path, required=True)
     reboot.add_argument("--observations", type=Path, required=True)
     reboot.add_argument("--at-ns", type=int, required=True)
+    limits = sub.add_parser("check-production-limits", help="reject production caps without current bound justification and effective-control evidence")
+    limits.add_argument("--contract", type=Path, required=True)
+    limits.add_argument("--observations", type=Path, required=True)
+    limits.add_argument("--at-ns", type=int, required=True)
+    locality = sub.add_parser("check-locality-fitness", help="check source-bound hardware-locality architecture and evidence assumptions offline")
+    locality.add_argument("--contract", type=Path, required=True)
+    locality.add_argument("--at-ns", type=int, required=True)
     init = sub.add_parser("start", help="resolve the affected resources and create a run contract")
     init.add_argument("--workload", required=True)
     init.add_argument("--run-id", required=True)
@@ -366,6 +373,13 @@ def main() -> None:
             from reboot_recovery import check_reboot_recovery
             result = check_reboot_recovery(json.loads(args.contract.read_text()),
                                            json.loads(args.observations.read_text()), args.at_ns)
+        elif args.command == "check-production-limits":
+            from production_limits import check_production_limits
+            result = check_production_limits(json.loads(args.contract.read_text()),
+                                             json.loads(args.observations.read_text()), args.at_ns)
+        elif args.command == "check-locality-fitness":
+            from locality_fitness import check_locality_fitness
+            result = check_locality_fitness(json.loads(args.contract.read_text()), args.at_ns)
         elif args.command == "check-dashboard-layout":
             from dashboard_layout import check_layout
             result = check_layout(json.loads(args.dashboard.read_text()), args.row_title)

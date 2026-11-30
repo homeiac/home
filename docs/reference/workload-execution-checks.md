@@ -23,6 +23,11 @@ every child agent's workload; listing only the successful child is not swarm rev
 
 ## Execution contract and adapter receipts
 
+The windowed contract below describes finite execution generations. Do not copy its
+trial windows into continuing production merely to satisfy this schema. Standing
+production also needs the persistent-worker and production-limit checks; normal
+authorized work must not acquire an artificial per-batch chat-renewal dependency.
+
 The contract JSON has `version: 1` and a nonempty `members` array. Each member has:
 
 | Field | Required meaning |
@@ -135,6 +140,42 @@ adapters must also verify the target storage is persistent and output hashes mat
 actual bytes. A pass establishes supplied evidence consistency, not OS truth,
 authorization or deployed independence without the corresponding observations.
 
+## Evidence-backed production limits
+
+```bash
+python3 scripts/perf/workload.py check-production-limits \
+  --contract /absolute/private/production-limits.json \
+  --observations /absolute/private/effective-controls.json \
+  --at-ns CURRENT_CUTOFF_NS
+```
+
+The [production-limit contract](production-limits-contract.md) binds each actual
+control to the selected runner/configuration and its justification. Missing controls,
+hidden lower limits, stale or mismatched evidence, inherited pilot settings and
+chat-expiry dependencies fail acceptance. Read the native adapter's coverage limits:
+hashes and JSON consistency cannot prove absence of an undiscovered code-path cap.
+Run counterexamples against the real launcher as well as this offline checker.
+
+Failure does not stop a worker or authorize changing a resource policy. The owner
+repairs the unsupported limit or missing evidence while preserving the working
+baseline and actual user/service/correctness constraints. After a supported change,
+measure unique new durable throughput and protected outcomes, not just occupancy.
+
+## Hardware locality and design fitness
+
+```bash
+python3 scripts/perf/workload.py check-locality-fitness \
+  --contract /absolute/private/locality-model.json --at-ns CURRENT_CUTOFF_NS
+```
+
+Read the [hardware latency and data-gravity guidance](hardware-latency-locality.md)
+and [contract schema](locality-fitness-contract.md). This offline check binds the
+design to source/configuration, distinguishes cache tiers and measurement boundaries,
+checks bandwidth arithmetic, reuse and independent-ready-work barriers, and separates
+declared tests from executed evidence. It does not benchmark the system or prove that
+the model includes every actual access path. Implementation regressions and native
+deployment evidence remain separate acceptance obligations.
+
 ## Reboot-recovery check
 
 ```bash
@@ -164,6 +205,8 @@ pytest scripts/perf/tests/test_execution_contract.py scripts/perf/tests/test_das
   scripts/perf/tests/test_video_execution_adapter.py scripts/perf/tests/test_source_wait_report.py
 pytest scripts/perf/tests/test_persistent_worker.py
 pytest scripts/perf/tests/test_reboot_recovery.py
+pytest scripts/perf/tests/test_production_limits.py
+pytest scripts/perf/tests/test_locality_fitness.py
 ```
 
 Cases include stopped work posing as running, missing child receipts, stale/incorrect
