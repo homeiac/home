@@ -145,7 +145,7 @@ data:
             },
             {
               "refId": "F9",
-              "expr": "(max(((knowledge_index_video_flow_rate_per_second{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",component=\"ready\",node=\"mac-cpu\",unit=\"chunks\"} * 60) and on(job,instance,scope,stage,component,node) ((knowledge_index_video_flow_observed_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",component=\"ready\",node=\"mac-cpu\"} >= on(job,instance,scope,stage,component,node) (knowledge_index_video_flow_capture_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",component=\"ready\",node=\"mac-cpu\"} - 30)) and (knowledge_index_video_flow_observed_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",component=\"ready\",node=\"mac-cpu\"} <= on(job,instance,scope,stage,component,node) knowledge_index_video_flow_capture_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",component=\"ready\",node=\"mac-cpu\"})) and on(job,instance,scope,stage,component,node) ((knowledge_index_video_flow_capture_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",component=\"ready\",node=\"mac-cpu\"} >= time() - 55) and (knowledge_index_video_flow_capture_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",component=\"ready\",node=\"mac-cpu\"} <= time()) and (knowledge_index_video_flow_capture_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",component=\"ready\",node=\"mac-cpu\"} <= on(job,instance,scope,stage) group_left() knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"})) and on(job,instance,scope,stage,component,node) (knowledge_index_video_flow_observation_available{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",component=\"ready\",node=\"mac-cpu\",reason=\"fresh\"} == 1)) and on(job,instance,scope,stage) ((knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"} >= time() - 55) and (knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"} <= time()) and (timestamp(knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) >= time() - 40) and (timestamp(knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) <= time())))) or on() vector(-1)",
+              "expr": "(max(((knowledge_index_video_flow_rate_per_second{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",component=\"ready\",node=\"library\",unit=\"sources\"} * 60) and on(job,instance,scope,stage,component,node) ((knowledge_index_video_flow_observed_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",component=\"ready\",node=\"library\"} >= on(job,instance,scope,stage,component,node) (knowledge_index_video_flow_capture_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",component=\"ready\",node=\"library\"} - 30)) and (knowledge_index_video_flow_observed_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",component=\"ready\",node=\"library\"} <= on(job,instance,scope,stage,component,node) knowledge_index_video_flow_capture_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",component=\"ready\",node=\"library\"})) and on(job,instance,scope,stage,component,node) ((knowledge_index_video_flow_capture_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",component=\"ready\",node=\"library\"} >= time() - 55) and (knowledge_index_video_flow_capture_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",component=\"ready\",node=\"library\"} <= time()) and (knowledge_index_video_flow_capture_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",component=\"ready\",node=\"library\"} <= on(job,instance,scope,stage) group_left() knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"})) and on(job,instance,scope,stage,component,node) (knowledge_index_video_flow_observation_available{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",component=\"ready\",node=\"library\",reason=\"fresh\"} == 1)) and on(job,instance,scope,stage) ((knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"} >= time() - 55) and (knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"} <= time()) and (timestamp(knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) >= time() - 40) and (timestamp(knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) <= time())))) or on() vector(-1)",
               "legendFormat": "Ready arrivals",
               "instant": true,
               "range": false,
@@ -701,7 +701,7 @@ data:
                             "text": "Partial services"
                           },
                           "25": {
-                            "text": "Held; verify guest"
+                            "text": "Held"
                           },
                           "26": {
                             "text": "No service sample"
@@ -1029,7 +1029,7 @@ data:
                             "text": "Partial services"
                           },
                           "25": {
-                            "text": "Held; verify guest"
+                            "text": "Held"
                           },
                           "26": {
                             "text": "No service sample"
@@ -1269,7 +1269,7 @@ data:
                             "text": "Partial services"
                           },
                           "25": {
-                            "text": "Held; verify guest"
+                            "text": "Held"
                           },
                           "26": {
                             "text": "No service sample"
@@ -1527,7 +1527,7 @@ data:
                             "text": "Partial services"
                           },
                           "25": {
-                            "text": "Held; verify guest"
+                            "text": "Held"
                           },
                           "26": {
                             "text": "No service sample"
@@ -1785,7 +1785,7 @@ data:
                             "text": "Partial services"
                           },
                           "25": {
-                            "text": "Held; verify guest"
+                            "text": "Held"
                           },
                           "26": {
                             "text": "No service sample"
@@ -2043,7 +2043,7 @@ data:
                             "text": "Partial services"
                           },
                           "25": {
-                            "text": "Held; verify guest"
+                            "text": "Held"
                           },
                           "26": {
                             "text": "No service sample"
@@ -2301,7 +2301,7 @@ data:
                             "text": "Partial services"
                           },
                           "25": {
-                            "text": "Held; verify guest"
+                            "text": "Held"
                           },
                           "26": {
                             "text": "No service sample"
@@ -2559,7 +2559,7 @@ data:
                             "text": "Partial services"
                           },
                           "25": {
-                            "text": "Held; verify guest"
+                            "text": "Held"
                           },
                           "26": {
                             "text": "No service sample"
@@ -2740,7 +2740,7 @@ data:
                             "text": "Partial services"
                           },
                           "25": {
-                            "text": "Held; verify guest"
+                            "text": "Held"
                           },
                           "26": {
                             "text": "No service sample"
@@ -3005,7 +3005,7 @@ data:
                             "text": "Partial services"
                           },
                           "25": {
-                            "text": "Held; verify guest"
+                            "text": "Held"
                           },
                           "26": {
                             "text": "No service sample"
@@ -7020,7 +7020,7 @@ data:
                             "text": "Partial services"
                           },
                           "25": {
-                            "text": "Held; verify guest"
+                            "text": "Held"
                           },
                           "26": {
                             "text": "No service sample"
@@ -7370,7 +7370,7 @@ data:
                             "text": "Partial services"
                           },
                           "25": {
-                            "text": "Held; verify guest"
+                            "text": "Held"
                           },
                           "26": {
                             "text": "No service sample"

@@ -196,7 +196,7 @@ def build() -> dict:
     text('whole-source-label','Whole sources',480,207,160,17,10,'#9ba3ae')
     value('Ready whole sources',count('ready','library','runnable_sources'),480,225,160,25,'short',size=14)
     text('ready-note','Held / claimed excluded',455,258,210,22,11,'#9ba3ae')
-    ready_rate = native(f'{metric("flow_rate_per_second", ",component=\"ready\",node=\"mac-cpu\",unit=\"chunks\"")} * 60','ready','mac-cpu')
+    ready_rate = native(f'{metric("flow_rate_per_second", ",component=\"ready\",node=\"library\",unit=\"sources\"")} * 60','ready','library')
     value('Ready arrivals',ready_rate,542,307,100,20,'locale',1,size=12)
 
     text('ready-rate-label','Sources/min',475,307,67,20,10,align='left')

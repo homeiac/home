@@ -157,3 +157,13 @@ const units=JSON.parse(fs.readFileSync(0,'utf8'));assert.ok(units.length>=5);
 for(const unit of units){const formatted=g.getValueFormat(unit)(1048576,1);assert.ok((formatted.suffix||'').includes('MiB'),JSON.stringify({unit,formatted}));}
 """
     subprocess.run(['node','-e',verify],input=json.dumps(fields),text=True,check=True,env={**os.environ,'NODE_PATH':modules},timeout=30)
+
+
+def test_source_rate_unit_and_remote_service_scope_are_explicit():
+    dashboard=build();targets={t['legendFormat']:t['expr'] for t in dashboard['panels'][0]['targets']}
+    assert 'unit="sources"' in targets['Ready arrivals']
+    assert 'unit="chunks"' not in targets['Ready arrivals']
+    assert 'component="remote_service"' in targets['Chief-horse processes']
+    assert 'kind="observed_services"' in targets['Chief-horse processes']
+    assert 'component="remote_adoption"' in targets['Remote adoption children']
+    assert 'Bytes complete' in json.dumps(dashboard)

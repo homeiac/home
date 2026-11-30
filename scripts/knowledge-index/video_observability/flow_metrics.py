@@ -62,7 +62,7 @@ PHASES = {
     22: ('Service active', ('remote_service_active',)),
     23: ('Service stopped', ('remote_service_inactive',)),
     24: ('Partial services', ('remote_service_partial',)),
-    25: ('Held; verify guest', ('remote_held',)),
+    25: ('Held', ('remote_held',)),
     26: ('No service sample', ('remote_observation_missing',)),
     27: ('Adopting', ('remote_adopting',)),
     28: ('Watching returns', ('remote_adoption_watching',)),
