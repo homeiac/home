@@ -166,6 +166,13 @@ identity and automatic startup/checkpoint/accounting proof through
 `check-reboot-recovery`; no shared-host reboot is implied by the check. Login-only
 services remain useful but cannot be described as unattended reboot-qualified.
 
+Verify replenishment separately with `check-autonomous-intake`: after disconnect,
+native queue evidence must show a claim and durable commit outside the initially
+assigned set. Refill an available slot without waiting for every old job to finish.
+Finishing a finite prepared list is useful output but is not proof of autonomous
+continuation. Current eligible backlog needs actual work, bounded native polling or
+retry, or an evidenced operating hold; an agent promise is not a dispatcher.
+
 When messaging is authorized and not held for observation, send material findings
 as they arise and at decision, PR-review and delivery milestones. Use a compact
 record: source commit/PR and relevant artifact, observed versus inferred behavior,

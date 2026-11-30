@@ -38,17 +38,21 @@ jobs:
           python -m ruff check --select E9,F63,F7,F82
           scripts/perf/workload.py scripts/perf/production_limits.py
           scripts/perf/locality_fitness.py
+          scripts/perf/autonomous_intake.py
           scripts/perf/tests/test_production_limits.py
           scripts/perf/tests/test_locality_fitness.py
+          scripts/perf/tests/test_autonomous_intake.py
       - name: Compile checked implementation
         run: >-
           python -m py_compile scripts/perf/workload.py
           scripts/perf/production_limits.py scripts/perf/locality_fitness.py
+          scripts/perf/autonomous_intake.py
       - name: Offline counterexamples and CLI regressions
         run: >-
           python -m pytest -q
           scripts/perf/tests/test_production_limits.py
           scripts/perf/tests/test_locality_fitness.py
+          scripts/perf/tests/test_autonomous_intake.py
           scripts/perf/tests/test_reboot_recovery.py
           scripts/perf/tests/test_persistent_worker.py
           scripts/perf/tests/test_execution_contract.py
@@ -56,5 +60,5 @@ jobs:
           scripts/perf/tests/test_video_execution_adapter.py
           scripts/perf/tests/test_source_wait_report.py
           scripts/perf/tests/test_workload_cli.py
-          --cov=production_limits --cov=locality_fitness --cov-branch
+          --cov=production_limits --cov=locality_fitness --cov=autonomous_intake --cov-branch
           --cov-report=term-missing --cov-fail-under=100
