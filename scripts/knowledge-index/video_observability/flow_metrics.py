@@ -201,7 +201,6 @@ def load(config: dict, consumer: dict | None, now: CaptureClock, capture_clock: 
                 raise ValueError('snapshot_size')
             prep = json.loads(raw)
             result[('transport','household-ledger')]=transport(prep.get('transfer_flow'),now)
-            result[('prepared_source_arrivals','mac-cpu')]=prepared_rate.load(prep.get('prepared_source_flow'),now if callable(now) else lambda:now)
             if prep.get('role') != 'source-preparation':
                 if config.get('flow_preparation_progress'):
                     raise ValueError('preparation_schema')
@@ -209,6 +208,8 @@ def load(config: dict, consumer: dict | None, now: CaptureClock, capture_clock: 
                 # and clock, never strict runnable readiness or process counts.
                 result[('preparation', 'library')] = _observation(prep, now, 'observed', 'phase', {})
                 prep = None
+            if prep is not None:
+                result[('prepared_source_arrivals','mac-cpu')]=prepared_rate.load(prep.get('prepared_source_flow'),now if callable(now) else lambda:now)
             for component, fields in (
                 ('preparation', {'active_processes': 'active_workers'}),
                 ('ready', {'runnable_sources': 'ready_claimable_sources',
@@ -232,8 +233,8 @@ def load(config: dict, consumer: dict | None, now: CaptureClock, capture_clock: 
                 except (ValueError, KeyError, TypeError):
                     result[(component, 'library')] = {'reason': 'invalid'}
         except (OSError, ValueError, KeyError, TypeError, AttributeError):
-            for component in ('preparation', 'ready'):
-                result[(component, 'library')] = {'reason': 'invalid'}
+            for component in ('preparation', 'ready', 'prepared_source_arrivals'):
+                result[(component, 'mac-cpu' if component=='prepared_source_arrivals' else 'library')] = {'reason': 'invalid'}
     if consumer is not None and not isinstance(consumer, dict):
         result[('compute', 'mac-cpu')] = {'reason': 'invalid'}
         result[('publication', 'mac-cpu')] = {'reason': 'invalid'}

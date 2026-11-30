@@ -63,3 +63,15 @@ def test_rate_clock_is_independent_of_fresh_ready_depth(tmp_path):
     path.write_text(json.dumps(native));data=project({'flow_preparation_progress':str(path)},None,540)
     assert data[('ready','library')]['reason']=='stale'
     assert data[('prepared_source_arrivals','mac-cpu')]['rates']['sources']==.01
+
+
+@pytest.mark.parametrize('binding',['flow_preparation_progress','pipeline_feeder_progress'])
+def test_whole_loader_wrong_role_or_serial_cannot_publish_rate(tmp_path,binding):
+    import json
+    from .flow_metrics import load as project
+    path=tmp_path/'progress.json'
+    path.write_text(json.dumps({'role':'different-service','observed':510,'phase':'reading',
+                               'prepared_source_flow':fixture()}))
+    value=project({binding:str(path)},None,510)[('prepared_source_arrivals','mac-cpu')]
+    assert value['reason'] in ('invalid','not_provided')
+    assert 'rates' not in value
