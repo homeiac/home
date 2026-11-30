@@ -1,0 +1,139 @@
+"""Native snapshot projection counterexamples; no services/media/model calls."""
+
+import json
+from pathlib import Path
+import subprocess
+import sys
+
+import pytest
+
+from .flow_metrics import load, render
+
+
+def pool(tmp_path, **changes):
+    value = {'role': 'source-preparation', 'observed': 100, 'phase': 'preparing',
+             'active_workers': 2, 'configured_workers': 20,
+             'ready_claimable_sources': 0, 'held_ready_sources': 9,
+             'claimed_checkpoint_sources': 3}
+    value.update(changes)
+    path = tmp_path / 'prep.json'; path.write_text(json.dumps(value))
+    return {'flow_preparation_progress': str(path)}
+
+
+def consumer(**changes):
+    value = {'observed': 100, 'phase': 'running', 'active_workers': 10,
+             'workers': [{'alive': True} for _ in range(10)],
+             'publication_observed': 100, 'publication_state': 'active',
+             'publication_workers': [{'alive': True}]}
+    value.update(changes)
+    return value
+
+
+def test_empty_ready_with_busy_compute_is_not_starvation(tmp_path):
+    value = load(pool(tmp_path), consumer(), 110)
+    assert value['ready', 'library']['items'] == {'runnable_sources': 0, 'held_sources': 9, 'claimed_sources': 3}
+    assert value['compute', 'mac-cpu']['items'] == {'active_processes': 10}
+    assert value['compute', 'mac-cpu']['state'] == 'running'
+    assert all(v.get('state') != 'starved' for v in value.values())
+    assert value['publication', 'mac-cpu']['items'] == {'active_processes': 1}
+    assert 'pending_outputs' not in value['publication', 'mac-cpu']['items']
+
+
+def test_explicit_input_wait_is_coordinator_state_not_waiting_slot_count(tmp_path):
+    value = load(pool(tmp_path), consumer(phase='input_wait', workers=[]), 110)
+    assert value['compute', 'mac-cpu']['items'] == {'active_processes': 0}
+    assert value['compute', 'mac-cpu']['state'] == 'input_wait'
+    assert 'configured_workers' not in str(value) and 'waiting_workers' not in str(value)
+
+
+def test_fresh_reporter_does_not_refresh_old_native_clocks(tmp_path):
+    value = load(pool(tmp_path), consumer(publication_observed=130), 131)
+    assert value['ready', 'library']['reason'] == 'stale'
+    assert value['ready', 'library']['observed'] == 100
+    assert not value['compute', 'mac-cpu']['items']
+    assert value['publication', 'mac-cpu']['reason'] == 'fresh'
+    emitted = {}
+    render(value, lambda name, help_text, rows: emitted.setdefault(name, []).extend(rows), {})
+    assert all(x[0]['component'] == 'publication' for x in emitted['flow_items'])
+    assert emitted['flow_rate_per_second'] == []
+    assert all(number >= 0 for rows in emitted.values() for _, number in rows)
+
+
+def test_raw_serial_ready_is_not_runnable(tmp_path):
+    config = pool(tmp_path, role='legacy', ready_sources=10)
+    value = load(config, None, 110)
+    assert value['ready', 'library']['reason'] == 'invalid'
+    config = pool(tmp_path)
+    path = Path(config['flow_preparation_progress']); data = json.loads(path.read_text())
+    del data['ready_claimable_sources']; data['ready_sources'] = 10
+    path.write_text(json.dumps(data))
+    assert 'runnable_sources' not in load(config, None, 110)['ready', 'library']['items']
+
+
+@pytest.mark.parametrize('failure', ('bad_json', 'missing', 'oversize', 'negative', 'boolean', 'future', 'reaped'))
+def test_invalid_optional_preparation_preserves_other_observations(tmp_path, failure):
+    config = pool(tmp_path)
+    path = Path(config['flow_preparation_progress'])
+    if failure == 'bad_json': path.write_text('{')
+    elif failure == 'missing': path.unlink()
+    elif failure == 'oversize': path.write_bytes(b'x' * ((1 << 20) + 1))
+    else:
+        data = json.loads(path.read_text())
+        if failure == 'negative': data['ready_claimable_sources'] = -1
+        elif failure == 'boolean': data['active_workers'] = True
+        elif failure == 'future': data['observed'] = 111
+        else: data['all_reaped'] = True
+        path.write_text(json.dumps(data))
+    value = load(config, consumer(), 110)
+    assert value['compute', 'mac-cpu']['reason'] == 'fresh'
+    if failure == 'future': assert value['ready', 'library']['reason'] == 'stale'
+    else: assert any(value[c, 'library']['reason'] == 'invalid' for c in ('preparation', 'ready'))
+
+
+def test_no_remote_activity_from_completions_or_configured_counts(tmp_path):
+    value = load(pool(tmp_path), consumer(), 110)
+    for (component, node), measured in value.items():
+        if component == 'compute' and node != 'mac-cpu':
+            assert measured == {'reason': 'not_provided'}
+    assert load({'_observation_overlay_invalid': True}, consumer(), 110)['compute', 'mac-cpu']['reason'] == 'invalid'
+    bad = load({}, consumer(publication_workers=[{'alive': 'true'}]), 110)
+    assert bad['publication', 'mac-cpu']['reason'] == 'invalid'
+
+
+def test_reporter_direct_script_import_contract():
+    result = subprocess.run([sys.executable, str(Path(__file__).with_name('report.py')), '--help'], capture_output=True, text=True, check=True)
+    assert '--observability-config' in result.stdout
+
+
+def test_existing_serial_source_supports_phase_only(tmp_path):
+    path = tmp_path / 'serial.json'
+    path.write_text(json.dumps({'observed': 100, 'phase': 'reading_extent', 'ready_sources': 10}))
+    value = load({'pipeline_feeder_progress': str(path)}, None, 110)
+    assert value['preparation', 'library']['state'] == 'reading_extent'
+    assert value['preparation', 'library']['items'] == {}
+    assert value['ready', 'library'] == {'reason': 'not_provided'}
+
+
+def test_bad_consumer_payload_cannot_hide_preparation(tmp_path):
+    value = load(pool(tmp_path), 1, 110)
+    assert value['preparation', 'library']['reason'] == 'fresh'
+    assert value['compute', 'mac-cpu']['reason'] == 'invalid'
+    assert value['publication', 'mac-cpu']['reason'] == 'invalid'
+
+
+def test_native_runnable_chunks_have_own_consumer_clock(tmp_path):
+    value = load(pool(tmp_path, observed=50), consumer(slot_supply={'runnable_chunks':0}), 110)
+    assert value['ready','library']['reason']=='stale'
+    assert value['ready','mac-cpu']['items']=={'runnable_chunks':0}
+    assert value['compute','mac-cpu']['items']['active_processes']==10
+    assert value['ready','mac-cpu']['state']=='other'
+    bad=load({},consumer(slot_supply={'runnable_chunks':True}),110)
+    assert bad['ready','mac-cpu']['reason']=='invalid'
+
+
+def test_ready_own_clock_and_uncertain_preparation_counts(tmp_path):
+    value=load(pool(tmp_path,unknown_owned_preparations=1),consumer(slot_supply={'runnable_chunks':9,'observed':50}),110)
+    assert value['ready','mac-cpu']['reason']=='stale'
+    assert value['ready','mac-cpu']['items']=={}
+    assert value['preparation','library']['reason']=='fresh'
+    assert 'active_processes' not in value['preparation','library']['items']

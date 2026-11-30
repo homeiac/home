@@ -534,6 +534,8 @@ def operator_table(panel, workloads, *, y):
             + "/min"
             + (" · base profile" if key == "geometry" else ""),
         }
+        if key == "video":
+            static["pipeline_url"] = "/d/household-video-flow"
         measures = {
             "remaining": left,
             "occupancy": worker,
@@ -579,6 +581,7 @@ def operator_table(panel, workloads, *, y):
         "owner": "Accountable owner",
         "state": "State",
         "executor": "Node / backend",
+        "pipeline_url": "Live pipeline",
         "rate": "Useful rate",
         "rate_unit": "Rate unit",
         "remaining": "Remaining",
@@ -624,6 +627,10 @@ def operator_table(panel, workloads, *, y):
                 "properties": [{"id": "custom.width", "value": width}],
             }
         )
+    p["fieldConfig"]["overrides"].append({"matcher": {"id": "byName", "options": "Live pipeline"},
+        "properties": [{"id": "custom.width", "value": 105}, {"id": "noValue", "value": ""},
+            {"id": "links", "value": [{"title": "Open live pipeline", "url": "${__value.raw}", "oneClick": True}]},
+            {"id": "mappings", "value": [{"type": "value", "options": {"/d/household-video-flow": {"text": "Open flow"}}}]}]})
     for field, decimals in (("Useful rate", 2), ("Report age (s)", 0)):
         p["fieldConfig"]["overrides"].append(
             {

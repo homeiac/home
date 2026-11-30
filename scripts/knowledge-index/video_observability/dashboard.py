@@ -136,6 +136,7 @@ def build(panel: Callable[..., dict[str, Any]], row: Callable[..., dict[str, Any
         detail("Library queue · actual states", [(current(f'max by(state) ({metric("items", HOUSE)})'), "{{state}}")], 12, 24, width=12,
                description="Source blocked, metadata withheld, pending, running, reused, complete and failed remain distinct."),
     ])
+    items[1].setdefault('links', []).insert(0, {'title': 'Live pipeline', 'url': '/d/household-video-flow'})
     from .cycle_dashboard import build as cycle_details
     items.extend(cycle_details(detail, panel))
     from .pipeline_dashboard import build as pipeline_details

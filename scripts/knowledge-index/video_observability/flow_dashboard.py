@@ -1,0 +1,238 @@
+"""Deterministic built-in Canvas flow over native household-video telemetry."""
+
+import json
+
+from .flow_metrics import NODES
+
+UID = 'household-video-flow'
+PREFIX = 'knowledge_index_video_'
+BASE = 'instance=~"$instance",scope="household_library",stage="temporal_evidence"'
+WIDTH, HEIGHT = 1440, 640
+NAMES = {'mac-cpu': 'Mac', 'still-fawn-host/cpu': 'Still-fawn · host', 'still-fawn-vm108/cpu': 'Still-fawn · VM108',
+         'chief-horse-host/cpu': 'Chief-horse', 'fun-bedbug-ct112/cpu': 'Fun-bedbug · CT112',
+         'pve-vm107/cpu': 'PVE · VM107'}
+PHASES = {
+    0: ('Idle', ('idle', 'closed')),
+    1: ('Preparing', ('preparing', 'reading', 'reading_extent', 'copying', 'staging')),
+    2: ('Checking access', ('access', 'checking')),
+    3: ('Verifying', ('verifying', 'checkpoint', 'checkpointing')),
+    4: ('Input wait', ('input_wait',)),
+    5: ('Admission wait', ('admission_wait',)),
+    6: ('Peer hold', ('peer_hold', 'source_io_hold', 'waiting_for_protected_peer_recovery')),
+    7: ('Paused / stopped', ('paused', 'stopped')),
+    8: ('Working', ('active', 'running', 'extracting', 'publishing', 'publish')),
+    9: ('Draining', ('draining',)),
+    10: ('Starting', ('starting', 'recovering')),
+    11: ('Waiting', ('waiting',)),
+    12: ('Failure reported', ('failed',)),
+    13: ('Native state', ('other', 'source_ready')),
+}
+
+
+def metric(name: str, labels: str = '') -> str:
+    return f'{PREFIX}{name}{{{BASE}{labels}}}'
+
+
+def exported(raw: str) -> str:
+    """Filter each reporting identity before aggregating any displayed value."""
+    stamp = metric('exporter_timestamp_seconds')
+    return (f'({raw}) and on(job,instance,scope,stage) '
+            f'(({stamp} > time() - 90) and ({stamp} <= time() + 5))')
+
+
+def observed(raw: str, component: str, node: str) -> str:
+    labels = f',component="{component}",node="{node}"'
+    clock = metric('flow_observed_timestamp_seconds', labels)
+    available = metric('flow_observation_available', labels + ',reason="fresh"')
+    return exported(f'({raw}) and on(job,instance,scope,stage,component,node) '
+                    f'(({clock} > time() - 30) and ({clock} <= time() + 5)) '
+                    f'and on(job,instance,scope,stage,component,node) ({available} == 1)')
+
+
+def native(raw: str, component: str, node: str) -> str:
+    return f'max({observed(raw, component, node)})'
+
+
+def count(component: str, node: str, kind: str) -> str:
+    raw = metric('flow_items', f',component="{component}",node="{node}",kind="{kind}"')
+    return native(raw, component, node)
+
+
+def phase(component: str, node: str) -> str:
+    labels = f',component="{component}",node="{node}"'
+    terms = []
+    for code, (_, states) in PHASES.items():
+        raw = metric('flow_state', labels + ',state=~"' + '|'.join(states) + '"')
+        terms.append(native(f'({raw} == 1) * 0 + {code}', component, node))
+    raw = observed(metric('flow_state', labels), component, node)
+    unique = f'count(max by(state) ({raw} == 1)) == 1'
+    return '(' + ' or on() '.join(terms) + f') and on() ({unique})'
+
+
+def age(component: str, node: str) -> str:
+    raw = metric('flow_observed_timestamp_seconds', f',component="{component}",node="{node}"')
+    stamp = f'max({exported(raw)})'
+    return f'(time() - {stamp}) and on() ({stamp} <= time())'
+
+
+def saved_rate(node: str | None = None) -> str:
+    labels = ',basis="accepted_window",window_seconds="900"'
+    if node is not None:
+        labels += f',backend="{node}"'
+    raw = metric('saved_outputs_per_second', labels)
+    available = metric('saved_output_rate_available')
+    qualified = exported(f'({raw}) and on(job,instance,scope,stage) ({available} == 1)')
+    return f'sum(max by(backend) ({qualified})) * 60'
+
+
+def build() -> dict:
+    """One fixed topology, percentage placement, scalar alias per field, no motion."""
+    targets, elements, overrides, bindings = [], [], [], {}
+    unknown = {'type': 'value', 'options': {'-1': {'text': 'Unknown', 'color': '#8e969f'}}}
+
+    def place(x: float, y: float, w: float, h: float) -> dict:
+        return {'left': 100*x/WIDTH, 'right': 100*(WIDTH-x-w)/WIDTH,
+                'top': 100*y/HEIGHT, 'bottom': 100*(HEIGHT-y-h)/HEIGHT}
+
+    def element(name: str, kind: str, x: float, y: float, w: float, h: float, config: dict, background: str = 'transparent', border: str | None = None) -> dict:
+        item = {'name': name, 'type': kind, 'constraint': {'horizontal': 'scale', 'vertical': 'scale'},
+                'placement': place(x,y,w,h), 'config': config,
+                'background': {'color': {'fixed': background}}}
+        if border:
+            item['border'] = {'color': {'fixed': border}, 'width': 1, 'radius': 8}
+        elements.append(item)
+        return item
+
+    def text(name: str, value: str, x: float, y: float, w: float, h: float, size: int = 16, color: str = 'text', align: str = 'center') -> dict:
+        return element(name, 'text', x,y,w,h,
+                       {'text': {'fixed': value, 'mode': 'fixed'}, 'align': align,
+                        'valign': 'middle', 'size': size, 'color': {'fixed': color}})
+
+    def value(name: str, query: str, x: float, y: float, w: float, h: float, unit: str = 'short', decimals: int = 0, mappings: list | None = None, size: int = 21) -> dict:
+        ref = f'F{len(targets)+1}'
+        # Only this display expression receives the negative sentinel. It never
+        # enters a producer, arithmetic, rates or any other target expression.
+        display = f'({query}) or on() vector(-1)'
+        targets.append({'refId': ref, 'expr': display, 'legendFormat': name,
+                        'instant': True, 'range': False, 'format': 'time_series'})
+        bindings[name] = {'refId': ref, 'query': query}
+        properties = [{'id':'unit','value':unit}, {'id':'decimals','value':decimals},
+                      {'id':'mappings','value':[unknown] + (mappings or [])}]
+        overrides.append({'matcher':{'id':'byName','options':name},'properties':properties})
+        return element(name, 'metric-value',x,y,w,h,
+                       {'text':{'field':name,'fixed':'','mode':'field'},'align':'center',
+                        'valign':'middle','size':size,'color':{'fixed':'text'}})
+
+    def box(name: str, title: str, x: float, y: float, w: float, h: float, color: str = '#303943') -> dict:
+        result = element(name, 'rectangle',x,y,w,h,
+                         {'text':{'fixed':'','mode':'fixed'}}, border=color)
+        text(name+'-title',title,x+5,y+8,w-10,30,19)
+        return result
+
+    def arrow(source: dict, target: dict) -> None:
+        source.setdefault('connections',[]).append({'targetName':target['name'],
+            'source':{'x':1,'y':0},'target':{'x':-1,'y':0},'path':'straight',
+            'direction':'forward','size':{'fixed':2},'color':{'fixed':'#626d7a'}})
+
+    text('heading','Household video pipeline',15,0,1020,38,25,align='left')
+    text('scope','Live observations · arrows show route, not movement',15,38,1050,28,15,'#9ba3ae',align='left')
+    text('report-label','Report age',1210,0,210,25,14,'#9ba3ae')
+    value('Reporter age',f'time() - max({metric("exporter_timestamp_seconds")})',1210,27,210,32,'s',0,size=18)
+
+    library = box('library','Library',15,225,155,165)
+    value('Registered videos',f'max({exported(metric("eligible"))})',20,268,145,38,size=27)
+    text('library-unit','registered videos',20,307,145,22,14,'#9ba3ae')
+    pending = f'sum(max by(state) ({exported(metric("items", ",state=~\"pending|running|blocked_source\""))}))'
+    value('Unfinished sources',pending,20,339,145,28,'suffix: left',0,size=17)
+
+    prep = box('preparation','Prepare & copy',225,90,190,165)
+    text('prep-scope','Local source coordinator',230,118,180,16,12,'#9ba3ae')
+    phase_map = [{'type':'value','options':{str(code):{'text':label} for code,(label,_) in PHASES.items()}}]
+    value('Preparation phase',phase('preparation','library'),230,135,180,35,mappings=phase_map,size=18)
+    value('Preparation processes',count('preparation','library','active_processes'),230,177,180,27,'suffix: processes',size=17)
+    source_rate = native(metric("flow_rate_per_second", ",component=\"preparation\",node=\"library\",unit=\"bytes\""),'preparation','library')
+    value('Measured source bytes',source_rate,230,213,180,25,'binBps',1,size=16)
+
+    ready = box('ready-buffer','Ready buffer',475,90,170,165)
+    runnable = count('ready','mac-cpu','runnable_chunks')
+    ready_value = value('Runnable chunks',runnable,481,135,158,44,mappings=[{'type':'value','options':{'0':{'text':'0 · empty','color':'#9ba3ae'}}}],size=27)
+    ready_value['background'] = {'color':{'field':'Runnable chunks','fixed':'transparent'}}
+    overrides[-1]['properties'].append({'id':'thresholds','value':{'mode':'absolute','steps':[
+        {'value':None,'color':'#4a515b'},{'value':0,'color':'#303943'},{'value':1,'color':'#244d76'}]}})
+    text('ready-unit','chunks · local compute',480,183,160,22,13,'#9ba3ae')
+    text('whole-source-label','Whole sources',480,207,160,17,12,'#9ba3ae')
+    value('Ready whole sources',count('ready','library','runnable_sources'),480,225,160,25,'short',size=14)
+    text('ready-note','Source count excludes held / claimed',445,258,230,25,12,'#9ba3ae')
+    ready_rate = native(f'{metric("flow_rate_per_second", ",component=\"ready\",node=\"mac-cpu\",unit=\"chunks\"")} * 60','ready','mac-cpu')
+    value('Ready arrivals',ready_rate,475,300,170,25,'suffix: chunks ready/min',1,size=14)
+
+    remote_nodes = NODES[1:]
+    def grouped_count(component: str, kind: str) -> str:
+        # Addition is deliberately complete-only: if one node is unobserved,
+        # the group is unknown instead of an understated measured zero.
+        return '(' + ' + '.join('('+count(component,node,kind)+')' for node in remote_nodes) + ')'
+    remote_prep = box('remote-preparation','Remote prepare',225,330,190,125)
+    value('Remote preparation processes',grouped_count('preparation','active_processes'),230,371,180,32,'suffix: alive',size=18)
+    text('remote-prepare-scope','Originals → same-node cache',230,410,180,23,12,'#9ba3ae')
+    remote_cache = box('remote-cache','Node-local cache',475,330,170,125)
+    value('Remote ready caches',grouped_count('ready','runnable_sources'),480,371,160,35,size=25)
+    text('remote-ready-unit','whole-source cache entries',480,412,160,22,12,'#9ba3ae')
+    text('remote-ready-note','Partial copy is not whole-ready',438,462,240,25,12,'#9ba3ae')
+
+    compute_boxes = []
+    for i,node in enumerate(NODES):
+        y = 67 + i*82
+        group = box('compute-'+str(i),NAMES[node],725,y,290,74)
+        # Titles occupy top30px; process and result fields are distinct.
+        value(NAMES[node]+' processes',count('compute',node,'active_processes'),730,y+31,127,22,'suffix: alive',size=18)
+        value(NAMES[node]+' phase',phase('compute',node),863,y+31,143,22,mappings=phase_map,size=14)
+        value(NAMES[node]+' useful rate',saved_rate(node),735,y+54,175,18,'suffix: videos/min',2,size=14)
+        value(NAMES[node]+' seen',age('compute',node),915,y+54,90,18,'s',0,size=13)
+        compute_boxes.append(group)
+    text('compute-heading','Compute routes · observed processes',710,35,320,25,17)
+
+    publication = box('publication','Publication',1095,225,165,165)
+    value('Publication phase',phase('publication','mac-cpu'),1100,270,155,35,mappings=phase_map,size=18)
+    value('Publication processes',count('publication','mac-cpu','active_processes'),1100,312,155,27,'suffix: alive',size=17)
+    value('Publication pending',count('publication','mac-cpu','pending_outputs'),1100,348,155,25,'suffix: pending',size=14)
+    text('publication-note','Private evidence index',1080,402,195,25,13,'#9ba3ae')
+
+    saved = box('saved','Saved',1310,225,120,165)
+    value('Accepted evidence',f'max({exported(metric("items", ",state=\"complete\""))})',1315,268,110,38,size=27)
+    text('saved-unit','new videos',1315,307,110,22,14,'#9ba3ae')
+    value('All useful rate',saved_rate(),1315,341,110,29,'suffix: /min',2,size=18)
+    arrow(library,prep);arrow(prep,ready);arrow(ready,compute_boxes[0])
+    arrow(library,remote_prep);arrow(remote_prep,remote_cache)
+    for group in compute_boxes[1:]:arrow(remote_cache,group)
+    for group in compute_boxes:arrow(group,publication)
+    arrow(publication,saved)
+
+    value('Preparation seen',age('preparation','library'),225,273,190,26,'s',0,size=14)
+    value('Ready seen',age('ready','mac-cpu'),475,273,170,26,'s',0,size=14)
+    value('Publication seen',age('publication','mac-cpu'),1095,443,165,26,'s',0,size=14)
+    text('seen-label','Mac chunks and remote node-local caches are separate supply routes.',15,520,620,28,14,'#9ba3ae',align='left')
+    text('readiness-label','Empty ready buffer alone does not establish input starvation.',15,550,650,28,14,'#9ba3ae',align='left')
+    text('canonical-note','Evidence outputs · highlights and canonical publication separate.',15,581,650,28,14,'#9ba3ae',align='left')
+    text('trace-gap','Stage traces: local journal only · Tempo delivery unverified',15,611,1400,24,13,'#9ba3ae',align='left')
+    value('Unattributed useful rate',saved_rate('unknown'),1080,548,350,28,'suffix: unattributed videos/min',2,size=14)
+    text('window-note','Useful output: original native 15-minute acceptance window',850,581,580,28,14,'#9ba3ae')
+
+    panel = {'id':1,'type':'canvas','title':'Live pipeline · household video evidence',
+        'datasource':{'type':'prometheus','uid':'prometheus'},'gridPos':{'x':0,'y':0,'w':24,'h':20},
+        'targets':targets,'fieldConfig':{'defaults':{'unit':'short','decimals':0,'noValue':'Unknown',
+            'color':{'mode':'thresholds'},'thresholds':{'mode':'absolute','steps':[{'color':'text','value':None}]},
+            'mappings':[unknown]},'overrides':overrides},
+        'options':{'inlineEditing':False,'panZoom':False,'infinitePan':False,'showAdvancedTypes':False,
+                   'root':{'name':'Household flow','type':'frame','elements':elements}},
+        'description':'Native snapshots only. Process counts are not CPU advancement. Runnable chunks and whole-source candidates use different native clocks and units; source candidates exclude held/claimed snapshots and require native dispatch revalidation. Missing source/ready rates or remote activity remain unknown. Arrows show dependencies, never measured packet motion. Saved counts are private evidence, not reviewed highlights or canonical publication.',
+        'links':[{'title':'Workload overview','url':'/d/knowledge-index/knowledge-index?viewPanel=panel-302','targetBlank':False}]}
+    dashboard = {'uid':UID,'title':'Household video · live pipeline','schemaVersion':39,'version':1,
+        'editable':False,'refresh':'15s','timezone':'browser','time':{'from':'now-30m','to':'now'},
+        'links':[{'title':'Video overview','url':'/d/knowledge-index/knowledge-index?viewPanel=panel-302'},
+                 {'title':'Workload owners','url':'/d/knowledge-index/knowledge-index?viewPanel=panel-9130'}],
+        'templating':{'list':[{'name':'instance','label':'Reporter target','type':'query',
+            'datasource':{'type':'prometheus','uid':'prometheus'},
+            'query':'label_values(knowledge_index_video_exporter_timestamp_seconds, instance)',
+            'multi':True,'includeAll':True,'allValue':'.*','current':{'text':'All','value':'$__all'},'refresh':1}]},
+        'panels':[panel]}
+    return dashboard

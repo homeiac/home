@@ -1,0 +1,95 @@
+"""Deterministic native Canvas topology and binding checks; no simulated progress."""
+
+import json
+import runpy
+from pathlib import Path
+
+from .flow_dashboard import build, NODES
+
+
+def test_native_canvas_topology_matches_required_flow():
+    dashboard = build(); panel, = dashboard['panels']
+    assert dashboard == build()
+    assert panel['type'] == 'canvas'
+    opts = panel['options']
+    assert all(opts[k] is False for k in ('inlineEditing','panZoom','infinitePan','showAdvancedTypes'))
+    elements = {e['name']:e for e in opts['root']['elements']}
+    edges = {(e['name'], c['targetName']) for e in elements.values() for c in e.get('connections', [])}
+    required = {('library','preparation'),('preparation','ready-buffer'),('ready-buffer','compute-0'),
+                ('library','remote-preparation'),('remote-preparation','remote-cache'),('publication','saved')}
+    required |= {('remote-cache',f'compute-{i}') for i in range(1,len(NODES))}
+    required |= {(f'compute-{i}','publication') for i in range(len(NODES))}
+    assert edges == required
+    assert elements['library']['placement']['left'] < elements['preparation']['placement']['left'] < elements['ready-buffer']['placement']['left'] < elements['compute-0']['placement']['left'] < elements['publication']['placement']['left'] < elements['saved']['placement']['left']
+    for e in elements.values():
+        assert e['constraint'] == {'horizontal':'scale','vertical':'scale'}
+        p=e['placement']; assert set(p)=={'left','right','top','bottom'}
+        assert all(0 <= v <= 100 for v in p.values())
+        assert p['left']+p['right'] < 100 and p['top']+p['bottom'] < 100
+        for c in e.get('connections',[]):
+            assert c['direction']=='forward' and c['size']=={'fixed':2}
+            assert set(c['color'])=={'fixed'}  # Edges do not animate/rate-scale.
+    assert 'Still-fawn · host' in json.dumps(panel,ensure_ascii=False) and 'Still-fawn · VM108' in json.dumps(panel,ensure_ascii=False)
+    assert 'testdata' not in json.dumps(panel) and 'blink' not in json.dumps(panel)
+
+
+def test_every_field_has_one_scalar_alias_and_display_only_unknown():
+    panel,=build()['panels']
+    targets={t['legendFormat']:t for t in panel['targets']}
+    assert len(targets)==len(panel['targets'])
+    assert len({t['refId'] for t in targets.values()})==len(targets)
+    fields=[e['config']['text']['field'] for e in panel['options']['root']['elements'] if e['type']=='metric-value']
+    assert set(fields)==set(targets) and len(fields)==len(set(fields))
+    for t in targets.values():
+        assert t['instant'] and not t['range'] and t['format']=='time_series'
+        assert t['expr'].endswith('or on() vector(-1)')
+        assert t['expr'].count('vector(-1)')==1
+        assert 'vector(0)' not in t['expr']
+        assert 'configured_workers' not in t['expr']
+    assert panel['fieldConfig']['defaults']['mappings'][0]['options']['-1']['text']=='Unknown'
+
+
+def test_counts_rates_and_phase_do_not_infer_activity_or_starvation():
+    targets={t['legendFormat']:t['expr'] for t in build()['panels'][0]['targets']}
+    ready=targets['Runnable chunks']
+    assert 'kind="runnable_chunks"' in ready and 'source_checkpoint_ready_candidates' not in ready
+    assert 'time() - 30' in ready and 'time() - 90' in ready and 'reason="fresh"' in ready
+    for node in NODES:
+        assert any(f'node="{node}"' in expr and 'active_processes' in expr for expr in targets.values())
+    for name,expr in targets.items():
+        if name.endswith(' processes') or name in ('Preparation processes','Publication processes'):
+            assert 'completed_by_backend' not in expr and 'configured' not in expr
+        if name.endswith('useful rate') or name=='All useful rate':
+            assert 'saved_outputs_per_second' in expr and 'accepted_window' in expr
+            assert 'deriv(' not in expr and 'window_seconds="900"' in expr
+    assert 'source_policy' not in targets['Measured source bytes']
+    assert 'source_budget' not in targets['Measured source bytes']
+    assert 'unit="bytes"' in targets['Measured source bytes']
+    assert not any('starv' in expr for expr in targets.values())
+    assert 'backend="unknown"' in targets['Unattributed useful rate']
+    assert 'backend=' not in targets['All useful rate']  # One sum of components.
+
+
+def test_size_and_links_are_native_and_discoverable():
+    dashboard=build(); assert len(json.dumps(dashboard,indent=2).encode()) < 1024*1024
+    assert dashboard['links'][0]['url'].endswith('panel-302')
+    assert dashboard['links'][1]['url'].endswith('panel-9130')
+    assert dashboard['templating']['list'][0]['label']=='Reporter target'
+    assert 'local journal only' in json.dumps(dashboard)
+    assert '/explore' not in json.dumps(dashboard)  # No unverified Tempo link.
+
+
+def test_gitops_resource_generator_and_main_discovery_links():
+    import yaml
+    root=Path(__file__).resolve().parents[3]
+    generated=build()
+    manifest=yaml.safe_load((root/'gitops/clusters/homelab/apps/photo-enrichment/household-video-flow-dashboard.yaml').read_text())
+    assert json.loads(manifest['data']['household-video-flow.json'])==generated
+    assert manifest['metadata']['labels']['grafana_dashboard']=='1'
+    kube=yaml.safe_load((root/'gitops/clusters/homelab/apps/photo-enrichment/kustomization.yaml').read_text())
+    assert 'household-video-flow-dashboard.yaml' in kube['resources']
+    main=json.loads(yaml.safe_load((root/'gitops/clusters/homelab/apps/photo-enrichment/knowledge-index-dashboard.yaml').read_text())['data']['knowledge-index.json'])
+    assert any(x['url']=='/d/household-video-flow' for x in main['links'])
+    panel={p['id']:p for p in main['panels']}
+    assert any(x['url']=='/d/household-video-flow' for x in panel[302]['links'])
+    assert panel[9130]['targets'][0]['expr'].count('"pipeline_url","/d/household-video-flow"')==1
