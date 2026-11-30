@@ -753,6 +753,16 @@ no projected time reduction holds candidate review. The projection reports the
 fixed work, both durations/rates, finish-time delta and evidence hash.
 
 Capture adjacent baseline/trial/recovery controls and predeclare reverse repeats.
+Before cost trials, verify the actual metadata, source-version and access-binding
+path on bounded representative inputs; an assumed API field is not readiness.
+Reuse an existing authoritative metadata seam before proposing endpoint changes.
+Measure metadata/access checks separately from preview/transfer work, since those
+checks may dominate a proposed optimization. Read-only diagnostic selection must not
+reserve or mutate production queue entries merely to obtain a sample; test concurrent
+selection and crash behavior before execution. Freeze native outcomes and source
+receipts at each report cutoff so replay cannot silently observe later state.
+Count only new useful completions in the declared window; earlier completions and
+reused outputs cannot manufacture an increment's production gain.
 If a no-increment control also slows, retain the observed stop but do not claim the
 increment caused it. Investigate placement, mode/profile, input difficulty and
 retained-stage reuse. Never repeat controls until a favorable one passes, replace

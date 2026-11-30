@@ -117,6 +117,10 @@ actual resource behavior, and retain failed qualification before a bounded retry
 
 Reuse production model clients, parsers, validators, queue and writer. Replay saved
 responses before inference. Preserve harness failures separately from model errors.
+Verify actual metadata/access/version-binding paths before timing a candidate;
+measure their costs separately. Keep read-only diagnostic sampling from mutating production
+queues, freeze report inputs at the cutoff, and exclude earlier/reused completions
+from claimed incremental production.
 Freeze source/cohort/model/prompt/extraction/rubric/environment and adapter versions.
 For metadata-derived enrichment, check
 [source lineage and replay meaning](../../../docs/methodology/distributed-ai-performance.md#separate-source-agreement-from-independent-support).
