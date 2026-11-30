@@ -70,6 +70,18 @@ yet verified. If a material omission is demonstrated, trace it to the discovery,
 handoff, prioritization or acceptance gap. Fix that mechanism generically in the
 playbook/skill; do not turn one task's preferred technique into a universal stage.
 
+## Record goals before delegation
+
+The manager records a parent SMART goal before delegation. Every assigned agent,
+including researchers and reviewers, has a distinct recorded goal before its work.
+Use the [SMART goal contract](../../../../docs/reference/smart-agent-goals.md) and
+an independently captured roster of actual assignments, not a handpicked list of
+successful agents. Require `check-smart-goals` before dispatch and with native
+first-work evidence; require `check-goal-result` at closure. Freeze measured
+baseline, target, comparison, evaluation deadline and guardrails. Unknown baselines
+get discovery goals. Preserve missed goals and actual already-started work without
+backdating. A goal deadline is not a service lease or a reason to stop baseline work.
+
 ## Build diagnosis and tuning into the selected slice
 
 Architecture/design owners must use the

@@ -2,6 +2,14 @@
 
 **Request** — “Process this backfill, preserve other workloads and existing data, and measure when the whole job will finish.”
 
+**Before assigned work.** Record a [SMART goal](../reference/smart-agent-goals.md)
+for yourself and each delegated agent before dispatch. Register the measured
+baseline, target, scope, evaluation deadline, guardrails and verification plan;
+use a discovery goal if the baseline is unknown. Check the independently captured
+assignment roster with `check-smart-goals`, then retain native first-work evidence.
+At closure, `check-goal-result` compares the frozen goal with useful before/after
+outcomes. Goal deadlines evaluate the assignment; they do not stop running workers.
+
 ```mermaid
 sequenceDiagram
     actor User

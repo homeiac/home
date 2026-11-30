@@ -13,6 +13,66 @@ separate from passing synthetic regression tests.
 
 ## 0. Let the outcome determine the decomposition
 
+### Record every agent's SMART goal before work
+
+Measured **before-and-after useful outcomes** are a required acceptance metric.
+Activity, worker counts, higher utilization, a deployed fix or a passing dashboard
+check do not establish improvement. Every manager, researcher, implementer,
+reviewer and delegated swarm member records a SMART goal before substantive work
+on its assignment. The manager records the parent goal before delegation and
+captures a complete assignment roster; each child gets its own bounded goal.
+Do not omit a reviewer or short-lived helper because it does not run production.
+
+Record these fields in the [SMART goal contract](../reference/smart-agent-goals.md):
+
+| Requirement | Record before starting |
+|---|---|
+| Specific | Named owner, assignment, parent assignment, exact outcome and source/configuration scope. |
+| Measurable | Native metric, unit, statistic, sampling/denominator, measured baseline, target and direction, before/after comparison plan and evidence references. |
+| Achievable | Evidence supporting the approach and feasible scope; identify uncertainty instead of inventing confidence. |
+| Relevant | How the assignment advances the user's outcome and its parent's goal. |
+| Time-bound | Absolute evaluation deadline and verification plan. This is a review checkpoint, never an expiry of useful production. |
+| Protected outcomes | Measured guardrails, including preserved baseline duty and peer outcomes where applicable. |
+
+An unknown baseline requires a **baseline-discovery goal**, with an explicit
+unknown reason and a target to establish the measurement. It is not zero and cannot
+support a speedup claim. Code, research and review work can use binary acceptance
+or a finite deliverable metric; do not invent throughput for documentation. A
+goal must be useful and testable, not an arbitrary ambitious number.
+
+Use `workload.py register-goal` to seal the assignment exclusively with the actual
+clock. Before dispatch, run `check-smart-goals` against an independently captured
+assignment inventory. After work starts, bind its first native work event and
+recheck chronology; after completion run `check-goal-result` against the frozen
+target, executed verification and guardrail measurements. Missing child goals,
+retrospective registration, changed targets/baselines, mismatched scope/units,
+replay counted as fresh output, missing verification and failed guardrails fail
+acceptance. A result check also requires the bound prework check; numerical target
+attainment alone is insufficient. Retain missed, late and incomparable outcomes.
+
+Preserve original records. A scope change creates a linked new assignment before
+the new work, not an overwritten target. Work already underway without a goal is
+recorded as such; never backdate it or stop healthy workers to manufacture a clean
+history. Inspect the required context under an explicit discovery goal when the
+implementation goal cannot yet be specified. These checks enforce evidence
+consistency, not authenticity of an agent-authored roster: native assignment,
+first-work and measurement adapters remain required for an operational claim.
+
+Put each invariant in the earliest reliable layer: static contract/source checks,
+compile/type checks, focused fail-before/fix-after tests, then actual runtime
+readback. CI runs the deterministic checker regressions. Each owner must additionally
+run them on its selected artifacts and retain actual checker receipts; passing
+fixture tests is not proof that a live swarm adopted the contract. Keep production
+independent of this reporting and acceptance work.
+
+For performance claims, compare fresh useful outputs over comparable closed
+windows and retain source mix, bytes/duration, recovery/reuse, warmup, downtime
+and peer outcomes. Label overlapping changes or different cohorts explicitly;
+do not attribute a combined gain to every individual fix. Functional continuity,
+stage-cost reductions and end-to-end throughput gains are separate claims. Report
+unmeasured improvements as unmeasured rather than running needless work after a
+queue is exhausted.
+
 For managed implementation, use the
 [stage deliverables and approval contract](implementation-stage-gates.md).
 Research/discovery plus registered outcomes is the first submission; approval

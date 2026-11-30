@@ -283,6 +283,17 @@ def verify_media(args: argparse.Namespace, session: dict) -> dict:
 def main() -> None:
     cli = argparse.ArgumentParser(description=__doc__)
     sub = cli.add_subparsers(dest="command", required=True)
+    goal = sub.add_parser("register-goal", help="exclusively record a SMART agent goal with the actual clock before assigned work")
+    goal.add_argument("--goal", type=Path, required=True)
+    goal.add_argument("--registry", type=Path, required=True)
+    goals = sub.add_parser("check-smart-goals", help="reject missing, late or mismatched goals for the independently enumerated agent roster")
+    goals.add_argument("--contract", type=Path, required=True)
+    goals.add_argument("--observations", type=Path, required=True)
+    goals.add_argument("--at-ns", type=int, required=True)
+    goal_result = sub.add_parser("check-goal-result", help="evaluate the frozen before/after SMART target and guardrails")
+    goal_result.add_argument("--registration", type=Path, required=True, help="JSON path/hash reference to the original registration")
+    goal_result.add_argument("--result", type=Path, required=True, help="JSON path/hash reference to the result evidence")
+    goal_result.add_argument("--at-ns", type=int, required=True)
     layout = sub.add_parser("check-dashboard-layout", help="fail unless a workload uses the six-card/two-chart layout")
     layout.add_argument("--dashboard", type=Path, required=True)
     layout.add_argument("--row-title", required=True)
@@ -364,7 +375,18 @@ def main() -> None:
         parser.add_argument("--session", required=True, type=Path)
     args = cli.parse_args()
     try:
-        if args.command == "check-execution":
+        if args.command == "register-goal":
+            from smart_goals import register_goal
+            result = register_goal(json.loads(args.goal.read_text()), str(args.registry))
+        elif args.command == "check-smart-goals":
+            from smart_goals import check_smart_goals
+            result = check_smart_goals(json.loads(args.contract.read_text()),
+                                       json.loads(args.observations.read_text()), args.at_ns)
+        elif args.command == "check-goal-result":
+            from smart_goals import check_goal_result
+            result = check_goal_result(json.loads(args.registration.read_text()),
+                                       json.loads(args.result.read_text()), args.at_ns)
+        elif args.command == "check-execution":
             from execution_contract import check_execution
             result = check_execution(json.loads(args.contract.read_text()),
                                      json.loads(args.observations.read_text()), args.at_ns,
@@ -439,6 +461,8 @@ def main() -> None:
     except (OSError, KeyError, ValueError, TypeError, subprocess.SubprocessError) as error:
         cli.exit(2, f"Workload check failed: {error}\n")
     print(json.dumps(result, sort_keys=True, indent=2))
+    if args.command == "check-goal-result" and result["status"] != "attained":
+        cli.exit(2)
 
 
 if __name__ == "__main__":
