@@ -27,7 +27,7 @@ METRIC_NAMES = tuple(PREFIX + name for name in (
 ))
 NODES = ('mac-cpu', 'still-fawn-host/cpu', 'still-fawn-vm108/cpu', 'chief-horse-host/cpu',
          'fun-bedbug-ct112/cpu', 'pve-vm107/cpu')
-STATES = frozenset(('prepared_source_known','prepared_source_partial','prepared_source_uncertain','remote_service_active','remote_service_inactive','remote_service_partial','remote_held','remote_observation_missing','remote_adopting','remote_adoption_watching','consuming_cached_source', 'remote_source_ready', 'retry_wait', 'preparing_independent_sources', 'starting', 'source_ready', 'access', 'preparing', 'reading',
+STATES = frozenset(('initial_reading','initial_metadata_wait','initial_dispatched','initial_mixed','prepared_source_known','prepared_source_partial','prepared_source_uncertain','remote_service_active','remote_service_inactive','remote_service_partial','remote_held','remote_observation_missing','remote_adopting','remote_adoption_watching','consuming_cached_source', 'remote_source_ready', 'retry_wait', 'preparing_independent_sources', 'starting', 'source_ready', 'access', 'preparing', 'reading',
                    'reading_extent', 'copying', 'checking', 'verifying', 'checkpoint',
                    'checkpointing', 'waiting', 'input_wait', 'admission_wait',
                    'peer_hold', 'paused', 'stopped', 'closed', 'draining', 'active',
@@ -71,6 +71,10 @@ PHASES = {
     30: ('Partial rate window', ('prepared_source_partial',)),
     31: ('Rate incomplete', ('prepared_source_uncertain',)),
     32: ('Measured source rate', ('prepared_source_known',)),
+    33: ('First extent', ('initial_reading',)),
+    34: ('Metadata wait', ('initial_metadata_wait',)),
+    35: ('Awaiting child', ('initial_dispatched',)),
+    36: ('Initial work', ('initial_mixed',)),
 }
 PHASE_CODES={state:code for code,(_,states) in PHASES.items() for state in states}
 
@@ -166,7 +170,8 @@ def load(config: dict, consumer: dict | None, now: CaptureClock, capture_clock: 
               ('ready', 'mac-cpu'): {'reason': 'not_provided'},
               ('publication', 'mac-cpu'): {'reason': 'not_provided'},
               ('transport', 'household-ledger'): {'reason':'not_provided'},
-              ('prepared_source_arrivals','mac-cpu'):{'reason':'not_provided'}}
+              ('prepared_source_arrivals','mac-cpu'):{'reason':'not_provided'},
+              ('preparation_initial','mac-cpu'):{'reason':'not_provided'}}
     result.update({('compute', node): {'reason': 'not_provided'} for node in NODES})
     if config.get('_observation_overlay_invalid'):
         return {key: {'reason': 'invalid'} for key in result}
@@ -185,6 +190,10 @@ def load(config: dict, consumer: dict | None, now: CaptureClock, capture_clock: 
                     result[('preparation_registry','library')]=route
                     continue
                 result[('preparation_bytes',backend)]=route.get('bytes',route)
+                if '_initial' in route:
+                    initial=route['_initial']
+                    if 'reason' in initial:result[('preparation_initial',backend)]=initial
+                    else:result[('preparation_initial',backend)]=_observation(initial,now,'observed','phase',initial['counts'])
                 if 'controller' in route:
                     control=dict(route['controller'])
                     result[('preparation_control',backend)]=_observation(control,now,'observed','phase',{})

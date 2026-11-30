@@ -4,11 +4,14 @@ import base64
 import json
 
 from .flow_metrics import NODES, PHASES, STATE_SCHEMA
+from .native_routes import PREPARATION_BACKENDS
 
 UID = 'household-video-flow'
 PREFIX = 'knowledge_index_video_'
 BASE = 'instance=~"$instance",scope="household_library",stage="temporal_evidence"'
 WIDTH, HEIGHT = 1440, 640
+PREPARATION_LANES={'mac-cpu':('Mac','Mac cache'),'still-fawn-host/cpu':('Still-fawn host','local cache')}
+UPLOAD_DESTINATIONS={'still-fawn-vm108/cpu':'VM108','chief-horse-host/cpu':'Chief','fun-bedbug-ct112/cpu':'Fun','pve-vm107/cpu':'PVE'}
 # Existing reporter15s + Prometheus scrape30s + configured scrape timeout10s.
 REPORT_DELIVERY_SECONDS = 55
 SAMPLE_DELIVERY_SECONDS = 40
@@ -104,10 +107,56 @@ def physical_copy_phase() -> str:
     return '('+phase('preparation_control','still-fawn-host/cpu')+') or on() (('+complete+') * 0 + 29)'
 
 
+
+def initial_pending() -> str:
+    """Display-only typed states; never numeric byte0 from a missing proof."""
+    code=phase('preparation_initial','mac-cpu')
+    return f'25 - ((({code}) >= 33) and on() (({code}) <= 36))'
+
+
+
+def single_component(component: str, node: str) -> str:
+    """N/A cannot borrow a complete scope from another reporting identity."""
+    labels=f',component="{component}",node="{node}"'
+    return 'count('+exported(metric('flow_observation_available',labels))+') == 1'
+
+
+def no_initial_sources() -> str:
+    """Initial lifecycle is inapplicable only with positive scope evidence."""
+    sources=copy_snapshot('mac-cpu','sources');observed=copy_snapshot('mac-cpu','observed_sources')
+    all_proofs='(('+sources+') > 0) and on() (('+sources+') == ('+observed+'))'
+    return '(('+all_proofs+') and on() ('+single_component('preparation_bytes','mac-cpu')+')) * 0 - 12'
+
+
+
+def staged_bytes(node: str) -> str:
+    query=copy_snapshot(node,'retained_staged_prefix_bytes')
+    return query+' or on() ('+initial_pending()+')' if node=='mac-cpu' else query
+
+
+def planned_bytes(node: str) -> str:
+    query=copy_snapshot(node,'target_bytes')
+    return query+' or on() ('+count('preparation_initial',node,'planned_target_bytes')+')' if node=='mac-cpu' else query
+
+
+def byte_snapshot_age(node: str) -> str:
+    query=age('preparation_bytes',node)
+    return query+' or on() ('+initial_pending()+')' if node=='mac-cpu' else query
+
+
+def physical_copy_age() -> str:
+    control=phase('preparation_control','still-fawn-host/cpu')
+    return '(('+age('preparation_control','still-fawn-host/cpu')+') and on() ('+control+')) or on() (('+age('preparation_bytes','still-fawn-host/cpu')+') and on() (('+physical_copy_phase()+') == 29))'
+
+
 def build() -> dict:
     """One fixed topology, percentage placement, scalar alias per field, no motion."""
+    if set(PREPARATION_LANES)!=PREPARATION_BACKENDS:raise ValueError('unmapped_preparation_lane')
+    if set(UPLOAD_DESTINATIONS)!=set(NODES[2:]):raise ValueError('unmapped_cache_upload_destination')
     targets, elements, overrides, bindings = [], [], [], {}
     routes = []
+    initial_maps=[{'type':'value','options':{'-8':{'text':'First extent','color':'#e0b400'},'-9':{'text':'Metadata wait','color':'#e0b400'},'-10':{'text':'Awaiting child','color':'#e0b400'},'-11':{'text':'Initial work','color':'#e0b400'},'-12':{'text':'N/A','color':'#9ba3ae'}}}]
+    absent_age=[{'type':'value','options':{str(k):{'text':'No proof yet','color':'#e0b400'} for k in (-8,-9,-10,-11)}}]
     unknown = {'type': 'value', 'options': {'-1': {'text': 'Missing', 'color': '#e02f44'},'-5':{'text':'Queue locked','color':'#e02f44'}}}
 
     def place(x: float, y: float, w: float, h: float) -> dict:
@@ -174,44 +223,66 @@ def build() -> dict:
     pending = f'sum(max by(state) ({queue_value(metric("items", ",state=~\"pending|running|blocked_source\""))}))'
     value('Unfinished sources',pending,20,339,145,28,'suffix: left',0,size=17)
 
-    prep = box('preparation','Prepare & copy',225,90,190,165)
-    text('prep-scope','Mac preparation · shared B/s',230,124,180,16,10,'#9ba3ae')
+    element('prepare-backend-group','rectangle',195,65,280,450,{'text':{'fixed':'','mode':'fixed'}},border='#5794f2')['border']['width']=2
+    text('prepare-backend-heading','Prepare & copy\nby backend',202,70,266,42,17,'#b3d7ff')
+    text('prepare-original-source','From Pumped-piglet originals',202,114,266,18,10,'#9ba3ae')
     phase_map = [{'type':'value','options':{**{str(code):{'text':label} for code,(label,_) in PHASES.items()},'29':{'text':'Bytes complete'}}}]
-    value('Preparation phase','('+phase('preparation','library')+') or on() ('+phase('source_supervisor','library')+')',287,148,123,28,mappings=phase_map,size=13)
-    value('Preparation processes',count('preparation','library','active_processes'),287,181,123,27,'locale',size=15)
-    source_rate = native(metric("flow_rate_per_second", ",component=\"transport\",node=\"household-ledger\",unit=\"bytes\""),'transport','household-ledger')
-    value('Measured source bytes',source_rate,294,214,116,25,'binBps',1,size=13)
+    prep = box('preparation',' → '.join(PREPARATION_LANES['mac-cpu']),215,140,230,150)
+    elements[-1]['config']['size']=14
+    value('Preparation phase','('+phase('preparation','library')+') or on() ('+phase('source_supervisor','library')+')',290,180,150,23,mappings=phase_map,size=11)
+    value('Preparation processes',count('preparation','library','active_processes'),292,205,148,22,'locale',size=13)
+    text('prep-phase-label','Phase',220,180,65,23,10,align='left')
+    text('prep-alive-label','Owned prep',220,205,70,22,9,align='left')
+    text('prep-bytes-label','Retained bytes / planned size',220,230,220,14,10,'#9ba3ae')
+    value('Mac lane retained bytes',staged_bytes('mac-cpu'),220,245,100,22,'bytes',1,mappings=initial_maps,size=11)
+    value('Mac lane planned size',planned_bytes('mac-cpu'),340,245,100,22,'bytes',1,mappings=initial_maps,size=11)
+    text('mac-progress-separator','/',322,245,16,22,11,'#9ba3ae')
+    text('mac-byte-age-label','Byte age',220,269,75,18,9,align='left')
+    value('Mac lane byte age',byte_snapshot_age('mac-cpu'),305,269,135,18,'s',0,mappings=absent_age+initial_maps,size=10)
 
-    text('prep-phase-label','Phase',230,148,55,28,11,align='left')
-    text('prep-alive-label','Obs.',230,181,55,27,11,align='left')
-    text('prep-rate-label','Shared B/s',230,214,66,25,11,align='left')
+    shared=box('shared-input-rate','Shared household input',15,90,160,110)
+    elements[-1]['config']['size']=12
+    source_rate=native(metric('flow_rate_per_second',',component="transport",node="household-ledger",unit="bytes"'),'transport','household-ledger')
+    value('Measured source bytes',source_rate,20,130,150,30,'binBps',1,size=18)
+    text('shared-rate-basis','Settled ledger bytes/s',20,164,150,18,10,'#9ba3ae')
+    value('Shared input observation age',age('transport','household-ledger'),20,182,150,16,'s',0,size=10)
 
-    ready = box('ready-buffer','Ready buffer',475,90,170,165)
-    runnable = count('ready','mac-cpu','runnable_chunks')
-    ready_value = value('Runnable chunks',runnable,481,135,158,44,mappings=[{'type':'value','options':{'0':{'text':'0 · empty','color':'#9ba3ae'}}}],size=22)
-    ready_value['background'] = {'color':{'field':'Runnable chunks','fixed':'transparent'}}
-    overrides[-1]['properties'].append({'id':'thresholds','value':{'mode':'absolute','steps':[
-        {'value':None,'color':'#4a515b'},{'value':0,'color':'#303943'},{'value':1,'color':'#244d76'}]}})
-    text('ready-unit','chunks · local compute',480,183,160,22,11,'#9ba3ae')
-    text('whole-source-label','Whole sources',480,207,160,17,10,'#9ba3ae')
-    value('Ready whole sources',count('ready','library','runnable_sources'),480,225,160,25,'short',size=14)
-    text('ready-note','Held / claimed excluded',455,258,210,22,11,'#9ba3ae')
+    ready=box('ready-buffer','Ready buffer',505,140,170,165)
+    runnable=count('ready','mac-cpu','runnable_chunks')
+    ready_value=value('Runnable chunks',runnable,511,180,158,38,mappings=[{'type':'value','options':{'0':{'text':'0 · empty','color':'#9ba3ae'}}}],size=22)
+    ready_value['background']={'color':{'field':'Runnable chunks','fixed':'transparent'}}
+    overrides[-1]['properties'].append({'id':'thresholds','value':{'mode':'absolute','steps':[{'value':None,'color':'#4a515b'},{'value':0,'color':'#303943'},{'value':1,'color':'#244d76'}]}})
+    text('ready-unit','chunks · local compute',510,220,160,18,10,'#9ba3ae')
+    text('whole-source-label','Whole sources',510,242,100,18,10,'#9ba3ae')
+    value('Ready whole sources',count('ready','library','runnable_sources'),610,242,60,20,'locale',size=13)
+    text('ready-note','Held / claimed excluded',510,265,160,15,9,'#9ba3ae')
     source_component='prepared_source_arrivals'
-    ready_rate = native(f'{metric("flow_rate_per_second", ",component=\"prepared_source_arrivals\",node=\"mac-cpu\",unit=\"sources\"")} * 60',source_component,'mac-cpu')
+    ready_rate=native(f'{metric("flow_rate_per_second", ",component=\"prepared_source_arrivals\",node=\"mac-cpu\",unit=\"sources\"")} * 60',source_component,'mac-cpu')
     source_state=phase(source_component,'mac-cpu')
     ready_rate+=' or on() ((('+source_state+') == 30) * 0 - 2) or on() ((('+source_state+') == 31) * 0 - 3)'
-    value('Ready arrivals',ready_rate,542,307,100,20,'locale',1,mappings=[{'type':'value','options':{'-2':{'text':'Partial window','color':'#e0b400'},'-3':{'text':'Incomplete','color':'#e02f44'}}}],size=11)
+    value('Ready arrivals',ready_rate,580,308,95,20,'locale',1,mappings=[{'type':'value','options':{'-2':{'text':'Partial window','color':'#e0b400'},'-3':{'text':'Incomplete','color':'#e02f44'}}}],size=11)
+    text('ready-rate-label','Prepared/min',505,308,75,20,9,align='left')
 
-    text('ready-rate-label','Sources/min',475,307,67,20,10,align='left')
-
-    remote_prep = box('remote-preparation','Prep · Still host',225,330,190,125)
-    value('Still host copy phase',physical_copy_phase(),230,371,180,32,mappings=phase_map,size=12)
-    text('remote-prepare-scope','Copy proof · own bytes age below',230,410,180,23,12,'#9ba3ae')
-    remote_cache = box('remote-cache','Still-host cache',475,330,170,125)
-    elements[-1]['config']['size'] = 13
-    value('Still host staged bytes',copy_snapshot('still-fawn-host/cpu','retained_staged_prefix_bytes'),480,371,160,35,'bytes',1,size=20)
-    text('remote-ready-unit','Retained staged bytes',480,412,160,22,11,'#9ba3ae')
-    text('remote-ready-note','Staged is not ready',480,438,160,16,10,'#9ba3ae')
+    remote_prep=box('remote-preparation',PREPARATION_LANES['still-fawn-host/cpu'][0],215,330,230,150)
+    elements[-1]['config']['size']=14
+    elements[-1]['placement']=place(220,336,220,22)
+    text('still-preparation-destination','→ '+PREPARATION_LANES['still-fawn-host/cpu'][1],220,358,220,14,10,'#9ba3ae')
+    text('still-phase-label','State / proof',220,373,75,22,9,align='left')
+    value('Still host copy phase',physical_copy_phase(),300,373,140,22,mappings=phase_map,size=10)
+    text('still-process-basis','Basis: copy-controller snapshot',220,397,220,16,10,'#9ba3ae')
+    text('still-bytes-label','Retained bytes / planned size',220,416,220,14,10,'#9ba3ae')
+    value('Still lane retained bytes',staged_bytes('still-fawn-host/cpu'),220,432,100,22,'bytes',1,mappings=initial_maps,size=11)
+    value('Still lane planned size',planned_bytes('still-fawn-host/cpu'),340,432,100,22,'bytes',1,mappings=initial_maps,size=11)
+    text('still-progress-separator','/',322,432,16,22,11,'#9ba3ae')
+    text('still-byte-age-label','Byte age',220,456,75,18,9,align='left')
+    value('Still lane byte age',byte_snapshot_age('still-fawn-host/cpu'),305,456,135,18,'s',0,mappings=absent_age+initial_maps,size=10)
+    text('still-state-age-label','State/proof age',215,484,100,18,9,align='left')
+    value('Still preparation state age',physical_copy_age(),320,484,125,18,'s',0,size=10)
+    remote_cache=box('remote-cache','Still-host cache',505,330,170,125)
+    elements[-1]['config']['size']=13
+    value('Still host staged bytes',copy_snapshot('still-fawn-host/cpu','retained_staged_prefix_bytes'),510,371,160,35,'bytes',1,size=20)
+    text('remote-ready-unit','Retained staged bytes',510,412,160,22,11,'#9ba3ae')
+    text('remote-ready-note','Staged is not ready',510,438,160,16,10,'#9ba3ae')
 
     compute_boxes = []
     for i,node in enumerate(NODES):
@@ -235,7 +306,7 @@ def build() -> dict:
         if node=='still-fawn-host/cpu':
             retry='('+phase('preparation_control',node)+') == 19'
             state+=' or on() (('+retry+') * 0 - 7)'
-            seen+=' or on() (('+age('preparation_control',node)+') and on() ('+retry+'))'
+            seen='(('+age('remote_service',node)+') and on() ('+phase('remote_service',node)+')) or on() (('+age('preparation_control',node)+') and on() ('+retry+'))'
             lane_mapping=[{'type':'value','options':{'-7':{'text':'Lane retry','color':'#e0b400'}}}]
         value(NAMES[node]+' phase',state,831,y+36,120,25,mappings=phase_map+missing+lane_mapping,size=10)
         value(NAMES[node]+' seen',seen,954,y+36,55,25,'s',0,mappings=missing,size=11)
@@ -258,8 +329,10 @@ def build() -> dict:
     arrow(library,prep);arrow(prep,ready);arrow(ready,compute_boxes[0])
     arrow(library,remote_prep);arrow(remote_prep,remote_cache)
     arrow(remote_cache,compute_boxes[1])
-    upload=box('cache-upload','Mac cache uploads',450,465,240,45)
-    elements[-1]['config']['size']=13
+    upload=box('cache-upload','Mac-cache uploads',490,465,200,45)
+    elements[-1]['config']['size']=11
+    elements[-1]['placement']=place(495,468,190,18)
+    text('upload-destinations','→ '+' · '.join(UPLOAD_DESTINATIONS[node] for node in NODES[2:]),495,488,190,16,9,'#9ba3ae')
     arrow(prep,upload)
     for group in compute_boxes[2:]:arrow(upload,group)
     arrow(compute_boxes[0],publication)
@@ -272,10 +345,10 @@ def build() -> dict:
     arrow(remote_adoption,saved)
     arrow(publication,saved)
 
-    text('prep-seen-label','Prep observed age',225,260,190,16,10,'#9ba3ae')
-    value('Preparation seen','('+age('preparation','library')+' and on() ('+phase('preparation','library')+')) or on() ('+age('source_supervisor','library')+' and on() ('+phase('source_supervisor','library')+'))',225,273,190,26,'s',0,size=14)
-    text('chunk-seen-label','Chunks observed age',475,280,95,17,9,'#9ba3ae')
-    value('Ready seen',age('ready','mac-cpu'),573,280,70,20,'s',0,size=11)
+    text('prep-seen-label','State age',215,296,85,18,9,'#9ba3ae',align='left')
+    value('Preparation seen','('+age('preparation','library')+' and on() ('+phase('preparation','library')+')) or on() ('+age('source_supervisor','library')+' and on() ('+phase('source_supervisor','library')+'))',305,296,140,18,'s',0,size=10)
+    text('chunk-seen-label','Chunks age',510,283,90,17,9,'#9ba3ae')
+    value('Ready seen',age('ready','mac-cpu'),600,282,70,20,'s',0,size=10)
     value('Publication seen',age('publication','mac-cpu'),1095,443,165,26,'s',0,size=14)
     text('seen-label','B/s: shared settled household receipts, not Mac-only or socket speed.',15,520,620,28,12,'#9ba3ae',align='left')
     text('readiness-label','Obs.=Mac processes; Svc≥=remote service lower bound, not model slots. Missing coverage fails acceptance.',15,550,1000,28,11,'#9ba3ae',align='left')
@@ -318,7 +391,7 @@ def build() -> dict:
     # aggregate under each node. Historical byte snapshots keep their own age.
     targets,elements,overrides,bindings=[],[],[],{}
     text('prep-detail-heading','Preparation / copy by executor and destination',20,0,1350,55,20,align='left')
-    headers=[('Backend',20,180),('Originals → cache',210,300),('Phase / last copy proof',530,190),('Staged snapshot',740,160),('Target',915,140),('Verified',1070,150),('Bytes age',1240,160)]
+    headers=[('Backend',20,180),('Originals → cache',210,300),('Phase / last copy proof',530,190),('Staged snapshot',740,160),('Planned size',915,140),('Verified',1070,150),('Bytes age',1240,160)]
     for title,x,w in headers:text('column-'+title,title,x,70,w,45,13,'#9ba3ae')
     snapshot_count=copy_snapshot
     for i,node in enumerate(('mac-cpu','still-fawn-host/cpu')):
@@ -328,17 +401,27 @@ def build() -> dict:
         text('route-path-'+node,'Pumped-piglet originals → '+destination,210,y,300,80,14)
         expr=phase('preparation','library') if node=='mac-cpu' else physical_copy_phase()
         value('Route phase '+node,expr,530,y,190,65,mappings=phase_map,size=14)
-        value('Staged bytes '+node,snapshot_count(node,'retained_staged_prefix_bytes'),740,y,160,65,'bytes',1,size=20)
-        value('Target bytes '+node,snapshot_count(node,'target_bytes'),915,y,140,65,'bytes',1,size=20)
+        staged=staged_bytes(node);planned=planned_bytes(node)
+        value('Staged bytes '+node,staged,740,y,160,65,'bytes',1,mappings=initial_maps,size=15)
+        value('Target bytes '+node,planned,915,y,140,65,'bytes',1,mappings=initial_maps,size=18)
         verified='('+snapshot_count(node,'verified_prefix_bytes')+') or on() (('+snapshot_count(node,'post_access_pending_sources')+' > 0) * 0 - 2)'
         if node=='mac-cpu':
-            verified+=' or on() (('+snapshot_count(node,'starting_sources')+' > 0) * 0 - 3) or on() (('+snapshot_count(node,'missing_snapshot_sources')+' > 0) * 0 - 4)'
-        value('Verified bytes '+node,verified,1070,y,150,65,'bytes',1,mappings=[{'type':'value','options':{'-2':{'text':'Checking access','color':'#e0b400'},'-3':{'text':'Starting sources','color':'#e0b400'},'-4':{'text':'Telemetry missing','color':'#e02f44'}}}],size=15)
-        value('Byte snapshot age '+node,age('preparation_bytes',node),1240,y,160,65,'s',0,size=16)
-        value('Source observations '+node,snapshot_count(node,'observed_sources'),740,y+72,160,40,'suffix: sources observed',0,size=11)
-        value('Target sources '+node,snapshot_count(node,'sources'),915,y+72,140,40,'suffix: target sources',0,size=11)
-    text('prep-detail-note','Staged is not ready. Verified prefix requires version/range binding and completed post-access checks.',20,480,1380,50,13,'#9ba3ae',align='left')
-    text('prep-detail-scope','Mac bytes cover currently owned preparation jobs; still-fawn bytes cover its current direct-copy request. B/s above is shared ledger settlement rate.',20,535,1380,55,12,'#9ba3ae',align='left')
+            verified+=' or on() ('+initial_pending()+') or on() (('+snapshot_count(node,'missing_snapshot_sources')+' > 0) * 0 - 4)'
+        value('Verified bytes '+node,verified,1070,y,150,65,'bytes',1,mappings=[{'type':'value','options':{'-2':{'text':'Checking access','color':'#e0b400'},'-4':{'text':'Telemetry missing','color':'#e02f44'}}}]+initial_maps,size=15)
+        byte_age=byte_snapshot_age(node);proofs=snapshot_count(node,'observed_sources');scope=snapshot_count(node,'sources')
+        if node=='mac-cpu':
+            proofs+=' or on() ('+count('preparation_initial',node,'observed_range_sources')+')'
+            scope+=' or on() ('+count('preparation_initial',node,'scope_sources')+')'
+        absent_age=[{'type':'value','options':{str(k):{'text':'No proof yet','color':'#e0b400'} for k in (-8,-9,-10,-11)}}]
+        value('Byte snapshot age '+node,byte_age,1240,y,160,65,'s',0,mappings=absent_age+initial_maps,size=14)
+        value('Source observations '+node,proofs,740,y+72,160,40,'suffix: range-proof versions',0,mappings=initial_maps,size=10)
+        value('Target sources '+node,scope,915,y+72,140,40,'suffix: planned versions',0,mappings=initial_maps,size=10)
+        if node=='mac-cpu':
+            text('initial-clock-label','Initial state / own age',530,y+115,190,25,10,'#9ba3ae')
+            value('Initial-source state','('+phase('preparation_initial',node)+') or on() ('+no_initial_sources()+')',740,y+115,160,25,mappings=phase_map+initial_maps,size=10)
+            value('Initial-source observation age','('+age('preparation_initial',node)+') or on() ('+no_initial_sources()+')',915,y+115,140,25,'s',0,mappings=initial_maps,size=10)
+    text('prep-detail-note','Lifecycle is not a byte proof. N/A initial state requires every scoped source to have a retained range proof.',20,480,1380,50,13,'#9ba3ae',align='left')
+    text('prep-detail-scope','Planned size uses version/request metadata. Verified prefixes require bound ranges and post-access checks; byte and child clocks stay separate.',20,535,1380,55,12,'#9ba3ae',align='left')
     text('source-rate-scope','Prepared Mac-supply source versions · trailing300s · independent clock',20,600,900,25,11,'#9ba3ae',align='left')
     value('Prepared-source rate observation age',age('prepared_source_arrivals','mac-cpu'),1100,600,300,25,'s',0,size=12)
     dashboard['panels'].append({'id':2,'type':'canvas','title':'Preparation routes · original source → executor / cache',
@@ -346,5 +429,5 @@ def build() -> dict:
         'targets':targets,'fieldConfig':{'defaults':{'noValue':'Telemetry missing','mappings':[unknown]},'overrides':overrides},
         'options':{'inlineEditing':False,'panZoom':False,'infinitePan':False,'showAdvancedTypes':False,
                    'root':{'name':'Preparation routes','type':'frame','elements':elements}},
-        'description':'Actual registered Mac and physical still-fawn preparation routes. Compute-only nodes are not invented preparation executors. Snapshot bytes are never whole-library coverage or ready counts. Missing required telemetry keeps operational acceptance open.'})
+        'description':'Actual registered Mac and physical still-fawn preparation routes. Compute-only nodes are not invented preparation executors. Snapshot bytes are never whole-library coverage or ready counts. Missing required telemetry keeps operational acceptance open. Initial lifecycle age is the oldest bound child observation or original dispatch in that cohort; it never timestamps byte evidence. N/A initial lifecycle requires a single reporting identity with positive matching scope/range-proof counts.'})
     return dashboard

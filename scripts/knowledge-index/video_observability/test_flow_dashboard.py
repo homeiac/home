@@ -39,6 +39,21 @@ def test_native_canvas_topology_matches_required_flow():
     required |= {('compute-0','publication'),('remote-adoption','saved')}
     required |= {(f'compute-{i}','remote-adoption') for i in range(1,len(NODES))}
     assert edges == required
+    # Direct user requirement: split is visible INSIDE the main Prepare/copy stage.
+    group=elements['prepare-backend-group']['placement']
+    def inside(inner,outer):
+        return all(inner[k]>=outer[k] for k in ('left','right','top','bottom'))
+    for name in ('preparation','remote-preparation'):
+        assert inside(elements[name]['placement'],group)
+    assert 'by backend' in elements['prepare-backend-heading']['config']['text']['fixed']
+    assert elements['preparation-title']['config']['text']['fixed']=='Mac → Mac cache'
+    assert elements['remote-preparation-title']['config']['text']['fixed']=='Still-fawn host'
+    assert elements['remote-preparation-title']['config']['size']==14
+    assert elements['still-preparation-destination']['config']['text']['fixed']=='→ local cache'
+    assert not inside(elements['shared-input-rate']['placement'],group)
+    assert inside(elements['Measured source bytes']['placement'],elements['shared-input-rate']['placement'])
+    assert 'Pumped-piglet' in elements['prepare-original-source']['config']['text']['fixed']
+    assert 'VM108' in elements['upload-destinations']['config']['text']['fixed']
     assert elements['library']['placement']['left'] < elements['preparation']['placement']['left'] < elements['ready-buffer']['placement']['left'] < elements['compute-0']['placement']['left'] < elements['publication']['placement']['left'] < elements['saved']['placement']['left']
     for e in elements.values():
         assert e['constraint'] == {'horizontal':'scale','vertical':'scale'}
@@ -105,6 +120,7 @@ def test_gitops_resource_generator_and_main_discovery_links():
     generated=build()
     manifest=yaml.safe_load((root/'gitops/clusters/homelab/apps/photo-enrichment/household-video-flow-dashboard.yaml').read_text())
     assert json.loads(manifest['data']['household-video-flow.json'])==generated
+    assert sum(len(k.encode())+len(v.encode()) for k,v in manifest['data'].items())<900000
     assert manifest['metadata']['labels']['grafana_dashboard']=='1'
     kube=yaml.safe_load((root/'gitops/clusters/homelab/apps/photo-enrichment/kustomization.yaml').read_text())
     assert 'household-video-flow-dashboard.yaml' in kube['resources']
@@ -123,7 +139,7 @@ def test_actual_render_regressions():
     overrides={x['matcher']['options']:{p['id']:p['value'] for p in x['properties']} for x in panel['fieldConfig']['overrides']}
     assert all(overrides[k]['unit']=='locale' for k in ('Registered videos','Accepted evidence'))
     names={e['name'] for e in panel['options']['root']['elements']}
-    assert {'prep-phase-label','prep-alive-label','prep-rate-label','publication-phase-label','publication-alive-label','publication-pending-label'} <= names
+    assert {'prep-phase-label','prep-alive-label','shared-rate-basis','publication-phase-label','publication-alive-label','publication-pending-label'} <= names
 
 
 def test_preparation_routes_are_separate_from_compute_only_roles():
@@ -147,7 +163,7 @@ def test_real_grafana_formats_byte_fields_as_iec_units():
     for panel in build()['panels']:
         for override in panel['fieldConfig']['overrides']:
             name=override['matcher']['options']
-            if name.startswith(('Staged bytes ','Target bytes ','Verified bytes ')) or name=='Still host staged bytes':
+            if name.startswith(('Staged bytes ','Target bytes ','Verified bytes ')) or name=='Still host staged bytes' or name.endswith(('lane retained bytes','lane planned size')):
                 fields.append(next(p['value'] for p in override['properties'] if p['id']=='unit'))
     verify="""
 const assert=require('node:assert/strict'),fs=require('node:fs');

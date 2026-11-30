@@ -4,7 +4,7 @@ from .flow_dashboard import build
 
 
 def query_fixtures():
-    queries={t['legendFormat']:t['expr'].replace('$instance','.*') for t in build()['panels'][0]['targets']}
+    queries={t['legendFormat']:t['expr'].replace('$instance','.*') for panel in build()['panels'] for t in panel['targets']}
     common='scope="household_library",stage="temporal_evidence",job="node"'
     def series(name, instance, value, extra=''):
         return {'series':f'knowledge_index_video_{name}{{{common},instance="{instance}"{extra}}}', 'values':f'{value}x10'}
@@ -70,9 +70,44 @@ def query_fixtures():
           series('flow_observation_available','new',1,physical+',reason="fresh"'),
           series('flow_state_code','new',19,physical+',phase_schema="video-flow-phase-v1"')]
     cases.append(test('bound lane retry never manufactures a service process',lane,{'Still-fawn · host phase':-7,'Still-fawn · host processes':-1,'Still-fawn · host seen':10}))
+    stale_service=',component="remote_service",node="still-fawn-host/cpu"'
+    old_service=[series('flow_observed_timestamp_seconds','new',550,stale_service),
+        series('flow_capture_timestamp_seconds','new',595,stale_service),
+        series('flow_observation_available','new',1,stale_service+',reason="fresh"'),
+        series('flow_state_code','new',22,stale_service+',phase_schema="video-flow-phase-v1"')]
+    cases.append(test('retry phase keeps its own clock despite older OS observation',lane+old_service,{'Still-fawn · host phase':-7,'Still-fawn · host processes':-1,'Still-fawn · host seen':10}))
     lane=list(lane)
     lane[1]=series('flow_observed_timestamp_seconds','new',550,physical)
     cases.append(test('stale controller cannot supply current lane retry',lane,{'Still-fawn · host phase':-1,'Still-fawn · host processes':-1,'Still-fawn · host seen':-1}))
+    initial=',component="preparation_initial",node="mac-cpu"'
+    base_initial=[series('exporter_timestamp_seconds','new',600),
+        series('flow_observed_timestamp_seconds','new',590,initial),
+        series('flow_capture_timestamp_seconds','new',595,initial),
+        series('flow_observation_available','new',1,initial+',reason="fresh"'),
+        series('flow_items','new',100,initial+',kind="planned_target_bytes"'),
+        series('flow_items','new',0,initial+',kind="observed_range_sources"'),
+        series('flow_items','new',1,initial+',kind="scope_sources"')]
+    for code,sentinel in ((33,-8),(34,-9),(35,-10),(36,-11)):
+        samples=base_initial+[series('flow_state_code','new',code,initial+',phase_schema="video-flow-phase-v1"')]
+        cases.append(test('typed initial state '+str(code)+' is never byte zero',samples,{'Staged bytes mac-cpu':sentinel,'Verified bytes mac-cpu':sentinel,'Target bytes mac-cpu':100,'Byte snapshot age mac-cpu':sentinel,'Source observations mac-cpu':0,'Initial-source observation age':10}))
+    expired=[{**v,'values':'550x10'} if 'flow_observed_timestamp' in v['series'] else v for v in base_initial]
+    expired.append(series('flow_state_code','new',33,initial+',phase_schema="video-flow-phase-v1"'))
+    cases.append(test('old child state cannot borrow fresh parent',expired+fresh,{'Staged bytes mac-cpu':-1,'Verified bytes mac-cpu':-1,'Byte snapshot age mac-cpu':-1,'Initial-source observation age':50}))
+    byte=',component="preparation_bytes",node="mac-cpu"'
+    proved=[series('exporter_timestamp_seconds','new',600),series('flow_observation_available','new',1,byte+',reason="verified_snapshot"'),
+        series('flow_items','new',1,byte+',kind="sources"'),series('flow_items','new',1,byte+',kind="observed_sources"'),
+        series('flow_items','new',40,byte+',kind="verified_prefix_bytes"')]
+    cases.append(test('initial state N A requires every scoped proof',proved,{'Initial-source state':-12,'Initial-source observation age':-12,'Verified bytes mac-cpu':40}))
+    partial_other=[series('exporter_timestamp_seconds','other',600),series('flow_observation_available','other',1,byte+',reason="verified_snapshot"'),
+        series('flow_items','other',1,byte+',kind="sources"'),series('flow_items','other',0,byte+',kind="observed_sources"')]
+    cases.append(test('N A never borrows another reporters complete proof set',proved+partial_other,{'Initial-source state':-1}))
+    prep=',component="preparation",node="library"'
+    empty_prep=[series('exporter_timestamp_seconds','new',600),series('flow_observed_timestamp_seconds','new',590,prep),
+        series('flow_capture_timestamp_seconds','new',595,prep),series('flow_observation_available','new',1,prep+',reason="fresh"'),
+        series('flow_items','new',0,prep+',kind="active_processes"'),series('flow_state_code','new',0,prep+',phase_schema="video-flow-phase-v1"')]
+    cases.append(test('process zero does not manufacture an empty byte scope',empty_prep,{'Staged bytes mac-cpu':-1,'Verified bytes mac-cpu':-1,'Initial-source state':-1}))
+    empty_working=empty_prep[:-1]+[series('flow_state_code','new',8,prep+',phase_schema="video-flow-phase-v1"')]
+    cases.append(test('working zero is not an N A excuse for missing proof',empty_working,{'Staged bytes mac-cpu':-1,'Verified bytes mac-cpu':-1}))
     return {'rule_files':[],'tests':cases}
 
 
