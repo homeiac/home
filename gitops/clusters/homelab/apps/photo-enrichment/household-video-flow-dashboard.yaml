@@ -915,12 +915,12 @@ data:
                       {
                         "type": "value",
                         "options": {
-                          "-1": {
-                            "text": "Missing",
-                            "color": "#e02f44"
+                          "-2": {
+                            "text": "Partial window",
+                            "color": "#e0b400"
                           },
-                          "-5": {
-                            "text": "Queue locked",
+                          "-3": {
+                            "text": "Incomplete",
                             "color": "#e02f44"
                           }
                         }
@@ -928,12 +928,12 @@ data:
                       {
                         "type": "value",
                         "options": {
-                          "-2": {
-                            "text": "Partial window",
-                            "color": "#e0b400"
+                          "-1": {
+                            "text": "Missing",
+                            "color": "#e02f44"
                           },
-                          "-3": {
-                            "text": "Incomplete",
+                          "-5": {
+                            "text": "Queue locked",
                             "color": "#e02f44"
                           }
                         }
@@ -7761,8 +7761,8 @@ data:
                         "type": "value",
                         "options": {
                           "-1": {
-                            "text": "Unknown",
-                            "color": "#8e969f"
+                            "text": "Missing",
+                            "color": "#e02f44"
                           },
                           "-5": {
                             "text": "Queue locked",
