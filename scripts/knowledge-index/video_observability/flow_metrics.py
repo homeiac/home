@@ -10,12 +10,13 @@ from typing import Any, Callable
 try:
     from .pipeline_metrics import observed_local_workers
     from .source_policy_metrics import selected_source
-    from . import native_routes, remote_flow
+    from . import native_routes, remote_flow, prepared_rate
 except ImportError:
     from pipeline_metrics import observed_local_workers
     from source_policy_metrics import selected_source
     import native_routes
     import remote_flow
+    import prepared_rate
 
 CaptureClock = float | Callable[[],float]
 
@@ -26,7 +27,7 @@ METRIC_NAMES = tuple(PREFIX + name for name in (
 ))
 NODES = ('mac-cpu', 'still-fawn-host/cpu', 'still-fawn-vm108/cpu', 'chief-horse-host/cpu',
          'fun-bedbug-ct112/cpu', 'pve-vm107/cpu')
-STATES = frozenset(('remote_service_active','remote_service_inactive','remote_service_partial','remote_held','remote_observation_missing','remote_adopting','remote_adoption_watching','consuming_cached_source', 'remote_source_ready', 'retry_wait', 'preparing_independent_sources', 'starting', 'source_ready', 'access', 'preparing', 'reading',
+STATES = frozenset(('prepared_source_known','prepared_source_partial','prepared_source_uncertain','remote_service_active','remote_service_inactive','remote_service_partial','remote_held','remote_observation_missing','remote_adopting','remote_adoption_watching','consuming_cached_source', 'remote_source_ready', 'retry_wait', 'preparing_independent_sources', 'starting', 'source_ready', 'access', 'preparing', 'reading',
                    'reading_extent', 'copying', 'checking', 'verifying', 'checkpoint',
                    'checkpointing', 'waiting', 'input_wait', 'admission_wait',
                    'peer_hold', 'paused', 'stopped', 'closed', 'draining', 'active',
@@ -66,6 +67,10 @@ PHASES = {
     26: ('No service sample', ('remote_observation_missing',)),
     27: ('Adopting', ('remote_adopting',)),
     28: ('Watching returns', ('remote_adoption_watching',)),
+    #29 is reserved for the panel-only historical complete-byte proof.
+    30: ('Partial rate window', ('prepared_source_partial',)),
+    31: ('Rate incomplete', ('prepared_source_uncertain',)),
+    32: ('Measured source rate', ('prepared_source_known',)),
 }
 PHASE_CODES={state:code for code,(_,states) in PHASES.items() for state in states}
 
@@ -160,7 +165,8 @@ def load(config: dict, consumer: dict | None, now: CaptureClock, capture_clock: 
               ('ready', 'library'): {'reason': 'not_provided'},
               ('ready', 'mac-cpu'): {'reason': 'not_provided'},
               ('publication', 'mac-cpu'): {'reason': 'not_provided'},
-              ('transport', 'household-ledger'): {'reason':'not_provided'}}
+              ('transport', 'household-ledger'): {'reason':'not_provided'},
+              ('prepared_source_arrivals','mac-cpu'):{'reason':'not_provided'}}
     result.update({('compute', node): {'reason': 'not_provided'} for node in NODES})
     if config.get('_observation_overlay_invalid'):
         return {key: {'reason': 'invalid'} for key in result}
@@ -202,6 +208,8 @@ def load(config: dict, consumer: dict | None, now: CaptureClock, capture_clock: 
                 # and clock, never strict runnable readiness or process counts.
                 result[('preparation', 'library')] = _observation(prep, now, 'observed', 'phase', {})
                 prep = None
+            if prep is not None:
+                result[('prepared_source_arrivals','mac-cpu')]=prepared_rate.load(prep.get('prepared_source_flow'),now if callable(now) else lambda:now)
             for component, fields in (
                 ('preparation', {'active_processes': 'active_workers'}),
                 ('ready', {'runnable_sources': 'ready_claimable_sources',
@@ -225,8 +233,8 @@ def load(config: dict, consumer: dict | None, now: CaptureClock, capture_clock: 
                 except (ValueError, KeyError, TypeError):
                     result[(component, 'library')] = {'reason': 'invalid'}
         except (OSError, ValueError, KeyError, TypeError, AttributeError):
-            for component in ('preparation', 'ready'):
-                result[(component, 'library')] = {'reason': 'invalid'}
+            for component in ('preparation', 'ready', 'prepared_source_arrivals'):
+                result[(component, 'mac-cpu' if component=='prepared_source_arrivals' else 'library')] = {'reason': 'invalid'}
     if consumer is not None and not isinstance(consumer, dict):
         result[('compute', 'mac-cpu')] = {'reason': 'invalid'}
         result[('publication', 'mac-cpu')] = {'reason': 'invalid'}

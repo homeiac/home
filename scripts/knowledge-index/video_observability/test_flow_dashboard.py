@@ -162,6 +162,8 @@ for(const unit of units){const formatted=g.getValueFormat(unit)(1048576,1);asser
 def test_source_rate_unit_and_remote_service_scope_are_explicit():
     dashboard=build();targets={t['legendFormat']:t['expr'] for t in dashboard['panels'][0]['targets']}
     assert 'unit="sources"' in targets['Ready arrivals']
+    assert 'component="prepared_source_arrivals"' in targets['Ready arrivals']
+    assert 'component="ready"' not in targets['Ready arrivals']
     assert 'unit="chunks"' not in targets['Ready arrivals']
     assert 'component="remote_service"' in targets['Chief-horse processes']
     assert 'kind="observed_services"' in targets['Chief-horse processes']

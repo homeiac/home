@@ -145,7 +145,7 @@ data:
             },
             {
               "refId": "F9",
-              "expr": "(max(((knowledge_index_video_flow_rate_per_second{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",component=\"ready\",node=\"library\",unit=\"sources\"} * 60) and on(job,instance,scope,stage,component,node) ((knowledge_index_video_flow_observed_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",component=\"ready\",node=\"library\"} >= on(job,instance,scope,stage,component,node) (knowledge_index_video_flow_capture_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",component=\"ready\",node=\"library\"} - 30)) and (knowledge_index_video_flow_observed_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",component=\"ready\",node=\"library\"} <= on(job,instance,scope,stage,component,node) knowledge_index_video_flow_capture_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",component=\"ready\",node=\"library\"})) and on(job,instance,scope,stage,component,node) ((knowledge_index_video_flow_capture_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",component=\"ready\",node=\"library\"} >= time() - 55) and (knowledge_index_video_flow_capture_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",component=\"ready\",node=\"library\"} <= time()) and (knowledge_index_video_flow_capture_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",component=\"ready\",node=\"library\"} <= on(job,instance,scope,stage) group_left() knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"})) and on(job,instance,scope,stage,component,node) (knowledge_index_video_flow_observation_available{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",component=\"ready\",node=\"library\",reason=\"fresh\"} == 1)) and on(job,instance,scope,stage) ((knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"} >= time() - 55) and (knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"} <= time()) and (timestamp(knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) >= time() - 40) and (timestamp(knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) <= time())))) or on() vector(-1)",
+              "expr": "(max(((knowledge_index_video_flow_rate_per_second{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",component=\"prepared_source_arrivals\",node=\"mac-cpu\",unit=\"sources\"} * 60) and on(job,instance,scope,stage,component,node) ((knowledge_index_video_flow_observed_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",component=\"prepared_source_arrivals\",node=\"mac-cpu\"} >= on(job,instance,scope,stage,component,node) (knowledge_index_video_flow_capture_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",component=\"prepared_source_arrivals\",node=\"mac-cpu\"} - 30)) and (knowledge_index_video_flow_observed_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",component=\"prepared_source_arrivals\",node=\"mac-cpu\"} <= on(job,instance,scope,stage,component,node) knowledge_index_video_flow_capture_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",component=\"prepared_source_arrivals\",node=\"mac-cpu\"})) and on(job,instance,scope,stage,component,node) ((knowledge_index_video_flow_capture_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",component=\"prepared_source_arrivals\",node=\"mac-cpu\"} >= time() - 55) and (knowledge_index_video_flow_capture_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",component=\"prepared_source_arrivals\",node=\"mac-cpu\"} <= time()) and (knowledge_index_video_flow_capture_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",component=\"prepared_source_arrivals\",node=\"mac-cpu\"} <= on(job,instance,scope,stage) group_left() knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"})) and on(job,instance,scope,stage,component,node) (knowledge_index_video_flow_observation_available{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",component=\"prepared_source_arrivals\",node=\"mac-cpu\",reason=\"fresh\"} == 1)) and on(job,instance,scope,stage) ((knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"} >= time() - 55) and (knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"} <= time()) and (timestamp(knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) >= time() - 40) and (timestamp(knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) <= time()))) or on() (((max(((knowledge_index_video_flow_state_code{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",component=\"prepared_source_arrivals\",node=\"mac-cpu\",phase_schema=\"video-flow-phase-v1\"}) and on(job,instance,scope,stage,component,node) ((knowledge_index_video_flow_observed_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",component=\"prepared_source_arrivals\",node=\"mac-cpu\"} >= on(job,instance,scope,stage,component,node) (knowledge_index_video_flow_capture_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",component=\"prepared_source_arrivals\",node=\"mac-cpu\"} - 30)) and (knowledge_index_video_flow_observed_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",component=\"prepared_source_arrivals\",node=\"mac-cpu\"} <= on(job,instance,scope,stage,component,node) knowledge_index_video_flow_capture_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",component=\"prepared_source_arrivals\",node=\"mac-cpu\"})) and on(job,instance,scope,stage,component,node) ((knowledge_index_video_flow_capture_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",component=\"prepared_source_arrivals\",node=\"mac-cpu\"} >= time() - 55) and (knowledge_index_video_flow_capture_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",component=\"prepared_source_arrivals\",node=\"mac-cpu\"} <= time()) and (knowledge_index_video_flow_capture_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",component=\"prepared_source_arrivals\",node=\"mac-cpu\"} <= on(job,instance,scope,stage) group_left() knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"})) and on(job,instance,scope,stage,component,node) (knowledge_index_video_flow_observation_available{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",component=\"prepared_source_arrivals\",node=\"mac-cpu\",reason=\"fresh\"} == 1)) and on(job,instance,scope,stage) ((knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"} >= time() - 55) and (knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"} <= time()) and (timestamp(knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) >= time() - 40) and (timestamp(knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) <= time()))) and on() (count(count_values(\"phase_code\", ((knowledge_index_video_flow_state_code{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",component=\"prepared_source_arrivals\",node=\"mac-cpu\",phase_schema=\"video-flow-phase-v1\"}) and on(job,instance,scope,stage,component,node) ((knowledge_index_video_flow_observed_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",component=\"prepared_source_arrivals\",node=\"mac-cpu\"} >= on(job,instance,scope,stage,component,node) (knowledge_index_video_flow_capture_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",component=\"prepared_source_arrivals\",node=\"mac-cpu\"} - 30)) and (knowledge_index_video_flow_observed_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",component=\"prepared_source_arrivals\",node=\"mac-cpu\"} <= on(job,instance,scope,stage,component,node) knowledge_index_video_flow_capture_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",component=\"prepared_source_arrivals\",node=\"mac-cpu\"})) and on(job,instance,scope,stage,component,node) ((knowledge_index_video_flow_capture_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",component=\"prepared_source_arrivals\",node=\"mac-cpu\"} >= time() - 55) and (knowledge_index_video_flow_capture_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",component=\"prepared_source_arrivals\",node=\"mac-cpu\"} <= time()) and (knowledge_index_video_flow_capture_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",component=\"prepared_source_arrivals\",node=\"mac-cpu\"} <= on(job,instance,scope,stage) group_left() knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"})) and on(job,instance,scope,stage,component,node) (knowledge_index_video_flow_observation_available{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",component=\"prepared_source_arrivals\",node=\"mac-cpu\",reason=\"fresh\"} == 1)) and on(job,instance,scope,stage) ((knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"} >= time() - 55) and (knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"} <= time()) and (timestamp(knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) >= time() - 40) and (timestamp(knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) <= time())))) == 1)) == 30) * 0 - 2) or on() (((max(((knowledge_index_video_flow_state_code{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",component=\"prepared_source_arrivals\",node=\"mac-cpu\",phase_schema=\"video-flow-phase-v1\"}) and on(job,instance,scope,stage,component,node) ((knowledge_index_video_flow_observed_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",component=\"prepared_source_arrivals\",node=\"mac-cpu\"} >= on(job,instance,scope,stage,component,node) (knowledge_index_video_flow_capture_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",component=\"prepared_source_arrivals\",node=\"mac-cpu\"} - 30)) and (knowledge_index_video_flow_observed_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",component=\"prepared_source_arrivals\",node=\"mac-cpu\"} <= on(job,instance,scope,stage,component,node) knowledge_index_video_flow_capture_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",component=\"prepared_source_arrivals\",node=\"mac-cpu\"})) and on(job,instance,scope,stage,component,node) ((knowledge_index_video_flow_capture_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",component=\"prepared_source_arrivals\",node=\"mac-cpu\"} >= time() - 55) and (knowledge_index_video_flow_capture_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",component=\"prepared_source_arrivals\",node=\"mac-cpu\"} <= time()) and (knowledge_index_video_flow_capture_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",component=\"prepared_source_arrivals\",node=\"mac-cpu\"} <= on(job,instance,scope,stage) group_left() knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"})) and on(job,instance,scope,stage,component,node) (knowledge_index_video_flow_observation_available{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",component=\"prepared_source_arrivals\",node=\"mac-cpu\",reason=\"fresh\"} == 1)) and on(job,instance,scope,stage) ((knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"} >= time() - 55) and (knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"} <= time()) and (timestamp(knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) >= time() - 40) and (timestamp(knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) <= time()))) and on() (count(count_values(\"phase_code\", ((knowledge_index_video_flow_state_code{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",component=\"prepared_source_arrivals\",node=\"mac-cpu\",phase_schema=\"video-flow-phase-v1\"}) and on(job,instance,scope,stage,component,node) ((knowledge_index_video_flow_observed_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",component=\"prepared_source_arrivals\",node=\"mac-cpu\"} >= on(job,instance,scope,stage,component,node) (knowledge_index_video_flow_capture_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",component=\"prepared_source_arrivals\",node=\"mac-cpu\"} - 30)) and (knowledge_index_video_flow_observed_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",component=\"prepared_source_arrivals\",node=\"mac-cpu\"} <= on(job,instance,scope,stage,component,node) knowledge_index_video_flow_capture_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",component=\"prepared_source_arrivals\",node=\"mac-cpu\"})) and on(job,instance,scope,stage,component,node) ((knowledge_index_video_flow_capture_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",component=\"prepared_source_arrivals\",node=\"mac-cpu\"} >= time() - 55) and (knowledge_index_video_flow_capture_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",component=\"prepared_source_arrivals\",node=\"mac-cpu\"} <= time()) and (knowledge_index_video_flow_capture_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",component=\"prepared_source_arrivals\",node=\"mac-cpu\"} <= on(job,instance,scope,stage) group_left() knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"})) and on(job,instance,scope,stage,component,node) (knowledge_index_video_flow_observation_available{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",component=\"prepared_source_arrivals\",node=\"mac-cpu\",reason=\"fresh\"} == 1)) and on(job,instance,scope,stage) ((knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"} >= time() - 55) and (knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"} <= time()) and (timestamp(knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) >= time() - 40) and (timestamp(knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) <= time())))) == 1)) == 31) * 0 - 3)) or on() vector(-1)",
               "legendFormat": "Ready arrivals",
               "instant": true,
               "range": false,
@@ -699,6 +699,15 @@ data:
                           "28": {
                             "text": "Watching returns"
                           },
+                          "30": {
+                            "text": "Partial rate window"
+                          },
+                          "31": {
+                            "text": "Rate incomplete"
+                          },
+                          "32": {
+                            "text": "Measured source rate"
+                          },
                           "29": {
                             "text": "Bytes complete"
                           }
@@ -906,6 +915,19 @@ data:
                       {
                         "type": "value",
                         "options": {
+                          "-2": {
+                            "text": "Partial window",
+                            "color": "#e0b400"
+                          },
+                          "-3": {
+                            "text": "Incomplete",
+                            "color": "#e02f44"
+                          }
+                        }
+                      },
+                      {
+                        "type": "value",
+                        "options": {
                           "-1": {
                             "text": "Missing",
                             "color": "#e02f44"
@@ -1026,6 +1048,15 @@ data:
                           },
                           "28": {
                             "text": "Watching returns"
+                          },
+                          "30": {
+                            "text": "Partial rate window"
+                          },
+                          "31": {
+                            "text": "Rate incomplete"
+                          },
+                          "32": {
+                            "text": "Measured source rate"
                           },
                           "29": {
                             "text": "Bytes complete"
@@ -1266,6 +1297,15 @@ data:
                           },
                           "28": {
                             "text": "Watching returns"
+                          },
+                          "30": {
+                            "text": "Partial rate window"
+                          },
+                          "31": {
+                            "text": "Rate incomplete"
+                          },
+                          "32": {
+                            "text": "Measured source rate"
                           },
                           "29": {
                             "text": "Bytes complete"
@@ -1525,6 +1565,15 @@ data:
                           "28": {
                             "text": "Watching returns"
                           },
+                          "30": {
+                            "text": "Partial rate window"
+                          },
+                          "31": {
+                            "text": "Rate incomplete"
+                          },
+                          "32": {
+                            "text": "Measured source rate"
+                          },
                           "29": {
                             "text": "Bytes complete"
                           }
@@ -1782,6 +1831,15 @@ data:
                           },
                           "28": {
                             "text": "Watching returns"
+                          },
+                          "30": {
+                            "text": "Partial rate window"
+                          },
+                          "31": {
+                            "text": "Rate incomplete"
+                          },
+                          "32": {
+                            "text": "Measured source rate"
                           },
                           "29": {
                             "text": "Bytes complete"
@@ -2041,6 +2099,15 @@ data:
                           "28": {
                             "text": "Watching returns"
                           },
+                          "30": {
+                            "text": "Partial rate window"
+                          },
+                          "31": {
+                            "text": "Rate incomplete"
+                          },
+                          "32": {
+                            "text": "Measured source rate"
+                          },
                           "29": {
                             "text": "Bytes complete"
                           }
@@ -2298,6 +2365,15 @@ data:
                           },
                           "28": {
                             "text": "Watching returns"
+                          },
+                          "30": {
+                            "text": "Partial rate window"
+                          },
+                          "31": {
+                            "text": "Rate incomplete"
+                          },
+                          "32": {
+                            "text": "Measured source rate"
                           },
                           "29": {
                             "text": "Bytes complete"
@@ -2557,6 +2633,15 @@ data:
                           "28": {
                             "text": "Watching returns"
                           },
+                          "30": {
+                            "text": "Partial rate window"
+                          },
+                          "31": {
+                            "text": "Rate incomplete"
+                          },
+                          "32": {
+                            "text": "Measured source rate"
+                          },
                           "29": {
                             "text": "Bytes complete"
                           }
@@ -2737,6 +2822,15 @@ data:
                           },
                           "28": {
                             "text": "Watching returns"
+                          },
+                          "30": {
+                            "text": "Partial rate window"
+                          },
+                          "31": {
+                            "text": "Rate incomplete"
+                          },
+                          "32": {
+                            "text": "Measured source rate"
                           },
                           "29": {
                             "text": "Bytes complete"
@@ -3002,6 +3096,15 @@ data:
                           },
                           "28": {
                             "text": "Watching returns"
+                          },
+                          "30": {
+                            "text": "Partial rate window"
+                          },
+                          "31": {
+                            "text": "Rate incomplete"
+                          },
+                          "32": {
+                            "text": "Measured source rate"
                           },
                           "29": {
                             "text": "Bytes complete"
@@ -4048,7 +4151,7 @@ data:
                     },
                     "align": "center",
                     "valign": "middle",
-                    "size": 12,
+                    "size": 11,
                     "color": {
                       "fixed": "text"
                     }
@@ -6889,6 +6992,14 @@ data:
               "instant": true,
               "range": false,
               "format": "time_series"
+            },
+            {
+              "refId": "F15",
+              "expr": "((time() - max((knowledge_index_video_flow_observed_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",component=\"prepared_source_arrivals\",node=\"mac-cpu\"}) and on(job,instance,scope,stage) ((knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"} >= time() - 55) and (knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"} <= time()) and (timestamp(knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) >= time() - 40) and (timestamp(knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) <= time())))) and on() (max((knowledge_index_video_flow_observed_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",component=\"prepared_source_arrivals\",node=\"mac-cpu\"}) and on(job,instance,scope,stage) ((knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"} >= time() - 55) and (knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"} <= time()) and (timestamp(knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) >= time() - 40) and (timestamp(knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) <= time()))) <= time())) or on() vector(-1)",
+              "legendFormat": "Prepared-source rate observation age",
+              "instant": true,
+              "range": false,
+              "format": "time_series"
             }
           ],
           "fieldConfig": {
@@ -7017,6 +7128,15 @@ data:
                           },
                           "28": {
                             "text": "Watching returns"
+                          },
+                          "30": {
+                            "text": "Partial rate window"
+                          },
+                          "31": {
+                            "text": "Rate incomplete"
+                          },
+                          "32": {
+                            "text": "Measured source rate"
                           },
                           "29": {
                             "text": "Bytes complete"
@@ -7368,6 +7488,15 @@ data:
                           "28": {
                             "text": "Watching returns"
                           },
+                          "30": {
+                            "text": "Partial rate window"
+                          },
+                          "31": {
+                            "text": "Rate incomplete"
+                          },
+                          "32": {
+                            "text": "Measured source rate"
+                          },
                           "29": {
                             "text": "Bytes complete"
                           }
@@ -7586,6 +7715,40 @@ data:
                   {
                     "id": "unit",
                     "value": "suffix: target sources"
+                  },
+                  {
+                    "id": "decimals",
+                    "value": 0
+                  },
+                  {
+                    "id": "mappings",
+                    "value": [
+                      {
+                        "type": "value",
+                        "options": {
+                          "-1": {
+                            "text": "Missing",
+                            "color": "#e02f44"
+                          },
+                          "-5": {
+                            "text": "Queue locked",
+                            "color": "#e02f44"
+                          }
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Prepared-source rate observation age"
+                },
+                "properties": [
+                  {
+                    "id": "unit",
+                    "value": "s"
                   },
                   {
                     "id": "decimals",
@@ -8496,6 +8659,69 @@ data:
                     "size": 12,
                     "color": {
                       "fixed": "#9ba3ae"
+                    }
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "transparent"
+                    }
+                  }
+                },
+                {
+                  "name": "source-rate-scope",
+                  "type": "text",
+                  "constraint": {
+                    "horizontal": "scale",
+                    "vertical": "scale"
+                  },
+                  "placement": {
+                    "left": 1.3888888888888888,
+                    "right": 36.111111111111114,
+                    "top": 93.75,
+                    "bottom": 2.34375
+                  },
+                  "config": {
+                    "text": {
+                      "fixed": "Prepared Mac-supply source versions \u00b7 trailing300s \u00b7 independent clock",
+                      "mode": "fixed"
+                    },
+                    "align": "left",
+                    "valign": "middle",
+                    "size": 11,
+                    "color": {
+                      "fixed": "#9ba3ae"
+                    }
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "transparent"
+                    }
+                  }
+                },
+                {
+                  "name": "Prepared-source rate observation age",
+                  "type": "metric-value",
+                  "constraint": {
+                    "horizontal": "scale",
+                    "vertical": "scale"
+                  },
+                  "placement": {
+                    "left": 76.38888888888889,
+                    "right": 2.7777777777777777,
+                    "top": 93.75,
+                    "bottom": 2.34375
+                  },
+                  "config": {
+                    "text": {
+                      "field": "Prepared-source rate observation age",
+                      "fixed": "",
+                      "mode": "field"
+                    },
+                    "align": "center",
+                    "valign": "middle",
+                    "size": 12,
+                    "color": {
+                      "fixed": "text"
                     }
                   },
                   "background": {
