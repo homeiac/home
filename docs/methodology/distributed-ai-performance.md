@@ -128,6 +128,57 @@ an explicit bounded drain/idle/handoff outcome. Record these as implemented evid
 not as proof supplied by this playbook. Report verified changes, material output or
 an actionable blocker; repeated status relays do not fulfill management ownership.
 
+### Justify production limits with current evidence
+
+**Do not impose artificial limits on authorized production.** Pilot worker counts,
+batch sizes, source-rate caps and chat-expiry windows are not permanent production
+ceilings. Retain a limit only when current evidence ties its effective value to
+measured contention, a correctness invariant, a protected service requirement, an
+actual hardware constraint or an explicit current user limit. A former experiment's
+configuration, an idle graph, a warning signal or an agent's preferred round number
+does not establish that justification.
+
+Inventory every control in the selected execution path, including nested launchers,
+service configuration and provider limits. Record the control's unit, actual value,
+scope, owner, binding evidence and conditions that invalidate its justification.
+Freshness follows the evidence: contention and peer measurements need current native
+clocks; unchanged correctness proofs and standing user instructions remain governed
+by their selected policy/artifact bindings and actual revocation conditions. Do not
+invent a periodic user-renewal or retest deadline for an otherwise valid static bound.
+Check the deployed value, not only the proposed policy. A declared ten-worker pool
+with a hidden serial launcher or a lower effective request rate has not passed.
+Do not require an all-inputs-ready batch when verified ready work can safely proceed;
+do not idle compute behind finalization when disjoint extraction can overlap a fenced
+writer within supported queue/storage bounds. Preserve backpressure that has a real
+correctness or measured resource basis.
+
+Use `workload.py check-production-limits` and the
+[production-limit evidence contract](../reference/production-limits-contract.md).
+The check must reject missing/extra controls, config/effective-value disagreement,
+stale or wrong-runtime evidence, pilot-only justifications and chat-dependent expiry.
+Run it for each workload and independently launched swarm member. Receipt consistency
+does not prove that an adapter has discovered every hardcoded limit: inspect the
+actual selected code path and keep adapter coverage gaps explicit. Test that path
+with counterexamples, rather than supplying an agent-authored pass assertion.
+
+Remove or revise unjustified limits through the owning actuator while useful work
+continues. Missing evidence fails the acceptance claim; it is not an instruction to
+kill a working baseline, discard current limits blindly or wait for another user
+message. Genuine finite experiments and explicit user budgets retain their bounds.
+Neither a checker nor a warning authorizes bypassing access controls or an approval
+rejection. Do not import fixed experiment durations/freshness constants as production
+limits merely because the shared trial checker uses them.
+
+Select the highest supportable useful concurrency and input rate from current work,
+reservations and measured outcomes. Keep configured baseline workers and request duty
+intact; independently drain only added work when actual outcomes require it. Compare
+unique new durable completions, end-to-end elapsed time and protected-service outcomes
+before and after the change. CPU busy time, configured slots, replayed results and
+historical imports are not throughput gains. If another stage limits useful output,
+fix that stage in parallel instead of repeatedly increasing workers or preserving an
+obsolete cap. Revisit constraints when input locality, runtime, peers or workload mix
+changes; standing workers must apply the current policy without agent heartbeats.
+
 ### Run production without an active Codex session
 
 **An approved production worker must keep operating when Codex closes, its chat
@@ -380,6 +431,21 @@ the remaining candidate uniquely correct. Preserve unresolved alternatives and
 coverage limitations rather than manufacture certainty from a filtered candidate set.
 
 ### Inventory hardware during discovery
+
+Use the [hardware latency, locality and data-gravity model](../reference/hardware-latency-locality.md)
+to guide architecture and design. Know the difference between CPU-cache, RAM,
+storage and network/service access; do not treat another idle CPU as equally close
+to the input. Record hot working sets, actual bytes moved, cache state, fixed access
+costs and bandwidth separately. Compare compute-near-data with staging a reusable
+copy near compute, including model setup and result return. Repeated parsing,
+hashing or index rebuilding still costs time when file data is already cached.
+
+Enforce the design with `workload.py check-locality-fitness` and the workload's
+actual implementation regressions. Prefer static fitness checks first, compile/type
+checks next, then focused implementation tests, and finally runtime measurements for
+facts those layers cannot establish. Missing evidence does not justify stopping a
+qualified baseline. Historical latency tables teach scale; only applicable native
+measurements justify deployment forecasts and limits.
 
 Include a dated resource inventory in G1, before selecting a model/runtime route.
 Start from `proxmox/inventory.txt`, local machine facts and read-only host/guest/
@@ -814,8 +880,26 @@ planning. Deliver the reporting alongside the executing workload, and include it
 direct URL in progress updates. A private journal, local OTel capture or historical
 experiment panel does not establish current operational visibility.
 
-Use the following overview contract; the photo processing section is an example,
-not a requirement to reuse photo counters, schemas or its exact layout.
+Use the following overview contract and the required six-card/two-chart reference
+layout checked by `check-dashboard-layout`. Reuse its geometry and visual structure,
+not photo-specific counters or schemas.
+
+The executive overview must cover the complete registered workload inventory, not
+only whichever producers currently export a convenient rate. For each workload/stage,
+show who executes it (physical node/backend and native service/worker) and who owns
+it (accountable workload owner), useful rate with native units/window, backlog,
+state and observation age. Keep active, idle-on-empty, completed, blocked and stale
+distinct. A completed queue with fresh native proof may show zero new production
+without requiring a running extraction heartbeat; unavailable state remains unknown.
+Do not hide a workload merely because its producer is stopped or its metric is missing.
+Do not sum or visually equate unlike units such as photos, video seconds and reviewed
+actions. Use explicit unit groupings and ownership/state detail alongside the overview.
+
+Deterministically compare registered workloads with served executive entries and
+fail acceptance on omissions, duplicate workload identity, missing ownership or
+unit/state ambiguity. Validate the live inventory and rendered view as well as the
+generator. This coverage check complements per-row layout and native accounting
+checks; none alone proves useful execution or optimal utilization.
 
 | Required view | Meaning and accounting |
 | --- | --- |

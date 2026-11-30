@@ -1,0 +1,60 @@
+name: Workload Fitness
+
+on:
+  pull_request:
+    paths:
+      - 'scripts/perf/**'
+      - 'scripts/knowledge-index/**'
+      - '.agents/skills/shared-workload/**'
+      - 'docs/reference/**'
+      - 'docs/methodology/distributed-ai-performance.md'
+      - '.github/workflows/workload-fitness.yml'
+  push:
+    branches: [master]
+    paths:
+      - 'scripts/perf/**'
+      - 'scripts/knowledge-index/**'
+      - '.agents/skills/shared-workload/**'
+      - 'docs/reference/**'
+      - 'docs/methodology/distributed-ai-performance.md'
+      - '.github/workflows/workload-fitness.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  offline-fitness:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install pinned check dependencies
+        run: python -m pip install -r scripts/perf/requirements-fitness.txt
+      - name: Static correctness before execution
+        run: >-
+          python -m ruff check --select E9,F63,F7,F82
+          scripts/perf/workload.py scripts/perf/production_limits.py
+          scripts/perf/locality_fitness.py
+          scripts/perf/tests/test_production_limits.py
+          scripts/perf/tests/test_locality_fitness.py
+      - name: Compile checked implementation
+        run: >-
+          python -m py_compile scripts/perf/workload.py
+          scripts/perf/production_limits.py scripts/perf/locality_fitness.py
+      - name: Offline counterexamples and CLI regressions
+        run: >-
+          python -m pytest -q
+          scripts/perf/tests/test_production_limits.py
+          scripts/perf/tests/test_locality_fitness.py
+          scripts/perf/tests/test_reboot_recovery.py
+          scripts/perf/tests/test_persistent_worker.py
+          scripts/perf/tests/test_execution_contract.py
+          scripts/perf/tests/test_dashboard_layout.py
+          scripts/perf/tests/test_video_execution_adapter.py
+          scripts/perf/tests/test_source_wait_report.py
+          scripts/perf/tests/test_workload_cli.py
+          --cov=production_limits --cov=locality_fitness --cov-branch
+          --cov-report=term-missing --cov-fail-under=100
