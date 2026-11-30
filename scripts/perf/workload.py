@@ -283,6 +283,14 @@ def verify_media(args: argparse.Namespace, session: dict) -> dict:
 def main() -> None:
     cli = argparse.ArgumentParser(description=__doc__)
     sub = cli.add_subparsers(dest="command", required=True)
+    layout = sub.add_parser("check-dashboard-layout", help="fail unless a workload uses the six-card/two-chart layout")
+    layout.add_argument("--dashboard", type=Path, required=True)
+    layout.add_argument("--row-title", required=True)
+    execution = sub.add_parser("check-execution", help="check every declared agent/worker member against operational receipts")
+    execution.add_argument("--contract", type=Path, required=True)
+    execution.add_argument("--observations", type=Path, required=True)
+    execution.add_argument("--at-ns", type=int, required=True)
+    execution.add_argument("--require-running", action="store_true")
     init = sub.add_parser("start", help="resolve the affected resources and create a run contract")
     init.add_argument("--workload", required=True)
     init.add_argument("--run-id", required=True)
@@ -337,7 +345,15 @@ def main() -> None:
         parser.add_argument("--session", required=True, type=Path)
     args = cli.parse_args()
     try:
-        if args.command == "project-completion":
+        if args.command == "check-execution":
+            from execution_contract import check_execution
+            result = check_execution(json.loads(args.contract.read_text()),
+                                     json.loads(args.observations.read_text()), args.at_ns,
+                                     args.require_running)
+        elif args.command == "check-dashboard-layout":
+            from dashboard_layout import check_layout
+            result = check_layout(json.loads(args.dashboard.read_text()), args.row_title)
+        elif args.command == "project-completion":
             from completion_objective import project
             result = project(json.loads(args.objective.read_text()), args.at_ns)
         elif args.command == "summarize-outputs":

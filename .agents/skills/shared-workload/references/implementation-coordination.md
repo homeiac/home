@@ -12,7 +12,7 @@ responsibilities even when one chat holds multiple roles.
 
 | Role | Responsibility |
 | --- | --- |
-| Manager / checkpoint owner | Require stage deliverables and registered outcomes, arrange independent review, record exact-revision decisions and the next permitted scope; keep a fresh-agent audit index ready. May share a chat with the playbook/architecture owner but does not replace independent review. |
+| Manager / checkpoint owner | Require stage deliverables and registered outcomes, arrange independent review, record exact-revision decisions and the next permitted scope; verify actual execution and durable progress, resolve idle-work barriers and arrange continuation before finite windows expire. Keep a fresh-agent audit index ready. May share a chat with the playbook/architecture owner but does not replace independent review. |
 | Implementation owner / mentee | Own the implementation branch, next-step decisions, tests and delivery. Reconcile research and reviews; coordinate any authorized deployment through the current resource owner. |
 | Previous implementation mentor | Supply prior decisions, failures, validated evidence, compatibility readers and open gates. Review proposed changes without opening a competing implementation or silently retaining runtime ownership. |
 | Domain / integration mentor | Explain downstream semantics and consumer constraints; review identity, corrections, provenance, reuse and publication implications. Multiple domain mentors may participate. |
@@ -25,6 +25,15 @@ ownership, active worktrees/readers, protected allocations and current leases.
 Distinguish historical measured settings from current permission to use resources.
 A mentor handoff does not transfer an actuator lease implicitly. Preserve the
 single-owner resource coordination contract in the main skill.
+
+For ongoing authorized production, apply the playbook's
+[continuation contract](../../../../docs/methodology/distributed-ai-performance.md#keep-authorized-production-moving).
+Name the producer and resource owners and the renewal-review time before dispatch.
+Normal batches do not restart stage approval. Verify actual process/progress evidence
+and increasing durable output; a sent message or reported plan is not execution.
+Resolve an administrative handoff gap before expiry where possible, while respecting
+real limits and named competing work. Record a genuine hold separately from missing
+coordination. Keep improvements and guidance edits from blocking useful production.
 
 Apply the [manager stage checkpoints](../../../../docs/methodology/implementation-stage-gates.md):
 discovery/outcomes before plan, then architecture, detailed design, implementation,

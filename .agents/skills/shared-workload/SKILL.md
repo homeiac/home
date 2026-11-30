@@ -9,6 +9,15 @@ owns execution, semantic quality and canonical data; shared scripts review evide
 For execution, start `scripts/perf/workload.py` with the actual
 workload/run/stage/resource IDs.
 
+Use the [deterministic execution/layout checks](../../../docs/reference/workload-execution-checks.md):
+`workload.py check-execution --contract ... --observations ... --at-ns ... --require-running`
+fails on stopped/unknown/stale or missing swarm members and inconsistent operational
+receipts. Feed actual adapter evidence, not agent-authored success assertions; bind
+checks to the selected runner and report unimplemented adapter adoption honestly.
+`workload.py check-dashboard-layout --dashboard ... --row-title ...` checks each
+workload's six summary cards and two backend charts against the requested layout.
+Require served JSON checks plus visual reference comparison; mini rows do not qualify.
+
 For implementation across chats, read
 [implementation coordination](references/implementation-coordination.md). Name one
 manager, implementation owner, historical/domain mentors, an architecture/design owner and
@@ -38,6 +47,15 @@ Do not wait for every downstream interpretation to be solved or for the user to 
 prerequisites. Scale usable evidence with existing resource controls; experiment on
 completed partitions while production continues. Keep producer quality and application
 semantic acceptance separate, with tracing/storage/reuse built in from the start.
+
+Apply [production continuity](../../../docs/methodology/distributed-ai-performance.md#keep-authorized-production-moving):
+normal batches within ongoing scope do not require repeated user approval. Honor
+requested starting concurrency and verify the actual launcher/runtime/session and
+effective controls. Name renewal owners and review time before finite windows expire;
+arrange continuation or handoff without waiting for another human message. Enforce
+actual bounds; distinguish administrative idle from resource failure. The manager
+checks live process/progress and durable output, resolves idle-work barriers and
+reports verified results rather than forwarding preparation updates.
 
 Before content-dependent decisions, derive the
 [minimum interpretable evidence and dependency order](../../../docs/methodology/distributed-ai-performance.md#establish-interpretable-evidence-before-dependent-decisions).
@@ -101,6 +119,10 @@ pool, peer and scheduled reservations, expiry, rollback and acknowledged handoff
 Verify process/port/lock cleanup before another owner submits. Derive the maximum
 shared allowance after measured demand/reservations; bound aggregate CPU as well as
 threads/contexts, start at that ceiling and descend. Keep production workers intact.
+
+Keep [durable queue claims separate from current process occupancy](../../../docs/methodology/distributed-ai-performance.md#keep-queue-disposition-separate-from-process-occupancy).
+Stale process observations withhold active-worker claims, never SQL queue rows.
+Use served dashboard/native-state comparisons to guide work and verify outcomes.
 
 **Memory pressure and swap activity alone are warnings, not stop/step-down conditions.**
 Follow the [memory-pressure rule](../../../docs/methodology/distributed-ai-performance.md#memory-pressure-is-a-warning-not-a-stop-condition):

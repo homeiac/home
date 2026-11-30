@@ -5,6 +5,12 @@ review. Apply this procedure to new workload IDs through registered adapters; do
 copy the photo/cricket model, worker counts, schema or thresholds into another job.
 Use actual service budgets when they are tighter than the trial defaults.
 
+Use [deterministic execution and layout checks](../reference/workload-execution-checks.md)
+on actual workload adapters and every declared swarm member. The CLI fails rather
+than treating a plan as execution, a stale receipt as current activity or a different
+dashboard arrangement as the requested layout. Keep proof of live adapter adoption
+separate from passing synthetic regression tests.
+
 ## 0. Let the outcome determine the decomposition
 
 For managed implementation, use the
@@ -74,6 +80,46 @@ semantic interpretation kept separate where possible. These illustrate discoveri
 shared evidence needs, not a mandatory pipeline for every workload. Reuse established
 route evidence while its language, source and runtime assumptions hold; broaden
 validation as production encounters new strata without restarting every decision.
+
+### Keep authorized production moving
+
+Once a producer is qualified for its stated evidence scope, run resumable production
+within the current resource agreement. A completed batch is a checkpoint, not a new
+discovery or user-approval gate. Honor an explicitly requested starting concurrency;
+record actual ready, input-waiting, CPU-active and completed workers separately.
+Do not silently replace the requested count with a serial ramp. Adjust the added
+work from observed useful output, actual failures and protected workload outcomes.
+
+Before dispatch, the implementation owner verifies the exact runtime/model paths,
+required session registration, source/profile binding, disjoint claims, output
+adoption and owned-process cleanup using the launcher that will actually run. Check
+its effective controls against the current policy; prose changes do not update an
+old executable. Fence or clearly deprecate obsolete launchers so a fresh agent
+cannot accidentally restore superseded stop rules. Preserve historical receipts.
+
+For finite resource windows, record the resource owner, producer owner, cumulative
+byte/work limits, latest dispatch, cleanup deadline and a renewal-review time early
+enough to decide continuation before expiry. The two owners review fresh source and
+peer evidence and arrange continuation or a named competing-work handoff while
+production is still running. Ordinary coordination within ongoing user scope must
+not wait for another human message. Never silently extend an expired limit: if
+renewal is unresolved, drain the affected increment and record administrative idle
+time, the missing decision and responsible owner. Resume through that owner as soon
+as the constraint is resolved; do not call a missing handoff a capacity failure.
+
+The manager verifies actual process/progress evidence and increasing durable output,
+rather than treating a plan, sent message or configured worker count as execution.
+When ready authorized work is idle, resolve the concrete barrier with its owner.
+Keep unrelated qualified producers and downstream consumers moving. Do not add a
+new checkpoint for each normal batch or delay useful work while documenting a lesson.
+
+Require launcher-level regression cases for missing session/runtime prerequisites,
+pressure/swap warnings with continuing useful output, expired bounds without an
+extension, restart with unreaped children, and idempotent adoption after interruption.
+The continuation record must also demonstrate a renewal decision before expiry or
+an explicit bounded drain/idle/handoff outcome. Record these as implemented evidence,
+not as proof supplied by this playbook. Report verified changes, material output or
+an actionable blocker; repeated status relays do not fulfill management ownership.
 
 ### Establish interpretable evidence before dependent decisions
 
@@ -270,6 +316,15 @@ provide independent service capacity, and recognition quality at a playback spee
 does not establish parallel-worker eligibility. Conversely, a limit on one route
 does not establish that the whole task cannot scale through another qualified route.
 Respect the user's chosen route and existing reservations.
+
+Distinguish service time, admission/lock wait and whole-batch barriers in actual-path
+traces. Ten worker contexts waiting for inputs are not ten busy model workers. If
+source staging dominates, test a bounded ready queue that overlaps the admitted
+source reader with extraction instead of increasing model concurrency. Retain the
+global read-rate limit, aggregate memory bound, source authority/hash checks,
+disjoint claims and restart-safe adoption. Compare end-to-end durable output and
+peer impact, including waiting and transfer, not just model-stage speed. Keep the
+active qualified producer unchanged while preparing and reviewing this improvement.
 
 Measure the actual stage costs before distributing work. Bound the possible
 end-to-end gain from accelerating a stage, including startup, transfer and coordination
@@ -688,6 +743,28 @@ observers, native verification, attempt attribution and offline commands. Perfor
 JSON/SQLite evidence is derived; it must not become another canonical annotation or
 content store. Semantic quality stays workload-owned and uses its production parser,
 reviewed examples and saved rubric/results.
+
+### Keep queue disposition separate from process occupancy
+
+A durable `running` or `claimed` job records scheduler state; it does not prove a
+worker is alive or advancing. Keep those rows in queue totals at the stated database
+cutoff even when process telemetry is missing or stale. Withhold the unsupported
+active-worker/CPU-busy measurement instead of reporting zero or removing claimed
+work from the denominator. Only the authoritative reconciliation path may change
+the job disposition after a crash or expired lease.
+
+Use independent timestamps for queue snapshots, process observations and exporter
+heartbeats. A fresh exporter cannot make an old process observation current. Require
+fixtures where the process observer stops while SQL claims remain, the exporter
+stops while metrics remain stored, and a closed run has verified process cleanup.
+The first two must show unavailable current occupancy without losing queued work;
+the last may report the verified closed-run zero, clearly scoped to that run.
+
+Owners must use the served dashboard to choose and check their next action. Compare
+the same panel queries with native state and scope before interpreting a discrepancy
+as stopped workers, missing evidence or spare capacity; repair missing instrumentation
+and verify the served values again. Dashboard publication alone does not close this
+operational check.
 
 ## 2. Place the work
 
