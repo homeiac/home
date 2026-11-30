@@ -2,13 +2,19 @@
 
 import json
 import math
+import plistlib
+from xml.parsers.expat import ExpatError
 from pathlib import Path
 from typing import Any, Callable
 
 try:
     from .pipeline_metrics import observed_local_workers
+    from .source_policy_metrics import selected_source
+    from . import native_routes
 except ImportError:
     from pipeline_metrics import observed_local_workers
+    from source_policy_metrics import selected_source
+    import native_routes
 
 PREFIX = 'knowledge_index_video_'
 METRIC_NAMES = tuple(PREFIX + name for name in (
@@ -17,11 +23,12 @@ METRIC_NAMES = tuple(PREFIX + name for name in (
 ))
 NODES = ('mac-cpu', 'still-fawn-host/cpu', 'still-fawn-vm108/cpu', 'chief-horse-host/cpu',
          'fun-bedbug-ct112/cpu', 'pve-vm107/cpu')
-STATES = frozenset(('starting', 'source_ready', 'access', 'preparing', 'reading',
+STATES = frozenset(('consuming_cached_source', 'remote_source_ready', 'retry_wait', 'preparing_independent_sources', 'starting', 'source_ready', 'access', 'preparing', 'reading',
                    'reading_extent', 'copying', 'checking', 'verifying', 'checkpoint',
                    'checkpointing', 'waiting', 'input_wait', 'admission_wait',
                    'peer_hold', 'paused', 'stopped', 'closed', 'draining', 'active',
                    'idle', 'publishing', 'publish', 'running', 'source_io_hold',
+                   'supervisor_feeding', 'supervisor_recovering', 'supervisor_stopped', 'supervisor_waiting', 'supervisor_unmapped',
                    'failed', 'recovering', 'extracting', 'waiting_for_protected_peer_recovery', 'other'))
 
 
@@ -48,15 +55,90 @@ def _observation(value: dict, now: float, clock: str, phase: str,
             'items': measured if reason == 'fresh' else {}}
 
 
+def transport(value: Any, now: float) -> dict:
+    """Validate shared settled-receipt throughput, never attribute it to a node."""
+    if value is None:return {'reason':'not_provided'}
+    try:
+        if value['schema']!='native-preparation-transfer-flow-v1' or value['scope']!='household_video_source_ledger':
+            raise ValueError('transport_scope')
+        if value['state'] not in ('known','partial') or value.get('reasons'):
+            raise ValueError('transport_unknown')
+        start,end,span,rate=(value[k] for k in ('window_start','window_end','window_seconds','settlement_rate_bytes_per_second'))
+        if any(type(x) not in (int,float) or not math.isfinite(x) for x in (start,end,span,rate)):
+            raise ValueError('transport_number')
+        requested=value['requested_window_seconds'];coverage_start=value['coverage_start']
+        if value['observed']!=end or requested!=300 or type(coverage_start) not in (int,float) or not math.isfinite(coverage_start) or coverage_start<0 or coverage_start>start:
+            raise ValueError('transport_clock')
+        coverage=value['coverage']
+        if coverage=='complete':
+            if not math.isclose(span,requested,abs_tol=1e-5):raise ValueError('coverage_window')
+        elif coverage=='partial_since_native_observation_start':
+            if span>requested or not math.isclose(start,coverage_start,abs_tol=1e-5):raise ValueError('coverage_window')
+        else:raise ValueError('coverage_state')
+        received=_number(value['actual_received_bytes'])
+        if span<=0 or start<0 or end>now or rate<0 or abs(end-start-span)>1e-5 or not math.isclose(rate,received/span,rel_tol=1e-6,abs_tol=1e-6):
+            raise ValueError('transport_window')
+        out=_observation({'observed':value['observed'],'phase':'other'},now,'observed','phase',
+                         {'actual_received_bytes':received,'retained_verified_range_bytes':_number(value['retained_verified_range_bytes'])})
+        if out['reason']=='fresh':out['rates']={'bytes':rate}
+        return out
+    except (ValueError,KeyError,TypeError):return {'reason':'invalid'}
+
+
+def supervisor(config: dict, now: float) -> dict:
+    """Read last controller state; selected runtime is not current PID proof."""
+    if not config.get('source_policy_launch_agent'):
+        return {'reason':'not_provided'}
+    try:
+        selected=selected_source(config)
+        plist_path,plist_raw,_,_,cfg_path,cfg_raw,_,_,runtime=selected
+        path=runtime/'stage-feeder/supervisor/state.json'
+        with path.open('rb') as stream:raw=stream.read((1<<20)+1)
+        if len(raw)>(1<<20):raise ValueError('supervisor_size')
+        value=json.loads(raw);phase=value['phase']
+        if not isinstance(phase,str):raise ValueError('supervisor_phase')
+        if phase in ('feeding','starting_generation','yield_at_extent'):
+            phase='supervisor_feeding'
+        elif phase.startswith('automatic_source_recovery_'):
+            phase='supervisor_recovering'
+        elif phase in ('service_shutdown','service_stopped','stopped'):
+            phase='supervisor_stopped'
+        elif phase in ('awaiting_new_grant_after_stop','awaiting_allowance','existing_independent_feeder_active','waiting_for_cumulative_ledger_handoff','generation_already_yielded','reaped'):
+            phase='supervisor_waiting'
+        else:phase='supervisor_unmapped'
+        if plist_path.read_bytes()!=plist_raw or cfg_path.read_bytes()!=cfg_raw:
+            raise ValueError('source_selection_changed')
+        return _observation({'observed':value['observed'],'phase':phase},now,'observed','phase',{})
+    except (OSError,ValueError,KeyError,TypeError,AttributeError,plistlib.InvalidFileException,ExpatError):
+        return {'reason':'invalid'}
+
+
 def load(config: dict, consumer: dict | None, now: float) -> dict:
     """Only current configured snapshots; raw serial ready_sources is not runnable."""
     result = {('preparation', 'library'): {'reason': 'not_provided'},
               ('ready', 'library'): {'reason': 'not_provided'},
               ('ready', 'mac-cpu'): {'reason': 'not_provided'},
-              ('publication', 'mac-cpu'): {'reason': 'not_provided'}}
+              ('publication', 'mac-cpu'): {'reason': 'not_provided'},
+              ('transport', 'household-ledger'): {'reason':'not_provided'}}
     result.update({('compute', node): {'reason': 'not_provided'} for node in NODES})
     if config.get('_observation_overlay_invalid'):
         return {key: {'reason': 'invalid'} for key in result}
+    result[('source_supervisor','library')] = supervisor(config,now)
+    if config.get('source_policy_launch_agent'):
+        try:
+            selection=selected_source(config);runtime=selection[-1]
+            for backend,route in native_routes.load(runtime,now,selection[6].get('source_host'),config.get('flow_preparation_registry')).items():
+                if backend=='_registry':
+                    result[('preparation_registry','library')]=route
+                    continue
+                result[('preparation_bytes',backend)]=route.get('bytes',route)
+                if 'controller' in route:
+                    control=dict(route['controller'])
+                    result[('preparation_control',backend)]=_observation(control,now,'observed','phase',{})
+                elif 'controller_reason' in route:
+                    result[('preparation_control',backend)]={'reason':route['controller_reason']}
+        except (OSError,ValueError,KeyError,TypeError,AttributeError,plistlib.InvalidFileException,ExpatError):
+            result[('preparation_registry','library')]={'reason':'invalid'}
     path = config.get('flow_preparation_progress') or config.get('pipeline_feeder_progress')
     if path:
         try:
@@ -65,6 +147,7 @@ def load(config: dict, consumer: dict | None, now: float) -> dict:
             if len(raw) > (1 << 20):
                 raise ValueError('snapshot_size')
             prep = json.loads(raw)
+            result[('transport','household-ledger')]=transport(prep.get('transfer_flow'),now)
             if prep.get('role') != 'source-preparation':
                 if config.get('flow_preparation_progress'):
                     raise ValueError('preparation_schema')
@@ -108,8 +191,27 @@ def load(config: dict, consumer: dict | None, now: float) -> dict:
                 consumer, now, 'observed', 'phase', {'active_processes': count})
         except (ValueError, KeyError, TypeError):
             result[('compute', 'mac-cpu')] = {'reason': 'invalid'}
+        if 'runnable_state' in consumer:
+            try:
+                if consumer.get('flow_scope')!='coordinator_owned_jobs' or consumer['runnable_state']!='known':
+                    raise ValueError('runnable_observation_unknown')
+                result[('ready','mac-cpu')]=_observation(
+                    {'observed':consumer['runnable_observed'],'phase':'other'},now,'observed','phase',
+                    {'runnable_chunks':consumer['runnable_chunks']})
+            except (ValueError,KeyError,TypeError):result[('ready','mac-cpu')]={'reason':'invalid'}
+        if 'publication_pending_state' in consumer:
+            try:
+                if consumer.get('flow_scope')!='coordinator_owned_jobs' or consumer['publication_pending_state']!='known':
+                    raise ValueError('publication_queue_unknown')
+                counts={k:_number(consumer['publication_queue'][k]) for k in ('queued','publishing','retry_wait','held_recovery')}
+                total=_number(consumer['publication_pending_outputs'])
+                if sum(counts.values())!=total:raise ValueError('publication_queue_total')
+                result[('publication_queue','mac-cpu')]=_observation(
+                    {'observed':consumer['publication_pending_observed'],'phase':'other'},now,'observed','phase',
+                    {'pending_outputs':total,**counts})
+            except (ValueError,KeyError,TypeError):result[('publication_queue','mac-cpu')]={'reason':'invalid'}
         supply = consumer.get('slot_supply')
-        if isinstance(supply, dict) and 'runnable_chunks' in supply:
+        if 'runnable_state' not in consumer and isinstance(supply, dict) and 'runnable_chunks' in supply:
             try:
                 result[('ready', 'mac-cpu')] = _observation(
                     {'observed': supply.get('observed', consumer['observed']), 'phase': 'other'},
@@ -135,13 +237,16 @@ def render(data: dict, gauge: Callable, base: dict[str, str]) -> None:
     for (component, node), value in sorted(data.items()):
         labels = {**base, 'component': component, 'node': node}
         gauge('flow_observation_available', 'Native flow snapshot availability, not worker activity.',
-              [({**labels, 'reason': value['reason']}, int(value['reason'] == 'fresh'))])
+              [({**labels, 'reason': value['reason']}, int(value['reason'] in ('fresh','verified_snapshot')))])
         if 'observed' in value:
             gauge('flow_observed_timestamp_seconds', 'Original component observation clock; reporter refresh is separate.',
                   [(labels, value['observed'])])
-        if value['reason'] == 'fresh':
+        if value['reason'] in ('fresh','verified_snapshot'):
             gauge('flow_items', 'Explicit native counts; runnable candidates exclude held/claimed and require dispatch revalidation.',
                   [({**labels, 'kind': kind}, count) for kind, count in value['items'].items()])
             gauge('flow_state', 'Native coordinator state, not a count of waiting workers or CPU advancement.',
                   [({**labels, 'state': value['state']}, 1)])
-    gauge('flow_rate_per_second', 'Qualified measured source bytes or ready arrivals per second; absent when unobserved.', [])
+    gauge('flow_rate_per_second', 'Shared household settled-receipt bytes per second or qualified ready arrivals; never configured/socket bandwidth.',
+          [({**base,'component':component,'node':node,'unit':unit},rate)
+           for (component,node),value in sorted(data.items()) if value['reason']=='fresh'
+           for unit,rate in value.get('rates',{}).items()])

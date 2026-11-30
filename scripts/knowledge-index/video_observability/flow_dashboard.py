@@ -14,7 +14,7 @@ NAMES = {'mac-cpu': 'Mac', 'still-fawn-host/cpu': 'Still-fawn · host', 'still-f
          'pve-vm107/cpu': 'PVE · VM107'}
 PHASES = {
     0: ('Idle', ('idle', 'closed')),
-    1: ('Preparing', ('preparing', 'reading', 'reading_extent', 'copying', 'staging')),
+    1: ('Preparing', ('preparing', 'reading', 'reading_extent', 'copying', 'staging', 'preparing_independent_sources')),
     2: ('Checking access', ('access', 'checking')),
     3: ('Verifying', ('verifying', 'checkpoint', 'checkpointing')),
     4: ('Input wait', ('input_wait',)),
@@ -27,6 +27,14 @@ PHASES = {
     11: ('Waiting', ('waiting',)),
     12: ('Failure reported', ('failed',)),
     13: ('Native state', ('other', 'source_ready')),
+    14: ('Last ctrl: feeding', ('supervisor_feeding',)),
+    15: ('Last ctrl: recovery', ('supervisor_recovering',)),
+    16: ('Last ctrl: stopped', ('supervisor_stopped',)),
+    17: ('Last ctrl: waiting', ('supervisor_waiting',)),
+    18: ('Controller unmapped', ('supervisor_unmapped',)),
+    19: ('Retry wait', ('retry_wait',)),
+    20: ('Consuming source', ('consuming_cached_source',)),
+    21: ('Source prepared', ('remote_source_ready',)),
 }
 
 
@@ -39,6 +47,12 @@ def exported(raw: str) -> str:
     stamp = metric('exporter_timestamp_seconds')
     return (f'({raw}) and on(job,instance,scope,stage) '
             f'(({stamp} > time() - 90) and ({stamp} <= time() + 5))')
+
+
+def queue_value(raw: str) -> str:
+    """Queue failures cannot borrow independent reporter freshness."""
+    available=metric('queue_observation_available',',reason="available"')
+    return exported(f'({raw}) and on(job,instance,scope,stage) ({available} == 1)')
 
 
 def observed(raw: str, component: str, node: str) -> str:
@@ -86,11 +100,19 @@ def saved_rate(node: str | None = None) -> str:
     return f'sum(max by(backend) ({qualified})) * 60'
 
 
+def copy_snapshot(node: str, kind: str) -> str:
+    """Last bound copy metadata remains an as-of snapshot, not current activity."""
+    labels=f',component="preparation_bytes",node="{node}",kind="{kind}"'
+    raw=metric('flow_items',labels)
+    available=metric('flow_observation_available',f',component="preparation_bytes",node="{node}",reason="verified_snapshot"')
+    return f'max({exported(f"({raw}) and on(job,instance,scope,stage,component,node) ({available} == 1)")})'
+
+
 def build() -> dict:
     """One fixed topology, percentage placement, scalar alias per field, no motion."""
     targets, elements, overrides, bindings = [], [], [], {}
     routes = []
-    unknown = {'type': 'value', 'options': {'-1': {'text': 'Unknown', 'color': '#8e969f'}}}
+    unknown = {'type': 'value', 'options': {'-1': {'text': 'Unknown', 'color': '#8e969f'},'-5':{'text':'Queue locked','color':'#e02f44'}}}
 
     def place(x: float, y: float, w: float, h: float) -> dict:
         return {'left': 100*x/WIDTH, 'right': 100*(WIDTH-x-w)/WIDTH,
@@ -115,6 +137,9 @@ def build() -> dict:
         # Only this display expression receives the negative sentinel. It never
         # enters a producer, arithmetic, rates or any other target expression.
         display = f'({query}) or on() vector(-1)'
+        if name in ('Registered videos','Unfinished sources','Accepted evidence','All useful rate','Unattributed useful rate') or name.endswith(' useful rate'):
+            locked=exported(metric('queue_observation_available',',reason="queue_read_locked"')+' == 0')
+            display=f'({query}) or on() (max({locked}) * 0 - 5) or on() vector(-1)'
         targets.append({'refId': ref, 'expr': display, 'legendFormat': name,
                         'instant': True, 'range': False, 'format': 'time_series'})
         bindings[name] = {'refId': ref, 'query': query}
@@ -148,22 +173,22 @@ def build() -> dict:
     value('Reporter age',f'time() - max({metric("exporter_timestamp_seconds")})',1210,27,210,32,'s',0,size=18)
 
     library = box('library','Library',15,225,155,165)
-    value('Registered videos',f'max({exported(metric("eligible"))})',20,268,145,38,size=22)
+    value('Registered videos',f'max({queue_value(metric("eligible"))})',20,268,145,38,size=22)
     text('library-unit','registered videos',20,307,145,22,14,'#9ba3ae')
-    pending = f'sum(max by(state) ({exported(metric("items", ",state=~\"pending|running|blocked_source\""))}))'
+    pending = f'sum(max by(state) ({queue_value(metric("items", ",state=~\"pending|running|blocked_source\""))}))'
     value('Unfinished sources',pending,20,339,145,28,'suffix: left',0,size=17)
 
     prep = box('preparation','Prepare & copy',225,90,190,165)
-    text('prep-scope','Local source coordinator',230,124,180,16,10,'#9ba3ae')
+    text('prep-scope','Mac preparation · shared B/s',230,124,180,16,10,'#9ba3ae')
     phase_map = [{'type':'value','options':{str(code):{'text':label} for code,(label,_) in PHASES.items()}}]
-    value('Preparation phase',phase('preparation','library'),287,148,123,28,mappings=phase_map,size=13)
+    value('Preparation phase','('+phase('preparation','library')+') or on() ('+phase('source_supervisor','library')+')',287,148,123,28,mappings=phase_map,size=13)
     value('Preparation processes',count('preparation','library','active_processes'),287,181,123,27,'locale',size=15)
-    source_rate = native(metric("flow_rate_per_second", ",component=\"preparation\",node=\"library\",unit=\"bytes\""),'preparation','library')
+    source_rate = native(metric("flow_rate_per_second", ",component=\"transport\",node=\"household-ledger\",unit=\"bytes\""),'transport','household-ledger')
     value('Measured source bytes',source_rate,294,214,116,25,'binBps',1,size=13)
 
     text('prep-phase-label','Phase',230,148,55,28,11,align='left')
     text('prep-alive-label','Alive',230,181,55,27,11,align='left')
-    text('prep-rate-label','Input B/s',230,214,66,25,11,align='left')
+    text('prep-rate-label','Shared B/s',230,214,66,25,11,align='left')
 
     ready = box('ready-buffer','Ready buffer',475,90,170,165)
     runnable = count('ready','mac-cpu','runnable_chunks')
@@ -180,20 +205,14 @@ def build() -> dict:
 
     text('ready-rate-label','Ready/min',475,307,67,20,10,align='left')
 
-    remote_nodes = NODES[1:]
-    def grouped_count(component: str, kind: str) -> str:
-        # Addition is deliberately complete-only: if one node is unobserved,
-        # the group is unknown instead of an understated measured zero.
-        return '(' + ' + '.join('('+count(component,node,kind)+')' for node in remote_nodes) + ')'
-    remote_prep = box('remote-preparation','Remote prepare',225,330,190,125)
-    value('Remote preparation processes',grouped_count('preparation','active_processes'),292,376,118,30,'locale',size=16)
-    text('remote-alive-label','Alive',230,376,60,30,11,align='left')
-    text('remote-prepare-scope','Originals → same-node cache',230,410,180,23,12,'#9ba3ae')
-    remote_cache = box('remote-cache','Node-local cache',475,330,170,125)
+    remote_prep = box('remote-preparation','Prep · Still host',225,330,190,125)
+    value('Still host copy phase',phase('preparation_control','still-fawn-host/cpu'),230,371,180,32,mappings=phase_map,size=12)
+    text('remote-prepare-scope','Originals → physical host',230,410,180,23,12,'#9ba3ae')
+    remote_cache = box('remote-cache','Still-host cache',475,330,170,125)
     elements[-1]['config']['size'] = 13
-    value('Remote ready caches',grouped_count('ready','runnable_sources'),480,371,160,35,size=22)
-    text('remote-ready-unit','whole-source cache entries',480,412,160,22,12,'#9ba3ae')
-    text('remote-ready-note','Partial copy is not whole-ready',438,462,240,25,12,'#9ba3ae')
+    value('Still host staged bytes',copy_snapshot('still-fawn-host/cpu','retained_staged_prefix_bytes'),480,371,160,35,'binB',1,size=20)
+    text('remote-ready-unit','Retained staged bytes',480,412,160,22,11,'#9ba3ae')
+    text('remote-ready-note','Staged is not ready',480,438,160,16,10,'#9ba3ae')
 
     compute_boxes = []
     for i,node in enumerate(NODES):
@@ -213,26 +232,30 @@ def build() -> dict:
     publication = box('publication','Publication',1095,225,165,165)
     value('Publication phase',phase('publication','mac-cpu'),1153,276,102,29,mappings=phase_map,size=13)
     value('Publication processes',count('publication','mac-cpu','active_processes'),1153,312,102,27,'locale',size=15)
-    value('Publication pending',count('publication','mac-cpu','pending_outputs'),1160,348,95,25,'locale',size=13)
+    value('Publication pending',count('publication_queue','mac-cpu','pending_outputs'),1160,348,95,25,'locale',size=13)
     text('publication-phase-label','Phase',1100,276,53,29,11,align='left')
     text('publication-alive-label','Alive',1100,312,53,27,11,align='left')
     text('publication-pending-label','Pending',1100,348,60,25,11,align='left')
-    text('publication-note','Private evidence index',1080,402,195,25,13,'#9ba3ae')
+    text('publication-note','Mac-owned publication lane',1080,402,195,25,13,'#9ba3ae')
 
     saved = box('saved','Saved',1310,225,120,165)
-    value('Accepted evidence',f'max({exported(metric("items", ",state=\"complete\""))})',1315,268,110,38,size=22)
+    value('Accepted evidence',f'max({queue_value(metric("items", ",state=\"complete\""))})',1315,268,110,38,size=22)
     text('saved-unit','new videos',1315,307,110,22,14,'#9ba3ae')
     value('All useful rate',saved_rate(),1315,341,110,29,'suffix: /min',2,size=18)
     arrow(library,prep);arrow(prep,ready);arrow(ready,compute_boxes[0])
     arrow(library,remote_prep);arrow(remote_prep,remote_cache)
-    for group in compute_boxes[1:]:arrow(remote_cache,group)
+    arrow(remote_cache,compute_boxes[1])
+    upload=box('cache-upload','Mac cache uploads',450,465,240,45)
+    elements[-1]['config']['size']=13
+    arrow(prep,upload)
+    for group in compute_boxes[2:]:arrow(upload,group)
     for group in compute_boxes:arrow(group,publication)
     arrow(publication,saved)
 
-    value('Preparation seen',age('preparation','library'),225,273,190,26,'s',0,size=14)
+    value('Preparation seen','('+age('preparation','library')+' and on() ('+phase('preparation','library')+')) or on() ('+age('source_supervisor','library')+' and on() ('+phase('source_supervisor','library')+'))',225,273,190,26,'s',0,size=14)
     value('Ready seen',age('ready','mac-cpu'),475,282,170,20,'s',0,size=14)
     value('Publication seen',age('publication','mac-cpu'),1095,443,165,26,'s',0,size=14)
-    text('seen-label','Mac chunks and remote node-local caches are separate supply routes.',15,520,620,28,12,'#9ba3ae',align='left')
+    text('seen-label','B/s: shared settled household receipts, not Mac-only or socket speed.',15,520,620,28,12,'#9ba3ae',align='left')
     text('readiness-label','Empty ready buffer alone does not establish input starvation.',15,550,650,28,12,'#9ba3ae',align='left')
     text('canonical-note','Evidence outputs · highlights and canonical publication separate.',15,581,650,28,12,'#9ba3ae',align='left')
     text('trace-gap','Stage traces: local journal only · Tempo delivery unverified',15,611,1400,24,11,'#9ba3ae',align='left')
@@ -268,4 +291,36 @@ def build() -> dict:
             'query':'label_values(knowledge_index_video_exporter_timestamp_seconds, instance)',
             'multi':True,'includeAll':True,'allValue':'.*','current':{'text':'All','value':'$__all'},'refresh':1}]},
         'panels':[panel]}
+    # The overview remains intact. This dedicated detail panel distinguishes
+    # preparation executors and destination caches instead of repeating a fleet
+    # aggregate under each node. Historical byte snapshots keep their own age.
+    targets,elements,overrides,bindings=[],[],[],{}
+    text('prep-detail-heading','Preparation / copy by executor and destination',20,0,1350,55,20,align='left')
+    headers=[('Backend',20,180),('Originals → cache',210,300),('Own phase',530,190),('Staged snapshot',740,160),('Target',915,140),('Verified',1070,150),('Bytes age',1240,160)]
+    for title,x,w in headers:text('column-'+title,title,x,70,w,45,13,'#9ba3ae')
+    snapshot_count=copy_snapshot
+    for i,node in enumerate(('mac-cpu','still-fawn-host/cpu')):
+        y=150+i*155
+        text('route-backend-'+node,NAMES[node],20,y,180,65,18,align='left')
+        destination='Mac cache' if node=='mac-cpu' else 'Physical still-fawn cache'
+        text('route-path-'+node,'Pumped-piglet originals → '+destination,210,y,300,80,14)
+        expr=phase('preparation','library') if node=='mac-cpu' else phase('preparation_control',node)
+        value('Route phase '+node,expr,530,y,190,65,mappings=phase_map,size=14)
+        value('Staged bytes '+node,snapshot_count(node,'retained_staged_prefix_bytes'),740,y,160,65,'binB',1,size=20)
+        value('Target bytes '+node,snapshot_count(node,'target_bytes'),915,y,140,65,'binB',1,size=20)
+        verified='('+snapshot_count(node,'verified_prefix_bytes')+') or on() (('+snapshot_count(node,'post_access_pending_sources')+' > 0) * 0 - 2)'
+        if node=='mac-cpu':
+            verified+=' or on() (('+snapshot_count(node,'starting_sources')+' > 0) * 0 - 3) or on() (('+snapshot_count(node,'missing_snapshot_sources')+' > 0) * 0 - 4)'
+        value('Verified bytes '+node,verified,1070,y,150,65,'binB',1,mappings=[{'type':'value','options':{'-2':{'text':'Checking access','color':'#e0b400'},'-3':{'text':'Starting sources','color':'#e0b400'},'-4':{'text':'Telemetry missing','color':'#e02f44'}}}],size=15)
+        value('Byte snapshot age '+node,age('preparation_bytes',node),1240,y,160,65,'s',0,size=16)
+        value('Source observations '+node,snapshot_count(node,'observed_sources'),740,y+72,160,40,'suffix: sources observed',0,size=11)
+        value('Target sources '+node,snapshot_count(node,'sources'),915,y+72,140,40,'suffix: target sources',0,size=11)
+    text('prep-detail-note','Staged is not ready. Verified prefix requires version/range binding and completed post-access checks.',20,480,1380,50,13,'#9ba3ae',align='left')
+    text('prep-detail-scope','Mac bytes cover currently owned preparation jobs; still-fawn bytes cover its current direct-copy request. B/s above is shared ledger settlement rate.',20,535,1380,55,12,'#9ba3ae',align='left')
+    dashboard['panels'].append({'id':2,'type':'canvas','title':'Preparation routes · original source → executor / cache',
+        'datasource':{'type':'prometheus','uid':'prometheus'},'gridPos':{'x':0,'y':14,'w':24,'h':9},
+        'targets':targets,'fieldConfig':{'defaults':{'noValue':'Telemetry missing','mappings':[unknown]},'overrides':overrides},
+        'options':{'inlineEditing':False,'panZoom':False,'infinitePan':False,'showAdvancedTypes':False,
+                   'root':{'name':'Preparation routes','type':'frame','elements':elements}},
+        'description':'Actual registered Mac and physical still-fawn preparation routes. Compute-only nodes are not invented preparation executors. Snapshot bytes are never whole-library coverage or ready counts. Missing required telemetry keeps operational acceptance open.'})
     return dashboard

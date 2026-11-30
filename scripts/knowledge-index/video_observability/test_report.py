@@ -74,3 +74,48 @@ class ReporterTests(unittest.TestCase):
             with self.assertRaises(ValueError):render(d)
 
 if __name__=='__main__':unittest.main()
+
+
+def test_real_exclusive_queue_lock_preserves_independent_native_fields(tmp_path):
+    import json
+    import sqlite3
+    import time
+    from .report import snapshot,render
+    queue=tmp_path/'queue.sqlite3'
+    owner=sqlite3.connect(queue)
+    try:
+        owner.execute('CREATE TABLE jobs(state TEXT)');owner.commit()
+        owner.execute('BEGIN EXCLUSIVE')
+        observed=time.time()
+        progress=tmp_path/'consumer.json';progress.write_text(json.dumps({
+            'observed':observed,'phase':'extracting','workers':[{'alive':True}],
+            'flow_scope':'coordinator_owned_jobs','runnable_state':'known','runnable_observed':observed,'runnable_chunks':0,
+            'publication_observed':observed,'publication_state':'idle','publication_workers':[],
+            'publication_pending_state':'known','publication_pending_observed':observed,'publication_pending_outputs':0,
+            'publication_queue':dict.fromkeys(('queued','publishing','retry_wait','held_recovery'),0)}))
+        source=tmp_path/'source.json';source.write_text(json.dumps({'role':'source-preparation','observed':observed,
+            'phase':'preparing_independent_sources','active_workers':3,'ready_observed':observed,
+            'ready_claimable_sources':0,'held_ready_sources':0,'claimed_checkpoint_sources':2}))
+        data=snapshot({'queue':str(queue),'household_progress':str(progress),'flow_preparation_progress':str(source)})
+        assert data['queue_fault']=='queue_read_locked' and not data['queue_available']
+        text=render(data)
+        assert 'knowledge_index_video_items{' not in text
+        assert 'knowledge_index_video_eligible{' not in text
+        assert 'knowledge_index_video_saved_outputs_per_second{' not in text
+        assert 'reason="queue_read_locked"' in text
+        assert 'component="compute",kind="active_processes",node="mac-cpu",scope="household_library",stage="temporal_evidence"} 1' in text
+        assert 'component="preparation",kind="active_processes",node="library",scope="household_library",stage="temporal_evidence"} 3' in text
+        assert 'component="publication_queue",kind="pending_outputs",node="mac-cpu",scope="household_library",stage="temporal_evidence"} 0' in text
+        assert 'knowledge_index_video_exporter_timestamp_seconds{' in text
+    finally:
+        owner.rollback();owner.close()
+
+
+def test_queue_schema_or_authorization_failures_are_not_reclassified_as_lock(tmp_path):
+    import sqlite3
+    import pytest
+    from .report import snapshot
+    path=tmp_path/'not-the-queue.sqlite3'
+    with sqlite3.connect(path):pass
+    with pytest.raises(sqlite3.OperationalError,match='no such table'):
+        snapshot({'queue':str(path)})

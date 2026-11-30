@@ -10,7 +10,7 @@ from .flow_dashboard import build, NODES
 
 
 def test_native_canvas_topology_matches_required_flow():
-    dashboard = build(); panel, = dashboard['panels']
+    dashboard = build(); panel = dashboard['panels'][0]
     assert dashboard == build()
     assert panel['type'] == 'canvas'
     opts = panel['options']
@@ -34,7 +34,8 @@ def test_native_canvas_topology_matches_required_flow():
     assert not any(e.get('connections') for e in elements.values())
     required = {('library','preparation'),('preparation','ready-buffer'),('ready-buffer','compute-0'),
                 ('library','remote-preparation'),('remote-preparation','remote-cache'),('publication','saved')}
-    required |= {('remote-cache',f'compute-{i}') for i in range(1,len(NODES))}
+    required |= {('remote-cache','compute-1'),('preparation','cache-upload')}
+    required |= {('cache-upload',f'compute-{i}') for i in range(2,len(NODES))}
     required |= {(f'compute-{i}','publication') for i in range(len(NODES))}
     assert edges == required
     assert elements['library']['placement']['left'] < elements['preparation']['placement']['left'] < elements['ready-buffer']['placement']['left'] < elements['compute-0']['placement']['left'] < elements['publication']['placement']['left'] < elements['saved']['placement']['left']
@@ -51,7 +52,7 @@ def test_native_canvas_topology_matches_required_flow():
 
 
 def test_every_field_has_one_scalar_alias_and_display_only_unknown():
-    panel,=build()['panels']
+    panel=build()['panels'][0]
     targets={t['legendFormat']:t for t in panel['targets']}
     assert len(targets)==len(panel['targets'])
     assert len({t['refId'] for t in targets.values()})==len(targets)
@@ -121,3 +122,15 @@ def test_actual_render_regressions():
     assert all(overrides[k]['unit']=='locale' for k in ('Registered videos','Accepted evidence'))
     names={e['name'] for e in panel['options']['root']['elements']}
     assert {'prep-phase-label','prep-alive-label','prep-rate-label','publication-phase-label','publication-alive-label','publication-pending-label'} <= names
+
+
+def test_preparation_routes_are_separate_from_compute_only_roles():
+    dashboard=build();detail=dashboard['panels'][1]
+    assert detail['id']==2 and detail['gridPos']['y']==14
+    fields={t['legendFormat']:t['expr'] for t in detail['targets']}
+    assert 'Staged bytes mac-cpu' in fields and 'Staged bytes still-fawn-host/cpu' in fields
+    assert 'Verified bytes mac-cpu' in fields and 'post_access_pending_sources' in fields['Verified bytes mac-cpu']
+    assert not any('chief-horse' in k for k in fields)
+    assert 'preparation_control' in fields['Route phase still-fawn-host/cpu']
+    assert 'source_budget' not in str(fields) and 'settlement_rate' not in str(fields)
+    assert 'Pumped-piglet originals' in json.dumps(detail)

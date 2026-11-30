@@ -21,13 +21,8 @@ METRIC_NAMES = tuple("knowledge_index_video_" + name for name in (
 ))
 
 
-def collect(config: dict[str, Any], runner: Any = subprocess.run) -> dict[str, Any]:
-    """Invoke only the native budget-status reader using the installed source config.
-
-    Follow the installed immutable source release. Optional additive fields may
-    be absent on an older qualified release. Source policy, ledger and the
-    LaunchAgent are never written here.
-    """
+def selected_source(config: dict[str, Any]) -> tuple:
+    """Validate installed native source selection without running a provider."""
     plist_path = Path(config["source_policy_launch_agent"])
     plist_raw = plist_path.read_bytes()
     plist = plistlib.loads(plist_raw)
@@ -52,6 +47,18 @@ def collect(config: dict[str, Any], runner: Any = subprocess.run) -> dict[str, A
     if (Path(native["runtime"]).resolve() != runtime or not policy.is_relative_to(runtime / "releases")
             or hashlib.sha256(policy.read_bytes()).hexdigest() != native["standing_policy_sha256"]):
         raise ValueError("source_policy_binding")
+    return plist_path,plist_raw,plist,args,config_path,config_raw,native,release,runtime
+
+
+def collect(config: dict[str, Any], runner: Any = subprocess.run) -> dict[str, Any]:
+    """Invoke only the native budget-status reader using the installed source config.
+
+    Follow the installed immutable source release. Optional additive fields may
+    be absent on an older qualified release. Source policy, ledger and the
+    LaunchAgent are never written here.
+    """
+    selected = selected_source(config)
+    plist_path,plist_raw,plist,args,config_path,config_raw,native,release,runtime = selected
     pythonpath = plist["EnvironmentVariables"]["PYTHONPATH"]
     if type(pythonpath) is not str:
         raise ValueError("missing_source_import_path")
@@ -71,7 +78,7 @@ def collect(config: dict[str, Any], runner: Any = subprocess.run) -> dict[str, A
     env = dict(os.environ)
     env["PYTHONPATH"] = os.pathsep.join(roots)
     env["PYTHONDONTWRITEBYTECODE"] = "1"
-    result = runner([args[0], "-B", "-m", "cricket.standing_source", "--budget-status", native_config],
+    result = runner([args[0], "-B", "-m", "cricket.standing_source", "--budget-status", str(config_path)],
                     cwd=plist.get("WorkingDirectory"), env=env, capture_output=True,
                     text=True, timeout=3, check=True)
     if len(result.stdout) > 65536:

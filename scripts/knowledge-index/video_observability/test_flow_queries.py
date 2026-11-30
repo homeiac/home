@@ -26,6 +26,7 @@ def query_fixtures():
     phase_samples=fresh+[series('flow_state','new',1,worker+',state="extracting"')]
     cases.append(test('fresh working phase remains visible',phase_samples,{'Mac phase':8}))
     cases.append(test('ambiguous phase remains unknown',phase_samples+[series('flow_state','new',1,worker+',state="idle"')],{'Mac phase':-1}))
+    cases.append(test('queue lock cannot hide independent flow or revive old queue count',fresh+[series('queue_observation_available','new',0,',reason="queue_read_locked"'),series('eligible','new',4483)],{'Registered videos':-5,'Mac processes':10}))
     old=[series('exporter_timestamp_seconds','old',600),
          series('flow_observed_timestamp_seconds','old',550,comp),
          series('flow_observation_available','old',1,comp+',reason="fresh"'),
