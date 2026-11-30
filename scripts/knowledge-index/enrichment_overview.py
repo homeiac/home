@@ -530,7 +530,7 @@ def top(panel, row, series, works):
     gst = maximum(
         PHOTO + "backend_observed_timestamp_seconds", 'stage="library-group-actions"'
     )
-    vst = maximum(VIDEO + "trial_progress_timestamp_seconds", TRIAL)
+    vst = maximum(VIDEO + "trial_host_sample_timestamp_seconds", TRIAL)
     usage = [
         (
             maximum(
