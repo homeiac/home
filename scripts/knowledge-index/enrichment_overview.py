@@ -129,16 +129,45 @@ def geometry_base_count(pattern):
     return f"sum({sources} and on(job,instance) ({geometry_report_gate()}))"
 
 
+def geometry_exhausted():
+    """Require fresh native scope, a complete fleet union and a known empty backlog."""
+    states = geo_metric("sources", 'state=~"ready|pending|running|failed|unknown"')
+    backlog = geo_metric("sources", 'state=~"pending|running"')
+    fleet = geo_metric("fleet_unique_eligible_source_versions")
+    by = "by(job,instance)"
+    match = " and on(job,instance) "
+    return match.join((
+        f"({geometry_fleet_gate()})",
+        f"({geo_metric('queue_status_unknown')} == 0)",
+        f"(count {by} ({states}) == 5)",
+        f"(sum {by} ({backlog}) == 0)",
+        f"({fleet} == on(job,instance) sum {by} ({states}))",
+    ))
+
+
+def geometry_cold_rate():
+    """Read the measured five-minute window while working or after verified exhaustion."""
+    match = " and on(job,instance) "
+    working = match.join((
+        f"({fresh(geo_metric('worker_heartbeat_timestamp_seconds'), 120)})",
+        f"({geometry_report_gate()})",
+        f"({geo_metric('queue_status_unknown')} == 0)",
+    ))
+    measured = match.join((
+        f"({geo_metric('cold_unique_sources_per_second')} >= 0)",
+        f"({geo_metric('rate_window_seconds')} == 300)",
+        f"(({working}) or on(job,instance) ({geometry_exhausted()}))",
+    ))
+    return f"max({measured}) * 60"
+
+
 def geometry():
     """Fleet coverage and base processing speed have different source scopes."""
     stamp = f"max({geo_metric('snapshot_timestamp_seconds')})"
     inventory = geometry_base_count(".*")
     fleet = f"max({geo_metric('fleet_unique_eligible_source_versions')} and on(job,instance) ({geometry_fleet_gate()}))"
     done = f"(({fleet}) >= 0) <= ({inventory})"
-    rate = (
-        f"max({geo_metric('cold_unique_sources_per_second')} and on(job,instance) ({geometry_report_gate()})"
-        f" and on(job,instance) ({fresh(geo_metric('worker_heartbeat_timestamp_seconds'), 120)})) * 60"
-    )
+    rate = geometry_cold_rate()
     pending = geometry_base_count("pending|running")
     return Work(
         "geometry", "Photo body joints", "photos", done, f"({inventory}) - ({done})",
@@ -574,7 +603,40 @@ def host_queries():
     ]
 
 
+def executive_chart(series, workloads, *, cumulative):
+    """Give each output unit its own Grafana scale and visible legend/tooltip unit."""
+    from enrichment_operator_dashboard import executive_targets
+
+    pairs = executive_targets(workloads, cumulative=cumulative)
+    result = chart(
+        series, 9121 if cumulative else 9120, "Workload results", pairs,
+        12 if cumulative else 0, 5, "short",
+        "Each trace identifies its workload, executor and output unit. "
+        "The axes use that unit's own scale. Windows and output definitions follow the workload's producer. "
+        "The operator table lists workloads with missing observations.",
+        HOME + "?viewPanel=9130",
+    )
+    result["links"][0]["title"] = "Workload operators"
+    result["links"].append({"title": "Group action tuning", "url": GROUP})
+    targets = result["targets"]
+    for i, target in enumerate(targets):
+        # The generator's single-letter defaults stop at Z. Keep stable valid refs
+        # for executive inventories that grow past 26 workload/executor traces.
+        target["refId"] = f"W{i+1}"
+        unit = target["legendFormat"].rsplit(" · ", 1)[-1]
+        result["fieldConfig"]["overrides"].append({
+            "matcher": {"id": "byFrameRefID", "options": target["refId"]},
+            "properties": [
+                {"id": "unit", "value": f"suffix: {unit}"},
+                {"id": "custom.axisLabel", "value": unit},
+            ],
+        })
+    return result
+
+
 def top(panel, row, series, works, template):
+    from enrichment_operator_dashboard import operator_table
+
     first = row("Executive summary · enrichment and compute", 0)
     first["id"] = 9100
     result = [first]
@@ -614,16 +676,7 @@ def top(panel, row, series, works, template):
                 HOME + "?viewPanel=9100",
             )
         )
-    # Keep the primary charts in the reference order. Each line is workload/backend scoped;
-    # use only photos here so a video, face or derived row never becomes a unit of photo work.
-    group = next(w for w in leaders if w.key == "actions")
-    for n in (0, 1):
-        pairs = [(q, "Photo joints · " + label) for q,label in result_targets(photo, cumulative=bool(n))]
-        pairs.extend((q, "Group actions · " + label) for q,label in result_targets(group, cumulative=bool(n)))
-        result.append(chart(series, 9120+n, "Photo results", pairs, n*12, 5,
-                            "suffix: photos" if n else "suffix: photos/min",
-                            "Photos only. Each trace represents one workload and backend and may overlap other traces. "
-                            "Group saves use the fifteen-minute window; photo geometry uses its published five-minute window.", HOME+"?viewPanel=9147"))
+    result.extend(executive_chart(series, works, cumulative=c) for c in (False, True))
     photo_layout(result, template)
     result.append(
         chart(
@@ -811,11 +864,12 @@ def top(panel, row, series, works, template):
         HOME + "?viewPanel=9108",
         width=12,
     )
+    table_y = max(p["gridPos"]["y"] + p["gridPos"]["h"] for p in result[:9])
+    operators = operator_table(panel, works, y=table_y)
     extra = result[9:] + [info, limits, share]
-    # Preserve existing physical utilization, completion, occupancy and constraint drilldown IDs.
     for item in extra:
-        item["gridPos"]["y"] += 6
-    return result[:9] + extra
+        item["gridPos"]["y"] += 6 + operators["gridPos"]["h"]
+    return result[:9] + [operators] + extra
 
 
 def prepend(layout, panel, row, series, shift, template):

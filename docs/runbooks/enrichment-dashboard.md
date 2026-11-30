@@ -31,6 +31,8 @@ Panel 9109 shows household video process occupancy from the last checked batch r
 
 ### Reading the expanded workload rows
 
-The six cards and two backend charts use the original Photo processing row as their layout template. The executive graphs (9120 and 9121) compare photos processed by the joint and group-action workloads. Each trace keeps its own workload, backend and rate window. Completion and physical CPU/GPU history remain directly below (9107 and 9108).
+The six cards and two backend charts use the original Photo processing row as their layout template. Executive panels 9120 and 9121 show recent output per minute and cumulative output across workloads. Each trace identifies its workload, executor and unit. Read photos, videos, linked mentions and batches on their respective scales. Panel 9130 lists the workload services, execution scopes and available observations, including workloads with no measured output. Panels 9107 and 9108 follow with completion and physical CPU/GPU history.
+
+After the photo geometry fleet covers the entire current inventory and its base queue drains, panels 9120 and 9147 continue to show the base producer’s measured five-minute cold-save rate. Recent saves roll out of that window before it reaches zero. Missing scope, backlog or rate evidence leaves a gap when the worker heartbeat expires. Current worker counts still require a fresh process observation.
 
 The downstream action row (9284) counts distinct committed local projection batches. Panels 9291 and 9292 keep this all-worker measurement separate from library-wide action coverage. Panel 9293 shows how many sources and evidence rows the checkpoint retained. Library queue size, failures and ETA require their own execution ledger.

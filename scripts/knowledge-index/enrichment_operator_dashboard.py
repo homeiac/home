@@ -1,0 +1,591 @@
+"""Executive output charts and operator inventory over registered workload providers."""
+
+from dataclasses import dataclass
+import json
+from pathlib import Path
+
+from enrichment_overview import (
+    EMPTY,
+    HOUSE,
+    PHOTO,
+    REPORT,
+    VIDEO,
+    fresh,
+    geo_metric,
+    geometry_exhausted,
+    geometry_report_gate,
+    maximum,
+    paced,
+    result_targets,
+    select,
+)
+
+
+@dataclass(frozen=True)
+class Operator:
+    title: str
+    service: str
+    executor: str
+    unit: str
+    evidence: str = "Saved outputs"
+    floor: str = "Unknown"
+
+
+# Service names are production roles. Exporter instances are never worker nodes.
+OPERATORS = {
+    "geometry": Operator(
+        "Photo body joints",
+        "com.panderosystems.photo-geometry-producer / photo-geometry-fleet",
+        "Mac CPU + accepted remote profiles",
+        "photos",
+    ),
+    "video": Operator(
+        "Household video joints and tracks",
+        "com.panderosystems.household-video-source / household-video-consumer",
+        "Mac CPU",
+        "videos",
+    ),
+    "actions": Operator(
+        "Group action linking",
+        "com.panderosystems.private-photo-library-groups",
+        "Mac Metal + piglet RTX",
+        "photos",
+        floor="3 Mac + 3 RTX at full duty",
+    ),
+    "participants": Operator(
+        "Participant linking",
+        "com.panderosystems.private-photo-library-participants",
+        "Mac",
+        "linked mentions",
+        floor="1 participant lane",
+    ),
+    "faces": Operator(
+        "Life stage and action per face",
+        "com.panderosystems.private-photo-library-worker",
+        "Mac Metal + piglet RTX",
+        "faces",
+    ),
+    "reuse": Operator(
+        "Saved-action reuse",
+        "Group action queue · saved-evidence path",
+        "Saved evidence",
+        "photos",
+        "Reused outputs",
+    ),
+    "planner": Operator(
+        "Residual action planning",
+        "Action plan snapshot",
+        "Unknown",
+        "photos",
+        "Plan cutoff only",
+    ),
+    "ocr": Operator(
+        "Library OCR tags",
+        "Library inventory · native OCR reuse",
+        "All workers",
+        "photos",
+        "Reused OCR tags",
+    ),
+    "age": Operator(
+        "Age evidence refresh",
+        "com.panderosystems.private-photo-library-age-evidence",
+        "Mac",
+        "faces",
+        "Last refresh scan only",
+    ),
+    "caption": Operator(
+        "Basic-caption recovery",
+        "caption-recovery/process.py + verify-cr2.py",
+        "Mac Metal + piglet RTX",
+        "captions",
+    ),
+    "audio": Operator(
+        "Video audio analysis",
+        "audio-story/worker.py + knowledge-index-whisper",
+        "Audio worker pool",
+        "videos",
+        "Durable speech/no-audio decisions",
+    ),
+    "pet": Operator(
+        "Waffles identification",
+        "com.panderosystems.waffles-worker",
+        "Waffles workers",
+        "photos",
+    ),
+    "downstream": Operator(
+        "Local action projection",
+        "com.panderosystems.private-photo-action-consumer",
+        "Mac",
+        "batches",
+        "Local projection commits",
+    ),
+    "semantic": Operator(
+        "Semantic action publication",
+        "Unknown",
+        "Unknown",
+        "outputs",
+        "Canonical useful throughput unmeasured",
+    ),
+    "cricket": Operator(
+        "Cricket album indexing",
+        "cricket/worker.py",
+        "Configured album backends",
+        "album jobs",
+        "Separate from household videos",
+    ),
+    "library-captions": Operator(
+        "Combined library captions",
+        "Local Bonsai + Luna captions",
+        "All caption producers",
+        "media versions",
+        "First retained caption",
+    ),
+    "summary": Operator(
+        "Media summary writing",
+        "Knowledge index · media pipeline",
+        "RTX primary / Mac Metal / cache",
+        "Parquet writes",
+        "Saved writes; sources may repeat",
+    ),
+    "frigate": Operator(
+        "Frigate detection",
+        "frigate/Deployment/frigate",
+        "Frigate detector",
+        "outputs",
+        "Service FPS only; durable output unknown",
+    ),
+    "immich": Operator(
+        "Immich face queues",
+        "Immich face detection / facial recognition",
+        "Immich worker pool",
+        "outputs",
+        "Queue operations; durable output unknown",
+    ),
+}
+
+# Ownership is the durable operating role responsible for these results. The service
+# and executor are enumerated separately; an observing exporter does not own inference.
+OWNERS = {
+    "geometry": "Photo geometry fleet",
+    "video": "Household video extraction",
+    "actions": "Photo group-action enrichment",
+    "participants": "Photo participant enrichment",
+    "faces": "Photo library enrichment",
+    "reuse": "Photo group-action enrichment",
+    "planner": "Photo group-action enrichment",
+    "ocr": "Photo library enrichment",
+    "age": "Photo library enrichment",
+    "caption": "Knowledge index caption recovery",
+    "audio": "Knowledge index audio processing",
+    "pet": "Immich pet tagging",
+    "downstream": "Downstream action backfill",
+    "semantic": "Downstream action backfill",
+    "cricket": "Cricket album indexer",
+    "library-captions": "Knowledge index",
+    "summary": "Knowledge index media pipeline",
+    "frigate": "Frigate NVR",
+    "immich": "Immich media processing",
+}
+
+# These keys are read from the independently maintained resource and observer registries.
+REGISTRY_KEYS = {
+    "cricket-indexer": "cricket",
+    "knowledge-index": "library-captions",
+    "knowledge-index/media-summary": "summary",
+    "library-face-observations": "faces",
+    "immich-pet-tagger": "pet",
+    "knowledge-index/caption-recovery": "caption",
+    "frigate": "frigate",
+    "immich": "immich",
+}
+REGISTRY = Path(__file__).resolve().parents[1] / "perf"
+
+
+def registered_ids(registry=REGISTRY):
+    resources = json.loads((registry / "shared-workloads.json").read_bytes())
+    observers = json.loads((registry / "shared-workload-observers.json").read_bytes())
+    return set(observers["workloads"]).union(
+        *(row["workloads"] for row in resources.values())
+    )
+
+
+def _all(workloads, registry=REGISTRY):
+    works = {w.key: w for w in workloads}
+    missing = (set(works) | set(REGISTRY_KEYS.values())) - OPERATORS.keys()
+    missing_registry = registered_ids(registry) - REGISTRY_KEYS.keys()
+    missing.update(OPERATORS.keys() - OWNERS.keys())
+    if missing or missing_registry:
+        raise ValueError(
+            "Unmapped executive workloads: "
+            + ", ".join(sorted(missing | missing_registry))
+        )
+    return works
+
+
+def _current(expr, stamp, ttl=180):
+    return f"({expr}) and on() ({fresh(stamp, ttl)})"
+
+
+def _provider(workloads, key):
+    """Return a qualified observation clock, remainder, worker count and its unit."""
+    w = workloads.get(key)
+    stamp = w.stamp if w else ""
+    left = w.remaining if w else ""
+    worker = ""
+    worker_unit = "Unknown"
+    ttl = 180
+    if key == "video":
+        stamp = maximum(VIDEO + "exporter_timestamp_seconds", HOUSE)
+        comp = HOUSE + ',component="consumer"'
+        item = maximum(
+            VIDEO + "pipeline_current_items", comp + ',kind="active_consumer_workers"'
+        )
+        measured = maximum(
+            VIDEO + "pipeline_current_observation_available", comp + ',reason="fresh"'
+        )
+        worker = _current(
+            f"({item}) and on() ({measured} == 1)",
+            maximum(VIDEO + "pipeline_current_timestamp_seconds", comp),
+            30,
+        )
+        ttl = 90
+        worker_unit = "Active consumer processes"
+    elif key == "geometry":
+        worker = f"({geo_metric('baseline_active_workers')} + {geo_metric('increment_active_workers')}) and on(job,instance) ({geo_metric('worker_status_unknown')} == 0) and on(job,instance) ({geometry_report_gate()}) and on(job,instance) ({fresh(geo_metric('worker_heartbeat_timestamp_seconds'),120)})"
+        ttl = 120
+        worker_unit = "Observed local workers"
+    elif key == "actions":
+        lab = 'stage="library-group-actions"'
+        worker = _current(
+            f"sum(max by(backend) ({select(PHOTO+'backend_running',lab)}))",
+            maximum(PHOTO + "backend_observed_timestamp_seconds", lab),
+        )
+        worker_unit = "Claimed backend jobs"
+    elif key == "reuse":
+        stamp = maximum(REPORT)
+    elif key == "downstream":
+        stamp = maximum(
+            "knowledge_index_action_backfill_exporter_observed_timestamp_seconds"
+        )
+    elif key == "semantic":
+        # This collector explicitly reports measurement availability. A snapshot does not prove a write.
+        stamp = maximum(
+            "knowledge_index_action_backfill_exporter_observed_timestamp_seconds"
+        )
+    elif key == "cricket":
+        stamp = maximum("cricket_heartbeat_timestamp_seconds")
+        left = 'sum(max by(state) (cricket_jobs{state=~"queued|running"}))'
+        worker = 'sum(max by(backend) (cricket_workers{kind="active"}))'
+        worker_unit = "Active album workers"
+    elif key == "library-captions":
+        stamp = maximum("knowledge_index_last_run_timestamp_seconds")
+        left = 'max(knowledge_index_caption_coverage{coverage="neither"} and on(instance,job) (knowledge_index_exporter_success == 1))'
+        ttl = 900
+    elif key == "summary":
+        stamp = maximum("media_pipeline_heartbeat_timestamp_seconds")
+        left = "sum(max by(enricher) (media_pipeline_queue))"
+        worker = "sum(max by(enricher,backend) (media_pipeline_backend_in_flight))"
+        worker_unit = "In-flight model requests"
+    elif key == "frigate":
+        stamp = maximum("photo_frigate_last_poll_timestamp_seconds")
+    elif key == "immich":
+        stamp = maximum(
+            "immich_observer_last_success_timestamp_seconds", 'source="queues"'
+        )
+        left = 'sum(max by(queue,state) (immich_queue_jobs{queue=~"face_detection|facial_recognition",state=~"waiting|prioritized|delayed|active"})) and on() (max(immich_observer_source_up{source="queues"}) == 1)'
+    elif key == "pet":
+        worker = "sum(max by(worker) (waffles_worker_active_instances))"
+        worker_unit = "Active worker instances"
+    return (
+        stamp,
+        _current(left, stamp, ttl) if left and stamp else "",
+        _current(worker, stamp, ttl) if worker and stamp else "",
+        worker_unit,
+    )
+
+
+def executive_targets(workloads, *, cumulative):
+    """One explicitly scoped output measure per workload/backend where qualified."""
+    works = _all(workloads)
+    pairs = []
+    for key, op in OPERATORS.items():
+        w = works.get(key)
+        unit = op.unit if cumulative else op.unit + "/min"
+        stamp, _, _, _ = _provider(works, key)
+        expression = ""
+        executor = op.executor
+        if key in {
+            "geometry",
+            "actions",
+            "video",
+            "faces",
+            "pet",
+            "caption",
+            "downstream",
+            "reuse",
+        }:
+            for expr, label in result_targets(w, cumulative=cumulative):
+                gate = stamp
+                if key == "geometry":
+                    val = expr  # The geometry provider enforces its own access/report/worker cutoff.
+                else:
+                    val = _current(expr, gate, 90 if key == "video" else 180)
+                pairs.append((val, f"{op.title} · {label} · {unit}"))
+            continue
+        if key == "participants":
+            raw = 'knowledge_index_participant_mentions{state="linked"}'
+            expression = (
+                _current(f"max({raw})", stamp) if cumulative else paced(raw, stamp)
+            )
+        elif key == "ocr":
+            raw = select(PHOTO + "items", 'stage="library-ocr-tags",state="reused"')
+            expression = (
+                _current(f"max({raw})", stamp) if cumulative else paced(raw, stamp)
+            )
+        elif key == "audio":
+            # The backend attempts counter includes retries/cache. Use the distinct durable queue outcomes.
+            raw = 'knowledge_index_audio_jobs{stage="audio",state=~"speech|no_audio|no_speech"}'
+            total = f"sum(max by(state) ({raw}))"
+            if cumulative:
+                expression = _current(total, stamp)
+            else:
+                scope = f"({total})[15m:1m]"
+                expression = _current(
+                    f"clamp_min(deriv({scope}),0)*60 and (changes({scope}) >= 2) and (resets({scope}) == 0)",
+                    stamp,
+                )
+        elif key == "cricket":
+            raw = 'cricket_jobs{state="complete"}'
+            expression = (
+                _current(f"max({raw})", stamp) if cumulative else paced(raw, stamp)
+            )
+        elif key == "library-captions":
+            ok = "and on(instance,job) (knowledge_index_exporter_success == 1)"
+            if cumulative:
+                expression = _current(
+                    f'sum(max by(coverage) (knowledge_index_caption_coverage{{coverage=~"local_only|luna_only|both"}} {ok}))',
+                    stamp,
+                    900,
+                )
+            else:
+                expression = _current(
+                    f"max(knowledge_index_caption_first_saved_last_ten_minutes {ok}) / 10",
+                    stamp,
+                    900,
+                )
+        elif key == "summary":
+            raw = "media_pipeline_backend_saved_total"
+            expr = raw if cumulative else f"rate({raw}[15m])*60"
+            expression = f"max by(enricher,backend) (({expr}) and on(instance,job,enricher) ({fresh('media_pipeline_heartbeat_timestamp_seconds')}))"
+            executor = "{{enricher}} / {{backend}}"
+        pairs.append((expression or EMPTY, f"{op.title} · {executor} · {unit}"))
+    return pairs
+
+
+def _label(expr, labels):
+    for key, value in labels.items():
+        expr = f'label_replace(({expr}),"{key}",{json.dumps(value,ensure_ascii=False)},"","")'
+    return expr
+
+
+# State codes are projected from one native observation type at a time.
+# A visible historical queue, recent save, or known owner cannot establish activity.
+STATE = {
+    0: "Observed idle workers",
+    1: "Active workers",
+    2: "No claimed jobs",
+    3: "Processing claimed jobs",
+    4: "No requests in flight",
+    5: "Requests in flight",
+    6: "Queue drained",
+    7: "Work remaining",
+    8: "Stale observation",
+    9: "Waiting for input",
+    10: "Snapshot observed",
+    11: "Service up",
+    12: "Service down",
+    13: "Output measurement unavailable",
+    14: "Fleet scope covered",
+}
+
+
+def _state(key, stamp, remaining, worker):
+    if not stamp:
+        return ""
+    ttl = {"geometry": 120, "video": 90, "library-captions": 900}.get(key, 180)
+    current = []
+    if key == "video":
+        comp = HOUSE + ',component="consumer"'
+        observed = maximum(VIDEO + "pipeline_current_timestamp_seconds", comp)
+        waiting = maximum(
+            VIDEO + "pipeline_current_state", comp + ',state="input_wait"'
+        )
+        available = maximum(
+            VIDEO + "pipeline_current_observation_available", comp + ',reason="fresh"'
+        )
+        current.append(
+            _current(
+                _current(
+                    f"(({waiting} == 1)*0+9) and on() ({available} == 1)", observed, 30
+                ),
+                stamp,
+                90,
+            )
+        )
+    if key == "geometry":
+        # Queue disposition remains provable when the exhausted worker stops heartbeating.
+        current.append(f"max({geometry_exhausted()})*0+14")
+    if worker:
+        base = {"actions": 2, "summary": 4}.get(key, 0)
+        current.append(f"sgn(max(({worker}) >= 0)) + {base}")
+    elif key == "semantic":
+        measured = "max(knowledge_index_action_backfill_verified_throughput_measured)"
+        current.append(_current(f"(({measured} == 0)*0 + 13)", stamp))
+    elif key == "frigate":
+        current.append(_current("12 - max(photo_frigate_service_up)", stamp))
+    elif key in {"planner", "age", "reuse", "downstream"}:
+        # The clock measures a last snapshot/commit; its existence never implies a live worker.
+        actual = {
+            "reuse": maximum("knowledge_index_saved_action_updated_timestamp_seconds"),
+            "downstream": maximum(
+                "knowledge_index_action_backfill_incremental_updated_timestamp_seconds"
+            ),
+        }.get(key, stamp)
+        current.append(_current(f"(({actual}) > 0)*0 + 10", stamp))
+    elif remaining:
+        current.append(f"sgn(max(({remaining}) >= 0)) + 6")
+    stale = f"((time() - ({stamp})) >= {ttl}) * 0 + 8"
+    return " or on() ".join(f"({q})" for q in [*current, stale])
+
+
+def _table_rates(workloads):
+    """Select one scope per row; remote geometry profile totals can overlap the base."""
+    by_title = {}
+    for expression, legend in executive_targets(workloads, cumulative=False):
+        if expression != EMPTY:
+            by_title.setdefault(legend.split(" · ", 1)[0], []).append(expression)
+    result = {}
+    for key, op in OPERATORS.items():
+        exprs = by_title.get(op.title, [])
+        if exprs:
+            # Other workloads partition by native backend within the same output unit.
+            # Geometry's first expression is the measured base-profile unique-source rate.
+            result[key] = f"sum({exprs[0]})"
+    return result
+
+
+def operator_table(panel, workloads, *, y):
+    """Outer-join native instant observations to the full inventory, retaining unknowns."""
+    works = _all(workloads)
+    rates = _table_rates(workloads)
+    inventory = [[], [], []]
+    columns = {name: [] for name in ("remaining", "occupancy", "age", "state", "rate")}
+    for key, op in OPERATORS.items():
+        stamp, left, worker, worker_unit = _provider(works, key)
+        remaining_unit = (
+            works[key].unit
+            if key in works
+            else {
+                "cricket": "album jobs",
+                "immich": "queue operations",
+                "library-captions": "media versions",
+                "summary": "items",
+            }.get(key, "Unknown")
+        )
+        static = (
+            {
+                "owner": OWNERS[key],
+                "executor": op.executor,
+            },
+            {"service": op.service, "floor": op.floor, "worker_unit": worker_unit},
+            {
+                "evidence": op.evidence,
+                "remaining_unit": remaining_unit,
+                "rate_unit": (
+                    op.unit + "/min" + (" · base profile" if key == "geometry" else "")
+                ),
+            },
+        )
+        for rows, labels in zip(inventory, static):
+            rows.append(_label("vector(1)", {"workload": op.title, **labels}))
+        measures = {
+            "remaining": left,
+            "occupancy": worker,
+            "state": _state(key, stamp, left, worker),
+            "rate": rates.get(key),
+            "age": f"time() - ({stamp})" if stamp else "",
+        }
+        for column, expr in measures.items():
+            if expr:
+                columns[column].append(_label(f"max({expr})", {"workload": op.title}))
+    targets = [(" or ".join(q), "Inventory") for q in inventory]
+    targets += [(" or ".join(q), name) for name, q in columns.items()]
+    p = panel(
+        "table",
+        "Workloads, operators and current observations",
+        targets,
+        0,
+        y,
+        24,
+        14,
+        description="Each workload retains an inventory row when its measurements are unavailable. Owner identifies the accountable operation. The state distinguishes observed workers, claims, requests and queue dispositions. Output rates retain their native units. Geometry shows selected-base rate here and separate accepted remote profiles in the chart. The configured floor is a reservation. Reporter age can differ from the last saved result.",
+        extra={
+            "options": {
+                "showHeader": True,
+                "cellHeight": "sm",
+                "footer": {"show": False},
+            }
+        },
+    )
+    p["id"] = 9130
+    for target in p["targets"]:
+        target.update(instant=True, range=False, format="table")
+    names = {
+        "workload": "Workload",
+        "owner": "Accountable owner",
+        "Value #G": "State",
+        "executor": "Node / backend",
+        "Value #H": "Useful rate",
+        "rate_unit": "Rate unit",
+        "Value #D": "Remaining",
+        "remaining_unit": "Remainder unit",
+        "Value #E": "Observed occupancy",
+        "worker_unit": "Occupancy unit",
+        "floor": "Protected floor",
+        "Value #F": "Report age (s)",
+        "service": "Service / worker",
+        "evidence": "Output scope",
+    }
+    p["transformations"] = [
+        {
+            "id": "joinByField",
+            "options": {"byField": "workload", "mode": "outerTabular"},
+        },
+        {"id": "filterFieldsByName", "options": {"include": {"names": list(names)}}},
+        {
+            "id": "organize",
+            "options": {
+                "indexByName": {key: i for i, key in enumerate(names)},
+                "renameByName": names,
+            },
+        },
+    ]
+    p["fieldConfig"]["defaults"]["noValue"] = "Unknown"
+    p["fieldConfig"]["overrides"].append(
+        {
+            "matcher": {"id": "byName", "options": "State"},
+            "properties": [
+                {"id": "noValue", "value": "Unobserved"},
+                {
+                    "id": "mappings",
+                    "value": [
+                        {
+                            "type": "value",
+                            "options": {str(k): {"text": v} for k, v in STATE.items()},
+                        }
+                    ],
+                },
+            ],
+        }
+    )
+    return p

@@ -44,14 +44,95 @@ def query_fixtures():
     active = f'knowledge_index_video_worker_state{{{household},state="active_library_batch"}}'
     closed = f'knowledge_index_video_worker_state{{{household},state="closed_library_batch"}}'
     worker = f'knowledge_index_video_active_workers{{{household},backend="mac-cpu"}}'
-    return {"rule_files":[], "tests":[
+    fleet_cases = [
         test("one overlapping remote version is counted once", {}, True, 3),
         test("unverified fleet cannot fall back to base", {f'photo_geometry_remote_status_known{{{geometry}}}':None}, False, 3),
         test("stale fleet and expired occupancy are unknown", {f'photo_geometry_snapshot_timestamp_seconds{{{geometry}}}':450,
             f'knowledge_index_video_exporter_timestamp_seconds{{{household}}}':500}, False, -1),
         test("closed and reaped household workers are zero", {active:None,closed:1,worker:0}, True, 0),
         test("a stale-open or absent household receipt cannot become zero", {active:None,worker:0}, True, -1),
-    ]}
+    ]
+    # Typecheck every generated executive target in a real TSDB. The final
+    # exclusion keeps this syntax test independent of an individual provider.
+    executive = {
+        "name": "all executive inventory and backend expressions compile",
+        "promql_expr_test": [
+            {"expr": f"({t['expr']}) unless on() vector(1)", "eval_time": "10m", "exp_samples": []}
+            for i in (9120, 9121, 9130) for t in panels[i]["targets"]
+        ],
+    }
+    return {"rule_files":[], "tests":[*fleet_cases, *closed_geometry_cases(panels, geometry), executive]}
+
+
+def closed_geometry_cases(panels, geometry):
+    """Exercise the real dashboard query with an expired worker and fresh ledgers."""
+    def metric(name, state=None):
+        label = f',state="{state}"' if state is not None else ""
+        return f'photo_geometry_{name}{{{geometry}{label}}}'
+
+    # Two photos are ready in the selected base and one is ready in an accepted
+    # remote profile. The base-only state for that third photo is "unknown".
+    observed = {
+        metric("sources", s): n for s, n in
+        (("ready", 2), ("pending", 0), ("running", 0), ("failed", 0), ("unknown", 1))
+    }
+    observed.update({metric(k): v for k, v in {
+        "fleet_unique_eligible_source_versions": 3,
+        "remote_status_known": 1, "remote_verification_errors": 0,
+        "compatibility_registry_known": 1, "queue_status_unknown": 0,
+        "scope_fresh": 1, "snapshot_timestamp_seconds": 600,
+        "inventory_timestamp_seconds": 600, "worker_heartbeat_timestamp_seconds": 450,
+        "rate_window_seconds": 300, "cold_unique_sources_per_second": 1 / 60,
+    }.items()})
+    query = panels[9147]["targets"][0]["expr"]
+    cases = (
+        ("verified exhaustion keeps the measured nonzero five-minute tail", {}, 1),
+        ("verified exhaustion and measured zero", {metric("cold_unique_sources_per_second"): 0}, 0),
+        ("worker heartbeat absent after exhaustion", {metric("worker_heartbeat_timestamp_seconds"): None}, 1),
+        ("missing or unreadable rate is unknown", {metric("cold_unique_sources_per_second"): None}, None),
+        ("unknown measurement window", {metric("rate_window_seconds"): None}, None),
+        ("missing backlog disposition", {metric("sources", "running"): None}, None),
+        ("work still pending with a stale worker", {metric("sources","pending"): 1}, None),
+        ("a fleet coverage gap with an expired worker", {metric("fleet_unique_eligible_source_versions"): 2}, None),
+        ("stale reporter", {metric("snapshot_timestamp_seconds"): 470}, None),
+        ("unknown authority", {metric("scope_fresh"): 0}, None),
+        ("unverifiable fleet coverage", {metric("remote_verification_errors"): 1}, None),
+        ("known working base before remote fleet is measured",
+         {metric("worker_heartbeat_timestamp_seconds"): 595, metric("remote_status_known"): None}, 1),
+        ("unreadable queue ledger despite fresh heartbeat",
+         {metric("worker_heartbeat_timestamp_seconds"): 595, metric("queue_status_unknown"): 1}, None),
+    )
+    for name, changes, expected in cases:
+        inputs = observed | changes
+        yield {
+            "name": name, "interval": "1m",
+            "input_series": [{"series": key, "values": f"{value}x10"} for key, value in inputs.items() if value is not None],
+            "promql_expr_test": [{"expr": query, "eval_time": "10m",
+                                  "exp_samples": [] if expected is None else [{"labels": "{}", "value": expected}]}],
+        }
+    trace = {
+        metric("cold_unique_sources_per_second"): "0x9 0.1 0 stale",
+        metric("snapshot_timestamp_seconds"): "0+60x12",
+        metric("inventory_timestamp_seconds"): "0+60x12",
+        metric("worker_heartbeat_timestamp_seconds"): "0x12",
+    }
+    op = {t["legendFormat"]: t["expr"] for t in panels[9130]["targets"]}
+    geometry_row = 'label_replace(vector(1), "workload", "Photo body joints", "", "")'
+    def table_check(col, value):
+        return {
+            "expr": f"({op[col]}) and on(workload) ({geometry_row})", "eval_time": "11m",
+            "exp_samples": [] if value is None else [{"labels": '{workload="Photo body joints"}', "value": value}],
+        }
+    yield {
+        "name": "drained worker's observed tail expires, then the publisher loses its rate",
+        "interval": "1m", "input_series": [
+            {"series": k, "values": trace.get(k, f"{v}x12")} for k, v in observed.items()
+        ],
+        "promql_expr_test": [
+            {"expr": query, "eval_time": at, "exp_samples": [] if value is None else [{"labels": "{}", "value": value}]}
+            for at, value in (("10m", 6), ("11m", 0), ("12m", None))
+        ] + [table_check("state", 14), table_check("rate", 0), table_check("occupancy", None)],
+    }
 
 
 if __name__ == "__main__":
