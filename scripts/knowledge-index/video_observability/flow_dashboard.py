@@ -95,6 +95,15 @@ def copy_snapshot(node: str, kind: str) -> str:
     return f'max({exported(f"({raw}) and on(job,instance,scope,stage,component,node) ({available} == 1)")})'
 
 
+
+def physical_copy_phase() -> str:
+    """Fresh controller phase, otherwise a LAST bound complete-byte proof."""
+    prefix=copy_snapshot('still-fawn-host/cpu','verified_prefix_bytes')
+    target=copy_snapshot('still-fawn-host/cpu','target_bytes')
+    complete=f'(({prefix}) == ({target})) and on() (({target}) > 0)'
+    return '('+phase('preparation_control','still-fawn-host/cpu')+') or on() (('+complete+') * 0 + 29)'
+
+
 def build() -> dict:
     """One fixed topology, percentage placement, scalar alias per field, no motion."""
     targets, elements, overrides, bindings = [], [], [], {}
@@ -167,7 +176,7 @@ def build() -> dict:
 
     prep = box('preparation','Prepare & copy',225,90,190,165)
     text('prep-scope','Mac preparation · shared B/s',230,124,180,16,10,'#9ba3ae')
-    phase_map = [{'type':'value','options':{str(code):{'text':label} for code,(label,_) in PHASES.items()}}]
+    phase_map = [{'type':'value','options':{**{str(code):{'text':label} for code,(label,_) in PHASES.items()},'29':{'text':'Bytes complete'}}}]
     value('Preparation phase','('+phase('preparation','library')+') or on() ('+phase('source_supervisor','library')+')',287,148,123,28,mappings=phase_map,size=13)
     value('Preparation processes',count('preparation','library','active_processes'),287,181,123,27,'locale',size=15)
     source_rate = native(metric("flow_rate_per_second", ",component=\"transport\",node=\"household-ledger\",unit=\"bytes\""),'transport','household-ledger')
@@ -187,14 +196,14 @@ def build() -> dict:
     text('whole-source-label','Whole sources',480,207,160,17,10,'#9ba3ae')
     value('Ready whole sources',count('ready','library','runnable_sources'),480,225,160,25,'short',size=14)
     text('ready-note','Held / claimed excluded',455,258,210,22,11,'#9ba3ae')
-    ready_rate = native(f'{metric("flow_rate_per_second", ",component=\"ready\",node=\"mac-cpu\",unit=\"chunks\"")} * 60','ready','mac-cpu')
+    ready_rate = native(f'{metric("flow_rate_per_second", ",component=\"ready\",node=\"library\",unit=\"sources\"")} * 60','ready','library')
     value('Ready arrivals',ready_rate,542,307,100,20,'locale',1,size=12)
 
-    text('ready-rate-label','Ready/min',475,307,67,20,10,align='left')
+    text('ready-rate-label','Sources/min',475,307,67,20,10,align='left')
 
     remote_prep = box('remote-preparation','Prep · Still host',225,330,190,125)
-    value('Still host copy phase',phase('preparation_control','still-fawn-host/cpu'),230,371,180,32,mappings=phase_map,size=12)
-    text('remote-prepare-scope','Originals → physical host',230,410,180,23,12,'#9ba3ae')
+    value('Still host copy phase',physical_copy_phase(),230,371,180,32,mappings=phase_map,size=12)
+    text('remote-prepare-scope','Copy proof · own bytes age below',230,410,180,23,12,'#9ba3ae')
     remote_cache = box('remote-cache','Still-host cache',475,330,170,125)
     elements[-1]['config']['size'] = 13
     value('Still host staged bytes',copy_snapshot('still-fawn-host/cpu','retained_staged_prefix_bytes'),480,371,160,35,'bytes',1,size=20)
@@ -209,10 +218,18 @@ def build() -> dict:
         elements[-1]['config']['align'] = 'left'
         elements[-1]['placement'] = place(732,y+3,190,27)
         value(NAMES[node]+' useful rate',saved_rate(node),925,y+3,82,27,'suffix: /min',2,size=12)
-        text('compute-alive-'+str(i),'Obs.',732,y+36,42,25,10,align='left')
-        value(NAMES[node]+' processes',count('compute',node,'active_processes'),774,y+36,53,25,'locale',size=14)
-        value(NAMES[node]+' phase',phase('compute',node),831,y+36,120,25,mappings=phase_map,size=11)
-        value(NAMES[node]+' seen',age('compute',node),954,y+36,55,25,'s',0,size=11)
+        component='compute' if node=='mac-cpu' else 'remote_service'
+        text('compute-alive-'+str(i),'Obs.' if node=='mac-cpu' else 'Svc≥',732,y+36,42,25,10,align='left')
+        kind='active_processes' if node=='mac-cpu' else 'observed_services'
+        missing=[{'type':'value','options':{'-1':{'text':'Missing','color':'#e02f44'}}}]
+        value(NAMES[node]+' processes',count(component,node,kind),774,y+36,53,25,'locale',mappings=missing,size=12)
+        state=phase(component,node)
+        seen=age(component,node)
+        if node!='mac-cpu':
+            state='('+state+') or on() ('+phase('remote_control',node)+')'
+            seen='('+seen+') or on() ('+age('remote_control',node)+')'
+        value(NAMES[node]+' phase',state,831,y+36,120,25,mappings=phase_map+missing,size=10)
+        value(NAMES[node]+' seen',seen,954,y+36,55,25,'s',0,mappings=missing,size=11)
         compute_boxes.append(group)
     text('compute-heading','Compute routes · observed processes',710,35,320,25,14)
 
@@ -236,14 +253,23 @@ def build() -> dict:
     elements[-1]['config']['size']=13
     arrow(prep,upload)
     for group in compute_boxes[2:]:arrow(upload,group)
-    for group in compute_boxes:arrow(group,publication)
+    arrow(compute_boxes[0],publication)
+    remote_adoption=box('remote-adoption','Remote adoption',1095,462,165,74)
+    elements[-1]['config']['size']=12
+    value('Remote adoption phase',phase('remote_adoption','library'),1100,492,155,20,mappings=phase_map,size=11)
+    value('Remote adoption children',count('remote_adoption','library','active_processes'),1100,514,70,18,'suffix: child',0,size=10)
+    value('Remote adoption seen',age('remote_adoption','library'),1175,514,80,18,'s',0,size=10)
+    for group in compute_boxes[1:]:arrow(group,remote_adoption)
+    arrow(remote_adoption,saved)
     arrow(publication,saved)
 
+    text('prep-seen-label','Prep observed age',225,260,190,16,10,'#9ba3ae')
     value('Preparation seen','('+age('preparation','library')+' and on() ('+phase('preparation','library')+')) or on() ('+age('source_supervisor','library')+' and on() ('+phase('source_supervisor','library')+'))',225,273,190,26,'s',0,size=14)
-    value('Ready seen',age('ready','mac-cpu'),475,282,170,20,'s',0,size=14)
+    text('chunk-seen-label','Chunks observed age',475,280,95,17,9,'#9ba3ae')
+    value('Ready seen',age('ready','mac-cpu'),573,280,70,20,'s',0,size=11)
     value('Publication seen',age('publication','mac-cpu'),1095,443,165,26,'s',0,size=14)
     text('seen-label','B/s: shared settled household receipts, not Mac-only or socket speed.',15,520,620,28,12,'#9ba3ae',align='left')
-    text('readiness-label','Obs. = last observed processes, not alive-now. Original source ages remain visible.',15,550,650,28,12,'#9ba3ae',align='left')
+    text('readiness-label','Obs.=Mac processes; Svc≥=remote service lower bound, not model slots. Missing coverage fails acceptance.',15,550,650,28,12,'#9ba3ae',align='left')
     text('canonical-note','Evidence outputs · highlights and canonical publication separate.',15,581,650,28,12,'#9ba3ae',align='left')
     text('trace-gap','Stage traces: local journal only · Tempo delivery unverified',15,611,1400,24,11,'#9ba3ae',align='left')
     value('Unattributed useful rate',saved_rate('unknown'),1080,548,350,28,'suffix: unattributed videos/min',2,size=14)
@@ -283,7 +309,7 @@ def build() -> dict:
     # aggregate under each node. Historical byte snapshots keep their own age.
     targets,elements,overrides,bindings=[],[],[],{}
     text('prep-detail-heading','Preparation / copy by executor and destination',20,0,1350,55,20,align='left')
-    headers=[('Backend',20,180),('Originals → cache',210,300),('Own phase',530,190),('Staged snapshot',740,160),('Target',915,140),('Verified',1070,150),('Bytes age',1240,160)]
+    headers=[('Backend',20,180),('Originals → cache',210,300),('Phase / last copy proof',530,190),('Staged snapshot',740,160),('Target',915,140),('Verified',1070,150),('Bytes age',1240,160)]
     for title,x,w in headers:text('column-'+title,title,x,70,w,45,13,'#9ba3ae')
     snapshot_count=copy_snapshot
     for i,node in enumerate(('mac-cpu','still-fawn-host/cpu')):
@@ -291,7 +317,7 @@ def build() -> dict:
         text('route-backend-'+node,NAMES[node],20,y,180,65,18,align='left')
         destination='Mac cache' if node=='mac-cpu' else 'Physical still-fawn cache'
         text('route-path-'+node,'Pumped-piglet originals → '+destination,210,y,300,80,14)
-        expr=phase('preparation','library') if node=='mac-cpu' else phase('preparation_control',node)
+        expr=phase('preparation','library') if node=='mac-cpu' else physical_copy_phase()
         value('Route phase '+node,expr,530,y,190,65,mappings=phase_map,size=14)
         value('Staged bytes '+node,snapshot_count(node,'retained_staged_prefix_bytes'),740,y,160,65,'bytes',1,size=20)
         value('Target bytes '+node,snapshot_count(node,'target_bytes'),915,y,140,65,'bytes',1,size=20)

@@ -10,11 +10,12 @@ from typing import Any, Callable
 try:
     from .pipeline_metrics import observed_local_workers
     from .source_policy_metrics import selected_source
-    from . import native_routes
+    from . import native_routes, remote_flow
 except ImportError:
     from pipeline_metrics import observed_local_workers
     from source_policy_metrics import selected_source
     import native_routes
+    import remote_flow
 
 CaptureClock = float | Callable[[],float]
 
@@ -25,7 +26,7 @@ METRIC_NAMES = tuple(PREFIX + name for name in (
 ))
 NODES = ('mac-cpu', 'still-fawn-host/cpu', 'still-fawn-vm108/cpu', 'chief-horse-host/cpu',
          'fun-bedbug-ct112/cpu', 'pve-vm107/cpu')
-STATES = frozenset(('consuming_cached_source', 'remote_source_ready', 'retry_wait', 'preparing_independent_sources', 'starting', 'source_ready', 'access', 'preparing', 'reading',
+STATES = frozenset(('remote_service_active','remote_service_inactive','remote_service_partial','remote_held','remote_observation_missing','remote_adopting','remote_adoption_watching','consuming_cached_source', 'remote_source_ready', 'retry_wait', 'preparing_independent_sources', 'starting', 'source_ready', 'access', 'preparing', 'reading',
                    'reading_extent', 'copying', 'checking', 'verifying', 'checkpoint',
                    'checkpointing', 'waiting', 'input_wait', 'admission_wait',
                    'peer_hold', 'paused', 'stopped', 'closed', 'draining', 'active',
@@ -58,6 +59,13 @@ PHASES = {
     19: ('Retry wait', ('retry_wait',)),
     20: ('Consuming source', ('consuming_cached_source',)),
     21: ('Source prepared', ('remote_source_ready',)),
+    22: ('Service active', ('remote_service_active',)),
+    23: ('Service stopped', ('remote_service_inactive',)),
+    24: ('Partial services', ('remote_service_partial',)),
+    25: ('Held', ('remote_held',)),
+    26: ('No service sample', ('remote_observation_missing',)),
+    27: ('Adopting', ('remote_adopting',)),
+    28: ('Watching returns', ('remote_adoption_watching',)),
 }
 PHASE_CODES={state:code for code,(_,states) in PHASES.items() for state in states}
 
@@ -160,6 +168,12 @@ def load(config: dict, consumer: dict | None, now: CaptureClock, capture_clock: 
     if config.get('source_policy_launch_agent'):
         try:
             selection=selected_source(config);runtime=selection[-1]
+            remote_clock=now if callable(now) else lambda:now
+            result.update(remote_flow.load(runtime,remote_clock))
+            if config.get('flow_preparation_registry'):
+                try:result[('remote_service','still-fawn-host/cpu')]=remote_flow.physical(runtime,config['flow_preparation_registry'],remote_clock)
+                except (OSError,ValueError,KeyError,TypeError,AttributeError):
+                    result[('remote_service','still-fawn-host/cpu')]={'reason':'service_observation_missing'}
             for backend,route in native_routes.load(runtime,now,selection[6].get('source_host'),config.get('flow_preparation_registry')).items():
                 if backend=='_registry':
                     result[('preparation_registry','library')]=route
