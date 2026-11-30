@@ -215,6 +215,7 @@ have.update({"knowledge_index_mac_host_cpu_percent", "knowledge_index_mac_host_g
 have.update("knowledge_index_action_backfill_" + name for name in (
     "exporter_observed_timestamp_seconds", "incremental_readback_success", "incremental_batches",
     "incremental_updated_timestamp_seconds", "incremental_sources", "incremental_video_sources", "incremental_rows",
+    "verified_throughput_measured",
 ))
 # The video workload owner emits these through video_observability/report.py.
 have.update("knowledge_index_video_"+name for name in (
