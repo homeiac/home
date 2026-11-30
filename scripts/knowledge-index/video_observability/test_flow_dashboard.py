@@ -93,3 +93,14 @@ def test_gitops_resource_generator_and_main_discovery_links():
     panel={p['id']:p for p in main['panels']}
     assert any(x['url']=='/d/household-video-flow' for x in panel[302]['links'])
     assert panel[9130]['targets'][0]['expr'].count('"pipeline_url","/d/household-video-flow"')==1
+
+
+def test_actual_render_regressions():
+    dashboard=build()
+    assert dashboard['refresh'] in dashboard['timepicker']['refresh_intervals']
+    panel=dashboard['panels'][0]
+    assert panel['gridPos']['h']==14
+    overrides={x['matcher']['options']:{p['id']:p['value'] for p in x['properties']} for x in panel['fieldConfig']['overrides']}
+    assert all(overrides[k]['unit']=='locale' for k in ('Registered videos','Accepted evidence'))
+    names={e['name'] for e in panel['options']['root']['elements']}
+    assert {'prep-phase-label','prep-alive-label','prep-rate-label','publication-phase-label','publication-alive-label','publication-pending-label'} <= names

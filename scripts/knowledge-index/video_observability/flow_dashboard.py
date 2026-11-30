@@ -65,7 +65,7 @@ def phase(component: str, node: str) -> str:
         raw = metric('flow_state', labels + ',state=~"' + '|'.join(states) + '"')
         terms.append(native(f'({raw} == 1) * 0 + {code}', component, node))
     raw = observed(metric('flow_state', labels), component, node)
-    unique = f'count(max by(state) ({raw} == 1)) == 1'
+    unique = f'count(max by(state) (({raw}) == 1)) == 1'
     return '(' + ' or on() '.join(terms) + f') and on() ({unique})'
 
 
@@ -108,7 +108,7 @@ def build() -> dict:
                        {'text': {'fixed': value, 'mode': 'fixed'}, 'align': align,
                         'valign': 'middle', 'size': size, 'color': {'fixed': color}})
 
-    def value(name: str, query: str, x: float, y: float, w: float, h: float, unit: str = 'short', decimals: int = 0, mappings: list | None = None, size: int = 21) -> dict:
+    def value(name: str, query: str, x: float, y: float, w: float, h: float, unit: str = 'locale', decimals: int = 0, mappings: list | None = None, size: int = 21) -> dict:
         ref = f'F{len(targets)+1}'
         # Only this display expression receives the negative sentinel. It never
         # enters a producer, arithmetic, rates or any other target expression.
@@ -126,7 +126,7 @@ def build() -> dict:
     def box(name: str, title: str, x: float, y: float, w: float, h: float, color: str = '#303943') -> dict:
         result = element(name, 'rectangle',x,y,w,h,
                          {'text':{'fixed':'','mode':'fixed'}}, border=color)
-        text(name+'-title',title,x+5,y+8,w-10,30,19)
+        text(name+'-title',title,x+5,y+8,w-10,30,16)
         return result
 
     def arrow(source: dict, target: dict) -> None:
@@ -134,33 +134,37 @@ def build() -> dict:
             'source':{'x':1,'y':0},'target':{'x':-1,'y':0},'path':'straight',
             'direction':'forward','size':{'fixed':2},'color':{'fixed':'#626d7a'}})
 
-    text('heading','Household video pipeline',15,0,1020,38,25,align='left')
-    text('scope','Live observations · arrows show route, not movement',15,38,1050,28,15,'#9ba3ae',align='left')
+    text('heading','Household video pipeline',15,0,1020,38,22,align='left')
+    text('scope','Live observations · arrows show route, not movement',15,38,1050,28,13,'#9ba3ae',align='left')
     text('report-label','Report age',1210,0,210,25,14,'#9ba3ae')
     value('Reporter age',f'time() - max({metric("exporter_timestamp_seconds")})',1210,27,210,32,'s',0,size=18)
 
     library = box('library','Library',15,225,155,165)
-    value('Registered videos',f'max({exported(metric("eligible"))})',20,268,145,38,size=27)
+    value('Registered videos',f'max({exported(metric("eligible"))})',20,268,145,38,size=22)
     text('library-unit','registered videos',20,307,145,22,14,'#9ba3ae')
     pending = f'sum(max by(state) ({exported(metric("items", ",state=~\"pending|running|blocked_source\""))}))'
     value('Unfinished sources',pending,20,339,145,28,'suffix: left',0,size=17)
 
     prep = box('preparation','Prepare & copy',225,90,190,165)
-    text('prep-scope','Local source coordinator',230,118,180,16,12,'#9ba3ae')
+    text('prep-scope','Local source coordinator',230,124,180,16,10,'#9ba3ae')
     phase_map = [{'type':'value','options':{str(code):{'text':label} for code,(label,_) in PHASES.items()}}]
-    value('Preparation phase',phase('preparation','library'),230,135,180,35,mappings=phase_map,size=18)
-    value('Preparation processes',count('preparation','library','active_processes'),230,177,180,27,'suffix: processes',size=17)
+    value('Preparation phase',phase('preparation','library'),287,148,123,28,mappings=phase_map,size=13)
+    value('Preparation processes',count('preparation','library','active_processes'),287,181,123,27,'locale',size=15)
     source_rate = native(metric("flow_rate_per_second", ",component=\"preparation\",node=\"library\",unit=\"bytes\""),'preparation','library')
-    value('Measured source bytes',source_rate,230,213,180,25,'binBps',1,size=16)
+    value('Measured source bytes',source_rate,294,214,116,25,'binBps',1,size=13)
+
+    text('prep-phase-label','Phase',230,148,55,28,11,align='left')
+    text('prep-alive-label','Alive',230,181,55,27,11,align='left')
+    text('prep-rate-label','Input B/s',230,214,66,25,11,align='left')
 
     ready = box('ready-buffer','Ready buffer',475,90,170,165)
     runnable = count('ready','mac-cpu','runnable_chunks')
-    ready_value = value('Runnable chunks',runnable,481,135,158,44,mappings=[{'type':'value','options':{'0':{'text':'0 · empty','color':'#9ba3ae'}}}],size=27)
+    ready_value = value('Runnable chunks',runnable,481,135,158,44,mappings=[{'type':'value','options':{'0':{'text':'0 · empty','color':'#9ba3ae'}}}],size=22)
     ready_value['background'] = {'color':{'field':'Runnable chunks','fixed':'transparent'}}
     overrides[-1]['properties'].append({'id':'thresholds','value':{'mode':'absolute','steps':[
         {'value':None,'color':'#4a515b'},{'value':0,'color':'#303943'},{'value':1,'color':'#244d76'}]}})
-    text('ready-unit','chunks · local compute',480,183,160,22,13,'#9ba3ae')
-    text('whole-source-label','Whole sources',480,207,160,17,12,'#9ba3ae')
+    text('ready-unit','chunks · local compute',480,183,160,22,11,'#9ba3ae')
+    text('whole-source-label','Whole sources',480,207,160,17,10,'#9ba3ae')
     value('Ready whole sources',count('ready','library','runnable_sources'),480,225,160,25,'short',size=14)
     text('ready-note','Source count excludes held / claimed',445,258,230,25,12,'#9ba3ae')
     ready_rate = native(f'{metric("flow_rate_per_second", ",component=\"ready\",node=\"mac-cpu\",unit=\"chunks\"")} * 60','ready','mac-cpu')
@@ -172,10 +176,11 @@ def build() -> dict:
         # the group is unknown instead of an understated measured zero.
         return '(' + ' + '.join('('+count(component,node,kind)+')' for node in remote_nodes) + ')'
     remote_prep = box('remote-preparation','Remote prepare',225,330,190,125)
-    value('Remote preparation processes',grouped_count('preparation','active_processes'),230,371,180,32,'suffix: alive',size=18)
+    value('Remote preparation processes',grouped_count('preparation','active_processes'),292,376,118,30,'locale',size=16)
+    text('remote-alive-label','Alive',230,376,60,30,11,align='left')
     text('remote-prepare-scope','Originals → same-node cache',230,410,180,23,12,'#9ba3ae')
     remote_cache = box('remote-cache','Node-local cache',475,330,170,125)
-    value('Remote ready caches',grouped_count('ready','runnable_sources'),480,371,160,35,size=25)
+    value('Remote ready caches',grouped_count('ready','runnable_sources'),480,371,160,35,size=22)
     text('remote-ready-unit','whole-source cache entries',480,412,160,22,12,'#9ba3ae')
     text('remote-ready-note','Partial copy is not whole-ready',438,462,240,25,12,'#9ba3ae')
 
@@ -183,22 +188,28 @@ def build() -> dict:
     for i,node in enumerate(NODES):
         y = 67 + i*82
         group = box('compute-'+str(i),NAMES[node],725,y,290,74)
-        # Titles occupy top30px; process and result fields are distinct.
-        value(NAMES[node]+' processes',count('compute',node,'active_processes'),730,y+31,127,22,'suffix: alive',size=18)
-        value(NAMES[node]+' phase',phase('compute',node),863,y+31,143,22,mappings=phase_map,size=14)
-        value(NAMES[node]+' useful rate',saved_rate(node),735,y+54,175,18,'suffix: videos/min',2,size=14)
-        value(NAMES[node]+' seen',age('compute',node),915,y+54,90,18,'s',0,size=13)
+        elements[-1]['config']['size'] = 13
+        elements[-1]['config']['align'] = 'left'
+        elements[-1]['placement'] = place(732,y+3,190,27)
+        value(NAMES[node]+' useful rate',saved_rate(node),925,y+3,82,27,'suffix: /min',2,size=12)
+        text('compute-alive-'+str(i),'Alive',732,y+36,42,25,10,align='left')
+        value(NAMES[node]+' processes',count('compute',node,'active_processes'),774,y+36,53,25,'locale',size=14)
+        value(NAMES[node]+' phase',phase('compute',node),831,y+36,120,25,mappings=phase_map,size=11)
+        value(NAMES[node]+' seen',age('compute',node),954,y+36,55,25,'s',0,size=11)
         compute_boxes.append(group)
-    text('compute-heading','Compute routes · observed processes',710,35,320,25,17)
+    text('compute-heading','Compute routes · observed processes',710,35,320,25,14)
 
     publication = box('publication','Publication',1095,225,165,165)
-    value('Publication phase',phase('publication','mac-cpu'),1100,270,155,35,mappings=phase_map,size=18)
-    value('Publication processes',count('publication','mac-cpu','active_processes'),1100,312,155,27,'suffix: alive',size=17)
-    value('Publication pending',count('publication','mac-cpu','pending_outputs'),1100,348,155,25,'suffix: pending',size=14)
+    value('Publication phase',phase('publication','mac-cpu'),1153,276,102,29,mappings=phase_map,size=13)
+    value('Publication processes',count('publication','mac-cpu','active_processes'),1153,312,102,27,'locale',size=15)
+    value('Publication pending',count('publication','mac-cpu','pending_outputs'),1160,348,95,25,'locale',size=13)
+    text('publication-phase-label','Phase',1100,276,53,29,11,align='left')
+    text('publication-alive-label','Alive',1100,312,53,27,11,align='left')
+    text('publication-pending-label','Pending',1100,348,60,25,11,align='left')
     text('publication-note','Private evidence index',1080,402,195,25,13,'#9ba3ae')
 
     saved = box('saved','Saved',1310,225,120,165)
-    value('Accepted evidence',f'max({exported(metric("items", ",state=\"complete\""))})',1315,268,110,38,size=27)
+    value('Accepted evidence',f'max({exported(metric("items", ",state=\"complete\""))})',1315,268,110,38,size=22)
     text('saved-unit','new videos',1315,307,110,22,14,'#9ba3ae')
     value('All useful rate',saved_rate(),1315,341,110,29,'suffix: /min',2,size=18)
     arrow(library,prep);arrow(prep,ready);arrow(ready,compute_boxes[0])
@@ -210,15 +221,15 @@ def build() -> dict:
     value('Preparation seen',age('preparation','library'),225,273,190,26,'s',0,size=14)
     value('Ready seen',age('ready','mac-cpu'),475,273,170,26,'s',0,size=14)
     value('Publication seen',age('publication','mac-cpu'),1095,443,165,26,'s',0,size=14)
-    text('seen-label','Mac chunks and remote node-local caches are separate supply routes.',15,520,620,28,14,'#9ba3ae',align='left')
-    text('readiness-label','Empty ready buffer alone does not establish input starvation.',15,550,650,28,14,'#9ba3ae',align='left')
-    text('canonical-note','Evidence outputs · highlights and canonical publication separate.',15,581,650,28,14,'#9ba3ae',align='left')
-    text('trace-gap','Stage traces: local journal only · Tempo delivery unverified',15,611,1400,24,13,'#9ba3ae',align='left')
+    text('seen-label','Mac chunks and remote node-local caches are separate supply routes.',15,520,620,28,12,'#9ba3ae',align='left')
+    text('readiness-label','Empty ready buffer alone does not establish input starvation.',15,550,650,28,12,'#9ba3ae',align='left')
+    text('canonical-note','Evidence outputs · highlights and canonical publication separate.',15,581,650,28,12,'#9ba3ae',align='left')
+    text('trace-gap','Stage traces: local journal only · Tempo delivery unverified',15,611,1400,24,11,'#9ba3ae',align='left')
     value('Unattributed useful rate',saved_rate('unknown'),1080,548,350,28,'suffix: unattributed videos/min',2,size=14)
-    text('window-note','Useful output: original native 15-minute acceptance window',850,581,580,28,14,'#9ba3ae')
+    text('window-note','Useful output: original native 15-minute acceptance window',850,581,580,28,12,'#9ba3ae')
 
     panel = {'id':1,'type':'canvas','title':'Live pipeline · household video evidence',
-        'datasource':{'type':'prometheus','uid':'prometheus'},'gridPos':{'x':0,'y':0,'w':24,'h':20},
+        'datasource':{'type':'prometheus','uid':'prometheus'},'gridPos':{'x':0,'y':0,'w':24,'h':14},
         'targets':targets,'fieldConfig':{'defaults':{'unit':'short','decimals':0,'noValue':'Unknown',
             'color':{'mode':'thresholds'},'thresholds':{'mode':'absolute','steps':[{'color':'text','value':None}]},
             'mappings':[unknown]},'overrides':overrides},
@@ -227,7 +238,7 @@ def build() -> dict:
         'description':'Native snapshots only. Process counts are not CPU advancement. Runnable chunks and whole-source candidates use different native clocks and units; source candidates exclude held/claimed snapshots and require native dispatch revalidation. Missing source/ready rates or remote activity remain unknown. Arrows show dependencies, never measured packet motion. Saved counts are private evidence, not reviewed highlights or canonical publication.',
         'links':[{'title':'Workload overview','url':'/d/knowledge-index/knowledge-index?viewPanel=panel-302','targetBlank':False}]}
     dashboard = {'uid':UID,'title':'Household video · live pipeline','schemaVersion':39,'version':1,
-        'editable':False,'refresh':'15s','timezone':'browser','time':{'from':'now-30m','to':'now'},
+        'editable':False,'timepicker':{'refresh_intervals':['5s','10s','15s','30s','1m','5m']},'refresh':'15s','timezone':'browser','time':{'from':'now-30m','to':'now'},
         'links':[{'title':'Video overview','url':'/d/knowledge-index/knowledge-index?viewPanel=panel-302'},
                  {'title':'Workload owners','url':'/d/knowledge-index/knowledge-index?viewPanel=panel-9130'}],
         'templating':{'list':[{'name':'instance','label':'Reporter target','type':'query',

@@ -129,3 +129,21 @@ pinned Grafana 12 frontend transformation engine (zero skips). Seven real
 Promtool snapshot/freshness cases passed. Initial combined live expression check
 validated 702 expressions with zero invalid; the final topology is rechecked
 separately before merge. No deployed/rendered acceptance is claimed yet.
+
+## Actual-render correction
+
+Initial PR #340 deployed through Flux as `ad6d2112`; the first real Chrome
+screenshot exposed acceptance defects that source validation had missed:
+15-second refresh was absent from the allowed intervals, count formatting hid
+increments as 4 K / 1 K, and mapped Unknown values lost their suffix labels.
+The follow-up adds explicit allowed refresh, exact locale counts and persistent
+phase/process/rate labels; the compact panel height is a rendering candidate,
+not a claim of full viewport fit until the next actual screenshot.
+
+A separate query correction parenthesizes the phase vector before its uniqueness
+comparison. Real Promtool fixtures now cover fresh Working and conflicting-phase
+Unknown, alongside the earlier seven cases. The whole-source readiness correction
+requires its own `ready_observed` clock; producer heartbeat cannot refresh an older
+readiness snapshot. V installed that read-only correction separately, without
+changing source/consumer services. Before publication, 136 tests and 18 subtests
+passed; all nine real Promtool cases passed. Final rendered acceptance is pending.
