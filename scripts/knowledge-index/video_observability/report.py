@@ -1,0 +1,158 @@
+"""Read actual private queue/results and publish a separate node-exporter file."""
+import argparse
+from contextlib import closing
+import json
+import math
+import re
+from pathlib import Path
+import shlex
+import sqlite3
+import subprocess
+import tempfile
+import time
+
+
+METRIC_NAMES = ('knowledge_index_video_active_workers', 'knowledge_index_video_allocation', 'knowledge_index_video_canonical_status', 'knowledge_index_video_completed_by_backend', 'knowledge_index_video_desired_workers', 'knowledge_index_video_diagnostic_cpu_seconds', 'knowledge_index_video_diagnostic_end_timestamp_seconds', 'knowledge_index_video_diagnostic_items', 'knowledge_index_video_diagnostic_model_calls', 'knowledge_index_video_diagnostic_peak_rss_bytes', 'knowledge_index_video_diagnostic_scope_total', 'knowledge_index_video_diagnostic_wall_seconds', 'knowledge_index_video_eligible', 'knowledge_index_video_eta_available', 'knowledge_index_video_eta_reason', 'knowledge_index_video_evidence', 'knowledge_index_video_exporter_timestamp_seconds', 'knowledge_index_video_inventory_timestamp_seconds', 'knowledge_index_video_items', 'knowledge_index_video_progress_timestamp_seconds', 'knowledge_index_video_source_seconds', 'knowledge_index_video_trial_closed', 'knowledge_index_video_trial_cpu_active_workers', 'knowledge_index_video_trial_elapsed_seconds', 'knowledge_index_video_trial_guard_stop_timestamp_seconds', 'knowledge_index_video_trial_host_cpu_percent', 'knowledge_index_video_trial_host_sample_timestamp_seconds', 'knowledge_index_video_trial_initial_workers', 'knowledge_index_video_trial_items', 'knowledge_index_video_trial_last_durable_progress_timestamp_seconds', 'knowledge_index_video_trial_peak_rss_bytes', 'knowledge_index_video_trial_progress_timestamp_seconds', 'knowledge_index_video_trial_retained_partitions', 'knowledge_index_video_trial_scope_total', 'knowledge_index_video_trial_started_timestamp_seconds', 'knowledge_index_video_trial_stepdowns', 'knowledge_index_video_trial_unique_sources', 'knowledge_index_video_trial_verified_source_seconds', 'knowledge_index_video_tuning_available', 'knowledge_index_video_worker_state')
+
+def snapshot(config):
+    """Keep queue scope, closed diagnostic work and evidence units separate."""
+    with closing(sqlite3.connect(Path(config['queue']).resolve().as_uri()+'?mode=ro',uri=True)) as db:
+        db.execute('BEGIN')
+        counts=dict(db.execute('SELECT state,count(*) FROM jobs GROUP BY state'))
+        meta={k:json.loads(v) for k,v in db.execute('SELECT key,value FROM metadata')}
+        n,duration=db.execute('SELECT count(*),sum(duration_ms)/1000.0 FROM jobs').fetchone()
+    if set(counts)-{'blocked_source','reused','withheld_metadata','running','complete','failed','pending'}:
+        raise ValueError('unknown_queue_state')
+    receipt=json.loads(Path(config['joint_receipt']).read_text())
+    if receipt.get('state')!='complete' or not receipt.get('all_children_reaped'):
+        raise ValueError('closed_diagnostic_receipt_required')
+    jobs=receipt['completed']
+    if len({r['asset'] for r in jobs})!=len(jobs):raise ValueError('duplicate_diagnostic_source')
+    with closing(sqlite3.connect(Path(config['index']).resolve().as_uri()+'?mode=ro',uri=True)) as db:
+        db.execute('BEGIN')
+        observations,poses,known=db.execute('SELECT count(*),sum(pose),sum(wrist_speed IS NOT NULL) FROM observations').fetchone()
+        samples=db.execute('SELECT sum(samples) FROM partitions').fetchone()[0]
+    ten=json.loads(Path(config['ten_progress']).read_text()) if config.get('ten_progress') else None
+    previous=json.loads(Path(config['previous_trial_receipt']).read_text()) if config.get('previous_trial_receipt') else None
+    return {'ten':ten,'previous_trial':previous,'ten_root':str(Path(config['ten_progress']).parent) if ten else None,'observed':time.time(),'inventory_observed':meta['inventory_observed'],'queue_updated':meta['registered'],
+            'counts':counts,'eligible':n,'source_seconds':duration,'worker_state':meta['worker_state'],
+            'diagnostic_end':receipt['ended'],'diagnostic_wall':receipt['elapsed'],
+            'diagnostic_new':sum(not r['reused'] for r in jobs),'diagnostic_reused':sum(r['reused'] for r in jobs),
+            'diagnostic_cpu':receipt['aggregate_cpu_seconds'],'diagnostic_peak_rss':receipt['max_total_rss_bytes'],
+            'samples':samples,'occurrences':observations,'supported_poses':poses,'motion_measured':known,
+            'motion_unknown':observations-(known or 0),'model_calls':sum(r['model_calls'] for r in jobs),
+            'video_decodes':0,'backend':'mac-cpu','active_workers':0,
+            'scope':'household_library','current_access_ttl':meta['current_access_ttl_seconds']}
+
+
+def render(data):
+    """No private identifiers or paths are metric labels; unknown ETA stays absent."""
+    lines=[];declared={}
+    def gauge(name,help_text,rows):
+        full='knowledge_index_video_'+name
+        if full in declared and declared[full]!=help_text:raise ValueError('conflicting_metric_help')
+        if full not in declared:
+            lines.extend((f'# HELP {full} {help_text}',f'# TYPE {full} gauge'));declared[full]=help_text
+        for labels,value in rows:
+            if not isinstance(value,(int,float)) or not math.isfinite(value):raise ValueError('nonfinite_metric')
+            label=','.join(f'{k}={json.dumps(str(v))}' for k,v in sorted(labels.items()))
+            lines.append(f'{full}{{{label}}} {value}')
+    base={'scope':'household_library','stage':'temporal_evidence'}
+    states=('blocked_source','reused','withheld_metadata','running','complete','failed','pending')
+    gauge('items','Registered video jobs by actual disposition.',[({**base,'state':s},data['counts'].get(s,0)) for s in states])
+    gauge('eligible','Authenticated inventory videos, not cricket album size.',[(base,data['eligible'])])
+    gauge('source_seconds','Known metadata duration in seconds; unprobed unknown remains excluded.',[(base,data['source_seconds'])])
+    gauge('inventory_timestamp_seconds','Native scope snapshot time, distinct from exporter heartbeat.',[(base,data['inventory_observed'])])
+    gauge('progress_timestamp_seconds','Last durable queue registration/progress.',[(base,data['queue_updated'])])
+    gauge('exporter_timestamp_seconds','Successful aggregate readback time.',[(base,data['observed'])])
+    gauge('active_workers','Current observed video worker processes by scope.',[({**base,'backend':'mac-cpu'},data['active_workers'])])
+    gauge('worker_state','Reported queue operating state.',[({**base,'state':data['worker_state']},1)])
+    gauge('eta_available','No sustained representative rate/source allowance yet.',[(base,0)])
+    gauge('eta_reason','Explicit reason no drain estimate is emitted.',[({**base,'reason':'source_route_not_scaled_no_sustained_rate'},1)])
+    gauge('canonical_status','Private evidence has no canonical publication credit.',[({**base,'state':'not_published'},1)])
+    diag={'scope':'five_match_videos','stage':'joint_diagnostic','backend':'mac-cpu'}
+    gauge('diagnostic_items','Closed diagnostic outputs; reuse is separate from new work.',[({**diag,'state':state},value) for state,value in [('complete',data['diagnostic_new']),('reused',data['diagnostic_reused']),('failed',0),('withheld',0),('pending',0),('running',0)]])
+    gauge('diagnostic_scope_total','Closed diagnostic registered videos.',[(diag,data['diagnostic_new']+data['diagnostic_reused'])])
+    gauge('completed_by_backend','Durable new results; excludes reuse, units remain stage-specific.',[(diag,data['diagnostic_new'])])
+    gauge('diagnostic_wall_seconds','Closed diagnostic observed elapsed time.',[(diag,data['diagnostic_wall'])])
+    gauge('diagnostic_cpu_seconds','Aggregate supervisor and descendants CPU time.',[(diag,data['diagnostic_cpu'])])
+    gauge('diagnostic_peak_rss_bytes','Maximum sampled aggregate RSS.',[(diag,data['diagnostic_peak_rss'])])
+    gauge('diagnostic_end_timestamp_seconds','End of closed run, not live worker heartbeat.',[(diag,data['diagnostic_end'])])
+    gauge('diagnostic_model_calls','Actual cold calls in this closed run.',[(diag,data['model_calls'])])
+    gauge('evidence','Retained units; do not sum these distinct denominators.',[({**diag,'unit':unit},data[key] or 0) for unit,key in [('sampled_frames','samples'),('person_occurrences','occurrences'),('unambiguous_poses','supported_poses'),('motion_measured_occurrences','motion_measured'),('motion_unknown_occurrences','motion_unknown')]])
+    gauge('allocation','Current active extraction allocation; expired diagnostic reservations are not ongoing capacity.',[({**base,'backend':b,'kind':'active_worker'},0) for b in ('mac-cpu','mac-metal','rtx3070')])
+    gauge('tuning_available','No qualifying before/after capacity comparison for this producer.',[(base,0)])
+    ten=data.get('ten')
+    if ten:
+        scope={'scope':'cached_partition_trial','stage':'person_joint','backend':'mac-cpu'}
+        workers=ten['workers'];fresh=0<=data['observed']-ten['observed']<=30
+        active=sum(w['alive'] for w in workers)
+        # Never turn stale active-worker data into an invented zero.
+        if fresh or ten.get('all_reaped'):
+            gauge('active_workers','Current observed video worker processes by scope.',[(scope,active)])
+        gauge('desired_workers','User-requested starting worker contexts; not guaranteed cores.',[(scope,ten['desired_workers'])])
+        gauge('trial_closed','All owned workers reaped; no active work in this trial.',[(scope,int(bool(ten.get('all_reaped'))))])
+        gauge('trial_scope_total','Registered disjoint partitions, not unique videos.',[(scope,ten['partition_count'])])
+        gauge('trial_items','Disjoint new-profile partitions; not unique videos.',[
+            ({**scope,'state':'complete'},ten['completed']),
+            ({**scope,'state':'running'},active),
+            ({**scope,'state':'stopped_or_failed'},sum(not w['alive'] and w['state']!='complete' for w in workers))])
+        gauge('completed_by_backend','Durable new results; excludes reuse, units remain stage-specific.',[(scope,ten['completed'])])
+        durable=[]
+        progress_root=Path(data['ten_root'])
+        for result in progress_root.glob('partition-*/result.json'):durable.append(result.stat().st_mtime)
+        person_manifests=[]
+        for manifest in progress_root.glob('partition-*/people/*.json'):
+            envelope=json.loads(manifest.read_text())
+            if 'payload' in envelope:
+                import hashlib
+                if hashlib.sha256(json.dumps(envelope['payload'],sort_keys=True).encode()).hexdigest()!=envelope['sha256']:raise ValueError('person_manifest_digest')
+                person_manifests.append(manifest);durable.append(manifest.stat().st_mtime)
+        gauge('trial_retained_partitions','Independently envelope-verified person partitions, not completed joints.',[({**scope,'retained_stage':'person'},len({p.parent.parent for p in person_manifests}))])
+        if durable:gauge('trial_last_durable_progress_timestamp_seconds','Newest saved person or joint result; distinct from supervisor polling.',[(scope,max(durable))])
+        gauge('trial_unique_sources','Already-exposed source count; not new source coverage.',[(scope,ten['unique_video_sources'])])
+        gauge('trial_verified_source_seconds','Non-overlapping extent seconds from completed new-profile partitions.',[(scope,29*ten['completed'])])
+        gauge('trial_progress_timestamp_seconds','Owned process state readback time.',[(scope,ten['observed'])])
+        gauge('trial_started_timestamp_seconds','Actual dispatch time.',[(scope,ten['started'])])
+        gauge('trial_elapsed_seconds','Elapsed actual trial time; closed receipt freezes the value.',[(scope,ten.get('elapsed',ten['observed']-ten['started']))])
+        gauge('trial_peak_rss_bytes','Peak sampled parent plus children RSS.',[(scope,ten['max_rss'])])
+        gauge('trial_stepdowns','Only owned workers removed by resource guard.',[(scope,len(ten['stepdowns']))])
+        if ten['samples']:
+            sample=ten['samples'][-1]
+            gauge('trial_cpu_active_workers','Workers whose CPU time increased since previous sample.',[(scope,0 if ten.get('all_reaped') else sample['cpu_active_since_previous_sample'])])
+            gauge('trial_host_cpu_percent','Last sampled total Mac CPU including peers; see sample timestamp.',[(scope,sample['cpu_busy_pct'])])
+            gauge('trial_host_sample_timestamp_seconds','Timestamp of host CPU measurement.',[(scope,sample['at'])])
+        previous=data.get('previous_trial')
+        if previous:
+            gauge('trial_initial_workers','First requested and dispatched worker count before guard-driven descent.',[(scope,previous['desired_workers'])])
+            if previous.get('error'):
+                gauge('trial_guard_stop_timestamp_seconds','Retained prior trial guard stop; not a new error on each export.',[({**scope,'reason':'memory_pressure'},previous['ended'])])
+    return '\n'.join(lines)+'\n'
+
+
+def publish(text,host):
+    """Atomic distinct textfile, preserving every existing photo metric file."""
+    receiver="""set -eu
+cd /var/lib/prometheus/node-exporter
+incoming=$(mktemp .video-temporal.XXXXXX)
+trap 'rm -f "$incoming"' EXIT
+cat > "$incoming"
+test -s "$incoming"
+chmod 0644 "$incoming"
+mv -f "$incoming" knowledge_index_video_temporal.prom
+"""
+    inventory=Path(__file__).resolve().parents[3]/'proxmox/inventory.txt'
+    address=re.findall(r'^([0-9.]+)\s+#\s*pumped-piglet\s*$',inventory.read_text(),re.M)
+    if host!='root@pumped-piglet.maas' or len(address)!=1:raise ValueError('inventoried_metrics_host')
+    subprocess.run(['ssh','-T','-o','HostName='+address[0],'-o','BatchMode=yes','-o','ConnectTimeout=8','--',host,'sh -c '+shlex.quote(receiver)],input=text,text=True,check=True,timeout=25)
+
+
+def main():
+    p=argparse.ArgumentParser();p.add_argument('--config',type=Path,required=True)
+    p.add_argument('--out',type=Path);p.add_argument('--ssh-host')
+    a=p.parse_args();data=snapshot(json.loads(a.config.read_text()));text=render(data)
+    if a.out:a.out.write_text(text)
+    if a.ssh_host:publish(text,a.ssh_host)
+    print(json.dumps({'eligible':data['eligible'],'counts':data['counts'],'diagnostic_new':data['diagnostic_new'],'observed':data['observed']}))
+
+if __name__=='__main__':main()

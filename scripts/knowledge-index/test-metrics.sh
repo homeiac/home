@@ -173,6 +173,8 @@ have = set(subprocess.check_output([sys.executable, here + "/export-metrics.py",
 sys.path.insert(0, here)
 import pathlib
 from photo_enrichment.metrics import HELP as PHOTO_HELP
+from video_observability.report import METRIC_NAMES as VIDEO_METRICS
+have.update(VIDEO_METRICS)
 have.update("photo_enrichment_" + name for name in PHOTO_HELP)
 have.update("photo_review_" + name for name in PHOTO_HELP)
 have.update(re.findall(r"# HELP (photo_[a-z_]+) ", pathlib.Path(here + "/photo_enrichment/snapshots.py").read_text()))
