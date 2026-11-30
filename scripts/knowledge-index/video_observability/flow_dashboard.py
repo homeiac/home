@@ -248,7 +248,7 @@ def build() -> dict:
            '<path d="M0 0L10 5L0 10Z" fill="#626d7a"/></marker></defs>'
            + ''.join(routes) + '</svg>')
     route_background = {'size':'fill','image':{'mode':'fixed','fixed':
-        'data:image/svg+xml;base64,'+base64.b64encode(svg.encode()).decode()}}
+        'data:image/svg+xml;base64,'+base64.b64encode(svg.encode()).decode()+'#:/static-routes'}}
 
     panel = {'id':1,'type':'canvas','title':'Live pipeline · household video evidence',
         'datasource':{'type':'prometheus','uid':'prometheus'},'gridPos':{'x':0,'y':0,'w':24,'h':14},
