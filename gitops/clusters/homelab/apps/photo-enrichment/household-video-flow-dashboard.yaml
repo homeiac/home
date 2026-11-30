@@ -460,7 +460,7 @@ data:
             "defaults": {
               "unit": "short",
               "decimals": 0,
-              "noValue": "Unknown",
+              "noValue": "Telemetry missing",
               "color": {
                 "mode": "thresholds"
               },
@@ -478,8 +478,8 @@ data:
                   "type": "value",
                   "options": {
                     "-1": {
-                      "text": "Unknown",
-                      "color": "#8e969f"
+                      "text": "Missing",
+                      "color": "#e02f44"
                     },
                     "-5": {
                       "text": "Queue locked",
@@ -511,8 +511,8 @@ data:
                         "type": "value",
                         "options": {
                           "-1": {
-                            "text": "Unknown",
-                            "color": "#8e969f"
+                            "text": "Missing",
+                            "color": "#e02f44"
                           },
                           "-5": {
                             "text": "Queue locked",
@@ -545,8 +545,8 @@ data:
                         "type": "value",
                         "options": {
                           "-1": {
-                            "text": "Unknown",
-                            "color": "#8e969f"
+                            "text": "Missing",
+                            "color": "#e02f44"
                           },
                           "-5": {
                             "text": "Queue locked",
@@ -579,8 +579,8 @@ data:
                         "type": "value",
                         "options": {
                           "-1": {
-                            "text": "Unknown",
-                            "color": "#8e969f"
+                            "text": "Missing",
+                            "color": "#e02f44"
                           },
                           "-5": {
                             "text": "Queue locked",
@@ -609,19 +609,6 @@ data:
                   {
                     "id": "mappings",
                     "value": [
-                      {
-                        "type": "value",
-                        "options": {
-                          "-1": {
-                            "text": "Unknown",
-                            "color": "#8e969f"
-                          },
-                          "-5": {
-                            "text": "Queue locked",
-                            "color": "#e02f44"
-                          }
-                        }
-                      },
                       {
                         "type": "value",
                         "options": {
@@ -716,6 +703,19 @@ data:
                             "text": "Bytes complete"
                           }
                         }
+                      },
+                      {
+                        "type": "value",
+                        "options": {
+                          "-1": {
+                            "text": "Missing",
+                            "color": "#e02f44"
+                          },
+                          "-5": {
+                            "text": "Queue locked",
+                            "color": "#e02f44"
+                          }
+                        }
                       }
                     ]
                   }
@@ -742,8 +742,8 @@ data:
                         "type": "value",
                         "options": {
                           "-1": {
-                            "text": "Unknown",
-                            "color": "#8e969f"
+                            "text": "Missing",
+                            "color": "#e02f44"
                           },
                           "-5": {
                             "text": "Queue locked",
@@ -776,8 +776,8 @@ data:
                         "type": "value",
                         "options": {
                           "-1": {
-                            "text": "Unknown",
-                            "color": "#8e969f"
+                            "text": "Missing",
+                            "color": "#e02f44"
                           },
                           "-5": {
                             "text": "Queue locked",
@@ -809,22 +809,22 @@ data:
                       {
                         "type": "value",
                         "options": {
-                          "-1": {
-                            "text": "Unknown",
-                            "color": "#8e969f"
-                          },
-                          "-5": {
-                            "text": "Queue locked",
-                            "color": "#e02f44"
+                          "0": {
+                            "text": "0 \u00b7 empty",
+                            "color": "#9ba3ae"
                           }
                         }
                       },
                       {
                         "type": "value",
                         "options": {
-                          "0": {
-                            "text": "0 \u00b7 empty",
-                            "color": "#9ba3ae"
+                          "-1": {
+                            "text": "Missing",
+                            "color": "#e02f44"
+                          },
+                          "-5": {
+                            "text": "Queue locked",
+                            "color": "#e02f44"
                           }
                         }
                       }
@@ -873,8 +873,8 @@ data:
                         "type": "value",
                         "options": {
                           "-1": {
-                            "text": "Unknown",
-                            "color": "#8e969f"
+                            "text": "Missing",
+                            "color": "#e02f44"
                           },
                           "-5": {
                             "text": "Queue locked",
@@ -907,8 +907,8 @@ data:
                         "type": "value",
                         "options": {
                           "-1": {
-                            "text": "Unknown",
-                            "color": "#8e969f"
+                            "text": "Missing",
+                            "color": "#e02f44"
                           },
                           "-5": {
                             "text": "Queue locked",
@@ -937,19 +937,6 @@ data:
                   {
                     "id": "mappings",
                     "value": [
-                      {
-                        "type": "value",
-                        "options": {
-                          "-1": {
-                            "text": "Unknown",
-                            "color": "#8e969f"
-                          },
-                          "-5": {
-                            "text": "Queue locked",
-                            "color": "#e02f44"
-                          }
-                        }
-                      },
                       {
                         "type": "value",
                         "options": {
@@ -1044,6 +1031,19 @@ data:
                             "text": "Bytes complete"
                           }
                         }
+                      },
+                      {
+                        "type": "value",
+                        "options": {
+                          "-1": {
+                            "text": "Missing",
+                            "color": "#e02f44"
+                          },
+                          "-5": {
+                            "text": "Queue locked",
+                            "color": "#e02f44"
+                          }
+                        }
                       }
                     ]
                   }
@@ -1070,8 +1070,8 @@ data:
                         "type": "value",
                         "options": {
                           "-1": {
-                            "text": "Unknown",
-                            "color": "#8e969f"
+                            "text": "Missing",
+                            "color": "#e02f44"
                           },
                           "-5": {
                             "text": "Queue locked",
@@ -1104,8 +1104,8 @@ data:
                         "type": "value",
                         "options": {
                           "-1": {
-                            "text": "Unknown",
-                            "color": "#8e969f"
+                            "text": "Missing",
+                            "color": "#e02f44"
                           },
                           "-5": {
                             "text": "Queue locked",
@@ -1138,11 +1138,7 @@ data:
                         "type": "value",
                         "options": {
                           "-1": {
-                            "text": "Unknown",
-                            "color": "#8e969f"
-                          },
-                          "-5": {
-                            "text": "Queue locked",
+                            "text": "Missing",
                             "color": "#e02f44"
                           }
                         }
@@ -1152,6 +1148,10 @@ data:
                         "options": {
                           "-1": {
                             "text": "Missing",
+                            "color": "#e02f44"
+                          },
+                          "-5": {
+                            "text": "Queue locked",
                             "color": "#e02f44"
                           }
                         }
@@ -1177,19 +1177,6 @@ data:
                   {
                     "id": "mappings",
                     "value": [
-                      {
-                        "type": "value",
-                        "options": {
-                          "-1": {
-                            "text": "Unknown",
-                            "color": "#8e969f"
-                          },
-                          "-5": {
-                            "text": "Queue locked",
-                            "color": "#e02f44"
-                          }
-                        }
-                      },
                       {
                         "type": "value",
                         "options": {
@@ -1293,6 +1280,19 @@ data:
                             "color": "#e02f44"
                           }
                         }
+                      },
+                      {
+                        "type": "value",
+                        "options": {
+                          "-1": {
+                            "text": "Missing",
+                            "color": "#e02f44"
+                          },
+                          "-5": {
+                            "text": "Queue locked",
+                            "color": "#e02f44"
+                          }
+                        }
                       }
                     ]
                   }
@@ -1319,11 +1319,7 @@ data:
                         "type": "value",
                         "options": {
                           "-1": {
-                            "text": "Unknown",
-                            "color": "#8e969f"
-                          },
-                          "-5": {
-                            "text": "Queue locked",
+                            "text": "Missing",
                             "color": "#e02f44"
                           }
                         }
@@ -1333,6 +1329,10 @@ data:
                         "options": {
                           "-1": {
                             "text": "Missing",
+                            "color": "#e02f44"
+                          },
+                          "-5": {
+                            "text": "Queue locked",
                             "color": "#e02f44"
                           }
                         }
@@ -1362,8 +1362,8 @@ data:
                         "type": "value",
                         "options": {
                           "-1": {
-                            "text": "Unknown",
-                            "color": "#8e969f"
+                            "text": "Missing",
+                            "color": "#e02f44"
                           },
                           "-5": {
                             "text": "Queue locked",
@@ -1396,11 +1396,7 @@ data:
                         "type": "value",
                         "options": {
                           "-1": {
-                            "text": "Unknown",
-                            "color": "#8e969f"
-                          },
-                          "-5": {
-                            "text": "Queue locked",
+                            "text": "Missing",
                             "color": "#e02f44"
                           }
                         }
@@ -1410,6 +1406,10 @@ data:
                         "options": {
                           "-1": {
                             "text": "Missing",
+                            "color": "#e02f44"
+                          },
+                          "-5": {
+                            "text": "Queue locked",
                             "color": "#e02f44"
                           }
                         }
@@ -1435,19 +1435,6 @@ data:
                   {
                     "id": "mappings",
                     "value": [
-                      {
-                        "type": "value",
-                        "options": {
-                          "-1": {
-                            "text": "Unknown",
-                            "color": "#8e969f"
-                          },
-                          "-5": {
-                            "text": "Queue locked",
-                            "color": "#e02f44"
-                          }
-                        }
-                      },
                       {
                         "type": "value",
                         "options": {
@@ -1551,6 +1538,19 @@ data:
                             "color": "#e02f44"
                           }
                         }
+                      },
+                      {
+                        "type": "value",
+                        "options": {
+                          "-1": {
+                            "text": "Missing",
+                            "color": "#e02f44"
+                          },
+                          "-5": {
+                            "text": "Queue locked",
+                            "color": "#e02f44"
+                          }
+                        }
                       }
                     ]
                   }
@@ -1577,11 +1577,7 @@ data:
                         "type": "value",
                         "options": {
                           "-1": {
-                            "text": "Unknown",
-                            "color": "#8e969f"
-                          },
-                          "-5": {
-                            "text": "Queue locked",
+                            "text": "Missing",
                             "color": "#e02f44"
                           }
                         }
@@ -1591,6 +1587,10 @@ data:
                         "options": {
                           "-1": {
                             "text": "Missing",
+                            "color": "#e02f44"
+                          },
+                          "-5": {
+                            "text": "Queue locked",
                             "color": "#e02f44"
                           }
                         }
@@ -1620,8 +1620,8 @@ data:
                         "type": "value",
                         "options": {
                           "-1": {
-                            "text": "Unknown",
-                            "color": "#8e969f"
+                            "text": "Missing",
+                            "color": "#e02f44"
                           },
                           "-5": {
                             "text": "Queue locked",
@@ -1654,11 +1654,7 @@ data:
                         "type": "value",
                         "options": {
                           "-1": {
-                            "text": "Unknown",
-                            "color": "#8e969f"
-                          },
-                          "-5": {
-                            "text": "Queue locked",
+                            "text": "Missing",
                             "color": "#e02f44"
                           }
                         }
@@ -1668,6 +1664,10 @@ data:
                         "options": {
                           "-1": {
                             "text": "Missing",
+                            "color": "#e02f44"
+                          },
+                          "-5": {
+                            "text": "Queue locked",
                             "color": "#e02f44"
                           }
                         }
@@ -1693,19 +1693,6 @@ data:
                   {
                     "id": "mappings",
                     "value": [
-                      {
-                        "type": "value",
-                        "options": {
-                          "-1": {
-                            "text": "Unknown",
-                            "color": "#8e969f"
-                          },
-                          "-5": {
-                            "text": "Queue locked",
-                            "color": "#e02f44"
-                          }
-                        }
-                      },
                       {
                         "type": "value",
                         "options": {
@@ -1809,6 +1796,19 @@ data:
                             "color": "#e02f44"
                           }
                         }
+                      },
+                      {
+                        "type": "value",
+                        "options": {
+                          "-1": {
+                            "text": "Missing",
+                            "color": "#e02f44"
+                          },
+                          "-5": {
+                            "text": "Queue locked",
+                            "color": "#e02f44"
+                          }
+                        }
                       }
                     ]
                   }
@@ -1835,11 +1835,7 @@ data:
                         "type": "value",
                         "options": {
                           "-1": {
-                            "text": "Unknown",
-                            "color": "#8e969f"
-                          },
-                          "-5": {
-                            "text": "Queue locked",
+                            "text": "Missing",
                             "color": "#e02f44"
                           }
                         }
@@ -1849,6 +1845,10 @@ data:
                         "options": {
                           "-1": {
                             "text": "Missing",
+                            "color": "#e02f44"
+                          },
+                          "-5": {
+                            "text": "Queue locked",
                             "color": "#e02f44"
                           }
                         }
@@ -1878,8 +1878,8 @@ data:
                         "type": "value",
                         "options": {
                           "-1": {
-                            "text": "Unknown",
-                            "color": "#8e969f"
+                            "text": "Missing",
+                            "color": "#e02f44"
                           },
                           "-5": {
                             "text": "Queue locked",
@@ -1912,11 +1912,7 @@ data:
                         "type": "value",
                         "options": {
                           "-1": {
-                            "text": "Unknown",
-                            "color": "#8e969f"
-                          },
-                          "-5": {
-                            "text": "Queue locked",
+                            "text": "Missing",
                             "color": "#e02f44"
                           }
                         }
@@ -1926,6 +1922,10 @@ data:
                         "options": {
                           "-1": {
                             "text": "Missing",
+                            "color": "#e02f44"
+                          },
+                          "-5": {
+                            "text": "Queue locked",
                             "color": "#e02f44"
                           }
                         }
@@ -1951,19 +1951,6 @@ data:
                   {
                     "id": "mappings",
                     "value": [
-                      {
-                        "type": "value",
-                        "options": {
-                          "-1": {
-                            "text": "Unknown",
-                            "color": "#8e969f"
-                          },
-                          "-5": {
-                            "text": "Queue locked",
-                            "color": "#e02f44"
-                          }
-                        }
-                      },
                       {
                         "type": "value",
                         "options": {
@@ -2067,6 +2054,19 @@ data:
                             "color": "#e02f44"
                           }
                         }
+                      },
+                      {
+                        "type": "value",
+                        "options": {
+                          "-1": {
+                            "text": "Missing",
+                            "color": "#e02f44"
+                          },
+                          "-5": {
+                            "text": "Queue locked",
+                            "color": "#e02f44"
+                          }
+                        }
                       }
                     ]
                   }
@@ -2093,11 +2093,7 @@ data:
                         "type": "value",
                         "options": {
                           "-1": {
-                            "text": "Unknown",
-                            "color": "#8e969f"
-                          },
-                          "-5": {
-                            "text": "Queue locked",
+                            "text": "Missing",
                             "color": "#e02f44"
                           }
                         }
@@ -2107,6 +2103,10 @@ data:
                         "options": {
                           "-1": {
                             "text": "Missing",
+                            "color": "#e02f44"
+                          },
+                          "-5": {
+                            "text": "Queue locked",
                             "color": "#e02f44"
                           }
                         }
@@ -2136,8 +2136,8 @@ data:
                         "type": "value",
                         "options": {
                           "-1": {
-                            "text": "Unknown",
-                            "color": "#8e969f"
+                            "text": "Missing",
+                            "color": "#e02f44"
                           },
                           "-5": {
                             "text": "Queue locked",
@@ -2170,11 +2170,7 @@ data:
                         "type": "value",
                         "options": {
                           "-1": {
-                            "text": "Unknown",
-                            "color": "#8e969f"
-                          },
-                          "-5": {
-                            "text": "Queue locked",
+                            "text": "Missing",
                             "color": "#e02f44"
                           }
                         }
@@ -2184,6 +2180,10 @@ data:
                         "options": {
                           "-1": {
                             "text": "Missing",
+                            "color": "#e02f44"
+                          },
+                          "-5": {
+                            "text": "Queue locked",
                             "color": "#e02f44"
                           }
                         }
@@ -2209,19 +2209,6 @@ data:
                   {
                     "id": "mappings",
                     "value": [
-                      {
-                        "type": "value",
-                        "options": {
-                          "-1": {
-                            "text": "Unknown",
-                            "color": "#8e969f"
-                          },
-                          "-5": {
-                            "text": "Queue locked",
-                            "color": "#e02f44"
-                          }
-                        }
-                      },
                       {
                         "type": "value",
                         "options": {
@@ -2325,6 +2312,19 @@ data:
                             "color": "#e02f44"
                           }
                         }
+                      },
+                      {
+                        "type": "value",
+                        "options": {
+                          "-1": {
+                            "text": "Missing",
+                            "color": "#e02f44"
+                          },
+                          "-5": {
+                            "text": "Queue locked",
+                            "color": "#e02f44"
+                          }
+                        }
                       }
                     ]
                   }
@@ -2351,11 +2351,7 @@ data:
                         "type": "value",
                         "options": {
                           "-1": {
-                            "text": "Unknown",
-                            "color": "#8e969f"
-                          },
-                          "-5": {
-                            "text": "Queue locked",
+                            "text": "Missing",
                             "color": "#e02f44"
                           }
                         }
@@ -2365,6 +2361,10 @@ data:
                         "options": {
                           "-1": {
                             "text": "Missing",
+                            "color": "#e02f44"
+                          },
+                          "-5": {
+                            "text": "Queue locked",
                             "color": "#e02f44"
                           }
                         }
@@ -2394,8 +2394,8 @@ data:
                         "type": "value",
                         "options": {
                           "-1": {
-                            "text": "Unknown",
-                            "color": "#8e969f"
+                            "text": "Missing",
+                            "color": "#e02f44"
                           },
                           "-5": {
                             "text": "Queue locked",
@@ -2428,11 +2428,7 @@ data:
                         "type": "value",
                         "options": {
                           "-1": {
-                            "text": "Unknown",
-                            "color": "#8e969f"
-                          },
-                          "-5": {
-                            "text": "Queue locked",
+                            "text": "Missing",
                             "color": "#e02f44"
                           }
                         }
@@ -2442,6 +2438,10 @@ data:
                         "options": {
                           "-1": {
                             "text": "Missing",
+                            "color": "#e02f44"
+                          },
+                          "-5": {
+                            "text": "Queue locked",
                             "color": "#e02f44"
                           }
                         }
@@ -2467,19 +2467,6 @@ data:
                   {
                     "id": "mappings",
                     "value": [
-                      {
-                        "type": "value",
-                        "options": {
-                          "-1": {
-                            "text": "Unknown",
-                            "color": "#8e969f"
-                          },
-                          "-5": {
-                            "text": "Queue locked",
-                            "color": "#e02f44"
-                          }
-                        }
-                      },
                       {
                         "type": "value",
                         "options": {
@@ -2580,6 +2567,19 @@ data:
                         "options": {
                           "-1": {
                             "text": "Missing",
+                            "color": "#e02f44"
+                          }
+                        }
+                      },
+                      {
+                        "type": "value",
+                        "options": {
+                          "-1": {
+                            "text": "Missing",
+                            "color": "#e02f44"
+                          },
+                          "-5": {
+                            "text": "Queue locked",
                             "color": "#e02f44"
                           }
                         }
@@ -2609,11 +2609,7 @@ data:
                         "type": "value",
                         "options": {
                           "-1": {
-                            "text": "Unknown",
-                            "color": "#8e969f"
-                          },
-                          "-5": {
-                            "text": "Queue locked",
+                            "text": "Missing",
                             "color": "#e02f44"
                           }
                         }
@@ -2623,6 +2619,10 @@ data:
                         "options": {
                           "-1": {
                             "text": "Missing",
+                            "color": "#e02f44"
+                          },
+                          "-5": {
+                            "text": "Queue locked",
                             "color": "#e02f44"
                           }
                         }
@@ -2648,19 +2648,6 @@ data:
                   {
                     "id": "mappings",
                     "value": [
-                      {
-                        "type": "value",
-                        "options": {
-                          "-1": {
-                            "text": "Unknown",
-                            "color": "#8e969f"
-                          },
-                          "-5": {
-                            "text": "Queue locked",
-                            "color": "#e02f44"
-                          }
-                        }
-                      },
                       {
                         "type": "value",
                         "options": {
@@ -2755,6 +2742,19 @@ data:
                             "text": "Bytes complete"
                           }
                         }
+                      },
+                      {
+                        "type": "value",
+                        "options": {
+                          "-1": {
+                            "text": "Missing",
+                            "color": "#e02f44"
+                          },
+                          "-5": {
+                            "text": "Queue locked",
+                            "color": "#e02f44"
+                          }
+                        }
                       }
                     ]
                   }
@@ -2781,8 +2781,8 @@ data:
                         "type": "value",
                         "options": {
                           "-1": {
-                            "text": "Unknown",
-                            "color": "#8e969f"
+                            "text": "Missing",
+                            "color": "#e02f44"
                           },
                           "-5": {
                             "text": "Queue locked",
@@ -2815,8 +2815,8 @@ data:
                         "type": "value",
                         "options": {
                           "-1": {
-                            "text": "Unknown",
-                            "color": "#8e969f"
+                            "text": "Missing",
+                            "color": "#e02f44"
                           },
                           "-5": {
                             "text": "Queue locked",
@@ -2849,8 +2849,8 @@ data:
                         "type": "value",
                         "options": {
                           "-1": {
-                            "text": "Unknown",
-                            "color": "#8e969f"
+                            "text": "Missing",
+                            "color": "#e02f44"
                           },
                           "-5": {
                             "text": "Queue locked",
@@ -2883,8 +2883,8 @@ data:
                         "type": "value",
                         "options": {
                           "-1": {
-                            "text": "Unknown",
-                            "color": "#8e969f"
+                            "text": "Missing",
+                            "color": "#e02f44"
                           },
                           "-5": {
                             "text": "Queue locked",
@@ -2913,19 +2913,6 @@ data:
                   {
                     "id": "mappings",
                     "value": [
-                      {
-                        "type": "value",
-                        "options": {
-                          "-1": {
-                            "text": "Unknown",
-                            "color": "#8e969f"
-                          },
-                          "-5": {
-                            "text": "Queue locked",
-                            "color": "#e02f44"
-                          }
-                        }
-                      },
                       {
                         "type": "value",
                         "options": {
@@ -3020,6 +3007,19 @@ data:
                             "text": "Bytes complete"
                           }
                         }
+                      },
+                      {
+                        "type": "value",
+                        "options": {
+                          "-1": {
+                            "text": "Missing",
+                            "color": "#e02f44"
+                          },
+                          "-5": {
+                            "text": "Queue locked",
+                            "color": "#e02f44"
+                          }
+                        }
                       }
                     ]
                   }
@@ -3046,8 +3046,8 @@ data:
                         "type": "value",
                         "options": {
                           "-1": {
-                            "text": "Unknown",
-                            "color": "#8e969f"
+                            "text": "Missing",
+                            "color": "#e02f44"
                           },
                           "-5": {
                             "text": "Queue locked",
@@ -3080,8 +3080,8 @@ data:
                         "type": "value",
                         "options": {
                           "-1": {
-                            "text": "Unknown",
-                            "color": "#8e969f"
+                            "text": "Missing",
+                            "color": "#e02f44"
                           },
                           "-5": {
                             "text": "Queue locked",
@@ -3114,8 +3114,8 @@ data:
                         "type": "value",
                         "options": {
                           "-1": {
-                            "text": "Unknown",
-                            "color": "#8e969f"
+                            "text": "Missing",
+                            "color": "#e02f44"
                           },
                           "-5": {
                             "text": "Queue locked",
@@ -3148,8 +3148,8 @@ data:
                         "type": "value",
                         "options": {
                           "-1": {
-                            "text": "Unknown",
-                            "color": "#8e969f"
+                            "text": "Missing",
+                            "color": "#e02f44"
                           },
                           "-5": {
                             "text": "Queue locked",
@@ -3182,8 +3182,8 @@ data:
                         "type": "value",
                         "options": {
                           "-1": {
-                            "text": "Unknown",
-                            "color": "#8e969f"
+                            "text": "Missing",
+                            "color": "#e02f44"
                           },
                           "-5": {
                             "text": "Queue locked",
@@ -3216,8 +3216,8 @@ data:
                         "type": "value",
                         "options": {
                           "-1": {
-                            "text": "Unknown",
-                            "color": "#8e969f"
+                            "text": "Missing",
+                            "color": "#e02f44"
                           },
                           "-5": {
                             "text": "Queue locked",
@@ -6597,7 +6597,7 @@ data:
                   },
                   "placement": {
                     "left": 1.0416666666666667,
-                    "right": 53.81944444444444,
+                    "right": 29.51388888888889,
                     "top": 85.9375,
                     "bottom": 9.6875
                   },
@@ -6608,7 +6608,7 @@ data:
                     },
                     "align": "left",
                     "valign": "middle",
-                    "size": 12,
+                    "size": 11,
                     "color": {
                       "fixed": "#9ba3ae"
                     }
@@ -6899,8 +6899,8 @@ data:
                   "type": "value",
                   "options": {
                     "-1": {
-                      "text": "Unknown",
-                      "color": "#8e969f"
+                      "text": "Missing",
+                      "color": "#e02f44"
                     },
                     "-5": {
                       "text": "Queue locked",
@@ -6928,19 +6928,6 @@ data:
                   {
                     "id": "mappings",
                     "value": [
-                      {
-                        "type": "value",
-                        "options": {
-                          "-1": {
-                            "text": "Unknown",
-                            "color": "#8e969f"
-                          },
-                          "-5": {
-                            "text": "Queue locked",
-                            "color": "#e02f44"
-                          }
-                        }
-                      },
                       {
                         "type": "value",
                         "options": {
@@ -7035,6 +7022,19 @@ data:
                             "text": "Bytes complete"
                           }
                         }
+                      },
+                      {
+                        "type": "value",
+                        "options": {
+                          "-1": {
+                            "text": "Missing",
+                            "color": "#e02f44"
+                          },
+                          "-5": {
+                            "text": "Queue locked",
+                            "color": "#e02f44"
+                          }
+                        }
                       }
                     ]
                   }
@@ -7061,8 +7061,8 @@ data:
                         "type": "value",
                         "options": {
                           "-1": {
-                            "text": "Unknown",
-                            "color": "#8e969f"
+                            "text": "Missing",
+                            "color": "#e02f44"
                           },
                           "-5": {
                             "text": "Queue locked",
@@ -7095,8 +7095,8 @@ data:
                         "type": "value",
                         "options": {
                           "-1": {
-                            "text": "Unknown",
-                            "color": "#8e969f"
+                            "text": "Missing",
+                            "color": "#e02f44"
                           },
                           "-5": {
                             "text": "Queue locked",
@@ -7128,19 +7128,6 @@ data:
                       {
                         "type": "value",
                         "options": {
-                          "-1": {
-                            "text": "Unknown",
-                            "color": "#8e969f"
-                          },
-                          "-5": {
-                            "text": "Queue locked",
-                            "color": "#e02f44"
-                          }
-                        }
-                      },
-                      {
-                        "type": "value",
-                        "options": {
                           "-2": {
                             "text": "Checking access",
                             "color": "#e0b400"
@@ -7151,6 +7138,19 @@ data:
                           },
                           "-4": {
                             "text": "Telemetry missing",
+                            "color": "#e02f44"
+                          }
+                        }
+                      },
+                      {
+                        "type": "value",
+                        "options": {
+                          "-1": {
+                            "text": "Missing",
+                            "color": "#e02f44"
+                          },
+                          "-5": {
+                            "text": "Queue locked",
                             "color": "#e02f44"
                           }
                         }
@@ -7180,8 +7180,8 @@ data:
                         "type": "value",
                         "options": {
                           "-1": {
-                            "text": "Unknown",
-                            "color": "#8e969f"
+                            "text": "Missing",
+                            "color": "#e02f44"
                           },
                           "-5": {
                             "text": "Queue locked",
@@ -7214,8 +7214,8 @@ data:
                         "type": "value",
                         "options": {
                           "-1": {
-                            "text": "Unknown",
-                            "color": "#8e969f"
+                            "text": "Missing",
+                            "color": "#e02f44"
                           },
                           "-5": {
                             "text": "Queue locked",
@@ -7248,8 +7248,8 @@ data:
                         "type": "value",
                         "options": {
                           "-1": {
-                            "text": "Unknown",
-                            "color": "#8e969f"
+                            "text": "Missing",
+                            "color": "#e02f44"
                           },
                           "-5": {
                             "text": "Queue locked",
@@ -7278,19 +7278,6 @@ data:
                   {
                     "id": "mappings",
                     "value": [
-                      {
-                        "type": "value",
-                        "options": {
-                          "-1": {
-                            "text": "Unknown",
-                            "color": "#8e969f"
-                          },
-                          "-5": {
-                            "text": "Queue locked",
-                            "color": "#e02f44"
-                          }
-                        }
-                      },
                       {
                         "type": "value",
                         "options": {
@@ -7385,6 +7372,19 @@ data:
                             "text": "Bytes complete"
                           }
                         }
+                      },
+                      {
+                        "type": "value",
+                        "options": {
+                          "-1": {
+                            "text": "Missing",
+                            "color": "#e02f44"
+                          },
+                          "-5": {
+                            "text": "Queue locked",
+                            "color": "#e02f44"
+                          }
+                        }
                       }
                     ]
                   }
@@ -7411,8 +7411,8 @@ data:
                         "type": "value",
                         "options": {
                           "-1": {
-                            "text": "Unknown",
-                            "color": "#8e969f"
+                            "text": "Missing",
+                            "color": "#e02f44"
                           },
                           "-5": {
                             "text": "Queue locked",
@@ -7445,8 +7445,8 @@ data:
                         "type": "value",
                         "options": {
                           "-1": {
-                            "text": "Unknown",
-                            "color": "#8e969f"
+                            "text": "Missing",
+                            "color": "#e02f44"
                           },
                           "-5": {
                             "text": "Queue locked",
@@ -7478,19 +7478,6 @@ data:
                       {
                         "type": "value",
                         "options": {
-                          "-1": {
-                            "text": "Unknown",
-                            "color": "#8e969f"
-                          },
-                          "-5": {
-                            "text": "Queue locked",
-                            "color": "#e02f44"
-                          }
-                        }
-                      },
-                      {
-                        "type": "value",
-                        "options": {
                           "-2": {
                             "text": "Checking access",
                             "color": "#e0b400"
@@ -7501,6 +7488,19 @@ data:
                           },
                           "-4": {
                             "text": "Telemetry missing",
+                            "color": "#e02f44"
+                          }
+                        }
+                      },
+                      {
+                        "type": "value",
+                        "options": {
+                          "-1": {
+                            "text": "Missing",
+                            "color": "#e02f44"
+                          },
+                          "-5": {
+                            "text": "Queue locked",
                             "color": "#e02f44"
                           }
                         }
@@ -7530,8 +7530,8 @@ data:
                         "type": "value",
                         "options": {
                           "-1": {
-                            "text": "Unknown",
-                            "color": "#8e969f"
+                            "text": "Missing",
+                            "color": "#e02f44"
                           },
                           "-5": {
                             "text": "Queue locked",
@@ -7564,8 +7564,8 @@ data:
                         "type": "value",
                         "options": {
                           "-1": {
-                            "text": "Unknown",
-                            "color": "#8e969f"
+                            "text": "Missing",
+                            "color": "#e02f44"
                           },
                           "-5": {
                             "text": "Queue locked",
@@ -7598,8 +7598,8 @@ data:
                         "type": "value",
                         "options": {
                           "-1": {
-                            "text": "Unknown",
-                            "color": "#8e969f"
+                            "text": "Missing",
+                            "color": "#e02f44"
                           },
                           "-5": {
                             "text": "Queue locked",
