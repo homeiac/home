@@ -71,7 +71,7 @@ This implementation does not qualify a remote speedup or a new allocation.
 
 ## Verification status
 
-- [x] Synthetic reader tests: 92 tests and five subtests across the reporter suite.
+- [x] Synthetic reader tests: 92 tests and five subtests (runtime suite; UI checks are separate) across the reporter suite.
 - [x] Missing/stale source version, output/profile/digest/executor conflict,
   ambiguous rows, malformed/oversized/tampered proofs and read-budget exhaustion
   preserve unknown attribution and the complete denominator.
@@ -84,10 +84,29 @@ This implementation does not qualify a remote speedup or a new allocation.
 - [x] Knowledge Index source review found no remaining blocker in deterministic
   traversal, cached validation and accepted-time window mechanics; live costs
   and backend split remain unverified.
-- [ ] Pin producer writer revision and deployment through its owner.
+- [x] Producer owner reported consumer r8 installed with writer SHA matching the
+  exercised source bytes. Independent read-only reporter snapshot subsequently
+  validated its first native Mac receipt; whole release deployment is attributed
+  to the owner, not independently certified here.
 - [ ] Install reporter through its owner; independently verify native-to-served
   backend counts, unavailable states and total conservation.
 
 Producer writer bytes exercised by the disposable integration had SHA256
 `2bb2e2555198084fd019fecab81b3c0416f7a2bc63956083814f335894b1afe1`.
 That is a source-byte checkpoint, not a claim of a committed or deployed writer.
+
+## First real read-only measurement
+
+At Unix observation time `1796065296.450322`, a cold full reporter snapshot/render
+read **333 complete = 1 verified Mac + 332 unknown legacy**. It took 0.313336 seconds
+end to end, with one 1,560-byte provenance read. The immediately following warm
+snapshot at `1796065296.7598941` retained the same split in 0.286124 seconds,
+with zero proof reads/bytes and one cache hit. The attribution helper itself took
+0.002641 / 0.018006 seconds. Two adjacent samples do not establish a speedup; they
+demonstrate that old proof files are not repeatedly opened on a warm scrape.
+
+Both measurements used a disposable cache and called snapshot/render without
+publishing metrics or writing the native queue. The original accepted-window rate
+was correctly unavailable because recent legacy completions lacked provenance.
+No remote acceptance was present or credited at this cutoff. Historical Mac proof
+backfill remains the producer's evidence-bound responsibility.
