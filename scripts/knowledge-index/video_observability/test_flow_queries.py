@@ -63,6 +63,16 @@ def query_fixtures():
     cases.append(test('fresh exporter and stale producer is unknown',stale,{'Runnable chunks':-1,'Mac processes':-1}))
     held=fresh[:3]+[series('flow_items','new',9,comp+',kind="held_sources"')]
     cases.append(test('held rows cannot fill runnable buffer',held,{'Runnable chunks':-1}))
+    physical=',component="preparation_control",node="still-fawn-host/cpu"'
+    lane=[series('exporter_timestamp_seconds','new',600),
+          series('flow_observed_timestamp_seconds','new',590,physical),
+          series('flow_capture_timestamp_seconds','new',595,physical),
+          series('flow_observation_available','new',1,physical+',reason="fresh"'),
+          series('flow_state_code','new',19,physical+',phase_schema="video-flow-phase-v1"')]
+    cases.append(test('bound lane retry never manufactures a service process',lane,{'Still-fawn · host phase':-7,'Still-fawn · host processes':-1,'Still-fawn · host seen':10}))
+    lane=list(lane)
+    lane[1]=series('flow_observed_timestamp_seconds','new',550,physical)
+    cases.append(test('stale controller cannot supply current lane retry',lane,{'Still-fawn · host phase':-1,'Still-fawn · host processes':-1,'Still-fawn · host seen':-1}))
     return {'rule_files':[],'tests':cases}
 
 

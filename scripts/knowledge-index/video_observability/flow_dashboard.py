@@ -231,7 +231,13 @@ def build() -> dict:
         if node!='mac-cpu':
             state='('+state+') or on() ('+phase('remote_control',node)+')'
             seen='('+seen+') or on() ('+age('remote_control',node)+')'
-        value(NAMES[node]+' phase',state,831,y+36,120,25,mappings=phase_map+missing,size=10)
+        lane_mapping=[]
+        if node=='still-fawn-host/cpu':
+            retry='('+phase('preparation_control',node)+') == 19'
+            state+=' or on() (('+retry+') * 0 - 7)'
+            seen+=' or on() (('+age('preparation_control',node)+') and on() ('+retry+'))'
+            lane_mapping=[{'type':'value','options':{'-7':{'text':'Lane retry','color':'#e0b400'}}}]
+        value(NAMES[node]+' phase',state,831,y+36,120,25,mappings=phase_map+missing+lane_mapping,size=10)
         value(NAMES[node]+' seen',seen,954,y+36,55,25,'s',0,mappings=missing,size=11)
         compute_boxes.append(group)
     text('compute-heading','Compute routes · observed processes',710,35,320,25,14)

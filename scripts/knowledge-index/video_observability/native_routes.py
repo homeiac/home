@@ -63,7 +63,12 @@ def mac(runtime: Path, now: CaptureClock) -> dict:
         if (folder/'ranges.json').read_bytes()!=ranges_raw:raise ValueError('route_range_changed')
         prefix+=cursor;pending+=int(bool(ranges.get('pending_post_access',False)));observed_sources+=1
         clocks.append(max((x['lock_released'] for x in ranges['ranges']),default=row['started']))
-    if (root/'preparation-pool.json').read_bytes()!=raw:raise ValueError('route_pool_changed')
+    current,_=read(root/'preparation-pool.json',root,4<<20)
+    def bindings(value: dict) -> list:
+        rows=[row for row in value['jobs'].values() if row['state']=='running']
+        if len(rows)>64:raise ValueError('route_job_bound')
+        return sorted((row['asset'],row['version'],row['root'],row.get('token','')) for row in rows)
+    if bindings(current)!=bindings(pool):raise ValueError('route_pool_changed')
     if not clocks:return {'reason':'not_provided'}
     result=snapshot(min(clocks),now,{'retained_staged_prefix_bytes':prefix,'target_bytes':total,
                                     'sources':len(active),'observed_sources':observed_sources,'post_access_pending_sources':pending,'starting_sources':starting,'missing_snapshot_sources':missing})
