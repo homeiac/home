@@ -600,7 +600,9 @@ def panels():
                  + shift(audio, RECONCILIATION_HEIGHT + VIDEO_TUNING_HEIGHT)
                  + shift(all_panels, RECONCILIATION_HEIGHT + VIDEO_TUNING_HEIGHT + AUDIO_STORY_HEIGHT))
     recovery_height = max(p['gridPos']['y'] + p['gridPos']['h'] for p in recovery)
-    return recovery + shift(processing + shift(remaining, processing_height), recovery_height)
+    from enrichment_overview import prepend
+    layout = recovery + shift(processing + shift(remaining, processing_height), recovery_height)
+    return prepend(layout, _panel, row, series, shift)
 
 
 def caption_recovery_panels():
