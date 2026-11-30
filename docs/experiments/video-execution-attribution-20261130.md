@@ -80,7 +80,8 @@ This implementation does not qualify a remote speedup or a new allocation.
   harness attempt failed because it stored an unresolved temporary reference;
   rerun used the native writer's resolved-reference convention. No real media,
   queue or worker was accessed by this check.
-- [x] Existing metrics regression: 44 checks passed before the cache/rate refinement; final rerun pending.
+- [x] Final existing metrics regression: 44 checks passed; all 664 generated
+  PromQL expressions validated against the real datasource.
 - [x] Knowledge Index source review found no remaining blocker in deterministic
   traversal, cached validation and accepted-time window mechanics; live costs
   and backend split remain unverified.
@@ -88,8 +89,10 @@ This implementation does not qualify a remote speedup or a new allocation.
   exercised source bytes. Independent read-only reporter snapshot subsequently
   validated its first native Mac receipt; whole release deployment is attributed
   to the owner, not independently certified here.
-- [ ] Install reporter through its owner; independently verify native-to-served
-  backend counts, unavailable states and total conservation.
+- [x] Owner installed reporter runtime; all six installed Python files and the
+  cache CLI flag independently matched source. Live datasource conservation
+  passed at the recorded cutoff.
+- [ ] Merge/serve/render the acceptance-window query follow-up after PR #332.
 
 Producer writer bytes exercised by the disposable integration had SHA256
 `2bb2e2555198084fd019fecab81b3c0416f7a2bc63956083814f335894b1afe1`.
@@ -110,3 +113,28 @@ publishing metrics or writing the native queue. The original accepted-window rat
 was correctly unavailable because recent legacy completions lacked provenance.
 No remote acceptance was present or credited at this cutoff. Historical Mac proof
 backfill remains the producer's evidence-bound responsibility.
+
+## First remote acceptance and installed readback
+
+After native r8 accepted the first whole-source remote result, a new read-only
+cold/warm pair at `1796065390.1304388` / `1796065390.4082692` read **337 complete =
+332 unknown + 4 Mac + 1 PVE VM107**. Cold/warm full snapshot/render took
+0.293761 / 0.271427 seconds. Cold validation read five proofs (8,900 bytes); warm
+validation read none and reused five verified entries. This is another bounded
+observation, not a throughput benchmark or a global optimum claim.
+
+The owner installed reporter checkpoint `8739ed4f` via the existing metrics
+LaunchAgent, adding only the private cache argument and preserving the current
+native config/overlay. Independent installed-source hashing matched all six
+Python files. At datasource observation `1796065455.5196576`, backend totals
+were **5 Mac + 1 PVE + 332 unknown = 338 complete**. The native accepted-window
+availability was zero and its rate vector absent, as required while recent legacy
+work remains unattributed. Compatible reuse remains separate. This independently
+confirms remote credit without inferring it from a VM test or a running process.
+
+Final combined local checks after rebasing PR #332: **109 tests and 18 subtests
+passed; one existing Grafana frontend-package test was skipped** because its
+optional pinned Node dependency was not supplied here. PR #332's actual rendered
+frontend acceptance is separately owned by Knowledge Index. Both executive and
+household generated reference layouts pass the shared checker. No deployment or
+readability pass is inferred from these structural checks.
