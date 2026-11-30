@@ -16,10 +16,12 @@ except ImportError:
     from source_policy_metrics import selected_source
     import native_routes
 
+CaptureClock = float | Callable[[],float]
+
 PREFIX = 'knowledge_index_video_'
 METRIC_NAMES = tuple(PREFIX + name for name in (
     'flow_items', 'flow_observed_timestamp_seconds', 'flow_state',
-    'flow_observation_available', 'flow_rate_per_second',
+    'flow_observation_available', 'flow_rate_per_second', 'flow_capture_timestamp_seconds', 'flow_state_code',
 ))
 NODES = ('mac-cpu', 'still-fawn-host/cpu', 'still-fawn-vm108/cpu', 'chief-horse-host/cpu',
          'fun-bedbug-ct112/cpu', 'pve-vm107/cpu')
@@ -30,6 +32,34 @@ STATES = frozenset(('consuming_cached_source', 'remote_source_ready', 'retry_wai
                    'idle', 'publishing', 'publish', 'running', 'source_io_hold',
                    'supervisor_feeding', 'supervisor_recovering', 'supervisor_stopped', 'supervisor_waiting', 'supervisor_unmapped',
                    'failed', 'recovering', 'extracting', 'waiting_for_protected_peer_recovery', 'other'))
+
+
+STATE_SCHEMA='video-flow-phase-v1'
+PHASES = {
+    0: ('Idle', ('idle', 'closed')),
+    1: ('Preparing', ('preparing', 'reading', 'reading_extent', 'copying', 'staging', 'preparing_independent_sources')),
+    2: ('Checking access', ('access', 'checking')),
+    3: ('Verifying', ('verifying', 'checkpoint', 'checkpointing')),
+    4: ('Input wait', ('input_wait',)),
+    5: ('Admission wait', ('admission_wait',)),
+    6: ('Peer hold', ('peer_hold', 'source_io_hold', 'waiting_for_protected_peer_recovery')),
+    7: ('Paused / stopped', ('paused', 'stopped')),
+    8: ('Working', ('active', 'running', 'extracting', 'publishing', 'publish')),
+    9: ('Draining', ('draining',)),
+    10: ('Starting', ('starting', 'recovering')),
+    11: ('Waiting', ('waiting',)),
+    12: ('Failure reported', ('failed',)),
+    13: ('Native state', ('other', 'source_ready')),
+    14: ('Last ctrl: feeding', ('supervisor_feeding',)),
+    15: ('Last ctrl: recovery', ('supervisor_recovering',)),
+    16: ('Last ctrl: stopped', ('supervisor_stopped',)),
+    17: ('Last ctrl: waiting', ('supervisor_waiting',)),
+    18: ('Controller unmapped', ('supervisor_unmapped',)),
+    19: ('Retry wait', ('retry_wait',)),
+    20: ('Consuming source', ('consuming_cached_source',)),
+    21: ('Source prepared', ('remote_source_ready',)),
+}
+PHASE_CODES={state:code for code,(_,states) in PHASES.items() for state in states}
 
 
 def _clock(value: Any, now: float) -> tuple[float, str]:
@@ -44,18 +74,19 @@ def _number(value: Any) -> int:
     return value
 
 
-def _observation(value: dict, now: float, clock: str, phase: str,
+def _observation(value: dict, now: CaptureClock, clock: str, phase: str,
                  counts: dict[str, Any]) -> dict:
-    stamp, reason = _clock(value[clock], now)
+    captured=now() if callable(now) else now
+    stamp, reason = _clock(value[clock], captured)
     state = value[phase]
     if not isinstance(state, str):
         raise ValueError('native_phase')
     measured = {kind: _number(count) for kind, count in counts.items()}
-    return {'observed': stamp, 'reason': reason, 'state': state if state in STATES else 'other',
+    return {'observed': stamp, 'captured':captured, 'reason': reason, 'state': state if state in STATES else 'other',
             'items': measured if reason == 'fresh' else {}}
 
 
-def transport(value: Any, now: float) -> dict:
+def transport(value: Any, now: CaptureClock) -> dict:
     """Validate shared settled-receipt throughput, never attribute it to a node."""
     if value is None:return {'reason':'not_provided'}
     try:
@@ -63,6 +94,7 @@ def transport(value: Any, now: float) -> dict:
             raise ValueError('transport_scope')
         if value['state'] not in ('known','partial') or value.get('reasons'):
             raise ValueError('transport_unknown')
+        observed_now=now() if callable(now) else now
         start,end,span,rate=(value[k] for k in ('window_start','window_end','window_seconds','settlement_rate_bytes_per_second'))
         if any(type(x) not in (int,float) or not math.isfinite(x) for x in (start,end,span,rate)):
             raise ValueError('transport_number')
@@ -76,16 +108,16 @@ def transport(value: Any, now: float) -> dict:
             if span>requested or not math.isclose(start,coverage_start,abs_tol=1e-5):raise ValueError('coverage_window')
         else:raise ValueError('coverage_state')
         received=_number(value['actual_received_bytes'])
-        if span<=0 or start<0 or end>now or rate<0 or abs(end-start-span)>1e-5 or not math.isclose(rate,received/span,rel_tol=1e-6,abs_tol=1e-6):
+        if span<=0 or start<0 or end>observed_now or rate<0 or abs(end-start-span)>1e-5 or not math.isclose(rate,received/span,rel_tol=1e-6,abs_tol=1e-6):
             raise ValueError('transport_window')
-        out=_observation({'observed':value['observed'],'phase':'other'},now,'observed','phase',
+        out=_observation({'observed':value['observed'],'phase':'other'},observed_now,'observed','phase',
                          {'actual_received_bytes':received,'retained_verified_range_bytes':_number(value['retained_verified_range_bytes'])})
         if out['reason']=='fresh':out['rates']={'bytes':rate}
         return out
     except (ValueError,KeyError,TypeError):return {'reason':'invalid'}
 
 
-def supervisor(config: dict, now: float) -> dict:
+def supervisor(config: dict, now: CaptureClock) -> dict:
     """Read last controller state; selected runtime is not current PID proof."""
     if not config.get('source_policy_launch_agent'):
         return {'reason':'not_provided'}
@@ -113,8 +145,9 @@ def supervisor(config: dict, now: float) -> dict:
         return {'reason':'invalid'}
 
 
-def load(config: dict, consumer: dict | None, now: float) -> dict:
+def load(config: dict, consumer: dict | None, now: CaptureClock, capture_clock: Callable[[],float] | None=None) -> dict:
     """Only current configured snapshots; raw serial ready_sources is not runnable."""
+    if capture_clock is not None:now=capture_clock
     result = {('preparation', 'library'): {'reason': 'not_provided'},
               ('ready', 'library'): {'reason': 'not_provided'},
               ('ready', 'mac-cpu'): {'reason': 'not_provided'},
@@ -238,6 +271,8 @@ def render(data: dict, gauge: Callable, base: dict[str, str]) -> None:
         labels = {**base, 'component': component, 'node': node}
         gauge('flow_observation_available', 'Native flow snapshot availability, not worker activity.',
               [({**labels, 'reason': value['reason']}, int(value['reason'] in ('fresh','verified_snapshot')))])
+        if 'captured' in value:
+            gauge('flow_capture_timestamp_seconds','Actual component read completion clock; never a producer timestamp rewrite.',[(labels,value['captured'])])
         if 'observed' in value:
             gauge('flow_observed_timestamp_seconds', 'Original component observation clock; reporter refresh is separate.',
                   [(labels, value['observed'])])
@@ -246,6 +281,8 @@ def render(data: dict, gauge: Callable, base: dict[str, str]) -> None:
                   [({**labels, 'kind': kind}, count) for kind, count in value['items'].items()])
             gauge('flow_state', 'Native coordinator state, not a count of waiting workers or CPU advancement.',
                   [({**labels, 'state': value['state']}, 1)])
+            gauge('flow_state_code','Versioned presentation state code; original native state remains separate.',
+                  [({**labels,'phase_schema':STATE_SCHEMA},PHASE_CODES.get(value['state'],13))])
     gauge('flow_rate_per_second', 'Shared household settled-receipt bytes per second or qualified ready arrivals; never configured/socket bandwidth.',
           [({**base,'component':component,'node':node,'unit':unit},rate)
            for (component,node),value in sorted(data.items()) if value['reason']=='fresh'

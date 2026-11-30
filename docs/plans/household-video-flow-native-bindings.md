@@ -98,3 +98,47 @@ with the intended physical-host copy phase; the actual generator is rerun and
 its artifact regenerated before a new full run: 174 tests plus 18 subtests pass.
 Reporter-only lock/native-route evidence remains separately scoped. No broken
 Canvas revision was merged or deployed.
+
+
+Three-clock amendment registered 14:26 Pacific before query edits. Actual target
+API confirms 30s scrape/10s timeout and the reporter cadence is 15s. At fixed cutoff
+1796077219.4607, local producer age30.1909s but source age at capture was under1s;
+TSDB sample age13.7527s and reporter age29.7179s expose a pipeline-cadence mismatch.
+Keep producer validity <=30s relative to its reporter observation, require original
+fresh flag, and bound report delivery55s (15+30+10) plus sample age40s (30+10).
+Reject all future clock orderings. Maximum displayed original source age85s is
+explicitly last observed, never alive-now. No clocks are rewritten and polls cannot
+renew validity. Missing remote providers remain failed acceptance.
+
+
+Read-only helper slice registered 14:31 Pacific before dispatch: the existing
+outcome researcher will map fifteen remote fields (process/phase/age for five
+nodes) to existing native records under the approved runtime. Deadline five
+minutes; output exact provider/schema/identity/clock and genuine gaps, no media,
+network, sampler, service, queue write, blocked-message relay or shared-file edit.
+Root remains the sole reporter/generator editor and deployment verifier.
+
+
+Adjacent native-lifecycle audit registered 14:36 Pacific before follow-up: same
+read-only helper will inspect only the installed physical preparation service's
+serial consume lifecycle and existing remote-adopter status writer, plus current
+provider schema. Deadline five minutes; report authoritative phase/child liveness
+and terminal/reaped semantics, not inferred zeros. No changes/network/sampling.
+This supports the next binding slice while root freezes the cadence correction.
+
+
+Capture protocol refinement: C is sampled once after each component read/validation
+and R after all report observations complete. Strict P<=C<=R prevents a producer
+update during collection from appearing future relative to an earlier report-start
+clock. Producer age at C remains <=30s; query−C and query−R are each bounded55s,
+and scrape-sample age40s. Original P remains unchanged and visible; max source
+age85s. New-report timestamps cannot renew old C. The same fixed-identity joins
+apply before aggregation. Real Promtool covers19 cases, including the exact healthy
+35s-source-age cadence counterexample, stale capture, missed scrape and boundaries.
+
+Repeating the expanded clock predicate once per native phase exceeded the existing
+ConfigMap byte limit during tests. A versioned presentation-only phase-code gauge
+now shares the append-only phase dictionary with the generator; original native
+phase series remain. Conflicting valid codes still fail phase selection. No new
+store/service is added. Grafana's actual12.0.1 formatter test catches the invalid
+old binB unit; copy fields now use the supported IEC bytes unit.

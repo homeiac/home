@@ -179,24 +179,30 @@ def queue_snapshot(config: dict) -> tuple:
 
 def independent_snapshot(config: dict, reason: str) -> dict:
     """Keep native component observations alive when the queue read is locked."""
-    observed=time.time();progress=None
+    queue_attempted=time.time();progress=None
     if config.get('household_progress'):
         path=Path(config['household_progress'])
         if path.exists():progress=json.loads(path.read_text())
-    active=None
+    observed=time.time();active=None
     try:active=household_activity(progress,observed)
     except (KeyError,TypeError,ValueError):pass
-    return {'queue_available':False,'queue_fault':reason,'observed':observed,
-            'flow':flow_metrics.load(config,progress,observed),
+    data={'queue_available':False,'queue_fault':reason,'observed':observed,
+            'flow':flow_metrics.load(config,progress,observed,capture_clock=time.time),
             'pipeline_live':pipeline_metrics.live(config,progress,observed),
             'pipeline_observation':pipeline_metrics.load(config),
             'source_policy':source_policy_metrics.load(config),
             'active_workers':active,'worker_state':household_state(progress,active) if progress is not None else 'library_worker_observation_unavailable'}
 
+    data['queue_attempted']=queue_attempted
+    data['observed']=time.time()
+    return data
+
 
 def snapshot(config):
     """Keep queue scope, closed diagnostic work and evidence units separate."""
-    try:counts,execution,meta,n,duration,strata,whole=queue_snapshot(config)
+    try:
+        counts,execution,meta,n,duration,strata,whole=queue_snapshot(config)
+        queue_attempted=time.time()
     except sqlite3.OperationalError as error:
         code=getattr(error,'sqlite_errorcode',None)
         if code is None or code & 255 not in (sqlite3.SQLITE_BUSY,sqlite3.SQLITE_LOCKED):raise
@@ -227,13 +233,14 @@ def snapshot(config):
     if config.get('household_progress'):
         progress_path=Path(config['household_progress'])
         progress=json.loads(progress_path.read_text()) if progress_path.exists() else None
+        observed=time.time()
         try:
             active=household_activity(progress,observed)
             worker_state=household_state(progress,active)
         except (KeyError,TypeError,ValueError):
             active=None
     legacy_constraints,constraint_status=optional_constraints(config)
-    return {'flow':flow_metrics.load(config,progress,observed),'execution_attribution':execution,'source_policy':source_policy_metrics.load(config),'constraint_status':constraint_status,'pipeline_observation':pipeline_metrics.load(config),'pipeline_live':pipeline_metrics.live(config,progress,observed),'whole_projection':whole,'strata':strata,'cycle_measurement':cycle_measurement(config),'constraint_measurement':legacy_constraints,'household_new':counts.get('complete',0),'trial_verified_seconds':extent,'ten':ten,'previous_trial':previous,'ten_root':str(Path(config['ten_progress']).parent) if ten else None,'observed':observed,'inventory_observed':meta['inventory_observed'],'queue_updated':meta['registered'],
+    data={'flow':flow_metrics.load(config,progress,observed,capture_clock=time.time),'execution_attribution':execution,'source_policy':source_policy_metrics.load(config),'constraint_status':constraint_status,'pipeline_observation':pipeline_metrics.load(config),'pipeline_live':pipeline_metrics.live(config,progress,observed),'whole_projection':whole,'strata':strata,'cycle_measurement':cycle_measurement(config),'constraint_measurement':legacy_constraints,'household_new':counts.get('complete',0),'trial_verified_seconds':extent,'ten':ten,'previous_trial':previous,'ten_root':str(Path(config['ten_progress']).parent) if ten else None,'observed':observed,'inventory_observed':meta['inventory_observed'],'queue_updated':meta['registered'],
             'counts':counts,'eligible':n,'source_seconds':duration,'worker_state':worker_state,
             'diagnostic_end':receipt['ended'],'diagnostic_wall':receipt['elapsed'],
             'diagnostic_new':sum(not r['reused'] for r in jobs),'diagnostic_reused':sum(r['reused'] for r in jobs),
@@ -242,6 +249,10 @@ def snapshot(config):
             'motion_unknown':observations-(known or 0),'model_calls':sum(r['model_calls'] for r in jobs),
             'video_decodes':0,'backend':'mac-cpu','active_workers':active,
             'scope':'household_library','current_access_ttl':meta['current_access_ttl_seconds']}
+
+    data['queue_attempted']=queue_attempted
+    data['observed']=time.time()
+    return data
 
 
 def household_state(progress,active):
@@ -280,7 +291,7 @@ def render(data):
     source_policy_metrics.render(data.get('source_policy', {'reason':'not_configured'}),gauge,base)
     available=data.get('queue_available',True)
     gauge('queue_observation_available','Authoritative queue read availability; not an item count.',[({**base,'reason':'available' if available else data['queue_fault']},int(available))])
-    gauge('queue_observation_attempt_timestamp_seconds','Queue read attempt completion, not last successful queue progress.',[(base,data['observed'])])
+    gauge('queue_observation_attempt_timestamp_seconds','Queue read attempt completion, not last successful queue progress.',[(base,data.get('queue_attempted',data['observed']))])
     if not available:
         gauge('exporter_timestamp_seconds','Reporter observation time; queue availability is separate.',[(base,data['observed'])])
         if data['active_workers'] is not None:

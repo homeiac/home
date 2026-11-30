@@ -71,7 +71,7 @@ def test_counts_rates_and_phase_do_not_infer_activity_or_starvation():
     targets={t['legendFormat']:t['expr'] for t in build()['panels'][0]['targets']}
     ready=targets['Runnable chunks']
     assert 'kind="runnable_chunks"' in ready and 'source_checkpoint_ready_candidates' not in ready
-    assert 'time() - 30' in ready and 'time() - 90' in ready and 'reason="fresh"' in ready
+    assert ' - 30)' in ready and 'time() - 55' in ready and 'time() - 40' in ready and 'reason="fresh"' in ready
     for node in NODES:
         assert any(f'node="{node}"' in expr and 'active_processes' in expr for expr in targets.values())
     for name,expr in targets.items():
@@ -134,3 +134,24 @@ def test_preparation_routes_are_separate_from_compute_only_roles():
     assert 'preparation_control' in fields['Route phase still-fawn-host/cpu']
     assert 'source_budget' not in str(fields) and 'settlement_rate' not in str(fields)
     assert 'Pumped-piglet originals' in json.dumps(detail)
+
+
+def test_real_grafana_formats_byte_fields_as_iec_units():
+    import os,subprocess
+    import pytest
+    modules=os.environ.get('GRAFANA_TEST_NODE_MODULES')
+    if not modules:pytest.skip('Pinned Grafana12 frontend engine required')
+    fields=[]
+    for panel in build()['panels']:
+        for override in panel['fieldConfig']['overrides']:
+            name=override['matcher']['options']
+            if name.startswith(('Staged bytes ','Target bytes ','Verified bytes ')) or name=='Still host staged bytes':
+                fields.append(next(p['value'] for p in override['properties'] if p['id']=='unit'))
+    verify="""
+const assert=require('node:assert/strict'),fs=require('node:fs');
+global.window={location:{origin:'http://localhost'},addEventListener(){}};
+const g=require('@grafana/data');assert.equal(require('@grafana/data/package.json').version,'12.0.1');
+const units=JSON.parse(fs.readFileSync(0,'utf8'));assert.ok(units.length>=5);
+for(const unit of units){const formatted=g.getValueFormat(unit)(1048576,1);assert.ok((formatted.suffix||'').includes('MiB'),JSON.stringify({unit,formatted}));}
+"""
+    subprocess.run(['node','-e',verify],input=json.dumps(fields),text=True,check=True,env={**os.environ,'NODE_PATH':modules},timeout=30)
