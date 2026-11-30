@@ -52,7 +52,7 @@ def build(panel: Callable[..., dict[str, Any]], row: Callable[..., dict[str, Any
     whole_selector = HOUSE + ',stratum="whole_library",basis="stratum_weighted",objective="terminal_disposition"'
     whole = metric("conditional_seconds_remaining", whole_selector)
     unknown_whole = f'(max({metric("eta_available", HOUSE)}) == 0) unless on() max({whole})'
-    eta_terms = [f'label_replace(({unknown_whole}), "stage", "Whole library", "", "")',
+    eta_terms = [f'label_replace(({unknown_whole}) - 4, "stage", "Whole library", "", "")',
                  current(f'label_replace(max({whole}), "stage", "Whole library · provisional scenario", "", "")')]
     for basis, label in (("active_cycles", "Eligible short · active time"), ("elapsed_window", "Eligible short · including gaps")):
         selector = HOUSE + f',stratum="short_bounded",objective="terminal_disposition",basis="{basis}"'
@@ -77,7 +77,7 @@ def build(panel: Callable[..., dict[str, Any]], row: Callable[..., dict[str, Any
         p["fieldConfig"]["defaults"]["noValue"] = "Unavailable · no current report"
         if title == "Time to drain queue":
             p["fieldConfig"]["defaults"]["mappings"] = [{"type": "value", "options": {
-                "0": {"text": "Unavailable", "color": "orange"},
+                "-4": {"text": "Unavailable", "color": "orange"},
                 "-1": {"text": "Bounded trial · ETA unavailable", "color": "orange"},
                 "-2": {"text": "Closed diagnostic batch", "color": "blue"},
                 "-3": {"text": "Closed trial · ETA unavailable", "color": "blue"},

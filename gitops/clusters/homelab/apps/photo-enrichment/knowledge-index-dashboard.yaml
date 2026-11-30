@@ -7875,7 +7875,7 @@ data:
           },
           "targets": [
             {
-              "expr": "(label_replace(((max(knowledge_index_video_eta_available{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) == 0) unless on() max(knowledge_index_video_conditional_seconds_remaining{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",stratum=\"whole_library\",basis=\"stratum_weighted\",objective=\"terminal_disposition\"})), \"stage\", \"Whole library\", \"\", \"\")) or ((label_replace(max(knowledge_index_video_conditional_seconds_remaining{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",stratum=\"whole_library\",basis=\"stratum_weighted\",objective=\"terminal_disposition\"}), \"stage\", \"Whole library \u00b7 provisional scenario\", \"\", \"\")) and on() (max(knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) > time() - 90)) or ((label_replace(max(knowledge_index_video_conditional_seconds_remaining{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",stratum=\"short_bounded\",objective=\"terminal_disposition\",basis=\"active_cycles\"}), \"stage\", \"Eligible short \u00b7 active time\", \"\", \"\")) and on() (max(knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) > time() - 90)) or ((label_replace(max(knowledge_index_video_conditional_seconds_remaining{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",stratum=\"short_bounded\",objective=\"terminal_disposition\",basis=\"elapsed_window\"}), \"stage\", \"Eligible short \u00b7 including gaps\", \"\", \"\")) and on() (max(knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) > time() - 90))",
+              "expr": "(label_replace(((max(knowledge_index_video_eta_available{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) == 0) unless on() max(knowledge_index_video_conditional_seconds_remaining{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",stratum=\"whole_library\",basis=\"stratum_weighted\",objective=\"terminal_disposition\"})) - 4, \"stage\", \"Whole library\", \"\", \"\")) or ((label_replace(max(knowledge_index_video_conditional_seconds_remaining{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",stratum=\"whole_library\",basis=\"stratum_weighted\",objective=\"terminal_disposition\"}), \"stage\", \"Whole library \u00b7 provisional scenario\", \"\", \"\")) and on() (max(knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) > time() - 90)) or ((label_replace(max(knowledge_index_video_conditional_seconds_remaining{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",stratum=\"short_bounded\",objective=\"terminal_disposition\",basis=\"active_cycles\"}), \"stage\", \"Eligible short \u00b7 active time\", \"\", \"\")) and on() (max(knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) > time() - 90)) or ((label_replace(max(knowledge_index_video_conditional_seconds_remaining{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",stratum=\"short_bounded\",objective=\"terminal_disposition\",basis=\"elapsed_window\"}), \"stage\", \"Eligible short \u00b7 including gaps\", \"\", \"\")) and on() (max(knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) > time() - 90))",
               "legendFormat": "{{stage}}",
               "refId": "A",
               "instant": true,
@@ -7903,7 +7903,7 @@ data:
                 {
                   "type": "value",
                   "options": {
-                    "0": {
+                    "-4": {
                       "text": "Unavailable",
                       "color": "orange"
                     },
@@ -9898,6 +9898,13 @@ data:
               "refId": "C",
               "instant": true,
               "range": false
+            },
+            {
+              "expr": "(max by(state) (knowledge_index_video_worker_state{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"})) and on() (max(knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) > time() - 90)",
+              "legendFormat": "Library state \u00b7 {{state}}",
+              "refId": "D",
+              "instant": true,
+              "range": false
             }
           ],
           "fieldConfig": {
@@ -9973,6 +9980,27 @@ data:
                   {
                     "id": "unit",
                     "value": "s"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byRegexp",
+                  "options": "^Library state"
+                },
+                "properties": [
+                  {
+                    "id": "mappings",
+                    "value": [
+                      {
+                        "type": "value",
+                        "options": {
+                          "1": {
+                            "text": "Recorded operating state"
+                          }
+                        }
+                      }
+                    ]
                   }
                 ]
               }
@@ -10298,7 +10326,7 @@ data:
               ]
             }
           },
-          "description": "Optional producer projection from measured source-byte, decoded-duration and overhead costs over actual remaining inventory. Long/large strata may remain empirically unqualified: this is a scenario, not measured fleet throughput, a calendar commitment or successful evidence coverage. Missing model inputs/coverage are unavailable; no short-count-only extrapolation is substituted.",
+          "description": "Optional producer projection from measured source-byte, decoded-duration and overhead costs over actual remaining inventory. Calibrated on eight closed short serial cycles; original-source bytes weight staging/setup, attempted video seconds weight compute/readback, and per-source overhead plus observed duty gaps are included. Long/large strata remain empirically unqualified: this is a scenario, not measured fleet throughput, a calendar commitment or successful evidence coverage. Missing model inputs/coverage are unavailable; no short-count-only extrapolation is substituted.",
           "transformations": [
             {
               "id": "renameByRegex",

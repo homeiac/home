@@ -43,9 +43,17 @@ Any displayed short-cohort estimate is **active processing time**, conditional o
 reproducing the measured source mix/profile and continued source access, byte/rate
 allowance and compute availability. It is not a calendar deadline. Administrative
 idle after an expired allowance remains separate from active cycle throughput.
-Whole-library finish time stays unavailable because the larger/longer cohort has
-not been measured on an admitted route. No short-mix projection is presented as a
-fleet ETA, and these reporting calculations do not promote a capacity setting.
+The user also requested a provisional whole-library scenario before longer/larger
+route qualification. Knowledge Index owns the single size/runtime-weighted helper:
+original bytes weight staging/setup, attempted original duration weights compute/
+readback, with per-source overhead and the measured duty gap. Its calibration is
+eight short serial cycles (819,823,181 bytes, 835.870 attempted media seconds,
+80 sources), not new long-video measurements or a measured overlapped profile.
+The producer exports that helper's optional whole-library result. It is labelled
+provisional, with unmeasured longer/larger strata disclosed, and covers unfinished
+queue dispositions; existing withholdings remain separate. A fully usable/verified
+library finish time remains unavailable. This scenario does not promote capacity,
+qualify a long-video route or promise a calendar deadline.
 
 ## Delivery status
 
