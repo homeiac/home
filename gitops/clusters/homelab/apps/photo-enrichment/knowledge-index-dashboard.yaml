@@ -8716,7 +8716,7 @@ data:
               "color": {
                 "mode": "palette-classic"
               },
-              "decimals": 0,
+              "decimals": 1,
               "noValue": "Unavailable \u00b7 no current report",
               "mappings": [
                 {
@@ -9087,7 +9087,7 @@ data:
           },
           "options": {
             "mode": "markdown",
-            "content": "**Scope:** `temporal_evidence` = authenticated household-video inventory; `joint_diagnostic` = closed five-Cricket-video batch; `person_joint` = bounded cached-partition trial; `retained_person_partitions` = saved person-stage partitions from that trial, not completed joints. Their denominators differ. **No reviewed four/six/wicket or canonical-publication completion is claimed.**\n\nThe queue can be source-blocked while a cached trial runs. Current queue/worker occupancy requires an exporter report within 90 seconds; historical batch counts retain their as-of timestamps. Missing values mean unavailable, not zero. Fifteen-minute rate needs two observed advances; short/closed runs can lack enough history. Whole-library ETA remains unavailable; eligible-short conditional projections and their measured denominators/constraints appear below. The diagnostic finish is a closed snapshot, not a live worker heartbeat. Reserved photo/GPU floors are not released by idle video workers."
+            "content": "**Scope:** `temporal_evidence` = authenticated household-video inventory; `joint_diagnostic` = closed five-Cricket-video batch; `person_joint` = bounded cached-partition trial; `retained_person_partitions` = saved person-stage partitions from that trial, not completed joints. Their denominators differ. **No reviewed four/six/wicket or canonical-publication completion is claimed.**\n\nThe queue can be source-blocked while a cached trial runs. Current queue/worker occupancy requires an exporter report within 90 seconds; historical batch counts retain their as-of timestamps. Missing values mean unavailable, not zero. Fifteen-minute rate needs two observed advances; short/closed runs can lack enough history. The whole-library projection estimates queue drain; time to usable evidence for every video is still unknown. Eligible-short conditional projections and their measured denominators/constraints appear below. The diagnostic finish is a closed snapshot, not a live worker heartbeat. Reserved photo/GPU floors are not released by idle video workers."
           },
           "transformations": [
             {
