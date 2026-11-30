@@ -175,5 +175,8 @@ def test_field_specific_mapping_precedes_generic_fault_and_footer_fits():
     maps=next(p['value'] for p in overrides['Still-fawn · VM108 processes'] if p['id']=='mappings')
     assert maps[0]['options']['-1']['text']=='Missing'
     assert maps[0]['options']['-1']['color']=='#e02f44'
+    phase_maps=next(p['value'] for p in overrides['Preparation phase'] if p['id']=='mappings')
+    assert '0' in phase_maps[0]['options'] and '-1' not in phase_maps[0]['options']
+    assert '-1' in phase_maps[-1]['options']
     footer=next(e for e in panel['options']['root']['elements'] if e['name']=='readiness-label')
     assert 100-footer['placement']['left']-footer['placement']['right']>=1000/14.4
