@@ -166,9 +166,11 @@ def build() -> dict:
     text('ready-unit','chunks · local compute',480,183,160,22,11,'#9ba3ae')
     text('whole-source-label','Whole sources',480,207,160,17,10,'#9ba3ae')
     value('Ready whole sources',count('ready','library','runnable_sources'),480,225,160,25,'short',size=14)
-    text('ready-note','Source count excludes held / claimed',445,258,230,25,12,'#9ba3ae')
+    text('ready-note','Held / claimed excluded',455,258,210,22,11,'#9ba3ae')
     ready_rate = native(f'{metric("flow_rate_per_second", ",component=\"ready\",node=\"mac-cpu\",unit=\"chunks\"")} * 60','ready','mac-cpu')
-    value('Ready arrivals',ready_rate,475,300,170,25,'suffix: chunks ready/min',1,size=14)
+    value('Ready arrivals',ready_rate,542,307,100,20,'locale',1,size=12)
+
+    text('ready-rate-label','Ready/min',475,307,67,20,10,align='left')
 
     remote_nodes = NODES[1:]
     def grouped_count(component: str, kind: str) -> str:
@@ -180,6 +182,7 @@ def build() -> dict:
     text('remote-alive-label','Alive',230,376,60,30,11,align='left')
     text('remote-prepare-scope','Originals → same-node cache',230,410,180,23,12,'#9ba3ae')
     remote_cache = box('remote-cache','Node-local cache',475,330,170,125)
+    elements[-1]['config']['size'] = 13
     value('Remote ready caches',grouped_count('ready','runnable_sources'),480,371,160,35,size=22)
     text('remote-ready-unit','whole-source cache entries',480,412,160,22,12,'#9ba3ae')
     text('remote-ready-note','Partial copy is not whole-ready',438,462,240,25,12,'#9ba3ae')
@@ -219,7 +222,7 @@ def build() -> dict:
     arrow(publication,saved)
 
     value('Preparation seen',age('preparation','library'),225,273,190,26,'s',0,size=14)
-    value('Ready seen',age('ready','mac-cpu'),475,273,170,26,'s',0,size=14)
+    value('Ready seen',age('ready','mac-cpu'),475,282,170,20,'s',0,size=14)
     value('Publication seen',age('publication','mac-cpu'),1095,443,165,26,'s',0,size=14)
     text('seen-label','Mac chunks and remote node-local caches are separate supply routes.',15,520,620,28,12,'#9ba3ae',align='left')
     text('readiness-label','Empty ready buffer alone does not establish input starvation.',15,550,650,28,12,'#9ba3ae',align='left')
