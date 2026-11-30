@@ -16,6 +16,7 @@ def pool(tmp_path, **changes):
              'ready_claimable_sources': 0, 'held_ready_sources': 9,
              'claimed_checkpoint_sources': 3}
     value.update(changes)
+    value.setdefault('ready_observed',value['observed'])
     path = tmp_path / 'prep.json'; path.write_text(json.dumps(value))
     return {'flow_preparation_progress': str(path)}
 
@@ -86,7 +87,9 @@ def test_invalid_optional_preparation_preserves_other_observations(tmp_path, fai
         path.write_text(json.dumps(data))
     value = load(config, consumer(), 110)
     assert value['compute', 'mac-cpu']['reason'] == 'fresh'
-    if failure == 'future': assert value['ready', 'library']['reason'] == 'stale'
+    if failure == 'future':
+        assert value['preparation', 'library']['reason'] == 'stale'
+        assert value['ready', 'library']['reason'] == 'fresh'
     else: assert any(value[c, 'library']['reason'] == 'invalid' for c in ('preparation', 'ready'))
 
 
@@ -137,3 +140,17 @@ def test_ready_own_clock_and_uncertain_preparation_counts(tmp_path):
     assert value['ready','mac-cpu']['items']=={}
     assert value['preparation','library']['reason']=='fresh'
     assert 'active_processes' not in value['preparation','library']['items']
+
+
+def test_whole_ready_requires_its_own_clock_not_the_poll_heartbeat(tmp_path):
+    config=pool(tmp_path)
+    path=Path(config['flow_preparation_progress']);data=json.loads(path.read_text())
+    del data['ready_observed'];path.write_text(json.dumps(data))
+    value=load(config,consumer(slot_supply={'runnable_chunks':3}),110)
+    assert value['ready','library']=={'reason':'not_provided'}
+    assert value['ready','mac-cpu']['items']=={'runnable_chunks':3}
+    assert value['preparation','library']['reason']=='fresh'
+    data['ready_observed']=50;path.write_text(json.dumps(data))
+    value=load(config,consumer(),110)
+    assert value['ready','library']['reason']=='stale' and value['ready','library']['observed']==50
+    assert value['preparation','library']['reason']=='fresh'
