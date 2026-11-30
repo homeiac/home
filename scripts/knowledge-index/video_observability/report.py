@@ -67,7 +67,7 @@ def snapshot(config):
     ten=json.loads(Path(config['ten_progress']).read_text()) if config.get('ten_progress') else None
     previous=json.loads(Path(config['previous_trial_receipt']).read_text()) if config.get('previous_trial_receipt') else None
     extent=verified_extent(Path(config['ten_progress']).parent,ten['completed']) if ten else 0
-    return {'trial_verified_seconds':extent,'ten':ten,'previous_trial':previous,'ten_root':str(Path(config['ten_progress']).parent) if ten else None,'observed':time.time(),'inventory_observed':meta['inventory_observed'],'queue_updated':meta['registered'],
+    return {'household_new':counts.get('complete',0),'trial_verified_seconds':extent,'ten':ten,'previous_trial':previous,'ten_root':str(Path(config['ten_progress']).parent) if ten else None,'observed':time.time(),'inventory_observed':meta['inventory_observed'],'queue_updated':meta['registered'],
             'counts':counts,'eligible':n,'source_seconds':duration,'worker_state':meta['worker_state'],
             'diagnostic_end':receipt['ended'],'diagnostic_wall':receipt['elapsed'],
             'diagnostic_new':sum(not r['reused'] for r in jobs),'diagnostic_reused':sum(r['reused'] for r in jobs),
@@ -106,7 +106,7 @@ def render(data):
     diag={'scope':'five_match_videos','stage':'joint_diagnostic','backend':'mac-cpu'}
     gauge('diagnostic_items','Closed diagnostic outputs; reuse is separate from new work.',[({**diag,'state':state},value) for state,value in [('complete',data['diagnostic_new']),('reused',data['diagnostic_reused']),('failed',0),('withheld',0),('pending',0),('running',0)]])
     gauge('diagnostic_scope_total','Closed diagnostic registered videos.',[(diag,data['diagnostic_new']+data['diagnostic_reused'])])
-    gauge('completed_by_backend','Durable new results; excludes reuse, units remain stage-specific.',[(diag,data['diagnostic_new'])])
+    gauge('completed_by_backend','Durable new results; excludes reuse, units remain stage-specific.',[(diag,data['diagnostic_new']),({**base,'backend':'mac-cpu'},data.get('household_new',0))])
     gauge('diagnostic_wall_seconds','Closed diagnostic observed elapsed time.',[(diag,data['diagnostic_wall'])])
     gauge('diagnostic_cpu_seconds','Aggregate supervisor and descendants CPU time.',[(diag,data['diagnostic_cpu'])])
     gauge('diagnostic_peak_rss_bytes','Maximum sampled aggregate RSS.',[(diag,data['diagnostic_peak_rss'])])
