@@ -26,6 +26,15 @@ def union(*expressions: str) -> str:
     return " or ".join("(" + expression + ")" for expression in expressions)
 
 
+def accepted_rate(selector: str) -> str:
+    """One native acceptance window, shared by household and executive charts."""
+    values = metric("saved_outputs_per_second", selector + ',basis="accepted_window",window_seconds="900"')
+    available = metric("saved_output_rate_available", selector)
+    stamp = metric("exporter_timestamp_seconds", selector)
+    return (f'(max by(stage,backend) ({values}) * 60) and on() (max({available}) == 1) '
+            f'and on() (max({stamp}) > time() - 90) and on() (max({stamp}) <= time() + 5)')
+
+
 def build(panel: Callable[..., dict[str, Any]], row: Callable[..., dict[str, Any]], stat: Callable[..., dict[str, Any]], series: Callable[..., dict[str, Any]]) -> list[dict[str, Any]]:
     """Allocate new IDs after existing panels; positions form an independent row."""
     retained = f'max by(stage) (label_replace({metric("trial_retained_partitions", TRIAL)}, "stage", "retained_person_partitions", "stage", ".*"))'
@@ -89,10 +98,11 @@ def build(panel: Callable[..., dict[str, Any]], row: Callable[..., dict[str, Any
     saved = metric("completed_by_backend", SELECT)
     closed_rate = f'max by(stage,backend) ({metric("completed_by_backend", DIAG)}) / max by(stage,backend) ({metric("diagnostic_wall_seconds", DIAG)} > 0) * 60'
     trial_rate = f'max by(stage,backend) ({metric("completed_by_backend", TRIAL)}) / max by(stage,backend) ({metric("trial_elapsed_seconds", TRIAL)} > 0) * 60'
-    rate = f'max by(stage,backend) (clamp_min(deriv({saved}[15m]), 0) and (changes({saved}[15m]) >= 2) and (resets({saved}[15m]) == 0)) * 60'
+    historical_saved = metric("completed_by_backend", SELECT + ',scope!="household_library"')
+    rate = f'max by(stage,backend) (clamp_min(deriv({historical_saved}[15m]), 0) and (changes({historical_saved}[15m]) >= 2) and (resets({historical_saved}[15m]) == 0)) * 60'
     items.extend([
-        series("Results saved per minute by backend", [(rate, "{{stage}} · {{backend}} · rolling 15 min"), (closed_rate, "{{stage}} · {{backend}} · closed batch average"), (trial_rate, "{{stage}} · {{backend}} · trial elapsed average")], 0, 7, 12, 8, decimals=2,
-               description="New saves only. Rolling 15-minute slope needs two observed advances; closed diagnostic and elapsed trial averages are explicitly named reference series, not live rolling rates or a fleet ETA. Compatible reuse and model-call counts are excluded."),
+        series("Results saved per minute by backend", [(accepted_rate(HOUSE), "Library videos · {{backend}} · original accepted 15 min"), (rate, "{{stage}} · {{backend}} · diagnostic rolling 15 min"), (closed_rate, "{{stage}} · {{backend}} · closed batch average"), (trial_rate, "{{stage}} · {{backend}} · trial elapsed average")], 0, 7, 12, 8, decimals=2,
+               description="Household new saves use original native acceptance times in a fixed 15-minute window and preserve unknown-executor contributions when native acceptance time is known; missing/invalid times withhold the complete window. Attribution migration is not new work. Other-scope rolling slopes need two observed advances; closed diagnostic and elapsed trial averages are explicitly named reference series, not live rolling rates or a fleet ETA. Compatible reuse and model-call counts are excluded."),
         series("Results saved by backend", [(f'max by(stage,backend) ({saved})', "{{stage}} · {{backend}}")], 12, 7, 12, 8, unit="locale",
                description="Deduplicated new saves per stage and backend, not summed across stage units. Closed five-video diagnostics and trial partitions are not additional unique library videos or confirmed highlights."),
     ])

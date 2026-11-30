@@ -13,8 +13,9 @@ import tempfile
 import time
 
 try:
-    from . import pipeline_metrics, source_policy_metrics
+    from . import execution_metrics, pipeline_metrics, source_policy_metrics
 except ImportError:
+    import execution_metrics
     import pipeline_metrics
     import source_policy_metrics
 
@@ -24,6 +25,7 @@ METRIC_NAMES = ('knowledge_index_video_active_workers', 'knowledge_index_video_a
 TIMING_METRICS = ('constraint_observation_available', 'closed_cycle_seconds', 'closed_cycle_outputs', 'closed_cycle_count', 'measured_window_seconds', 'measured_window_start_timestamp_seconds', 'measured_window_end_timestamp_seconds', 'eligible_remaining', 'excluded_remaining', 'conditional_seconds_remaining', 'measured_outputs_per_second', 'queue_asof_timestamp_seconds', 'coordination_idle_seconds', 'allowance_hard_end_timestamp_seconds', 'latest_dispatch_timestamp_seconds', 'renewal_review_timestamp_seconds', 'renewal_owner', 'source_budget_bytes', 'source_rate_limit_bytes_per_second', 'constraint_asof_timestamp_seconds')
 METRIC_NAMES += tuple('knowledge_index_video_'+name for name in TIMING_METRICS)
 METRIC_NAMES += pipeline_metrics.METRIC_NAMES + source_policy_metrics.METRIC_NAMES
+METRIC_NAMES += ('knowledge_index_video_execution_attribution','knowledge_index_video_saved_outputs_per_second','knowledge_index_video_saved_output_rate_available')
 
 OBSERVATION_CONFIG_KEYS = frozenset(('pipeline_observation','pipeline_feeder_progress',
                                     'source_policy_launch_agent','source_policy_observation'))
@@ -159,6 +161,7 @@ def snapshot(config):
     with closing(sqlite3.connect(Path(config['queue']).resolve().as_uri()+'?mode=ro',uri=True)) as db:
         db.execute('BEGIN')
         counts=dict(db.execute('SELECT state,count(*) FROM jobs GROUP BY state'))
+        execution=execution_metrics.read_counts(db,counts.get('complete',0),config.get('_execution_cache'))
         meta={k:json.loads(v) for k,v in db.execute('SELECT key,value FROM metadata')}
         n,duration=db.execute('SELECT count(*),sum(duration_ms)/1000.0 FROM jobs').fetchone()
         strata=remaining_strata(db) if config.get('cycle_measurement') else None
@@ -195,10 +198,13 @@ def snapshot(config):
     if config.get('household_progress'):
         progress_path=Path(config['household_progress'])
         progress=json.loads(progress_path.read_text()) if progress_path.exists() else None
-        active=household_activity(progress,observed)
-        worker_state=household_state(progress,active)
+        try:
+            active=household_activity(progress,observed)
+            worker_state=household_state(progress,active)
+        except (KeyError,TypeError,ValueError):
+            active=None
     legacy_constraints,constraint_status=optional_constraints(config)
-    return {'source_policy':source_policy_metrics.load(config),'constraint_status':constraint_status,'pipeline_observation':pipeline_metrics.load(config),'pipeline_live':pipeline_metrics.live(config,progress,observed),'whole_projection':whole,'strata':strata,'cycle_measurement':cycle_measurement(config),'constraint_measurement':legacy_constraints,'household_new':counts.get('complete',0),'trial_verified_seconds':extent,'ten':ten,'previous_trial':previous,'ten_root':str(Path(config['ten_progress']).parent) if ten else None,'observed':observed,'inventory_observed':meta['inventory_observed'],'queue_updated':meta['registered'],
+    return {'execution_attribution':execution,'source_policy':source_policy_metrics.load(config),'constraint_status':constraint_status,'pipeline_observation':pipeline_metrics.load(config),'pipeline_live':pipeline_metrics.live(config,progress,observed),'whole_projection':whole,'strata':strata,'cycle_measurement':cycle_measurement(config),'constraint_measurement':legacy_constraints,'household_new':counts.get('complete',0),'trial_verified_seconds':extent,'ten':ten,'previous_trial':previous,'ten_root':str(Path(config['ten_progress']).parent) if ten else None,'observed':observed,'inventory_observed':meta['inventory_observed'],'queue_updated':meta['registered'],
             'counts':counts,'eligible':n,'source_seconds':duration,'worker_state':worker_state,
             'diagnostic_end':receipt['ended'],'diagnostic_wall':receipt['elapsed'],
             'diagnostic_new':sum(not r['reused'] for r in jobs),'diagnostic_reused':sum(r['reused'] for r in jobs),
@@ -219,12 +225,10 @@ def household_state(progress,active):
 def household_activity(progress, observed):
     """Closed owned processes are zero; missing/stale observations are unknown."""
     if progress is None:return None
-    workers=progress['workers']
-    if progress.get('all_reaped'):
-        if any(w['alive'] for w in workers):raise ValueError('reaped_worker_conflict')
-        return 0
+    count=pipeline_metrics.observed_local_workers(progress)
+    if progress.get('all_reaped'):return 0
     if not 0<=observed-progress['observed']<=30:return None
-    return sum(bool(w['alive']) for w in workers)
+    return count
 
 
 def render(data):
@@ -261,7 +265,11 @@ def render(data):
     diag={'scope':'five_match_videos','stage':'joint_diagnostic','backend':'mac-cpu'}
     gauge('diagnostic_items','Closed diagnostic outputs; reuse is separate from new work.',[({**diag,'state':state},value) for state,value in [('complete',data['diagnostic_new']),('reused',data['diagnostic_reused']),('failed',0),('withheld',0),('pending',0),('running',0)]])
     gauge('diagnostic_scope_total','Closed diagnostic registered videos.',[(diag,data['diagnostic_new']+data['diagnostic_reused'])])
-    gauge('completed_by_backend','Durable new results; excludes reuse, units remain stage-specific.',[(diag,data['diagnostic_new']),({**base,'backend':'mac-cpu'},data.get('household_new',0))])
+    attribution=data.get('execution_attribution',{'counts':{'unknown':data.get('household_new',0)},'reason':'authority_unavailable'})
+    gauge('completed_by_backend','Durable new results; excludes reuse, units remain stage-specific.',[(diag,data['diagnostic_new'])]+[({**base,'backend':backend},count) for backend,count in sorted(attribution['counts'].items())])
+    gauge('execution_attribution','Accepted output executor binding availability; unknown remains in complete totals.',[({**base,'reason':attribution['reason']},int(attribution['reason'] in ('verified','empty_scope')))])
+    gauge('saved_output_rate_available','Native acceptance times are valid for the complete scope; unknown executors retain their own component.',[(base,int(attribution.get('rate_available',False)))])
+    gauge('saved_outputs_per_second','Current complete outputs in the original native 15-minute acceptance window; unknown executor separate, no attribution-backfill credit.',[({**base,'backend':backend,'basis':'accepted_window','window_seconds':str(attribution['window_seconds'])},count/attribution['window_seconds']) for backend,count in sorted(attribution.get('recent',{}).items())])
     gauge('diagnostic_wall_seconds','Closed diagnostic observed elapsed time.',[(diag,data['diagnostic_wall'])])
     gauge('diagnostic_cpu_seconds','Aggregate supervisor and descendants CPU time.',[(diag,data['diagnostic_cpu'])])
     gauge('diagnostic_peak_rss_bytes','Maximum sampled aggregate RSS.',[(diag,data['diagnostic_peak_rss'])])
@@ -340,9 +348,12 @@ def main():
     p=argparse.ArgumentParser();p.add_argument('--config',type=Path,required=True)
     p.add_argument('--out',type=Path);p.add_argument('--ssh-host')
     p.add_argument('--observability-config',type=Path)
-    a=p.parse_args();data=snapshot(observation_config(json.loads(a.config.read_text()),a.observability_config));text=render(data)
+    p.add_argument('--execution-cache',type=Path,help='Reporter-owned disposable provenance validation cache; parent must exist')
+    a=p.parse_args();config=observation_config(json.loads(a.config.read_text()),a.observability_config)
+    config['_execution_cache']=a.execution_cache
+    data=snapshot(config);text=render(data)
     if a.out:a.out.write_text(text)
     if a.ssh_host:publish(text,a.ssh_host)
-    print(json.dumps({'eligible':data['eligible'],'counts':data['counts'],'diagnostic_new':data['diagnostic_new'],'observed':data['observed']}))
+    print(json.dumps({'eligible':data['eligible'],'counts':data['counts'],'diagnostic_new':data['diagnostic_new'],'observed':data['observed'],'execution_attribution':data['execution_attribution']}))
 
 if __name__=='__main__':main()

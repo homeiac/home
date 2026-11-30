@@ -42,8 +42,9 @@ OPERATORS = {
     "video": Operator(
         "Household video joints and tracks",
         "com.panderosystems.household-video-source / household-video-consumer",
-        "Mac CPU",
+        "Mac + provenance-verified remote CPU",
         "videos",
+        "New evidence · original acceptance window",
     ),
     "actions": Operator(
         "Group action linking",
@@ -249,7 +250,7 @@ def _provider(workloads, key):
             30,
         )
         ttl = 90
-        worker_unit = "Active consumer processes"
+        worker_unit = "Observed local consumer processes"
     elif key == "geometry":
         worker = f"({geo_metric('baseline_active_workers')} + {geo_metric('increment_active_workers')}) and on(job,instance) ({geo_metric('worker_status_unknown')} == 0) and on(job,instance) ({geometry_report_gate()}) and on(job,instance) ({fresh(geo_metric('worker_heartbeat_timestamp_seconds'),120)})"
         ttl = 120

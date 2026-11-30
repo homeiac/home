@@ -21,6 +21,17 @@ STATES = frozenset(("reading_extent", "input_wait", "running", "stopped", "compl
                     "staging", "observing", "dispatching", "failed", "waiting"))
 
 
+def observed_local_workers(progress: dict[str, Any]) -> int:
+    """Count explicit live process observations, not unhandled logical slots."""
+    workers = progress["workers"]
+    if not isinstance(workers, list) or any(not isinstance(w, dict) or type(w.get("alive")) is not bool for w in workers):
+        raise ValueError("worker_observation")
+    count = sum(w["alive"] for w in workers)
+    if progress.get("all_reaped") and count:
+        raise ValueError("reaped_worker_conflict")
+    return count
+
+
 def live(config: dict[str, Any], consumer: dict[str, Any] | None, observed: float) -> dict[str, Any]:
     """Read aggregate native progress only; never infer readiness from job claims."""
     feeder = None
@@ -35,7 +46,8 @@ def live(config: dict[str, Any], consumer: dict[str, Any] | None, observed: floa
         item = {"reason": "invalid" if component == "feeder" and invalid_feeder else "missing"}
         if progress is not None:
             try:
-                stamp, count = progress["observed"], progress[field]
+                stamp = progress["observed"]
+                count = observed_local_workers(progress) if component == "consumer" else progress[field]
                 if type(stamp) not in (int, float) or not math.isfinite(stamp) or stamp < 0:
                     raise ValueError("clock")
                 if type(count) is not int or count < 0:
