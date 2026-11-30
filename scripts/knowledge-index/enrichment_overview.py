@@ -1,6 +1,7 @@
 """Grafana executive and per-workload views over private producers' aggregate telemetry."""
 
 from dataclasses import dataclass
+from copy import deepcopy
 
 HOME = "/d/knowledge-index/knowledge-index"
 GROUP = "/d/group-action-tuning/photo-group-action-tuning"
@@ -351,9 +352,50 @@ def chart(series, ident, title, queries, x, y, unit, description, link):
     return p
 
 
-def mini(panel, row, series, w, start, y, expanded):
+def photo_layout(section, template, *, preserve_titles=False):
+    """Use the actual photo row for the eight primary panels; keep native data bindings."""
+    row_y = section[0]["gridPos"]["y"]
+    template_y = template[0]["gridPos"]["y"]
+    for position, (panel, original) in enumerate(zip(section[1:9], template[1:9])):
+        if not preserve_titles:
+            # Reported producer windows vary by workload.
+            panel["title"] = original["title"].split(" (")[0] if position == 6 else original["title"]
+        grid = dict(original["gridPos"])
+        grid["y"] += row_y - template_y
+        panel["gridPos"] = grid
+        panel["options"] = deepcopy(original["options"])
+        if position == 5:
+            for field in ("thresholds","color"):
+                panel["fieldConfig"]["defaults"][field] = deepcopy(original["fieldConfig"]["defaults"][field])
+    return section
+
+
+def remote_geometry_series(metric, accepted_only=False):
+    labels = 'compatibility="accepted"' if accepted_only else ""
+    raw = geo_metric(metric, labels)
+    gate = geometry_fleet_gate() if accepted_only else (
+        f"{geometry_report_gate()} and on(job,instance) ({geo_metric('remote_status_known')} == 1) "
+        f"and on(job,instance) ({geo_metric('remote_verification_errors')} == 0)"
+    )
+    return f'label_replace(({raw} and on(job,instance) ({gate})), "profile_short","$1","profile","(.{{8}}).*")'
+
+
+def result_targets(work, cumulative=False):
+    expression = work.totals if cumulative else work.rates
+    if work.key == "geometry":
+        return [
+            (expression, "Mac CPU · selected base"),
+            (remote_geometry_series("remote_verified_outputs" if cumulative else "remote_cold_unique_sources_per_second", True)
+             + ("" if cumulative else " * 60"), "{{backend}} · accepted profile {{profile_short}}"),
+        ]
+    if work.key == "caption" and cumulative:
+        return [(expression, "All workers · captions verified in Immich")]
+    return [(expression or EMPTY, work.legend)]
+
+
+def mini(panel, row, series, w, start, y, template):
     head = row(f"{w.title} · {w.unit}", y)
-    head.update(id=start, collapsed=not expanded)
+    head.update(id=start, collapsed=False)
     opts = []
     titles = ("Fleet processed", "Fleet remaining", "Fleet completion", "Base failed or unknown",
               "Base queue drain estimate", "Last observation") if w.key == "geometry" else STAT_TITLES
@@ -379,13 +421,9 @@ def mini(panel, row, series, w, start, y, expanded):
             (w.totals, "Cumulative output", f"suffix: {w.unit}"),
         )
     ):
-        targets = [(metric or EMPTY, w.legend)]
-        if w.key == "geometry":
-            if i == 0:
-                title = "Selected base · newly processed photos per minute"
-            else:
-                title = "Processed photos · fleet and selected base"
-                targets.append((w.done, "Accepted fleet union · unique source/versions"))
+        targets = result_targets(w, cumulative=bool(i))
+        if w.key == "geometry" and i == 1:
+            targets.append((w.done, "Accepted fleet union · unique source/versions"))
         opts.append(
             chart(
                 series,
@@ -401,15 +439,9 @@ def mini(panel, row, series, w, start, y, expanded):
             )
         )
     if w.key == "geometry":
-        remote = geo_metric("remote_verified_outputs")
-        # Preserve the full profile dimension; abbreviate the legend only.
-        outputs = (
-            f'label_replace(({remote} and on(job,instance) ({geometry_report_gate()}) and on(job,instance) '
-            f'({geo_metric("remote_status_known")} == 1) and on(job,instance) ({geo_metric("remote_verification_errors")} == 0)), '
-            '"profile_short","$1","profile","(.{8}).*")'
-        )
+        outputs = remote_geometry_series("remote_verified_outputs")
         opts.append(chart(series, start+9, "Verified remote outputs by source node and profile",
-                          [(outputs, "{{backend}} · {{compatibility}} · {{profile_short}}")], 0, y+14,
+                          [(outputs, "{{backend}} · {{compatibility}} · {{profile_short}}")], 0, y+12,
                           "suffix: photos", "Each line counts verified source/versions for its node and profile. "
                           "The same source can occur on more than one line. Fleet coverage uses the deduplicated accepted union.", w.link))
         opts.append(stat_card(panel, start+10, "Fleet accounting · current inventory",
@@ -417,14 +449,27 @@ def mini(panel, row, series, w, start, y, expanded):
                                (w.totals, "Selected base · ready"),
                                (w.done, "Fleet · accepted unique"),
                                (f"max({geo_metric('fleet_overlapping_source_versions')} and on(job,instance) ({geometry_fleet_gate()}))", "Overlap · source/versions")],
-                              12, y+14, "locale", "Overlap counts source/versions credited by multiple accepted contributors. "
+                              12, y+12, "locale", "Overlap counts source/versions credited by multiple accepted contributors. "
                               "Unknown remote proof withholds the union and overlap. The base and inventory remain independently observable.",
                               w.link, width=12))
-        return [head, *opts], 22
-    if expanded:
-        return [head, *opts], 14
-    head["panels"] = opts
-    return [head], 1
+    if w.key == "downstream":
+        prefix = "knowledge_index_action_backfill_"
+        observed = maximum(prefix + "exporter_observed_timestamp_seconds")
+        valid = f" and on() ({maximum(prefix+'incremental_readback_success')} == 1) and on() ({fresh(observed)})"
+        opts.append(stat_card(panel, start+9, "Retained local projection", [
+            (maximum(prefix+"incremental_sources")+valid, "Sources"),
+            (maximum(prefix+"incremental_video_sources")+valid, "Video sources"),
+            (maximum(prefix+"incremental_rows")+valid, "Evidence rows"),
+        ], 0, y+12, "locale", "Independent local SQLite readback including the historical bootstrap. "
+           "Retained sources and rows have different units and may include sources requiring access revalidation.", w.link, width=12))
+    if not w.rates or not w.totals:
+        note = panel("text", "Backend history availability", [], 0, y+12, 24, 3,
+                     extra={"options":{"mode":"markdown","content":w.notes+" The producer has no cumulative per-backend output series for this snapshot."}})
+        note["id"] = start+9
+        opts.append(note)
+    section = photo_layout([head, *opts], template)
+    height = max(p["gridPos"]["y"] + p["gridPos"]["h"] for p in section) - y
+    return section, height
 
 
 def other_workloads():
@@ -491,7 +536,26 @@ def other_workloads():
         "/d/immich-waffles/waffles-c2b7-immich-pet-tagger?var-run=historical-waffles",
         "Historical Waffles production queue. Test and burst runs are excluded. Completed photo checks include valid negatives.",
     )
-    return [captionwork, audios, pets]
+    return [captionwork, audios, pets, downstream()]
+
+
+def downstream():
+    prefix = "knowledge_index_action_backfill_"
+    observed = maximum(prefix + "exporter_observed_timestamp_seconds")
+    checked = maximum(prefix + "incremental_readback_success")
+    valid = f"({checked} == 1) and on() ({fresh(observed, 180)})"
+    batches = prefix + "incremental_batches"
+    stamp = maximum(prefix + "incremental_updated_timestamp_seconds")
+    return Work(
+        "downstream", "Downstream action backfill · local evidence projection", "batches",
+        f"max({batches}) and on() ({valid})", "", "", "", stamp,
+        f"({paced(batches, observed)}) and on() ({valid})", f"max({batches}) and on() ({valid})",
+        "Local projection · all workers", HOME + "?viewPanel=9292",
+        "Each distinct batch is a committed local projection read back from SQLite. "
+        "The producer has no measured whole-library execution queue, eligible batch denominator, failure set or backend split. "
+        "Saved batches can contain several sources; rows are not canonical publications.",
+        unavailable="No measured library queue", freshness_label="Last batch commit",
+    )
 
 
 def host_queries():
@@ -510,7 +574,7 @@ def host_queries():
     ]
 
 
-def top(panel, row, series, works):
+def top(panel, row, series, works, template):
     first = row("Executive summary · enrichment and compute", 0)
     first["id"] = 9100
     result = [first]
@@ -550,6 +614,17 @@ def top(panel, row, series, works):
                 HOME + "?viewPanel=9100",
             )
         )
+    # Keep the primary charts in the reference order. Each line is workload/backend scoped;
+    # use only photos here so a video, face or derived row never becomes a unit of photo work.
+    group = next(w for w in leaders if w.key == "actions")
+    for n in (0, 1):
+        pairs = [(q, "Photo joints · " + label) for q,label in result_targets(photo, cumulative=bool(n))]
+        pairs.extend((q, "Group actions · " + label) for q,label in result_targets(group, cumulative=bool(n)))
+        result.append(chart(series, 9120+n, "Photo results", pairs, n*12, 5,
+                            "suffix: photos" if n else "suffix: photos/min",
+                            "Photos only. Each trace represents one workload and backend and may overlap other traces. "
+                            "Group saves use the fifteen-minute window; photo geometry uses its published five-minute window.", HOME+"?viewPanel=9147"))
+    photo_layout(result, template)
     result.append(
         chart(
             series,
@@ -736,13 +811,17 @@ def top(panel, row, series, works):
         HOME + "?viewPanel=9108",
         width=12,
     )
-    return result + [info, limits, share]
+    extra = result[9:] + [info, limits, share]
+    # Preserve existing physical utilization, completion, occupancy and constraint drilldown IDs.
+    for item in extra:
+        item["gridPos"]["y"] += 6
+    return result[:9] + extra
 
 
-def prepend(layout, panel, row, series, shift):
+def prepend(layout, panel, row, series, shift, template):
     works = workloads() + other_workloads()
-    overview = top(panel, row, series, works)
-    y = 25
+    overview = top(panel, row, series, works, template)
+    y = max(p["gridPos"]["y"] + p["gridPos"]["h"] for p in overview)
     has_video_row = any(
         p["id"] == 301 and p["type"] == "row"
         for p in layout
@@ -757,7 +836,7 @@ def prepend(layout, panel, row, series, shift):
             w,
             9140 + i * 12,
             y,
-            expanded=w.key in ("actions", "geometry"),
+            template=template,
         )
         y += h
         overview.extend(items)

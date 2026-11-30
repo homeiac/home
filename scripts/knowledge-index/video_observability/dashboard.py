@@ -71,7 +71,7 @@ def build(panel: Callable[..., dict[str, Any]], row: Callable[..., dict[str, Any
     ]
     for index, (title, expr, unit, description) in enumerate(cards):
         p = stat(title, expr, index * 4, 1, w=4, h=6, unit=unit, legend="{{stage}}",
-                 description=description, decimals=1 if unit == "percentunit" else 0,
+                 description=description, decimals=1 if unit == "percentunit" or title == "Time to drain queue" else 0,
                  extra_opts={"textMode": "value_and_name", "orientation": "vertical"})
         p["targets"][0].update(instant=True, range=False)
         p["fieldConfig"]["defaults"]["noValue"] = "Unavailable · no current report"
@@ -100,7 +100,7 @@ def build(panel: Callable[..., dict[str, Any]], row: Callable[..., dict[str, Any
         "**Scope:** `temporal_evidence` = authenticated household-video inventory; `joint_diagnostic` = closed five-Cricket-video batch; "
         "`person_joint` = bounded cached-partition trial; `retained_person_partitions` = saved person-stage partitions from that trial, not completed joints. Their denominators differ. **No reviewed four/six/wicket or canonical-publication completion is claimed.**\n\n"
         "The queue can be source-blocked while a cached trial runs. Current queue/worker occupancy requires an exporter report within 90 seconds; historical batch counts retain their as-of timestamps. Missing values mean unavailable, not zero. "
-        "Fifteen-minute rate needs two observed advances; short/closed runs can lack enough history. Whole-library ETA remains unavailable; eligible-short conditional projections and their measured denominators/constraints appear below. "
+        "Fifteen-minute rate needs two observed advances; short/closed runs can lack enough history. The whole-library projection estimates queue drain; time to usable evidence for every video is still unknown. Eligible-short conditional projections and their measured denominators/constraints appear below. "
         "The diagnostic finish is a closed snapshot, not a live worker heartbeat. Reserved photo/GPU floors are not released by idle video workers."
     )
     items.append(panel("text", "Video scope, modes and unavailable measurements", [], 0, 15, 24, 4,

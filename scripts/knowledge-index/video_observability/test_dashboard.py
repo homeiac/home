@@ -15,6 +15,7 @@ def test_video_overview_layout_preserves_existing_bookmarks() -> None:
     assert sum(p["title"] == title for p in panels) == 1
     assert sum(p["id"] == 301 and p["type"] == "row" for p in panels) == 1
     start = next(index for index, panel in enumerate(panels) if panel["title"] == title)
+    reference = [next(p for p in panels if p["id"] == panel_id) for panel_id in (248,249,250,251,252,253,273,274)]
     panels = panels[start:]
     row_y = panels[0]["gridPos"]["y"]
     cards = panels[1:7]
@@ -28,7 +29,12 @@ def test_video_overview_layout_preserves_existing_bookmarks() -> None:
     assert [p["title"] for p in panels[7:9]] == [
         "Results saved per minute by backend", "Results saved by backend"]
     assert [p["gridPos"]["x"] for p in panels[7:9]] == [0, 12]
-    assert all(p["gridPos"]["y"] == row_y + 7 and p["gridPos"]["w"] == 12 for p in panels[7:9])
+    assert all(p["gridPos"]["y"] == row_y + 5 and p["gridPos"]["w"] == 12 for p in panels[7:9])
+    for actual, original in zip(panels[1:9], reference):
+        assert actual["gridPos"]["h"] == original["gridPos"]["h"]
+        assert actual["options"] == original["options"]
+    assert panels[9]["gridPos"]["y"] == row_y + 12
+    assert panels[5]["fieldConfig"]["defaults"]["decimals"] == 1
     content = panels[9]["options"]["content"]
     assert all(unit in content for unit in ("household", "five-Cricket-video", "partitions", "not completed joints"))
     assert "No reviewed four/six/wicket or canonical-publication completion is claimed" in content

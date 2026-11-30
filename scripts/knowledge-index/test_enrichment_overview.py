@@ -1,4 +1,4 @@
-"""Test the generated Grafana contract, including collapsed workload rows."""
+"""Test the generated Grafana contract, including each expanded workload row."""
 
 import json
 import pathlib
@@ -20,6 +20,8 @@ class OverviewTest(unittest.TestCase):
 
     def test_all_original_panels_preserved_with_distinct_new_ids(self):
         self.assertEqual(self.top[0]["id"], 9100)
+        self.assertEqual(self.all[301]["type"], "row")
+        self.assertNotIn(9164, self.all, "Household video already has its native workload row")
         self.assertIn(247, self.all)
         self.assertIn(274, self.all)
         self.assertEqual(
@@ -50,6 +52,29 @@ class OverviewTest(unittest.TestCase):
                     for t in p["targets"]
                 )
             )
+
+    def test_primary_sections_match_the_open_photo_reference(self):
+        reference = [self.all[i] for i in (248,249,250,251,252,253,273,274)]
+        rows = [p for p in self.top if p["id"] == 9100 or 9140 <= p["id"] < 9700 and p["type"] == "row"]
+        self.assertTrue(any("Downstream action backfill" in p["title"] for p in rows))
+        for row in rows:
+            with self.subTest(row=row["title"]):
+                self.assertFalse(row["collapsed"])
+                self.assertFalse(row["panels"])
+                idx = self.top.index(row)
+                for i, (actual, origin) in enumerate(zip(self.top[idx+1:idx+9], reference)):
+                    self.assertEqual(actual["title"], origin["title"].split(" (")[0] if i == 6 else origin["title"])
+                    for axis in ("w", "h", "x"):
+                        self.assertEqual(actual["gridPos"][axis], origin["gridPos"][axis])
+                    self.assertEqual(actual["gridPos"]["y"] - row["gridPos"]["y"],
+                                     origin["gridPos"]["y"] - self.all[247]["gridPos"]["y"])
+                    self.assertEqual(actual["options"], origin["options"])
+                self.assertEqual(self.top[idx+6]["fieldConfig"]["defaults"]["thresholds"],
+                                 reference[5]["fieldConfig"]["defaults"]["thresholds"])
+        by_backend = self.all[9147]["targets"]
+        self.assertTrue(any("remote_cold_unique_sources_per_second" in t["expr"] for t in by_backend))
+        self.assertTrue(any("cold_unique_sources_per_second" in t["expr"] for t in by_backend))
+        self.assertIn("All workers", self.all[9256]["targets"][0]["legendFormat"])
 
     def test_utilization_uses_physical_host_device_scope_and_fresh_mac_samples(self):
         panel = self.all[9108]
