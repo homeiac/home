@@ -13,7 +13,7 @@ python3 scripts/perf/workload.py check-execution \
 
 python3 scripts/perf/workload.py check-dashboard-layout \
   --dashboard /absolute/private/served-dashboard.json \
-  --row-title 'Video processing · Cricket and household temporal evidence'
+  --row-title 'Video processing · household library temporal evidence'
 ```
 
 Use an actual current cutoff, not the illustrative timestamp above. Preserve the
