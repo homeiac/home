@@ -49,7 +49,12 @@ def build(panel: Callable[..., dict[str, Any]], row: Callable[..., dict[str, Any
     age = union(f'time() - max by(stage) ({metric("progress_timestamp_seconds", HOUSE)})',
                 f'time() - max by(stage) ({metric("diagnostic_end_timestamp_seconds", DIAG)})',
                 f'time() - max by(stage) ({metric("trial_last_durable_progress_timestamp_seconds", TRIAL)})')
-    eta = f'max by(stage) ({metric("eta_available", HOUSE)})'
+    eta_terms = [f'label_replace(max({metric("eta_available", HOUSE)}), "stage", "Whole library", "", "")']
+    for basis, label in (("active_cycles", "Eligible short · active time"), ("elapsed_window", "Eligible short · including gaps")):
+        selector = HOUSE + f',stratum="short_bounded",objective="terminal_disposition",basis="{basis}"'
+        estimate = metric("conditional_seconds_remaining", selector)
+        eta_terms.append(current(f'label_replace(max({estimate}), "stage", "{label}", "", "")'))
+    eta = union(*eta_terms)
     items = [row("Video processing · Cricket and household temporal evidence", 0)]
     common = "Units are separate: household videos, closed diagnostic videos, and current trial partitions. These are evidence-stage saves, not reviewed highlights or canonical publication."
     cards = [
@@ -57,7 +62,7 @@ def build(panel: Callable[..., dict[str, Any]], row: Callable[..., dict[str, Any
         ("Items queued, running or blocked", pending, "locale", "Includes source-blocked household jobs. Current queue/occupancy is withheld if exporter age exceeds 90 seconds; missing is not zero. Trial partitions and closed diagnostic videos retain separate scopes. " + common),
         ("Stage completion", f'({done}) / on(stage) ({scope} > 0)', "percentunit", "Complete/reused over the registered stage scope, including failed/withheld. Unknown scope is unavailable, never 100%. " + common),
         ("Failed or withheld", failures, "locale", "Known dispositions only; missing telemetry remains unavailable. " + common),
-        ("Time to drain queue", eta, "none", "No representative sustained library rate yet. Closed diagnostic and bounded partition-trial states are explicit; neither supports a fleet finish-time prediction."),
+        ("Time to drain queue", eta, "s", "Whole-library ETA remains unavailable. Eligible-short values are conditional terminal-drain projections: active_cycles excludes administrative idle; elapsed_window includes gaps within the measured window. Positive duration <=31,000ms and size <=67,108,864 bytes. Assumes measured mix/profile and renewed allowance. Not a calendar commitment or guaranteed useful completion; long/large/unknown sources are excluded. See timing, cutoff and constraints below."),
         ("Last durable progress", age, "s", "Queue registration/progress, diagnostic finish and last durable trial save have distinct meanings. This is not exporter heartbeat; old closed-batch times remain visible."),
     ]
     for index, (title, expr, unit, description) in enumerate(cards):
@@ -91,7 +96,7 @@ def build(panel: Callable[..., dict[str, Any]], row: Callable[..., dict[str, Any
         "**Scope:** `temporal_evidence` = authenticated household-video inventory; `joint_diagnostic` = closed five-Cricket-video batch; "
         "`person_joint` = bounded cached-partition trial; `retained_person_partitions` = saved person-stage partitions from that trial, not completed joints. Their denominators differ. **No reviewed four/six/wicket or canonical-publication completion is claimed.**\n\n"
         "The queue can be source-blocked while a cached trial runs. Current queue/worker occupancy requires an exporter report within 90 seconds; historical batch counts retain their as-of timestamps. Missing values mean unavailable, not zero. "
-        "Fifteen-minute rate needs two observed advances; short/closed runs can lack enough history. ETA stays unavailable without a representative live rate. "
+        "Fifteen-minute rate needs two observed advances; short/closed runs can lack enough history. Whole-library ETA remains unavailable; eligible-short conditional projections and their measured denominators/constraints appear below. "
         "The diagnostic finish is a closed snapshot, not a live worker heartbeat. Reserved photo/GPU floors are not released by idle video workers."
     )
     items.append(panel("text", "Video scope, modes and unavailable measurements", [], 0, 15, 24, 4,
@@ -117,6 +122,8 @@ def build(panel: Callable[..., dict[str, Any]], row: Callable[..., dict[str, Any
         detail("Library queue · actual states", [(current(f'max by(state) ({metric("items", HOUSE)})'), "{{state}}")], 12, 24, width=12,
                description="Source blocked, metadata withheld, pending, running, reused, complete and failed remain distinct."),
     ])
+    from .cycle_dashboard import build as cycle_details
+    items.extend(cycle_details(detail, panel))
     for item in items:
         if item["title"] == "Video workers · desired / alive / CPU busy":
             item["fieldConfig"]["overrides"].append({"matcher": {"id": "byName", "options": "Trial state"}, "properties": [{"id": "mappings", "value": [{"type": "value", "options": {"0": {"text": "Open"}, "1": {"text": "Closed"}}}]}]})
