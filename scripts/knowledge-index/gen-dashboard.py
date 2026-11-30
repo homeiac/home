@@ -9,6 +9,7 @@ import hashlib
 import json
 from pathlib import Path
 from immich_dashboard import add_graph
+from video_observability.dashboard import build as video_processing_overview
 
 DS = {"type": "prometheus", "uid": "prometheus"}
 INST = '{instance=~"$instance"}'
@@ -600,7 +601,11 @@ def panels():
                  + shift(audio, RECONCILIATION_HEIGHT + VIDEO_TUNING_HEIGHT)
                  + shift(all_panels, RECONCILIATION_HEIGHT + VIDEO_TUNING_HEIGHT + AUDIO_STORY_HEIGHT))
     recovery_height = max(p['gridPos']['y'] + p['gridPos']['h'] for p in recovery)
-    return recovery + shift(processing + shift(remaining, processing_height), recovery_height)
+    from enrichment_overview import prepend
+    existing = recovery + shift(processing + shift(remaining, processing_height), recovery_height)
+    video = video_processing_overview(_panel, row, stat, series)
+    video_height = max(p["gridPos"]["y"] + p["gridPos"]["h"] for p in video)
+    return prepend(video + shift(existing, video_height), _panel, row, series, shift)
 
 
 def caption_recovery_panels():

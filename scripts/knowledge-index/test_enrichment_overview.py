@@ -1,0 +1,81 @@
+"""Test the generated Grafana contract, including collapsed workload rows."""
+
+import json
+import pathlib
+import unittest
+
+
+class OverviewTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        repo = pathlib.Path(__file__).resolve().parents[2]
+        path = (
+            repo
+            / "gitops/clusters/homelab/apps/photo-enrichment/knowledge-index-dashboard.yaml"
+        )
+        cls.top = json.loads(path.read_text().split("  knowledge-index.json: |")[1])[
+            "panels"
+        ]
+        cls.all = {p["id"]: p for row in cls.top for p in [row, *row.get("panels", [])]}
+
+    def test_all_original_panels_preserved_with_distinct_new_ids(self):
+        self.assertEqual(self.top[0]["id"], 9100)
+        self.assertIn(247, self.all)
+        self.assertIn(274, self.all)
+        self.assertEqual(
+            len(self.all), sum(1 + len(p.get("panels", [])) for p in self.top)
+        )
+
+    def test_mini_rows_have_six_stats_two_graphs_and_independent_scopes(self):
+        rows = [p for p in self.top if p["type"] == "row" and 9140 <= p["id"] < 9700]
+        self.assertGreaterEqual(len(rows), 10)
+        for row in rows:
+            cards = [self.all[row["id"] + i] for i in range(1, 9)]
+            self.assertEqual(
+                [p["type"] for p in cards], ["stat"] * 6 + ["timeseries"] * 2
+            )
+            self.assertEqual(
+                [p["gridPos"]["x"] for p in cards[:6]], [0, 4, 8, 12, 16, 20]
+            )
+            self.assertTrue(
+                all(
+                    "$photo_stage" not in t["expr"] for p in cards for t in p["targets"]
+                )
+            )
+            self.assertTrue(all(t["instant"] for p in cards[:6] for t in p["targets"]))
+            self.assertTrue(
+                all(
+                    "vector(-1)" not in t["expr"]
+                    for p in cards[6:]
+                    for t in p["targets"]
+                )
+            )
+
+    def test_utilization_uses_physical_host_device_scope_and_fresh_mac_samples(self):
+        panel = self.all[9108]
+        cpu, rtx, mac_cpu, mac_gpu = [t["expr"] for t in panel["targets"]]
+        self.assertIn('job="proxmox-node-exporter"', cpu)
+        self.assertIn('Hostname="k3s-vm-pumped-piglet-gpu"', rtx)
+        for q in (mac_cpu, mac_gpu):
+            self.assertIn("enrichment_report_timestamp_seconds", q)
+            self.assertNotIn("or vector(0)", q)
+        self.assertIn(
+            "photo_geometry_fleet_unique_eligible_source_versions",
+            self.all[9101]["targets"][0]["expr"],
+        )
+
+    def test_photo_input_read_time_and_observation_duration_are_distinct(self):
+        targets = {t["legendFormat"]: t["expr"] for t in self.all[9113]["targets"]}
+        for label, metric in (
+            ("Reading inputs · % of measured worker time", "photo_geometry_source_read_fraction"),
+            ("Input read · summed worker s", "photo_geometry_source_read_window_seconds"),
+            ("Observation window · s", "photo_geometry_rate_window_seconds"),
+            ("Workers with unknown status", "photo_geometry_worker_status_unknown"),
+        ):
+            self.assertIn(metric, targets[label])
+            self.assertIn("photo_geometry_scope_fresh", targets[label])
+        self.assertNotIn("worker_heartbeat", targets["Workers with unknown status"])
+        self.assertIn("worker_heartbeat", targets["Verified active baseline workers"])
+
+    def test_dashboard_fits_kubernetes_configmap_limit(self):
+        self.assertLess(len(json.dumps(self.top, indent=2).encode()), 1024 * 1024)

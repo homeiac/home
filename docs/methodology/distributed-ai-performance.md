@@ -715,6 +715,63 @@ flowchart LR
 
 This is the adapter contract for new work. Propagate the parent context to a separate writer. A retry gets a fresh attempt span. Store trace and asset IDs in private evidence; export bounded metric labels. [Field dictionary](../reference/workload-telemetry.md)
 
+### Required workload dashboard
+
+Every workload must have a discoverable section in the shared dashboard or a linked
+workload dashboard, including work that is not undergoing capacity tuning. Define
+its scope, units, stage/state accounting, producer and dashboard owner during
+planning. Deliver the reporting alongside the executing workload, and include its
+direct URL in progress updates. A private journal, local OTel capture or historical
+experiment panel does not establish current operational visibility.
+
+Use the following overview contract; the photo processing section is an example,
+not a requirement to reuse photo counters, schemas or its exact layout.
+
+| Required view | Meaning and accounting |
+| --- | --- |
+| Scope and mode | Workload/run, stage, source/profile generation, eligible total and coverage; identify live queue, finite batch, evaluation or synthetic execution. Separate unknown eligibility and unprocessed scope. |
+| Completed and reused | Durable stage completions and compatible reuse separately; label their unit and verification level. Show independently verified publication separately where required. Retries and replay are not new useful production. |
+| Pending and running | Queued, running and prerequisite-blocked work by stage, with pause/drain/closed state. Include failed and withheld dispositions separately; do not silently remove them from the denominator. |
+| Completion and coverage | State the denominator, whether the percentage means useful completion or terminal disposition, and whether the scope is partial. Missing/zero denominator means unavailable, not 100%. Never sum photos, minutes, frames, faces and highlights into one completion percentage. |
+| Useful throughput and backend totals | Saved useful results per minute over a stated window and cumulative deduplicated totals, attributed to actual stage/backend. Show reuse, retries, evaluation and failed/withheld counts separately. Preserve valid-negative versus positive-result meaning. |
+| Queue drain and finish objective | Remaining work, applicable combined useful rate, projection timestamp and assumptions. Reuse the shared completion-objective calculation for qualification comparisons. A paused, closed, zero-rate, stale or insufficiently measured run must show the actual state and an unavailable reason instead of a fabricated ETA. Distinguish terminal queue drain from useful-output completion. |
+| Freshness and health | Producer observation age, last useful progress and declared freshness threshold; distinguish stale, missing, no progress and measured zero. An exporter heartbeat alone does not establish workload progress. |
+| Allocation and tuning | Protected configured/reserved floors, desired and actual worker counts, request duty and momentary busy/in-flight occupancy separately; an idle slot is not a released reservation. Include peer reservations and baseline, tested, rejected and selected settings with before/after useful output, quality and latency/error evidence when tuning occurs. Preserve the original comparison window and receipt links. |
+
+For continuous services, use their registered request units, outstanding work,
+availability, latency/error/freshness objectives and useful service rate. Mark finite
+completion percentage or drain ETA not applicable with a reason; do not invent a
+backfill. For finite or development-only runs, retain the observed batch scope,
+mode, finish time and last measurements as a clearly closed snapshot. Do not call
+that a live production queue or publish synthetic counters into production series.
+An unavailable metric remains visible with its reason and owned next step.
+
+Read existing native checkpoints/receipts through workload adapters. Dashboards are
+derived views, not another canonical store, inference trigger or semantic validator.
+For media, frame extraction, joints/tracks, proposed events, reviewed interpretations
+and canonical verified outputs are distinct stages; rendering a chart cannot close
+their native-ID, OpenLABEL, quality or independent-readback gates. Export only
+bounded metric labels and aggregate public evidence; retain source IDs privately.
+
+Dashboard acceptance requires all of the following, scoped to the actual execution:
+
+1. Check exporter/state accounting against the authoritative checkpoint or receipts,
+   including reuse, failure/withholding, missing/stale data and scope reconciliation.
+   Validate the queries/units and reuse existing generators and metrics where sound.
+2. Publish through the existing reviewed GitOps path. Independently read back the
+   served dashboard revision and datasource results, then inspect the rendered
+   section for readable labels, units, status and no misleading no-data defaults.
+3. Save timestamped source/deployment/dashboard revisions, exact queries and filters,
+   observation windows, compared values and freshness in the experiment/checklist
+   receipt. Show an actual progressing or honestly closed/blocked run; do not launch
+   additional work merely to make a chart move. Provide the verified direct link.
+
+Keep source implementation, local checks, dashboard deployment and live verification
+as separate statuses. A failing or missing panel leaves dashboard acceptance open,
+with owner and next action; it cannot be hidden by declaring the workload or its
+tuning complete. This reporting requirement grants no additional media access,
+inference, capacity, publication or deployment authority beyond the user's scope.
+
 ### Media publication gate
 
 ```mermaid
