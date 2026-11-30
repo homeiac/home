@@ -202,6 +202,21 @@ assert 'assets{state="verified"} 1' in recovery_text and 'assets{state="pending"
 assert 'saved_per_minute{backend="Mac Metal"} 0' in recovery_text
 assert f'saved_per_minute{{backend="RTX 3070"}} {1/15}' in recovery_text
 have.update(re.findall(r"^# TYPE (\w+) gauge$", recovery_text, re.M))
+# Independently produced, bounded metric contracts for the executive dashboard.
+executive_text = pathlib.Path(here, "executive_enrichment_metrics.py").read_text()
+import ast
+exporter_calls = [n for n in ast.walk(ast.parse(executive_text)) if isinstance(n, ast.Call)
+                  and isinstance(n.func, ast.Name) and n.func.id == "metric"]
+have.update("knowledge_index_"+n.args[0].value for n in exporter_calls
+            if n.args and isinstance(n.args[0], ast.Constant) and isinstance(n.args[0].value, str))
+have.update({"knowledge_index_mac_host_cpu_percent", "knowledge_index_mac_host_gpu_percent", "knowledge_index_mac_host_memory_pressure_level"})
+# The video workload owner emits these through video_observability/report.py.
+have.update("knowledge_index_video_"+name for name in (
+    "items", "eligible", "progress_timestamp_seconds", "exporter_timestamp_seconds",
+    "completed_by_backend", "trial_progress_timestamp_seconds", "desired_workers",
+    "active_workers", "trial_cpu_active_workers", "trial_guard_stop_timestamp_seconds"))
+have.update({"knowledge_index_photo_age_tag_faces", "knowledge_index_photo_stage_backend_running",
+             "knowledge_index_photo_stage_backend_observed_timestamp_seconds"})
 external = {"node_boot_time_seconds", "nvme_power_cycles_total", "nvme_media_errors_total", "up", "kube_deployment_spec_replicas", "kube_deployment_status_replicas_available"}
 external.update(re.findall(r"f'((?:knowledge_index_luna_)[a-z_]+)(?: |\{)", pathlib.Path(here + "/luna-backfill/host.py").read_text()))
 external.update(re.findall(r"# TYPE (knowledge_index_reconciliation_[a-z_]+) ", pathlib.Path(here + "/luna-backfill/reconciliation.py").read_text()))
@@ -214,7 +229,11 @@ mon = repo + "/gitops/clusters/homelab/infrastructure/monitoring/"
 exprs = []
 d = yaml.safe_load(open(repo + "/gitops/clusters/homelab/apps/photo-enrichment/knowledge-index-dashboard.yaml"))
 j = json.loads(list(d["data"].values())[0])
-for p in j["panels"]:
+def walk(panels):
+    for panel in panels:
+        yield panel
+        yield from walk(panel.get("panels", []))
+for p in walk(j["panels"]):
     exprs += [t["expr"] for t in p.get("targets", [])]
 r = yaml.safe_load(open(mon + "knowledge-index-alerting-rules.yaml"))
 exprs += [x["expr"] for g in r["spec"]["groups"] for x in g["rules"]]

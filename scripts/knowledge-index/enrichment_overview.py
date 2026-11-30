@@ -1,0 +1,713 @@
+"""Grafana executive and per-workload views over private producers' aggregate telemetry."""
+
+from dataclasses import dataclass
+
+HOME = "/d/knowledge-index/knowledge-index"
+GROUP = "/d/group-action-tuning/photo-group-action-tuning"
+PHOTO = "knowledge_index_photo_stage_"
+VIDEO = "knowledge_index_video_"
+MAC = "knowledge_index_mac_host_"
+REPORT = "knowledge_index_enrichment_report_timestamp_seconds"
+EMPTY = "vector(0) unless vector(0)"
+HOSTS = 'job="proxmox-node-exporter",instance=~"pumped-piglet|still-fawn|pve|chief-horse|fun-bedbug"'
+RTX = 'DCGM_FI_DEV_GPU_UTIL{job="nvidia-dcgm-exporter",Hostname="k3s-vm-pumped-piglet-gpu"}'
+HOUSE = 'scope="household_library",stage="temporal_evidence"'
+TRIAL = 'scope="cached_partition_trial",stage="person_joint",backend="mac-cpu"'
+
+
+def select(name, labels=""):
+    return name + ("{" + labels + "}" if labels else "")
+
+
+def maximum(name, labels=""):
+    return "max(" + select(name, labels) + ")"
+
+
+def states(name, labels, pattern):
+    filters = ",".join(x for x in (labels, f'state=~"{pattern}"') if x)
+    return f"sum(max by(state) ({select(name, filters)}))"
+
+
+def fresh(stamp, ttl=180):
+    return f"(({stamp}) > time() - {ttl}) and (({stamp}) <= time() + 5)"
+
+
+def paced(counter, stamp, by="", ttl=180):
+    """A gauge slope needs repeated source advances and a current producer report."""
+    group = f" by({by})" if by else ""
+    window = counter + "[15m]"
+    slope = f"clamp_min(deriv({window}), 0) and (changes({window}) >= 2) and (resets({window}) == 0)"
+    return f"(max{group}({slope}) * 60) and on() ({fresh(stamp, ttl)})"
+
+
+@dataclass(frozen=True)
+class Work:
+    key: str
+    title: str
+    unit: str
+    done: str
+    remaining: str
+    scope: str
+    failed: str
+    stamp: str
+    rates: str
+    totals: str
+    legend: str
+    link: str
+    notes: str
+    eta: str = ""
+    unavailable: str = "Unavailable"
+    freshness_label: str = "Last progress"
+
+
+def stage(
+    key,
+    title,
+    unit,
+    stage_id,
+    link,
+    backend=False,
+    failed="error|failed|withheld|deferred",
+):
+    scope = f'stage="{stage_id}"'
+    items = PHOTO + "items"
+    stamp = maximum(PHOTO + "updated_timestamp_seconds", scope)
+    remaining = states(items, scope, "pending|running")
+    counter = select(
+        PHOTO + ("backend_completed" if backend else "items"),
+        scope if backend else scope + ',state="complete"',
+    )
+    total = f"max by(backend) ({counter})" if backend else f"max({counter})"
+    rates = paced(counter, stamp, "backend" if backend else "")
+    eta = f"(({remaining}) > 0) * 60 / (sum({rates}) > 0)"
+    return Work(
+        key,
+        title,
+        unit,
+        states(items, scope, "complete|reused"),
+        remaining,
+        states(items, scope, ".*"),
+        states(items, scope, failed),
+        stamp,
+        rates,
+        total,
+        "{{backend}}" if backend else "All workers",
+        link,
+        "Current checkpoint dispositions. Reuse contributes to coverage. The throughput chart counts newly completed units.",
+        eta,
+    )
+
+
+def geometry():
+    """A fresh queue can remain source-bound even when the host CPU is lightly loaded."""
+    geo = "photo_geometry_"
+    stamp = maximum(geo + "snapshot_timestamp_seconds")
+    heartbeat = maximum(geo + "worker_heartbeat_timestamp_seconds")
+    valid = f"({maximum(geo+'scope_fresh')} == 1) and on() ({fresh(heartbeat,120)}) and on() ({fresh(stamp,120)})"
+
+    def kept(expr):
+        return f"({expr}) and on() ({valid})"
+
+    def count(pattern):
+        return kept(states(geo + "sources", "", pattern))
+
+    rate = kept(maximum(geo + "cold_unique_sources_per_second") + " * 60")
+    remaining = count("pending|running")
+    return Work(
+        "geometry",
+        "Photo body joints",
+        "photos",
+        count("ready"),
+        remaining,
+        count(".*"),
+        count("failed|unknown"),
+        stamp,
+        rate,
+        count("ready"),
+        "Photo geometry · combined workers",
+        HOME + "?viewPanel=9108",
+        "Ready sources have a retained result for the selected profile. The cold-source rate counts distinct photos, including valid empty detections. These are photos processed, independent of pose count or pose accuracy. Counts expire with the worker/scope report.",
+        f"(({remaining}) > 0) * 60 / (({rate}) > 0)",
+        freshness_label="Last observation",
+    )
+
+
+def workloads():
+    group = stage(
+        "actions", "Group actions", "photos", "library-group-actions", GROUP, True
+    )
+    face = stage(
+        "faces",
+        "Life stage and action",
+        "faces",
+        "library-face-observations",
+        HOME + "?viewPanel=273",
+        True,
+    )
+    ocr = stage(
+        "ocr", "OCR tags", "photos", "library-ocr-tags", HOME + "?viewPanel=254"
+    )
+    # The inventory stage reports no new source-wide backend totals until extraction scales.
+    video_stamp = maximum(VIDEO + "progress_timestamp_seconds", HOUSE)
+    video = Work(
+        "video",
+        "Video joints and tracks",
+        "videos",
+        states(VIDEO + "items", HOUSE, "complete|reused"),
+        states(VIDEO + "items", HOUSE, "pending|running|blocked_source"),
+        maximum(VIDEO + "eligible", HOUSE),
+        states(VIDEO + "items", HOUSE, "failed|withheld_metadata"),
+        video_stamp,
+        paced(
+            select(VIDEO + "completed_by_backend", HOUSE),
+            maximum(VIDEO + "exporter_timestamp_seconds", HOUSE),
+            "backend",
+        ),
+        "max by(backend) (" + select(VIDEO + "completed_by_backend", HOUSE) + ")",
+        "{{backend}}",
+        HOME + "?viewPanel=9107",
+        "Household video inventory. Blocked sources remain in the remainder. Diagnostic and cached trial partitions do not count as household video coverage.",
+        unavailable="Awaiting source and rate",
+    )
+    part = "knowledge_index_participant_"
+    ps = maximum(part + "updated_timestamp_seconds")
+    scanned = select(part + "photos", 'state="scanned"')
+    participant = Work(
+        "participants",
+        "Participant linking",
+        "photos",
+        f"max({scanned})",
+        maximum(part + "photos", 'state="remaining"'),
+        maximum(part + "photos", 'state="total"'),
+        maximum(part + "photos", 'state="failed"'),
+        ps,
+        paced(scanned, ps),
+        f"max({scanned})",
+        "Combined · photos scanned",
+        HOME + "?viewPanel=254",
+        "Counts scanned photos. Confirmed and unresolved participant mentions are separate units. Backend-specific useful saves are unavailable.",
+    )
+    saved = "knowledge_index_saved_action_photos"
+    saved_stamp = maximum("knowledge_index_saved_action_updated_timestamp_seconds")
+    saved_scope = 'backend="saved-evidence",state="reused"'
+    saved_total = "max by(backend) (" + select(saved, saved_scope) + ")"
+    reuse = Work(
+        "reuse",
+        "Saved-action reuse",
+        "photos",
+        f"sum({saved_total})",
+        "",
+        "",
+        "",
+        saved_stamp,
+        paced(select(saved, saved_scope), saved_stamp, "backend"),
+        saved_total,
+        "{{backend}}",
+        GROUP,
+        "Compatible saved face observations reused by the action path. A scoped eligible denominator and failed set are not published by this counter.",
+        unavailable="No residual scope",
+        freshness_label="Last observation",
+    )
+    age = "knowledge_index_photo_age_tag_faces"
+    ag = maximum(PHOTO + "updated_timestamp_seconds", 'stage="library-age-tag-refresh"')
+    agework = Work(
+        "age",
+        "Age-tag refresh",
+        "faces",
+        maximum(age, 'scope="latest",measure="scanned_faces"'),
+        "",
+        maximum(age, 'scope="latest",measure="scanned_faces"'),
+        maximum(age, 'scope="latest",measure="evidence_unknown"'),
+        ag,
+        "",
+        "",
+        "All workers",
+        HOME + "?viewPanel=254&var-photo_stage=library-age-tag-refresh",
+        "A completed metadata refresh. Scanned includes visual-only and unknown results. The withheld card counts insufficient evidence. A fixed snapshot is not a live completion counter.",
+        unavailable="Completed snapshot",
+        freshness_label="Last refresh",
+    )
+    plan = "knowledge_index_action_plan_"
+    planned = Work(
+        "planner",
+        "Residual action planning",
+        "photos",
+        maximum(plan + "photos", 'scope="scanned"'),
+        maximum(plan + "photos", 'scope="residual"'),
+        maximum(plan + "photos", 'scope="pending"'),
+        "",
+        maximum(plan + "cutoff_timestamp_seconds"),
+        "",
+        "",
+        "All workers",
+        GROUP,
+        "Frozen planner cutoff: the first count is photos scanned and the remainder is photos requiring further action evidence. Scanning a photo does not complete its residual actions.",
+        unavailable="Snapshot only",
+        freshness_label="Plan cutoff age",
+    )
+    return [geometry(), group, video, participant, face, reuse, planned, ocr, agework]
+
+
+STAT_TITLES = (
+    "Done or reused",
+    "Remaining",
+    "Completion",
+    "Failed or withheld",
+    "Drain estimate",
+    "Last progress",
+)
+STAT_UNITS = ("locale", "locale", "percent", "locale", "s", "s")
+
+
+def indicators(w):
+    pct = f"100 * ({w.done}) / (({w.scope}) > 0)" if w.done and w.scope else ""
+    return (
+        w.done,
+        w.remaining,
+        pct,
+        w.failed,
+        w.eta,
+        "time() - (" + w.stamp + ")" if w.stamp else "",
+    )
+
+
+def quantity(expr):
+    """Explicitly surface a missing scalar in stat panels; never use this on history."""
+    return f"({expr}) or on() vector(-1)" if expr else "vector(-1)"
+
+
+def stat_card(
+    panel,
+    ident,
+    title,
+    targets,
+    x,
+    y,
+    unit,
+    description,
+    link,
+    width=4,
+    missing="Unavailable",
+):
+    p = panel(
+        "stat",
+        title,
+        [(quantity(q), name) for q, name in targets],
+        x,
+        y,
+        width,
+        5,
+        unit=unit,
+        decimals=1 if unit == "percent" else 0,
+        description=description,
+        extra={
+            "links": [{"title": "Workload details", "url": link}],
+            "options": {
+                "reduceOptions": {"calcs": ["lastNotNull"]},
+                "graphMode": "none",
+                "textMode": "value_and_name",
+                "colorMode": "value",
+                "orientation": "vertical",
+            },
+        },
+    )
+    p["id"] = ident
+    p["fieldConfig"]["defaults"].update(
+        noValue=missing,
+        mappings=[
+            {"type": "value", "options": {"-1": {"text": missing, "color": "text"}}}
+        ],
+    )
+    for t in p["targets"]:
+        t.update(instant=True, range=False)
+    return p
+
+
+def chart(series, ident, title, queries, x, y, unit, description, link):
+    p = series(title, queries, x, y, w=12, h=8, unit=unit, description=description)
+    p.update(id=ident, links=[{"title": "Workload details", "url": link}])
+    p["fieldConfig"]["defaults"]["custom"] = {"spanNulls": False}
+    p["options"]["legend"].update(displayMode="list", placement="bottom")
+    if unit == "percent":
+        p["fieldConfig"]["defaults"].update(min=0, max=100)
+    return p
+
+
+def mini(panel, row, series, w, start, y, expanded):
+    head = row(f"{w.title} · {w.unit}", y)
+    head.update(id=start, collapsed=not expanded)
+    opts = []
+    for i, (q, title, unit) in enumerate(zip(indicators(w), STAT_TITLES, STAT_UNITS)):
+        title = w.freshness_label if i == 5 else title
+        opts.append(
+            stat_card(
+                panel,
+                start + 1 + i,
+                title,
+                [(q, w.unit if i < 2 or i == 3 else w.title)],
+                i * 4,
+                y + 1,
+                unit,
+                w.notes,
+                w.link,
+                missing=w.unavailable if i == 4 else "Unavailable",
+            )
+        )
+    for i, (metric, title, unit) in enumerate(
+        (
+            (w.rates, "Useful outputs per minute", f"suffix: {w.unit}/min"),
+            (w.totals, "Cumulative output", f"suffix: {w.unit}"),
+        )
+    ):
+        opts.append(
+            chart(
+                series,
+                start + 7 + i,
+                title,
+                [(metric or EMPTY, w.legend)],
+                i * 12,
+                y + 6,
+                unit,
+                w.notes
+                + " No line means this stage has no eligible samples for the selected window.",
+                w.link,
+            )
+        )
+    if expanded:
+        return [head, *opts], 14
+    head["panels"] = opts
+    return [head], 1
+
+
+def other_workloads():
+    caption = "knowledge_index_caption_recovery_"
+    count = caption + "assets"
+    snapshot = maximum(caption + "snapshot_seconds")
+    captionwork = Work(
+        "caption",
+        "Basic-caption recovery",
+        "photos",
+        states(count, "", "verified|already_described"),
+        states(count, "", "pending|generated|queued"),
+        states(count, "", ".*"),
+        states(count, "", "error|excluded"),
+        snapshot,
+        "max by(backend) (" + caption + "saved_per_minute)",
+        maximum(count, 'state="verified"'),
+        "{{backend}}",
+        HOME + "?viewPanel=280",
+        "Frozen recovery cohort. The rate counts saved answers per backend. Cumulative verification counts Immich readbacks across all workers.",
+    )
+    audio = "knowledge_index_audio_"
+    audio_done = states(
+        audio + "jobs", 'stage="audio"', "speech|no_audio|no_speech|skipped"
+    )
+    audios = Work(
+        "audio",
+        "Video audio analysis",
+        "videos",
+        audio_done,
+        states(audio + "jobs", 'stage="audio"', "pending|inflight"),
+        maximum(audio + "eligible"),
+        states(audio + "jobs", 'stage="audio"', "error|uncertain_speech"),
+        maximum(audio + "updated_timestamp_seconds"),
+        "max by(backend) (rate(knowledge_index_audio_finished_total[15m])) * 60",
+        "max by(backend) (knowledge_index_audio_finished_total)",
+        "{{backend}}",
+        HOME + "?viewPanel=230",
+        "Audio dispositions include valid no-audio and no-speech outcomes. Backend charts count completed analysis attempts and may include retries.",
+    )
+    petscope = 'run="historical-waffles"'
+
+    def petcount(filter):
+        return (
+            "sum(max by(worker,state) ("
+            + select("waffles_jobs", petscope + ',state=~"' + filter + '"')
+            + "))"
+        )
+
+    petmetric = select("waffles_jobs", petscope + ',state="complete"')
+    petstamp = maximum("waffles_queue_report_timestamp_seconds")
+    pets = Work(
+        "pet",
+        "Waffles identification",
+        "photos",
+        petcount("complete"),
+        petcount("pending|running"),
+        petcount(".*"),
+        petcount("failed"),
+        petstamp,
+        paced(petmetric, petstamp, "worker"),
+        "max by(worker) (" + petmetric + ")",
+        "{{worker}}",
+        "/d/immich-waffles/waffles-c2b7-immich-pet-tagger?var-run=historical-waffles",
+        "Historical Waffles production queue. Test and burst runs are excluded. Completed photo checks include valid negatives.",
+    )
+    return [captionwork, audios, pets]
+
+
+def host_queries():
+    current = fresh(maximum(REPORT))
+    return [
+        (
+            f'100 * (1 - avg by(instance) (rate(node_cpu_seconds_total{{{HOSTS},mode="idle"}}[5m]))) and on(instance) (max by(instance)(up{{{HOSTS}}}) == 1)',
+            "{{instance}} CPU",
+        ),
+        (
+            f"max({RTX}) and on() (time() - max(timestamp({RTX})) < 180)",
+            "pumped-piglet RTX 3070",
+        ),
+        (maximum(MAC + "cpu_percent") + " and on() (" + current + ")", "Mac CPU"),
+        (maximum(MAC + "gpu_percent") + " and on() (" + current + ")", "Mac GPU"),
+    ]
+
+
+def top(panel, row, series, works):
+    first = row("Executive summary · enrichment and compute", 0)
+    first["id"] = 9100
+    result = [first]
+    leaders = [w for w in works if w.key in ("geometry", "video", "actions")]
+    titles = (
+        "Saved or reused",
+        "Remaining or blocked",
+        "Completion",
+        "Failed or withheld",
+        "Drain estimate",
+        "Report age",
+    )
+    for i, title in enumerate(titles):
+        qs = [
+            (
+                indicators(w)[i],
+                {
+                    "actions": "Actions",
+                    "geometry": "Photo joints",
+                    "video": "Video motion",
+                }[w.key]
+                + ((" · " + w.unit) if i in (0, 1, 3) else ""),
+            )
+            for w in leaders
+        ]
+        result.append(
+            stat_card(
+                panel,
+                9101 + i,
+                title,
+                qs,
+                4 * i,
+                1,
+                STAT_UNITS[i],
+                "One value per workload in its native unit. Completion uses that workload’s own eligible scope. Expand its row for the exact accounting and evidence.",
+                HOME + "?viewPanel=9100",
+            )
+        )
+    result.append(
+        chart(
+            series,
+            9107,
+            "Progress by workload",
+            [(indicators(w)[2], w.title) for w in leaders if indicators(w)[2]],
+            0,
+            6,
+            "percent",
+            "Each series uses its own denominator. Closed and retained scopes are identified on the workload rows.",
+            HOME + "?viewPanel=9100",
+        )
+    )
+    result.append(
+        chart(
+            series,
+            9108,
+            "Physical CPU and GPU utilization",
+            host_queries(),
+            12,
+            6,
+            "percent",
+            "Host CPU is non-idle time over five minutes on physical Proxmox hosts. The Mac sample spans one second. GPU lines measure physical device activity shared by all callers. Missing observations leave gaps. Guest CPU is excluded to prevent double-counting.",
+            HOME + "?viewPanel=9108",
+        )
+    )
+    gst = maximum(
+        PHOTO + "backend_observed_timestamp_seconds", 'stage="library-group-actions"'
+    )
+    vst = maximum(VIDEO + "trial_host_sample_timestamp_seconds", TRIAL)
+    usage = [
+        (
+            maximum(
+                PHOTO + "backend_running",
+                'stage="library-group-actions",backend="' + b + '"',
+            )
+            + " and on() ("
+            + fresh(gst)
+            + ")",
+            label,
+        )
+        for b, label in (
+            ("mac-metal", "Photo actions · Mac busy"),
+            ("rtx3070", "Photo actions · RTX busy"),
+        )
+    ]
+    for m, label in (
+        ("desired_workers", "Video · desired"),
+        ("active_workers", "Video · alive"),
+        ("trial_cpu_active_workers", "Video · CPU advancing"),
+    ):
+        usage.append(
+            (maximum(VIDEO + m, TRIAL) + " and on() (" + fresh(vst) + ")", label)
+        )
+    result.append(
+        stat_card(
+            panel,
+            9109,
+            "Workers in use",
+            usage,
+            0,
+            14,
+            "short",
+            "Photo counts are claimed group-action jobs, including request preparation and model waits. Video counts apply only to the cached-partition trial. Compare active workers with the dated capacity policy below.",
+            GROUP,
+            width=8,
+        )
+    )
+    reasons = [
+        (
+            maximum(VIDEO + "items", HOUSE + ',state="blocked_source"')
+            + " and on() ("
+            + fresh(maximum(VIDEO + "exporter_timestamp_seconds", HOUSE), 300)
+            + ")",
+            "Videos · blocked on source",
+        ),
+        (
+            maximum(MAC + "memory_pressure_level")
+            + " and on() ("
+            + fresh(maximum(REPORT))
+            + ")",
+            "Mac pressure · 1 normal, 2 warning, 4 critical",
+        ),
+        (
+            "time() - "
+            + maximum(
+                VIDEO + "trial_guard_stop_timestamp_seconds",
+                TRIAL + ',reason="memory_pressure"',
+            ),
+            "Last memory guard stop · seconds ago",
+        ),
+    ]
+    result.append(
+        stat_card(
+            panel,
+            9110,
+            "Observed limits and guard history",
+            reasons,
+            8,
+            14,
+            "none",
+            "A blocked-source count identifies a dependency. Pressure is a host warning. A previous guard stop is historical. Neither establishes the cause of current spare capacity.",
+            HOME + "?viewPanel=9110",
+            width=8,
+        )
+    )
+    info = panel(
+        "text",
+        "Capacity policy and interpretation",
+        [],
+        16,
+        14,
+        8,
+        5,
+        extra={
+            "options": {
+                "mode": "markdown",
+                "content": "Photo actions have a documented floor of **3 Mac Metal + 3 RTX** workers and a separate **1 Mac participant** reservation. These are policy settings. [Inspect photo allocation and timing]("
+                + GROUP
+                + ").\n\nSpare time in a hardware sample does not establish allocatable capacity. See host-specific measurements and limits below.",
+            }
+        },
+    )
+    info["id"] = 9111
+    limits = panel(
+        "text",
+        "What limits each node?",
+        [],
+        0,
+        19,
+        12,
+        6,
+        extra={
+            "options": {
+                "mode": "markdown",
+                "content": "| Node / hardware | What the evidence supports |\n|---|---|\n"
+                "| Mac CPU · photo joints | Measured source-read share and window duration are shown alongside. This includes source I/O wait, without a disk saturation claim. |\n"
+                "| Mac CPU · video | Blocked-source count and last guard stop above identify the runtime and time of the observation. A past stop does not explain today’s idle cores. |\n"
+                "| Mac Metal / piglet RTX | Active action jobs can wait inside a configured lane. Remaining unused device time has no current measured per-caller cause. |\n"
+                "| Other physical nodes | CPU utilization is observed. Shared-load attribution and allocatable headroom remain unknown. Missing or offline devices have no utilization sample. |",
+            }
+        },
+    )
+    limits["id"] = 9112
+    gs = maximum("photo_geometry_snapshot_timestamp_seconds")
+    gw = maximum("photo_geometry_worker_heartbeat_timestamp_seconds")
+    qualified = (
+        " and on() ("
+        + fresh(gs, 120)
+        + ") and on() ("
+        + fresh(gw, 120)
+        + ") and on() (max(photo_geometry_scope_fresh) == 1)"
+    )
+    geo_queries = [
+        (
+            maximum("photo_geometry_source_read_fraction") + " * 100" + qualified,
+            "Source read · % window",
+        ),
+        (
+            maximum("photo_geometry_source_read_window_seconds") + qualified,
+            "Source read window · s",
+        ),
+        (
+            maximum("photo_geometry_baseline_active_workers") + qualified,
+            "Baseline workers",
+        ),
+        (
+            maximum("photo_geometry_increment_active_workers") + qualified,
+            "Additional workers",
+        ),
+        ("time() - " + gs, "Observation age · s"),
+    ]
+    share = stat_card(
+        panel,
+        9113,
+        "Photo joints · source and worker sample",
+        geo_queries,
+        12,
+        19,
+        "none",
+        "Producer window measurements, physical host CPU/GPU and current claim counts answer different questions. Source-read share is a measured time fraction; full cause attribution is unknown.",
+        HOME + "?viewPanel=9108",
+        width=12,
+    )
+    return result + [info, limits, share]
+
+
+def prepend(layout, panel, row, series, shift):
+    works = workloads() + other_workloads()
+    overview = top(panel, row, series, works)
+    y = 25
+    has_video_row = any(
+        p["title"] == "Video processing · Cricket and household temporal evidence"
+        for p in layout
+    )
+    for i, w in enumerate(works):
+        if w.key == "video" and has_video_row:
+            continue
+        items, h = mini(
+            panel,
+            row,
+            series,
+            w,
+            9140 + i * 12,
+            y,
+            expanded=w.key in ("actions", "geometry"),
+        )
+        y += h
+        overview.extend(items)
+    return overview + shift(layout, y)

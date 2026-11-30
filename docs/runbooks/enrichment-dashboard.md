@@ -1,0 +1,23 @@
+# Operating enrichment from Grafana
+
+Open the [Knowledge Index dashboard](https://grafana.app.home.panderosystems.com/d/knowledge-index/knowledge-index). Start with the executive summary and open the workload row whose queue, progress or resource signal needs a decision.
+
+| What to look at | What to do |
+|---|---|
+| Progress report age and queue age | Check the reporting path first if a reading is stale. Record the observation time before using it to decide on more workers. |
+| Queued work, useful results per minute and cumulative results | Compare the same workload and unit before and during a change. Count durable new or reused outputs once. Keep photos, face occurrences, video partitions and video source seconds distinct. |
+| Physical CPU and GPU by node; desired, busy and waiting workers | Choose a backlogged workload whose ready inputs can use the available device. When workers wait for transfer or decode, examine that stage and pre-stage suitable inputs. Utilization alone does not identify a bottleneck. |
+| Last capacity event and peer progress | Memory pressure and swap are warnings. Check output progress, allocation failures, crashes and effects on protected workloads. Keep existing baseline counts and request duty running. Change the workload under test and record any step-down reason. |
+| Unresolved or withheld evidence | Inspect the missing actor, target, timing or joint evidence. Send only unresolved questions to the next stage. Keep reviewed corrections and abstentions intact. |
+| ETA | Check the unit and rate window before interpreting the estimate. Queue drain at the current rate, time to finish useful outputs and full-library coverage may differ. |
+
+Use the served dashboard for an operating decision. The following reader lists its current panel IDs and can evaluate their actual Prometheus expressions at a common cutoff. It queries Grafana's own datasource through the installed sidecar and prints the served dashboard version, expanded expressions, labels and samples. Pass an explicit variable override for scoped questions. It requires the existing cluster read access.
+
+```sh
+python3 scripts/knowledge-index/read-workload-dashboard.py
+python3 scripts/knowledge-index/read-workload-dashboard.py \
+  --panel 249 --panel 252 --panel 253 --panel 273 \
+  --variable photo_stage=library-group-actions
+```
+
+For each scaling decision, record the panel link, cutoff time, workload, unit, baseline, number of workers actually doing work, useful output count, limiting evidence and the change made. Read the same panels after the change. If a cause has no stage measurement, report it as unknown and instrument the missing stage. A historical worker stop remains a dated event until new measurements show the same condition is current.
