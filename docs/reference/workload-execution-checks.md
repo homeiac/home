@@ -111,6 +111,30 @@ private receipt directory. The module header documents its CLI and schema. Its
 single-member output can be included in the manager's complete swarm observation
 manifest; it does not replace that complete-member check.
 
+## Agent-independent production check
+
+```bash
+python3 scripts/perf/workload.py check-persistent-worker \
+  --contract /absolute/private/production-contract.json \
+  --observations /absolute/private/native-observations.json \
+  --at-ns CURRENT_CUTOFF_NS
+```
+
+This separate acceptance check is required for continuing production, in addition
+to current execution/accounting checks. It does not install a service, authorize an
+allocation or turn an expired finite trial into an ongoing grant. A finite diagnostic
+cannot pass as production. See the
+[production supervision requirement](../methodology/distributed-ai-performance.md#run-production-without-an-active-codex-session).
+
+The [persistent-worker receipt contract](persistent-worker-contract.md) specifies
+exact deployment, policy, native-instance and queue/checkpoint bindings. It requires
+actual ordered disconnect/restart observations and post-event durable commits;
+configuration assertions and count-only claims cannot substitute for that evidence.
+Known temporary dependencies and symlinks into temporary storage fail. Native
+adapters must also verify the target storage is persistent and output hashes match
+actual bytes. A pass establishes supplied evidence consistency, not OS truth,
+authorization or deployed independence without the corresponding observations.
+
 The [source-wait report](../../scripts/perf/source_wait_report.py) partitions
 explicit timing intervals without double-counting overlapping workers or nested
 stages. It preserves unknown lock/admission/transfer timings, separates unplaced
@@ -121,6 +145,7 @@ projection tools measured costs only after their clocks and scope are establishe
 ```bash
 pytest scripts/perf/tests/test_execution_contract.py scripts/perf/tests/test_dashboard_layout.py \
   scripts/perf/tests/test_video_execution_adapter.py scripts/perf/tests/test_source_wait_report.py
+pytest scripts/perf/tests/test_persistent_worker.py
 ```
 
 Cases include stopped work posing as running, missing child receipts, stale/incorrect

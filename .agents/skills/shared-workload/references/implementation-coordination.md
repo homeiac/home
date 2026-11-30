@@ -133,6 +133,15 @@ live-admission controls already satisfy it.
 
 ## Close the implementation-to-guidance feedback loop
 
+Production execution must not depend on any participating chat remaining active.
+The implementation owner installs native supervision and runtime recovery; the
+resource owner supplies an authorized operating policy enforced by code. The manager
+verifies digest-bound disconnect/restart evidence through `check-persistent-worker`
+and independently checks native state. A swarm's management process stopping must
+not stop already authorized workers, invalidate completed work or strand ready input.
+Finite experiments retain their limits; no agent may silently convert them into
+unbounded production authority.
+
 When messaging is authorized and not held for observation, send material findings
 as they arise and at decision, PR-review and delivery milestones. Use a compact
 record: source commit/PR and relevant artifact, observed versus inferred behavior,

@@ -102,7 +102,9 @@ its effective controls against the current policy; prose changes do not update a
 old executable. Fence or clearly deprecate obsolete launchers so a fresh agent
 cannot accidentally restore superseded stop rules. Preserve historical receipts.
 
-For finite resource windows, record the resource owner, producer owner, cumulative
+Production must satisfy [agent-independent supervision](#run-production-without-an-active-codex-session).
+Finite trial windows are not a substitute for an approved continuing production
+policy. For genuinely finite resource windows, record the resource owner, producer owner, cumulative
 byte/work limits, latest dispatch, cleanup deadline and a renewal-review time early
 enough to decide continuation before expiry. The two owners review fresh source and
 peer evidence and arrange continuation or a named competing-work handoff while
@@ -125,6 +127,53 @@ The continuation record must also demonstrate a renewal decision before expiry o
 an explicit bounded drain/idle/handoff outcome. Record these as implemented evidence,
 not as proof supplied by this playbook. Report verified changes, material output or
 an actionable blocker; repeated status relays do not fulfill management ownership.
+
+### Run production without an active Codex session
+
+**An approved production worker must keep operating when Codex closes, its chat
+ends, or its workspace spend cap is reached.** Codex changes and observes the
+system; it is not a required parent process, renewal heartbeat or per-batch scheduler.
+Use the workload's existing native service manager (for example launchd, systemd
+or Kubernetes) with durable queue claims, checkpoints, runtime/model artifacts,
+service configuration and telemetry. A detached shell or `nohup` alone does not
+establish restart supervision. A login-scoped service must explicitly disclose
+that scope; do not claim logout or machine-reboot recovery without testing it.
+
+Agree the continuing operating policy once within the user's authorized scope:
+concurrency, input rate, cumulative or rolling work budgets, protected floors,
+current-access checks, pause/resume conditions and stop authority. The runtime
+enforces those limits and records decisions without asking a chat to renew every
+ordinary batch. This is not permission to silently extend an explicitly finite
+grant, remove source checks or work around an approval rejection. Budget exhaustion
+or a real external constraint pauses affected work with a durable reason; it must
+not discard progress or mislabel administrative idle as hardware failure.
+
+Put bounded retries, backoff and error classification in the worker. A transient
+transport/access-check timeout may retry within the policy; an explicit access
+denial, deletion or source-version mismatch must withhold affected work. An input
+failure must not strand already authorized ready jobs or kill unrelated workloads.
+Restart reconciles outstanding claims and owned children before dispatch, resumes
+checkpoints and adopts durable outputs idempotently. Observe service identity,
+current process state, useful output, queue dispositions and retry/pause reasons
+from native state; dashboards cannot depend on a chat refreshing assertions.
+
+Acceptance requires actual controlled evidence, using disposable work where possible:
+
+- Disconnect the management session while the native supervisor remains active;
+  verify additional durable work completes without another agent turn.
+- Restart the supervisor through its native manager; verify a new process instance
+  resumes the same queue/checkpoint and produces new output without rerunning work
+  already committed before the restart.
+- Exercise transient timeouts, permanent access denial, budget exhaustion and
+  duplicate/replayed completion; retain failed and successful receipts separately.
+
+Run `workload.py check-persistent-worker` with digest-bound deployment and lifecycle
+receipts as well as the existing live execution check. Missing evidence fails;
+configuration booleans, a synthetic test or an agent saying "still running" do not
+qualify a deployed service. The offline check verifies supplied evidence consistency,
+not remote process truth or authorization. Keep deployment adoption open until the
+native observations and disconnect/restart tests exist. Finite experiments may keep
+explicit deadlines, but cannot claim this production acceptance by relabeling them.
 
 ### Establish interpretable evidence before dependent decisions
 

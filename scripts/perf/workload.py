@@ -291,6 +291,10 @@ def main() -> None:
     execution.add_argument("--observations", type=Path, required=True)
     execution.add_argument("--at-ns", type=int, required=True)
     execution.add_argument("--require-running", action="store_true")
+    persistent = sub.add_parser("check-persistent-worker", help="check evidence that production survives management-session loss and supervisor restart")
+    persistent.add_argument("--contract", type=Path, required=True)
+    persistent.add_argument("--observations", type=Path, required=True)
+    persistent.add_argument("--at-ns", type=int, required=True)
     init = sub.add_parser("start", help="resolve the affected resources and create a run contract")
     init.add_argument("--workload", required=True)
     init.add_argument("--run-id", required=True)
@@ -350,6 +354,10 @@ def main() -> None:
             result = check_execution(json.loads(args.contract.read_text()),
                                      json.loads(args.observations.read_text()), args.at_ns,
                                      args.require_running)
+        elif args.command == "check-persistent-worker":
+            from persistent_worker import check_persistent_worker
+            result = check_persistent_worker(json.loads(args.contract.read_text()),
+                                             json.loads(args.observations.read_text()), args.at_ns)
         elif args.command == "check-dashboard-layout":
             from dashboard_layout import check_layout
             result = check_layout(json.loads(args.dashboard.read_text()), args.row_title)
