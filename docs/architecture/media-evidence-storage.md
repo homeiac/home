@@ -118,6 +118,17 @@ canonical store. IDs and foreign keys are owner-scoped. Source/profile/result
 revisions are immutable; mutable lifecycle state and current projections are
 separate. All query rows retain the exact evidence and scene revisions they project.
 
+Verify what a provider's checksum actually hashes. A digest of a path or native
+identifier proves reference identity, not a content version; even a cryptographic
+algorithm name does not establish byte provenance. Record fingerprint kind and
+scope explicitly. Keep exact retained-input hashes separate from current-original
+content correspondence. A cached preview's hash can validate its historical bytes
+while remaining stale relative to a same-path replacement. Require an authoritative
+content-revision check or verified original-byte correspondence before asserting
+current-source freshness. Unknown correspondence withholds dependent current claims,
+not the immutable historical observations. Test same-path/different-content with an
+unchanged native checksum and cached preview, including correction/query reuse.
+
 | Relation | Core fields and semantics |
 | --- | --- |
 | `source_version` | `owner_id`, native `asset_id`, `version_id`, source content digest where verified, fingerprint kind, stream ID, media kind, access/deletion revision; a legacy stat fingerprint remains explicitly weaker evidence |

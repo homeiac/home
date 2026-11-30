@@ -126,6 +126,9 @@ For metadata-derived enrichment, check
 [source lineage and replay meaning](../../../docs/methodology/distributed-ai-performance.md#separate-source-agreement-from-independent-support).
 Copied evidence is not independent corroboration; an identical replay proves
 repeatability, not source truth. Eligible native entities need not have a model job.
+Verify the input to provider checksums: path/identifier hashes are reference identity,
+not content versions. An exact retained-input digest does not by itself prove current
+original correspondence; test same-path replacement and withhold unsupported freshness.
 Count invalid/abstained quality cases in the full declared denominator; safety stops
 remain partial. Review complete semantic claims, including actor/object attribution.
 Revalidate claims/groups when source scope or profile changes; aggregate stability
