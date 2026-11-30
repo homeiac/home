@@ -53,8 +53,8 @@ def build(panel: Callable[..., dict[str, Any]], row: Callable[..., dict[str, Any
     whole = metric("conditional_seconds_remaining", whole_selector)
     unknown_whole = f'(max({metric("eta_available", HOUSE)}) == 0) unless on() max({whole})'
     eta_terms = [f'label_replace(({unknown_whole}) - 4, "stage", "Whole library", "", "")',
-                 current(f'label_replace(max({whole}), "stage", "Whole library · provisional scenario", "", "")')]
-    for basis, label in (("active_cycles", "Eligible short · active time"), ("elapsed_window", "Eligible short · including gaps")):
+                 current(f'label_replace(max({whole}), "stage", "Whole library · serial scenario", "", "")')]
+    for basis, label in (("active_cycles", "Eligible short · serial active"), ("elapsed_window", "Eligible short · serial elapsed")):
         selector = HOUSE + f',stratum="short_bounded",objective="terminal_disposition",basis="{basis}"'
         estimate = metric("conditional_seconds_remaining", selector)
         eta_terms.append(current(f'label_replace(max({estimate}), "stage", "{label}", "", "")'))
@@ -128,6 +128,10 @@ def build(panel: Callable[..., dict[str, Any]], row: Callable[..., dict[str, Any
     ])
     from .cycle_dashboard import build as cycle_details
     items.extend(cycle_details(detail, panel))
+    from .pipeline_dashboard import build as pipeline_details
+    items.extend(pipeline_details(detail, panel))
+    from .source_policy_dashboard import build as source_policy_details
+    items.extend(source_policy_details(detail, panel))
     for item in items:
         if item["title"] == "Video workers · desired / alive / CPU busy":
             item["fieldConfig"]["overrides"].append({"matcher": {"id": "byName", "options": "Trial state"}, "properties": [{"id": "mappings", "value": [{"type": "value", "options": {"0": {"text": "Open"}, "1": {"text": "Closed"}}}]}]})

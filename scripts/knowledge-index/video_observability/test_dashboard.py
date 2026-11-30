@@ -55,7 +55,7 @@ def test_conditional_projection_keeps_scope_clock_and_freshness_explicit() -> No
     assert 'stratum="short_bounded"' in expression
     assert 'objective="terminal_disposition"' in expression
     assert all(text in expression for text in ("Whole library", "active_cycles", "elapsed_window", "time() - 90"))
-    for title in ("Timing evidence · window and remainder age", "Operating authority · expiry and renewal"):
+    for title in ("Timing evidence · window and remainder age", "First activation · historical time bounds"):
         dated = panels[title]
         assert dated["fieldConfig"]["defaults"]["unit"] == "dateTimeAsIso"
         assert all(" * 1000" in target["expr"] for target in dated["targets"])

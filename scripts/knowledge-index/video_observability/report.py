@@ -12,11 +12,35 @@ import subprocess
 import tempfile
 import time
 
+try:
+    from . import pipeline_metrics, source_policy_metrics
+except ImportError:
+    import pipeline_metrics
+    import source_policy_metrics
+
 
 METRIC_NAMES = ('knowledge_index_video_active_workers', 'knowledge_index_video_allocation', 'knowledge_index_video_canonical_status', 'knowledge_index_video_completed_by_backend', 'knowledge_index_video_desired_workers', 'knowledge_index_video_diagnostic_cpu_seconds', 'knowledge_index_video_diagnostic_end_timestamp_seconds', 'knowledge_index_video_diagnostic_items', 'knowledge_index_video_diagnostic_model_calls', 'knowledge_index_video_diagnostic_peak_rss_bytes', 'knowledge_index_video_diagnostic_scope_total', 'knowledge_index_video_diagnostic_wall_seconds', 'knowledge_index_video_eligible', 'knowledge_index_video_eta_available', 'knowledge_index_video_eta_reason', 'knowledge_index_video_evidence', 'knowledge_index_video_exporter_timestamp_seconds', 'knowledge_index_video_inventory_timestamp_seconds', 'knowledge_index_video_items', 'knowledge_index_video_progress_timestamp_seconds', 'knowledge_index_video_source_seconds', 'knowledge_index_video_trial_closed', 'knowledge_index_video_trial_cpu_active_workers', 'knowledge_index_video_trial_elapsed_seconds', 'knowledge_index_video_trial_guard_stop_timestamp_seconds', 'knowledge_index_video_trial_host_cpu_percent', 'knowledge_index_video_trial_host_sample_timestamp_seconds', 'knowledge_index_video_trial_initial_workers', 'knowledge_index_video_trial_items', 'knowledge_index_video_trial_last_durable_progress_timestamp_seconds', 'knowledge_index_video_trial_peak_rss_bytes', 'knowledge_index_video_trial_progress_timestamp_seconds', 'knowledge_index_video_trial_retained_partitions', 'knowledge_index_video_trial_scope_total', 'knowledge_index_video_trial_started_timestamp_seconds', 'knowledge_index_video_trial_stepdowns', 'knowledge_index_video_trial_unique_sources', 'knowledge_index_video_trial_verified_source_seconds', 'knowledge_index_video_tuning_available', 'knowledge_index_video_worker_state')
 
-TIMING_METRICS = ('closed_cycle_seconds', 'closed_cycle_outputs', 'closed_cycle_count', 'measured_window_seconds', 'measured_window_start_timestamp_seconds', 'measured_window_end_timestamp_seconds', 'eligible_remaining', 'excluded_remaining', 'conditional_seconds_remaining', 'measured_outputs_per_second', 'queue_asof_timestamp_seconds', 'coordination_idle_seconds', 'allowance_hard_end_timestamp_seconds', 'latest_dispatch_timestamp_seconds', 'renewal_review_timestamp_seconds', 'renewal_owner', 'source_budget_bytes', 'source_rate_limit_bytes_per_second', 'constraint_asof_timestamp_seconds')
+TIMING_METRICS = ('constraint_observation_available', 'closed_cycle_seconds', 'closed_cycle_outputs', 'closed_cycle_count', 'measured_window_seconds', 'measured_window_start_timestamp_seconds', 'measured_window_end_timestamp_seconds', 'eligible_remaining', 'excluded_remaining', 'conditional_seconds_remaining', 'measured_outputs_per_second', 'queue_asof_timestamp_seconds', 'coordination_idle_seconds', 'allowance_hard_end_timestamp_seconds', 'latest_dispatch_timestamp_seconds', 'renewal_review_timestamp_seconds', 'renewal_owner', 'source_budget_bytes', 'source_rate_limit_bytes_per_second', 'constraint_asof_timestamp_seconds')
 METRIC_NAMES += tuple('knowledge_index_video_'+name for name in TIMING_METRICS)
+METRIC_NAMES += pipeline_metrics.METRIC_NAMES + source_policy_metrics.METRIC_NAMES
+
+OBSERVATION_CONFIG_KEYS = frozenset(('pipeline_observation','pipeline_feeder_progress',
+                                    'source_policy_launch_agent','source_policy_observation'))
+
+
+def observation_config(config: dict, path: Path | None = None) -> dict:
+    """Keep reporter-owned bindings separate from the consumer-owned live pointer."""
+    merged=dict(config)
+    if path is not None:
+        try:
+            overlay=json.loads(Path(path).read_bytes())
+            if not isinstance(overlay,dict) or set(overlay)-OBSERVATION_CONFIG_KEYS:
+                raise ValueError('unexpected_observation_config')
+            merged.update(overlay)
+        except (OSError,ValueError,TypeError):
+            merged['_observation_overlay_invalid']=True
+    return merged
 
 
 def remaining_strata(db):
@@ -54,9 +78,25 @@ def constraint_measurement(config):
     state=json.loads(Path(config['constraint_state']).read_text())
     ledger=json.loads(Path(state['ledger']).read_text())
     state['source_budget']={k:ledger[k+'_bytes'] for k in ('charged','reserved')}
-    state['source_budget']['cap']=ledger['cap']
-    if state['hard_end']!=ledger['hard_end'] or sum(state['source_budget'][k] for k in ('charged','reserved'))>ledger['cap']:raise ValueError('constraint_ledger_binding')
+    state['source_budget']['cap']=state.get('cap',ledger['cap'])
+    if state['hard_end']!=ledger['hard_end']:raise ValueError('constraint_ledger_binding')
+    # Lifetime accounting can exceed a historical first-activation ceiling.
+    # It is not an admission decision under the later rolling-window policy.
+    for value in state['source_budget'].values():
+        if type(value) is not int or not 0<=value<2**64:raise ValueError('constraint_ledger_number')
+    for key in ('hard_end','latest_dispatch','review_at','observed','administrative_idle_seconds','source_rate_limit'):
+        value=state[key]
+        if type(value) not in (int,float) or not math.isfinite(value) or value<0:raise ValueError('constraint_number')
     return state
+
+
+def optional_constraints(config: dict) -> tuple[dict | None, str]:
+    """A broken legacy limit receipt must not stop authoritative queue/ETA exports."""
+    try:
+        value=constraint_measurement(config)
+        return value, 'historical_snapshot' if value is not None else 'not_configured'
+    except (OSError,ValueError,KeyError,TypeError,OverflowError):
+        return None,'invalid_legacy_receipt'
 
 
 def render_timing(data,gauge,base):
@@ -82,11 +122,12 @@ def render_timing(data,gauge,base):
         if data.get('whole_projection') is not None:
             estimates.append(({**base,'basis':'stratum_weighted','objective':'terminal_disposition','stratum':'whole_library'},data['whole_projection']))
         gauge('conditional_seconds_remaining','Conditional terminal-work scenario; whole-library long/large costs extrapolated from measured short baseline, not validated finish promise.',estimates)
+    gauge('constraint_observation_available','Legacy first-activation receipt availability, not current source admission.',[({**base,'kind':'first_activation','reason':data.get('constraint_status','not_configured')},int(c is not None))])
     if c:
         gauge('coordination_idle_seconds','Recorded unrenewed administrative gap, not a measured hardware bottleneck.',[({**base,'reason':'expired_interval_no_handoff'},c['administrative_idle_seconds'])])
-        for name,key in (('allowance_hard_end_timestamp_seconds','hard_end'),('latest_dispatch_timestamp_seconds','latest_dispatch'),('renewal_review_timestamp_seconds','review_at'),('constraint_asof_timestamp_seconds','observed')):gauge(name,'Explicit resource coordination timestamp; no renewal implied by reporting.',[(base,c[key])])
+        for name,key in (('allowance_hard_end_timestamp_seconds','hard_end'),('latest_dispatch_timestamp_seconds','latest_dispatch'),('renewal_review_timestamp_seconds','review_at'),('constraint_asof_timestamp_seconds','observed')):gauge(name,'Historical first-activation coordination timestamp; not later standing-policy authority.',[(base,c[key])])
         gauge('renewal_owner','Assigned resource renewal reviewer.',[({**base,'owner':'photo_resource_owner'},1)])
-        gauge('source_budget_bytes','Cumulative original-input accounting; generations never reset charge.',[({**base,'kind':k},v) for k,v in c['source_budget'].items()])
+        gauge('source_budget_bytes','Lifetime ledger reference and historical first-activation cap; not current rolling allowance.',[({**base,'kind':k},v) for k,v in c['source_budget'].items()])
         gauge('source_rate_limit_bytes_per_second','Admitted source stream ceiling; not measured source throughput.',[(base,c['source_rate_limit'])])
 
 
@@ -150,13 +191,14 @@ def snapshot(config):
     ten=json.loads(Path(config['ten_progress']).read_text()) if config.get('ten_progress') else None
     previous=json.loads(Path(config['previous_trial_receipt']).read_text()) if config.get('previous_trial_receipt') else None
     extent=verified_extent(Path(config['ten_progress']).parent,ten['completed']) if ten else 0
-    observed=time.time();active=None;worker_state='library_worker_observation_unavailable'
+    observed=time.time();active=None;progress=None;worker_state='library_worker_observation_unavailable'
     if config.get('household_progress'):
         progress_path=Path(config['household_progress'])
         progress=json.loads(progress_path.read_text()) if progress_path.exists() else None
         active=household_activity(progress,observed)
         worker_state=household_state(progress,active)
-    return {'whole_projection':whole,'strata':strata,'cycle_measurement':cycle_measurement(config),'constraint_measurement':constraint_measurement(config),'household_new':counts.get('complete',0),'trial_verified_seconds':extent,'ten':ten,'previous_trial':previous,'ten_root':str(Path(config['ten_progress']).parent) if ten else None,'observed':observed,'inventory_observed':meta['inventory_observed'],'queue_updated':meta['registered'],
+    legacy_constraints,constraint_status=optional_constraints(config)
+    return {'source_policy':source_policy_metrics.load(config),'constraint_status':constraint_status,'pipeline_observation':pipeline_metrics.load(config),'pipeline_live':pipeline_metrics.live(config,progress,observed),'whole_projection':whole,'strata':strata,'cycle_measurement':cycle_measurement(config),'constraint_measurement':legacy_constraints,'household_new':counts.get('complete',0),'trial_verified_seconds':extent,'ten':ten,'previous_trial':previous,'ten_root':str(Path(config['ten_progress']).parent) if ten else None,'observed':observed,'inventory_observed':meta['inventory_observed'],'queue_updated':meta['registered'],
             'counts':counts,'eligible':n,'source_seconds':duration,'worker_state':worker_state,
             'diagnostic_end':receipt['ended'],'diagnostic_wall':receipt['elapsed'],
             'diagnostic_new':sum(not r['reused'] for r in jobs),'diagnostic_reused':sum(r['reused'] for r in jobs),
@@ -199,6 +241,9 @@ def render(data):
             lines.append(f'{full}{{{label}}} {value}')
     base={'scope':'household_library','stage':'temporal_evidence'}
     render_timing(data,gauge,base)
+    pipeline_metrics.render(data.get('pipeline_observation', {'reason':'not_configured'}),gauge,base)
+    pipeline_metrics.render_live(data.get('pipeline_live', {}),gauge,base)
+    source_policy_metrics.render(data.get('source_policy', {'reason':'not_configured'}),gauge,base)
     states=('blocked_source','reused','withheld_metadata','running','complete','failed','pending')
     # SQL claim state remains authoritative even when process occupancy is unknown.
     gauge('items','Registered video job dispositions; running is a durable claim, not process occupancy.',[({**base,'state':s},data['counts'].get(s,0)) for s in states])
@@ -294,7 +339,8 @@ mv -f "$incoming" knowledge_index_video_temporal.prom
 def main():
     p=argparse.ArgumentParser();p.add_argument('--config',type=Path,required=True)
     p.add_argument('--out',type=Path);p.add_argument('--ssh-host')
-    a=p.parse_args();data=snapshot(json.loads(a.config.read_text()));text=render(data)
+    p.add_argument('--observability-config',type=Path)
+    a=p.parse_args();data=snapshot(observation_config(json.loads(a.config.read_text()),a.observability_config));text=render(data)
     if a.out:a.out.write_text(text)
     if a.ssh_host:publish(text,a.ssh_host)
     print(json.dumps({'eligible':data['eligible'],'counts':data['counts'],'diagnostic_new':data['diagnostic_new'],'observed':data['observed']}))

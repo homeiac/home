@@ -40,7 +40,7 @@ class CycleMetricsTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             root=Path(d);ledger=root/'ledger.json';state=root/'state.json'
             ledger.write_text(json.dumps({'charged_bytes':10,'reserved_bytes':2,'cap':20,'hard_end':100}))
-            state.write_text(json.dumps({'ledger':str(ledger),'hard_end':100}))
+            state.write_text(json.dumps({'ledger':str(ledger),'hard_end':100,'latest_dispatch':90,'review_at':80,'observed':70,'administrative_idle_seconds':0,'source_rate_limit':2}))
             value=constraint_measurement({'constraint_state':str(state)})
             self.assertEqual(value['hard_end'],100);self.assertEqual(value['source_budget'],{'charged':10,'reserved':2,'cap':20})
             ledger.write_text(json.dumps({'charged_bytes':10,'reserved_bytes':2,'cap':20,'hard_end':101}))
