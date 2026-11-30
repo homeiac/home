@@ -474,12 +474,24 @@ def _table_rates(workloads):
     return result
 
 
+def _numeric_label(field, query):
+    """Make a one-row dimensional value. Missing or non-finite readings stay unknown."""
+    fallback = _label(
+        "vector(1)", {field: "Unobserved" if field == "state" else "Unknown"}
+    )
+    if not query:
+        return fallback
+    value = f"max({query})"
+    # Positive infinity and NaN must not be exposed as a measured count or rate.
+    finite = f"(({value}) < +Inf) >= 0"
+    return f'(count_values("{field}", {finite}) or on() ({fallback}))'
+
+
 def operator_table(panel, workloads, *, y):
-    """Outer-join native instant observations to the full inventory, retaining unknowns."""
+    """Produce one native row per operator; labels carry the actual observed columns."""
     works = _all(workloads)
     rates = _table_rates(workloads)
-    inventory = [[], [], []]
-    columns = {name: [] for name in ("remaining", "occupancy", "age", "state", "rate")}
+    rows = []
     for key, op in OPERATORS.items():
         stamp, left, worker, worker_unit = _provider(works, key)
         remaining_unit = (
@@ -492,34 +504,33 @@ def operator_table(panel, workloads, *, y):
                 "summary": "items",
             }.get(key, "Unknown")
         )
-        static = (
-            {
-                "owner": OWNERS[key],
-                "executor": op.executor,
-            },
-            {"service": op.service, "floor": op.floor, "worker_unit": worker_unit},
-            {
-                "evidence": op.evidence,
-                "remaining_unit": remaining_unit,
-                "rate_unit": (
-                    op.unit + "/min" + (" · base profile" if key == "geometry" else "")
-                ),
-            },
-        )
-        for rows, labels in zip(inventory, static):
-            rows.append(_label("vector(1)", {"workload": op.title, **labels}))
+        static = {
+            "workload": op.title,
+            "owner": OWNERS[key],
+            "executor": op.executor,
+            "service": op.service,
+            "floor": op.floor,
+            "worker_unit": worker_unit,
+            "evidence": op.evidence,
+            "remaining_unit": remaining_unit,
+            "rate_unit": op.unit
+            + "/min"
+            + (" · base profile" if key == "geometry" else ""),
+        }
         measures = {
             "remaining": left,
             "occupancy": worker,
+            "age": f"time() - ({stamp})" if stamp else "",
             "state": _state(key, stamp, left, worker),
             "rate": rates.get(key),
-            "age": f"time() - ({stamp})" if stamp else "",
         }
-        for column, expr in measures.items():
-            if expr:
-                columns[column].append(_label(f"max({expr})", {"workload": op.title}))
-    targets = [(" or ".join(q), "Inventory") for q in inventory]
-    targets += [(" or ".join(q), name) for name, q in columns.items()]
+        # Each side is exactly one sample with value one. group_left copies the
+        # numeric label, not a source's identity; missing fields preserve the row.
+        row = _label("vector(1)", static)
+        for field, value in measures.items():
+            row = f"({row} * on() group_left({field}) {_numeric_label(field, value)})"
+        rows.append(row)
+    targets = [(" or ".join(rows), "Workload inventory")]
     p = panel(
         "table",
         "Workloads, operators and current observations",
@@ -539,27 +550,34 @@ def operator_table(panel, workloads, *, y):
     )
     p["id"] = 9130
     for target in p["targets"]:
-        target.update(instant=True, range=False, format="table")
+        target.update(instant=True, range=False, format="time_series")
     names = {
         "workload": "Workload",
         "owner": "Accountable owner",
-        "Value #G": "State",
+        "state": "State",
         "executor": "Node / backend",
-        "Value #H": "Useful rate",
+        "rate": "Useful rate",
         "rate_unit": "Rate unit",
-        "Value #D": "Remaining",
+        "remaining": "Remaining",
         "remaining_unit": "Remainder unit",
-        "Value #E": "Observed occupancy",
+        "occupancy": "Observed occupancy",
         "worker_unit": "Occupancy unit",
         "floor": "Protected floor",
-        "Value #F": "Report age (s)",
+        "age": "Report age (s)",
         "service": "Service / worker",
         "evidence": "Output scope",
     }
     p["transformations"] = [
+        {"id": "labelsToFields", "options": {"mode": "columns"}},
+        {"id": "merge", "options": {}},
         {
-            "id": "joinByField",
-            "options": {"byField": "workload", "mode": "outerTabular"},
+            "id": "convertFieldType",
+            "options": {
+                "conversions": [
+                    {"targetField": field, "destinationType": "number"}
+                    for field in ("state", "rate", "remaining", "occupancy", "age")
+                ]
+            },
         },
         {"id": "filterFieldsByName", "options": {"include": {"names": list(names)}}},
         {
@@ -571,6 +589,25 @@ def operator_table(panel, workloads, *, y):
         },
     ]
     p["fieldConfig"]["defaults"]["noValue"] = "Unknown"
+    for field, width in (
+        ("Workload", 244),
+        ("Accountable owner", 244),
+        ("State", 177),
+        ("Node / backend", 212),
+    ):
+        p["fieldConfig"]["overrides"].append(
+            {
+                "matcher": {"id": "byName", "options": field},
+                "properties": [{"id": "custom.width", "value": width}],
+            }
+        )
+    for field, decimals in (("Useful rate", 2), ("Report age (s)", 0)):
+        p["fieldConfig"]["overrides"].append(
+            {
+                "matcher": {"id": "byName", "options": field},
+                "properties": [{"id": "decimals", "value": decimals}],
+            }
+        )
     p["fieldConfig"]["overrides"].append(
         {
             "matcher": {"id": "byName", "options": "State"},

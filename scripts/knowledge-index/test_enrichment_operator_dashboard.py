@@ -2,6 +2,8 @@
 
 from dataclasses import replace
 import json
+import os
+import subprocess
 from pathlib import Path
 import runpy
 import pytest
@@ -121,33 +123,39 @@ def test_useful_outputs_keep_provenance_and_native_units(works):
 
 
 def test_known_owners_and_service_bindings_survive_missing_observations(table):
-    inventory = table["targets"][:3]
-    assert max(len(t["expr"].encode()) for t in inventory) < 5000
-    for target in inventory:
-        for key in (
-            "geometry",
-            "video",
-            "actions",
-            "semantic",
-            "audio",
-            "ocr",
-            "immich",
-        ):
-            assert (
-                '"workload","' + operator.OPERATORS[key].title + '"' in target["expr"]
-            )
-    assert '"owner","Household video extraction"' in inventory[0]["expr"]
-    assert '"owner","Downstream action backfill"' in inventory[0]["expr"]
-    assert "household-video-consumer" in inventory[1]["expr"]
-    assert "photo-geometry-fleet" in inventory[1]["expr"]
-    assert "private-photo-action-consumer" in inventory[1]["expr"]
-    assert "3 Mac + 3 RTX" in inventory[1]["expr"]
-    assert all(
-        t["range"] is False and t["instant"] and t["format"] == "table"
-        for t in table["targets"]
+    (target,) = table["targets"]
+    assert (
+        target["instant"] and not target["range"] and target["format"] == "time_series"
     )
-    outer, fields, organize = table["transformations"]
-    assert outer["options"] == {"byField": "workload", "mode": "outerTabular"}
+    query = target["expr"]
+    for key in ("geometry", "video", "actions", "semantic", "audio", "ocr", "immich"):
+        assert query.count('"workload","' + operator.OPERATORS[key].title + '"') == 1
+    for service in (
+        "household-video-consumer",
+        "photo-geometry-fleet",
+        "private-photo-action-consumer",
+    ):
+        assert service in query
+    assert "3 Mac + 3 RTX" in query
+    assert (
+        '"owner","Household video extraction"' in query
+        and '"owner","Downstream action backfill"' in query
+    )
+    # Native Grafana instant results have a Time and a Value field per series, with
+    # labels in Value.labels. Joining those frames on a nonexistent field loses readings.
+    labels, merge, numbers, fields, organize = table["transformations"]
+    assert labels == {"id": "labelsToFields", "options": {"mode": "columns"}}
+    assert merge["id"] == "merge"
+    numeric = {c["targetField"] for c in numbers["options"]["conversions"]}
+    assert numeric == {"state", "rate", "remaining", "occupancy", "age"}
+    for measurement in numeric:
+        assert query.count(f"group_left({measurement})") == 19
+        assert f'count_values("{measurement}",' in query
+        sentinel = "Unobserved" if measurement == "state" else "Unknown"
+        assert f'"{measurement}","{sentinel}"' in query
+    for override in table["fieldConfig"]["overrides"]:
+        if override["matcher"]["options"] == "Workload":
+            assert override["properties"][0]["value"] >= 210
     names = organize["options"]["renameByName"]
     assert list(names.values())[:4] == [
         "Workload",
@@ -221,3 +229,101 @@ def test_lifecycle_preserves_zero_missing_stale_and_closed_cases(works):
     assert "backend_running" in native("actions")[0]
     for key in ("reuse", "planner", "age", "downstream"):
         assert "sgn(" not in native(key)[1] and "+ 10" in native(key)[1]
+
+
+def test_grafana_12_frontend_on_native_instant_frames(table):
+    """Replay the actual native Time + Value.labels schema through the deployed frontend.
+
+    Set GRAFANA_TEST_NODE_MODULES to the node_modules directory of a disposable
+    npm install of @grafana/data@12.0.1. No cluster or credentials are used.
+    """
+    modules = os.environ.get("GRAFANA_TEST_NODE_MODULES")
+    if not modules:
+        pytest.skip(
+            "Grafana engine test requires the pinned Grafana 12.0.1 npm package"
+        )
+    # The native API places dimensions on Value.labels even for instant queries.
+    # Synthetic counts exercise the same observed labels and missing-value cases.
+    frames = []
+    for key, state, rate, left, workers in (
+        ("geometry", "14", "0", "0", "Unknown"),
+        ("actions", "3", "0.9138933568622338", "2653", "6"),
+        ("semantic", "13", "Unknown", "Unknown", "Unknown"),
+    ):
+        op = operator.OPERATORS[key]
+        labels = {
+            "workload": op.title,
+            "state": state,
+            "rate": rate,
+            "remaining": left,
+            "occupancy": workers,
+            "age": "10",
+            "owner": operator.OWNERS[key],
+            "executor": op.executor,
+            "rate_unit": op.unit + "/min",
+            "remaining_unit": op.unit,
+            "worker_unit": "Workers",
+            "service": op.service,
+            "floor": op.floor,
+            "evidence": op.evidence,
+        }
+        frames.append(
+            {
+                "refId": "A",
+                "length": 1,
+                "fields": [
+                    {"name": "Time", "type": "time", "values": [100000], "config": {}},
+                    {
+                        "name": "Value",
+                        "type": "number",
+                        "values": [1],
+                        "labels": labels,
+                        "config": {"displayNameFromDS": "Workload inventory"},
+                    },
+                ],
+            }
+        )
+    verify = """
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+global.window = { location: {origin:'http://localhost'}, addEventListener() {} };
+const g = require('@grafana/data');
+assert.equal(require('@grafana/data/package.json').version, '12.0.1');
+const {lastValueFrom} = require('rxjs');
+const {panel, frames} = JSON.parse(fs.readFileSync(0,'utf8'));
+const transforms = new Map(Object.values(g.standardTransformers).map(t=>[t.id,t]));
+for (const t of transforms.values()) g.standardTransformersRegistry.register({id:t.id,transformation:t});
+(async()=>{
+ const result = await lastValueFrom(g.transformDataFrame(panel.transformations,frames));
+ assert.equal(result.length,1);
+ const table=result[0];
+ assert.equal(table.length,3); assert.equal(table.fields.length,14);
+ const flat={};
+ for(const field of table.fields){
+   const name=g.getFieldDisplayName(field,table,result);
+   assert.ok(!flat[name]); flat[name]=field;
+   field.config={...field.config, ...panel.fieldConfig.defaults};
+   for(const override of panel.fieldConfig.overrides) if(override.matcher.options===name)
+     for(const p of override.properties) field.config[p.id]=p.value;
+ }
+ const expected = {
+   'Photo body joints':['Fleet scope covered','0.00',0,null],
+   'Group action linking':['Processing claimed jobs','0.91',2653,6],
+   'Semantic action publication':['Output measurement unavailable','Unknown',null,null],
+ };
+ for(const [i,w] of flat.Workload.values.entries()){
+   const formatted=(name)=>g.getDisplayProcessor({field:flat[name],theme:g.createTheme()})(flat[name].values[i]).text;
+   assert.deepEqual([formatted('State'),formatted('Useful rate'),flat.Remaining.values[i],
+                     flat['Observed occupancy'].values[i]], expected[w]); delete expected[w];
+ }
+ assert.equal(Object.keys(expected).length,0);
+})().catch(e=>{console.error(e);process.exitCode=1});
+"""
+    subprocess.run(
+        ["node", "-e", verify],
+        input=json.dumps({"panel": table, "frames": frames}),
+        text=True,
+        check=True,
+        env={**os.environ, "NODE_PATH": modules},
+        timeout=30,
+    )

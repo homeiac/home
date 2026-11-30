@@ -104,11 +104,15 @@ def closed_geometry_cases(panels, geometry):
     )
     for name, changes, expected in cases:
         inputs = observed | changes
+        checks = [{"expr": query, "eval_time": "10m",
+                   "exp_samples": [] if expected is None else [{"labels": "{}", "value": expected}]}]
+        if metric("scope_fresh") in changes or metric("sources", "running") in changes:
+            checks.append({"expr": panels[9105]["targets"][0]["expr"], "eval_time": "10m",
+                           "exp_samples": [{"labels": "{}", "value": -1}]})
         yield {
             "name": name, "interval": "1m",
             "input_series": [{"series": key, "values": f"{value}x10"} for key, value in inputs.items() if value is not None],
-            "promql_expr_test": [{"expr": query, "eval_time": "10m",
-                                  "exp_samples": [] if expected is None else [{"labels": "{}", "value": expected}]}],
+            "promql_expr_test": checks,
         }
     trace = {
         metric("cold_unique_sources_per_second"): "0x9 0.1 0 stale",
@@ -116,22 +120,31 @@ def closed_geometry_cases(panels, geometry):
         metric("inventory_timestamp_seconds"): "0+60x12",
         metric("worker_heartbeat_timestamp_seconds"): "0x12",
     }
-    op = {t["legendFormat"]: t["expr"] for t in panels[9130]["targets"]}
-    geometry_row = 'label_replace(vector(1), "workload", "Photo body joints", "", "")'
-    def table_check(col, value):
-        return {
-            "expr": f"({op[col]}) and on(workload) ({geometry_row})", "eval_time": "11m",
-            "exp_samples": [] if value is None else [{"labels": '{workload="Photo body joints"}', "value": value}],
-        }
+    op = panels[9130]["targets"][0]["expr"]
+    geometry_row = 'vector(1)'
+    for key, val in {"workload":"Photo body joints", "state":"14", "remaining":"0", "occupancy":"Unknown", "rate":"0"}.items():
+        geometry_row = f'label_replace({geometry_row}, "{key}", "{val}", "", "")'
+    def executive(panel, prefix, expected, at="11m"):
+        target = next(t for t in panels[panel]["targets"] if t["legendFormat"].startswith(prefix))
+        return {"expr": target["expr"], "eval_time": at, "exp_samples": [{"labels": "{}", "value": expected}]}
+    video_scope = 'scope="household_library",stage="temporal_evidence"'
+    eta = f'knowledge_index_video_conditional_seconds_remaining{{{video_scope},stratum="whole_library",basis="stratum_weighted",objective="terminal_disposition"}}'
+    trace[eta] = "179640x12"
+    trace[f'knowledge_index_video_exporter_timestamp_seconds{{{video_scope}}}'] = "0+60x11 0"
     yield {
         "name": "drained worker's observed tail expires, then the publisher loses its rate",
         "interval": "1m", "input_series": [
-            {"series": k, "values": trace.get(k, f"{v}x12")} for k, v in observed.items()
+            {"series": k, "values": trace.get(k, f"{v}x12")} for k, v in (observed | trace).items()
         ],
         "promql_expr_test": [
             {"expr": query, "eval_time": at, "exp_samples": [] if value is None else [{"labels": "{}", "value": value}]}
             for at, value in (("10m", 6), ("11m", 0), ("12m", None))
-        ] + [table_check("state", 14), table_check("rate", 0), table_check("occupancy", None)],
+        ] + [
+            {"expr": f"count(({op}) and on(workload,state,remaining,occupancy,rate) ({geometry_row}))",
+             "eval_time": "11m", "exp_samples":[{"labels":"{}", "value":1}]},
+            executive(9104, "Photo joints", 0), executive(9105, "Photo joints", 0),
+            executive(9105, "Video", 179640), executive(9105, "Video", -1, "12m"),
+        ],
     }
 
 
