@@ -169,14 +169,19 @@ def geometry():
     done = f"(({fleet}) >= 0) <= ({inventory})"
     rate = geometry_cold_rate()
     pending = geometry_base_count("pending|running")
+    failed_sources = geo_metric("sources", 'state="failed"')
+    failed = (f"max({failed_sources} and on(job,instance) "
+              f"({geo_metric('queue_status_unknown')} == 0) and on(job,instance) ({geometry_report_gate()}))")
+    eta = f"((({pending}) > 0) * 60 / (({rate}) > 0)) or on() (max({geometry_exhausted()}) * 0)"
     return Work(
         "geometry", "Photo body joints", "photos", done, f"({inventory}) - ({done})",
-        inventory, geometry_base_count("failed|unknown"), stamp, rate, geometry_base_count("ready"),
+        inventory, failed, stamp, rate, geometry_base_count("ready"),
         "Selected base profile", HOME + "?viewPanel=9148",
         "Fleet coverage counts each current source/version once across the base and accepted remote profiles. "
-        "The remainder includes every inventory source/version outside that union. Failures, rate and drain estimate use the selected base profile. "
+        "The remainder includes every inventory source/version outside that union. Failures count explicit failed base jobs. "
+        "The rate and nonzero drain estimate use the base queue. Zero drain requires verified fleet completion. "
         "The base-only history predates fleet observation. An absent fleet proof leaves a gap.",
-        f"(({pending}) > 0) * 60 / (({rate}) > 0)", freshness_label="Last observation",
+        eta, freshness_label="Last observation",
     )
 
 
@@ -195,8 +200,11 @@ def workloads():
     ocr = stage(
         "ocr", "OCR tags", "photos", "library-ocr-tags", HOME + "?viewPanel=254"
     )
-    # The inventory stage reports no new source-wide backend totals until extraction scales.
     video_stamp = maximum(VIDEO + "progress_timestamp_seconds", HOUSE)
+    whole_video_scenario = maximum(
+        VIDEO + "conditional_seconds_remaining",
+        HOUSE + ',stratum="whole_library",basis="stratum_weighted",objective="terminal_disposition"',
+    )
     video = Work(
         "video",
         "Video joints and tracks",
@@ -215,6 +223,8 @@ def workloads():
         "{{backend}}",
         HOME + "?viewPanel=9107",
         "Household video inventory. Blocked sources remain in the remainder. Diagnostic and cached trial partitions do not count as household video coverage.",
+        eta=(f"({whole_video_scenario} >= 0) and on() "
+             f"({fresh(maximum(VIDEO + 'exporter_timestamp_seconds', HOUSE), 90)})"),
         unavailable="Awaiting source and rate",
     )
     part = "knowledge_index_participant_"
@@ -426,7 +436,7 @@ def mini(panel, row, series, w, start, y, template):
     head = row(f"{w.title} · {w.unit}", y)
     head.update(id=start, collapsed=False)
     opts = []
-    titles = ("Fleet processed", "Fleet remaining", "Fleet completion", "Base failed or unknown",
+    titles = ("Fleet processed", "Fleet remaining", "Fleet completion", "Base failed jobs",
               "Base queue drain estimate", "Last observation") if w.key == "geometry" else STAT_TITLES
     for i, (q, title, unit) in enumerate(zip(indicators(w), titles, STAT_UNITS)):
         title = w.freshness_label if i == 5 else title
@@ -477,9 +487,13 @@ def mini(panel, row, series, w, start, y, template):
                               [(w.scope, "Inventory · source/versions"),
                                (w.totals, "Selected base · ready"),
                                (w.done, "Fleet · accepted unique"),
-                               (f"max({geo_metric('fleet_overlapping_source_versions')} and on(job,instance) ({geometry_fleet_gate()}))", "Overlap · source/versions")],
+                               (f"max({geo_metric('fleet_overlapping_source_versions')} and on(job,instance) ({geometry_fleet_gate()}))", "Overlap · source/versions"),
+                               (geometry_base_count("unknown"), "Base disposition unknown"),
+                               (f"max({geo_metric('compatible_reused_source_versions')} and on(job,instance) ({geometry_report_gate()}) "
+                                f"and on(job,instance) ({geo_metric('queue_status_unknown')} == 0))", "Verified compatible reuse")],
                               12, y+12, "locale", "Overlap counts source/versions credited by multiple accepted contributors. "
-                              "Unknown remote proof withholds the union and overlap. The base and inventory remain independently observable.",
+                              "Compatible remote reuse can leave the base disposition unknown while the fleet has a verified output. "
+                              "Unknown remote proof withholds the union and overlap.",
                               w.link, width=12))
     if w.key == "downstream":
         prefix = "knowledge_index_action_backfill_"
@@ -604,7 +618,7 @@ def host_queries():
 
 
 def executive_chart(series, workloads, *, cumulative):
-    """Give each output unit its own Grafana scale and visible legend/tooltip unit."""
+    """Use one numeric axis; each independent series names its own output unit."""
     from enrichment_operator_dashboard import executive_targets
 
     pairs = executive_targets(workloads, cumulative=cumulative)
@@ -612,25 +626,19 @@ def executive_chart(series, workloads, *, cumulative):
         series, 9121 if cumulative else 9120, "Workload results", pairs,
         12 if cumulative else 0, 5, "short",
         "Each trace identifies its workload, executor and output unit. "
-        "The axes use that unit's own scale. Windows and output definitions follow the workload's producer. "
+        "The common axis shows numerical counts. Each line uses its workload's own unit and window. "
         "The operator table lists workloads with missing observations.",
         HOME + "?viewPanel=9130",
     )
     result["links"][0]["title"] = "Workload operators"
     result["links"].append({"title": "Group action tuning", "url": GROUP})
-    targets = result["targets"]
-    for i, target in enumerate(targets):
+    custom = result["fieldConfig"]["defaults"]["custom"]
+    custom.update(axisLabel="Outputs" if cumulative else "Outputs/min", axisPlacement="left",
+                  stacking={"mode": "none", "group": "A"})
+    for i, target in enumerate(result["targets"]):
         # The generator's single-letter defaults stop at Z. Keep stable valid refs
         # for executive inventories that grow past 26 workload/executor traces.
         target["refId"] = f"W{i+1}"
-        unit = target["legendFormat"].rsplit(" · ", 1)[-1]
-        result["fieldConfig"]["overrides"].append({
-            "matcher": {"id": "byFrameRefID", "options": target["refId"]},
-            "properties": [
-                {"id": "unit", "value": f"suffix: {unit}"},
-                {"id": "custom.axisLabel", "value": unit},
-            ],
-        })
     return result
 
 
@@ -657,7 +665,7 @@ def top(panel, row, series, works, template):
                 {
                     "actions": "Actions",
                     "geometry": "Photo joints · " + ("base" if i in (3, 4) else "fleet" if i in (0, 1, 2) else "report"),
-                    "video": "Video motion",
+                    "video": "Video · provisional serial scenario" if i == 4 else "Video motion",
                 }[w.key]
                 + ((" · " + w.unit) if i in (0, 1, 3) else ""),
             )
@@ -672,7 +680,10 @@ def top(panel, row, series, works, template):
                 4 * i,
                 1,
                 STAT_UNITS[i],
-                "One value per workload in its native unit. Completion uses that workload’s own eligible scope. Expand its row for the exact accounting and evidence.",
+                ("Video models the whole-library time to a terminal disposition, including withheld outcomes. "
+                 "The serial scenario uses size and duration assumptions for unqualified strata. "
+                 "Photo reads the base queue rate, or reports zero after verified fleet completion."
+                 if i == 4 else "One value per workload in its native unit. Completion uses that workload’s own eligible scope. Expand its row for the exact accounting and evidence."),
                 HOME + "?viewPanel=9100",
             )
         )

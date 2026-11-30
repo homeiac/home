@@ -108,15 +108,16 @@ class OverviewTest(unittest.TestCase):
             targets = chart["targets"]
             ids = {t["refId"] for t in targets}
             self.assertEqual(len(ids), len(targets))
-            overrides = {o["matcher"]["options"]: dict(
-                (p["id"], p["value"]) for p in o["properties"]
-            ) for o in chart["fieldConfig"]["overrides"]
-                if o["matcher"]["id"] == "byFrameRefID"}
-            self.assertEqual(set(overrides), ids)
+            fields = chart["fieldConfig"]
+            self.assertFalse(fields["overrides"])
+            self.assertEqual(fields["defaults"]["unit"], "short")
+            self.assertEqual(fields["defaults"]["custom"]["axisPlacement"], "left")
+            self.assertEqual(fields["defaults"]["custom"]["axisLabel"], "Outputs/min" if chart["id"] == 9120 else "Outputs")
+            self.assertEqual(fields["defaults"]["custom"]["stacking"]["mode"], "none")
             for target in targets:
-                unit = target["legendFormat"].rsplit(" · ", 1)[-1]
-                self.assertEqual(overrides[target["refId"]]["unit"], f"suffix: {unit}")
-                self.assertEqual(overrides[target["refId"]]["custom.axisLabel"], unit)
+                self.assertGreaterEqual(len(target["legendFormat"].split(" · ")), 3)
+                if chart["id"] == 9120:
+                    self.assertTrue(target["legendFormat"].endswith("/min"))
             self.assertEqual(chart["links"][0]["url"].split("=")[-1], "9130")
             legends = " ".join(t["legendFormat"] for t in targets).lower()
             for unit in ("photos", "videos", "batches"):

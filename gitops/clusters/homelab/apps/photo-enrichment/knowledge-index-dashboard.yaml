@@ -308,7 +308,7 @@ data:
           },
           "targets": [
             {
-              "expr": "(sum(photo_geometry_sources{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",state=~\"failed|unknown\"} and on(job,instance) ((photo_geometry_scope_fresh{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 1) and on(job,instance) (((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 120) and ((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5)) and on(job,instance) (((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 900) and ((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5))))) or on() vector(-1)",
+              "expr": "(max(photo_geometry_sources{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",state=\"failed\"} and on(job,instance) (photo_geometry_queue_status_unknown{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 0) and on(job,instance) ((photo_geometry_scope_fresh{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 1) and on(job,instance) (((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 120) and ((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5)) and on(job,instance) (((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 900) and ((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5))))) or on() vector(-1)",
               "legendFormat": "Photo joints \u00b7 base \u00b7 photos",
               "refId": "A",
               "instant": true,
@@ -393,7 +393,7 @@ data:
           },
           "targets": [
             {
-              "expr": "(((sum(photo_geometry_sources{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",state=~\"pending|running\"} and on(job,instance) ((photo_geometry_scope_fresh{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 1) and on(job,instance) (((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 120) and ((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5)) and on(job,instance) (((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 900) and ((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5))))) > 0) * 60 / ((max((photo_geometry_cold_unique_sources_per_second{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} >= 0) and on(job,instance) (photo_geometry_rate_window_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 300) and on(job,instance) (((((photo_geometry_worker_heartbeat_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 120) and ((photo_geometry_worker_heartbeat_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5)) and on(job,instance) ((photo_geometry_scope_fresh{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 1) and on(job,instance) (((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 120) and ((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5)) and on(job,instance) (((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 900) and ((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5))) and on(job,instance) (photo_geometry_queue_status_unknown{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 0)) or on(job,instance) (((photo_geometry_scope_fresh{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 1) and on(job,instance) (((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 120) and ((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5)) and on(job,instance) (((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 900) and ((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5)) and on(job,instance) (photo_geometry_remote_status_known{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 1) and on(job,instance) (photo_geometry_remote_verification_errors{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 0) and on(job,instance) (photo_geometry_compatibility_registry_known{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 1)) and on(job,instance) (photo_geometry_queue_status_unknown{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 0) and on(job,instance) (count by(job,instance) (photo_geometry_sources{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",state=~\"ready|pending|running|failed|unknown\"}) == 5) and on(job,instance) (sum by(job,instance) (photo_geometry_sources{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",state=~\"pending|running\"}) == 0) and on(job,instance) (photo_geometry_fleet_unique_eligible_source_versions{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == on(job,instance) sum by(job,instance) (photo_geometry_sources{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",state=~\"ready|pending|running|failed|unknown\"}))))) * 60) > 0)) or on() vector(-1)",
+              "expr": "((((sum(photo_geometry_sources{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",state=~\"pending|running\"} and on(job,instance) ((photo_geometry_scope_fresh{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 1) and on(job,instance) (((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 120) and ((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5)) and on(job,instance) (((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 900) and ((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5))))) > 0) * 60 / ((max((photo_geometry_cold_unique_sources_per_second{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} >= 0) and on(job,instance) (photo_geometry_rate_window_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 300) and on(job,instance) (((((photo_geometry_worker_heartbeat_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 120) and ((photo_geometry_worker_heartbeat_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5)) and on(job,instance) ((photo_geometry_scope_fresh{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 1) and on(job,instance) (((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 120) and ((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5)) and on(job,instance) (((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 900) and ((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5))) and on(job,instance) (photo_geometry_queue_status_unknown{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 0)) or on(job,instance) (((photo_geometry_scope_fresh{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 1) and on(job,instance) (((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 120) and ((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5)) and on(job,instance) (((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 900) and ((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5)) and on(job,instance) (photo_geometry_remote_status_known{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 1) and on(job,instance) (photo_geometry_remote_verification_errors{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 0) and on(job,instance) (photo_geometry_compatibility_registry_known{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 1)) and on(job,instance) (photo_geometry_queue_status_unknown{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 0) and on(job,instance) (count by(job,instance) (photo_geometry_sources{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",state=~\"ready|pending|running|failed|unknown\"}) == 5) and on(job,instance) (sum by(job,instance) (photo_geometry_sources{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",state=~\"pending|running\"}) == 0) and on(job,instance) (photo_geometry_fleet_unique_eligible_source_versions{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == on(job,instance) sum by(job,instance) (photo_geometry_sources{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",state=~\"ready|pending|running|failed|unknown\"}))))) * 60) > 0)) or on() (max(((photo_geometry_scope_fresh{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 1) and on(job,instance) (((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 120) and ((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5)) and on(job,instance) (((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 900) and ((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5)) and on(job,instance) (photo_geometry_remote_status_known{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 1) and on(job,instance) (photo_geometry_remote_verification_errors{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 0) and on(job,instance) (photo_geometry_compatibility_registry_known{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 1)) and on(job,instance) (photo_geometry_queue_status_unknown{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 0) and on(job,instance) (count by(job,instance) (photo_geometry_sources{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",state=~\"ready|pending|running|failed|unknown\"}) == 5) and on(job,instance) (sum by(job,instance) (photo_geometry_sources{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",state=~\"pending|running\"}) == 0) and on(job,instance) (photo_geometry_fleet_unique_eligible_source_versions{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == on(job,instance) sum by(job,instance) (photo_geometry_sources{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",state=~\"ready|pending|running|failed|unknown\"}))) * 0)) or on() vector(-1)",
               "legendFormat": "Photo joints \u00b7 base",
               "refId": "A",
               "instant": true,
@@ -407,8 +407,8 @@ data:
               "range": false
             },
             {
-              "expr": "vector(-1)",
-              "legendFormat": "Video motion",
+              "expr": "((max(knowledge_index_video_conditional_seconds_remaining{scope=\"household_library\",stage=\"temporal_evidence\",stratum=\"whole_library\",basis=\"stratum_weighted\",objective=\"terminal_disposition\"}) >= 0) and on() (((max(knowledge_index_video_exporter_timestamp_seconds{scope=\"household_library\",stage=\"temporal_evidence\"})) > time() - 90) and ((max(knowledge_index_video_exporter_timestamp_seconds{scope=\"household_library\",stage=\"temporal_evidence\"})) <= time() + 5))) or on() vector(-1)",
+              "legendFormat": "Video \u00b7 provisional serial scenario",
               "refId": "C",
               "instant": true,
               "range": false
@@ -460,7 +460,7 @@ data:
             "colorMode": "value",
             "graphMode": "none"
           },
-          "description": "One value per workload in its native unit. Completion uses that workload\u2019s own eligible scope. Expand its row for the exact accounting and evidence."
+          "description": "Video models the whole-library time to a terminal disposition, including withheld outcomes. The serial scenario uses size and duration assumptions for unqualified strata. Photo reads the base queue rate, or reports zero after verified fleet completion."
         },
         {
           "id": 9106,
@@ -687,331 +687,16 @@ data:
                 "mode": "palette-classic"
               },
               "custom": {
-                "spanNulls": false
+                "spanNulls": false,
+                "axisLabel": "Outputs/min",
+                "axisPlacement": "left",
+                "stacking": {
+                  "mode": "none",
+                  "group": "A"
+                }
               }
             },
-            "overrides": [
-              {
-                "matcher": {
-                  "id": "byFrameRefID",
-                  "options": "W1"
-                },
-                "properties": [
-                  {
-                    "id": "unit",
-                    "value": "suffix: photos/min"
-                  },
-                  {
-                    "id": "custom.axisLabel",
-                    "value": "photos/min"
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byFrameRefID",
-                  "options": "W2"
-                },
-                "properties": [
-                  {
-                    "id": "unit",
-                    "value": "suffix: photos/min"
-                  },
-                  {
-                    "id": "custom.axisLabel",
-                    "value": "photos/min"
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byFrameRefID",
-                  "options": "W3"
-                },
-                "properties": [
-                  {
-                    "id": "unit",
-                    "value": "suffix: videos/min"
-                  },
-                  {
-                    "id": "custom.axisLabel",
-                    "value": "videos/min"
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byFrameRefID",
-                  "options": "W4"
-                },
-                "properties": [
-                  {
-                    "id": "unit",
-                    "value": "suffix: photos/min"
-                  },
-                  {
-                    "id": "custom.axisLabel",
-                    "value": "photos/min"
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byFrameRefID",
-                  "options": "W5"
-                },
-                "properties": [
-                  {
-                    "id": "unit",
-                    "value": "suffix: linked mentions/min"
-                  },
-                  {
-                    "id": "custom.axisLabel",
-                    "value": "linked mentions/min"
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byFrameRefID",
-                  "options": "W6"
-                },
-                "properties": [
-                  {
-                    "id": "unit",
-                    "value": "suffix: faces/min"
-                  },
-                  {
-                    "id": "custom.axisLabel",
-                    "value": "faces/min"
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byFrameRefID",
-                  "options": "W7"
-                },
-                "properties": [
-                  {
-                    "id": "unit",
-                    "value": "suffix: photos/min"
-                  },
-                  {
-                    "id": "custom.axisLabel",
-                    "value": "photos/min"
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byFrameRefID",
-                  "options": "W8"
-                },
-                "properties": [
-                  {
-                    "id": "unit",
-                    "value": "suffix: photos/min"
-                  },
-                  {
-                    "id": "custom.axisLabel",
-                    "value": "photos/min"
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byFrameRefID",
-                  "options": "W9"
-                },
-                "properties": [
-                  {
-                    "id": "unit",
-                    "value": "suffix: photos/min"
-                  },
-                  {
-                    "id": "custom.axisLabel",
-                    "value": "photos/min"
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byFrameRefID",
-                  "options": "W10"
-                },
-                "properties": [
-                  {
-                    "id": "unit",
-                    "value": "suffix: faces/min"
-                  },
-                  {
-                    "id": "custom.axisLabel",
-                    "value": "faces/min"
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byFrameRefID",
-                  "options": "W11"
-                },
-                "properties": [
-                  {
-                    "id": "unit",
-                    "value": "suffix: captions/min"
-                  },
-                  {
-                    "id": "custom.axisLabel",
-                    "value": "captions/min"
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byFrameRefID",
-                  "options": "W12"
-                },
-                "properties": [
-                  {
-                    "id": "unit",
-                    "value": "suffix: videos/min"
-                  },
-                  {
-                    "id": "custom.axisLabel",
-                    "value": "videos/min"
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byFrameRefID",
-                  "options": "W13"
-                },
-                "properties": [
-                  {
-                    "id": "unit",
-                    "value": "suffix: photos/min"
-                  },
-                  {
-                    "id": "custom.axisLabel",
-                    "value": "photos/min"
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byFrameRefID",
-                  "options": "W14"
-                },
-                "properties": [
-                  {
-                    "id": "unit",
-                    "value": "suffix: batches/min"
-                  },
-                  {
-                    "id": "custom.axisLabel",
-                    "value": "batches/min"
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byFrameRefID",
-                  "options": "W15"
-                },
-                "properties": [
-                  {
-                    "id": "unit",
-                    "value": "suffix: outputs/min"
-                  },
-                  {
-                    "id": "custom.axisLabel",
-                    "value": "outputs/min"
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byFrameRefID",
-                  "options": "W16"
-                },
-                "properties": [
-                  {
-                    "id": "unit",
-                    "value": "suffix: album jobs/min"
-                  },
-                  {
-                    "id": "custom.axisLabel",
-                    "value": "album jobs/min"
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byFrameRefID",
-                  "options": "W17"
-                },
-                "properties": [
-                  {
-                    "id": "unit",
-                    "value": "suffix: media versions/min"
-                  },
-                  {
-                    "id": "custom.axisLabel",
-                    "value": "media versions/min"
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byFrameRefID",
-                  "options": "W18"
-                },
-                "properties": [
-                  {
-                    "id": "unit",
-                    "value": "suffix: Parquet writes/min"
-                  },
-                  {
-                    "id": "custom.axisLabel",
-                    "value": "Parquet writes/min"
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byFrameRefID",
-                  "options": "W19"
-                },
-                "properties": [
-                  {
-                    "id": "unit",
-                    "value": "suffix: outputs/min"
-                  },
-                  {
-                    "id": "custom.axisLabel",
-                    "value": "outputs/min"
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byFrameRefID",
-                  "options": "W20"
-                },
-                "properties": [
-                  {
-                    "id": "unit",
-                    "value": "suffix: outputs/min"
-                  },
-                  {
-                    "id": "custom.axisLabel",
-                    "value": "outputs/min"
-                  }
-                ]
-              }
-            ]
+            "overrides": []
           },
           "options": {
             "legend": {
@@ -1022,7 +707,7 @@ data:
               "mode": "multi"
             }
           },
-          "description": "Each trace identifies its workload, executor and output unit. The axes use that unit's own scale. Windows and output definitions follow the workload's producer. The operator table lists workloads with missing observations.",
+          "description": "Each trace identifies its workload, executor and output unit. The common axis shows numerical counts. Each line uses its workload's own unit and window. The operator table lists workloads with missing observations.",
           "links": [
             {
               "title": "Workload operators",
@@ -1166,331 +851,16 @@ data:
                 "mode": "palette-classic"
               },
               "custom": {
-                "spanNulls": false
+                "spanNulls": false,
+                "axisLabel": "Outputs",
+                "axisPlacement": "left",
+                "stacking": {
+                  "mode": "none",
+                  "group": "A"
+                }
               }
             },
-            "overrides": [
-              {
-                "matcher": {
-                  "id": "byFrameRefID",
-                  "options": "W1"
-                },
-                "properties": [
-                  {
-                    "id": "unit",
-                    "value": "suffix: photos"
-                  },
-                  {
-                    "id": "custom.axisLabel",
-                    "value": "photos"
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byFrameRefID",
-                  "options": "W2"
-                },
-                "properties": [
-                  {
-                    "id": "unit",
-                    "value": "suffix: photos"
-                  },
-                  {
-                    "id": "custom.axisLabel",
-                    "value": "photos"
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byFrameRefID",
-                  "options": "W3"
-                },
-                "properties": [
-                  {
-                    "id": "unit",
-                    "value": "suffix: videos"
-                  },
-                  {
-                    "id": "custom.axisLabel",
-                    "value": "videos"
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byFrameRefID",
-                  "options": "W4"
-                },
-                "properties": [
-                  {
-                    "id": "unit",
-                    "value": "suffix: photos"
-                  },
-                  {
-                    "id": "custom.axisLabel",
-                    "value": "photos"
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byFrameRefID",
-                  "options": "W5"
-                },
-                "properties": [
-                  {
-                    "id": "unit",
-                    "value": "suffix: linked mentions"
-                  },
-                  {
-                    "id": "custom.axisLabel",
-                    "value": "linked mentions"
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byFrameRefID",
-                  "options": "W6"
-                },
-                "properties": [
-                  {
-                    "id": "unit",
-                    "value": "suffix: faces"
-                  },
-                  {
-                    "id": "custom.axisLabel",
-                    "value": "faces"
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byFrameRefID",
-                  "options": "W7"
-                },
-                "properties": [
-                  {
-                    "id": "unit",
-                    "value": "suffix: photos"
-                  },
-                  {
-                    "id": "custom.axisLabel",
-                    "value": "photos"
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byFrameRefID",
-                  "options": "W8"
-                },
-                "properties": [
-                  {
-                    "id": "unit",
-                    "value": "suffix: photos"
-                  },
-                  {
-                    "id": "custom.axisLabel",
-                    "value": "photos"
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byFrameRefID",
-                  "options": "W9"
-                },
-                "properties": [
-                  {
-                    "id": "unit",
-                    "value": "suffix: photos"
-                  },
-                  {
-                    "id": "custom.axisLabel",
-                    "value": "photos"
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byFrameRefID",
-                  "options": "W10"
-                },
-                "properties": [
-                  {
-                    "id": "unit",
-                    "value": "suffix: faces"
-                  },
-                  {
-                    "id": "custom.axisLabel",
-                    "value": "faces"
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byFrameRefID",
-                  "options": "W11"
-                },
-                "properties": [
-                  {
-                    "id": "unit",
-                    "value": "suffix: captions"
-                  },
-                  {
-                    "id": "custom.axisLabel",
-                    "value": "captions"
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byFrameRefID",
-                  "options": "W12"
-                },
-                "properties": [
-                  {
-                    "id": "unit",
-                    "value": "suffix: videos"
-                  },
-                  {
-                    "id": "custom.axisLabel",
-                    "value": "videos"
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byFrameRefID",
-                  "options": "W13"
-                },
-                "properties": [
-                  {
-                    "id": "unit",
-                    "value": "suffix: photos"
-                  },
-                  {
-                    "id": "custom.axisLabel",
-                    "value": "photos"
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byFrameRefID",
-                  "options": "W14"
-                },
-                "properties": [
-                  {
-                    "id": "unit",
-                    "value": "suffix: batches"
-                  },
-                  {
-                    "id": "custom.axisLabel",
-                    "value": "batches"
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byFrameRefID",
-                  "options": "W15"
-                },
-                "properties": [
-                  {
-                    "id": "unit",
-                    "value": "suffix: outputs"
-                  },
-                  {
-                    "id": "custom.axisLabel",
-                    "value": "outputs"
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byFrameRefID",
-                  "options": "W16"
-                },
-                "properties": [
-                  {
-                    "id": "unit",
-                    "value": "suffix: album jobs"
-                  },
-                  {
-                    "id": "custom.axisLabel",
-                    "value": "album jobs"
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byFrameRefID",
-                  "options": "W17"
-                },
-                "properties": [
-                  {
-                    "id": "unit",
-                    "value": "suffix: media versions"
-                  },
-                  {
-                    "id": "custom.axisLabel",
-                    "value": "media versions"
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byFrameRefID",
-                  "options": "W18"
-                },
-                "properties": [
-                  {
-                    "id": "unit",
-                    "value": "suffix: Parquet writes"
-                  },
-                  {
-                    "id": "custom.axisLabel",
-                    "value": "Parquet writes"
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byFrameRefID",
-                  "options": "W19"
-                },
-                "properties": [
-                  {
-                    "id": "unit",
-                    "value": "suffix: outputs"
-                  },
-                  {
-                    "id": "custom.axisLabel",
-                    "value": "outputs"
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byFrameRefID",
-                  "options": "W20"
-                },
-                "properties": [
-                  {
-                    "id": "unit",
-                    "value": "suffix: outputs"
-                  },
-                  {
-                    "id": "custom.axisLabel",
-                    "value": "outputs"
-                  }
-                ]
-              }
-            ]
+            "overrides": []
           },
           "options": {
             "legend": {
@@ -1501,7 +871,7 @@ data:
               "mode": "multi"
             }
           },
-          "description": "Each trace identifies its workload, executor and output unit. The axes use that unit's own scale. Windows and output definitions follow the workload's producer. The operator table lists workloads with missing observations.",
+          "description": "Each trace identifies its workload, executor and output unit. The common axis shows numerical counts. Each line uses its workload's own unit and window. The operator table lists workloads with missing observations.",
           "links": [
             {
               "title": "Workload operators",
@@ -1529,68 +899,12 @@ data:
           },
           "targets": [
             {
-              "expr": "label_replace((label_replace((label_replace((vector(1)),\"workload\",\"Photo body joints\",\"\",\"\")),\"owner\",\"Photo geometry fleet\",\"\",\"\")),\"executor\",\"Mac CPU + accepted remote profiles\",\"\",\"\") or label_replace((label_replace((label_replace((vector(1)),\"workload\",\"Household video joints and tracks\",\"\",\"\")),\"owner\",\"Household video extraction\",\"\",\"\")),\"executor\",\"Mac CPU\",\"\",\"\") or label_replace((label_replace((label_replace((vector(1)),\"workload\",\"Group action linking\",\"\",\"\")),\"owner\",\"Photo group-action enrichment\",\"\",\"\")),\"executor\",\"Mac Metal + piglet RTX\",\"\",\"\") or label_replace((label_replace((label_replace((vector(1)),\"workload\",\"Participant linking\",\"\",\"\")),\"owner\",\"Photo participant enrichment\",\"\",\"\")),\"executor\",\"Mac\",\"\",\"\") or label_replace((label_replace((label_replace((vector(1)),\"workload\",\"Life stage and action per face\",\"\",\"\")),\"owner\",\"Photo library enrichment\",\"\",\"\")),\"executor\",\"Mac Metal + piglet RTX\",\"\",\"\") or label_replace((label_replace((label_replace((vector(1)),\"workload\",\"Saved-action reuse\",\"\",\"\")),\"owner\",\"Photo group-action enrichment\",\"\",\"\")),\"executor\",\"Saved evidence\",\"\",\"\") or label_replace((label_replace((label_replace((vector(1)),\"workload\",\"Residual action planning\",\"\",\"\")),\"owner\",\"Photo group-action enrichment\",\"\",\"\")),\"executor\",\"Unknown\",\"\",\"\") or label_replace((label_replace((label_replace((vector(1)),\"workload\",\"Library OCR tags\",\"\",\"\")),\"owner\",\"Photo library enrichment\",\"\",\"\")),\"executor\",\"All workers\",\"\",\"\") or label_replace((label_replace((label_replace((vector(1)),\"workload\",\"Age evidence refresh\",\"\",\"\")),\"owner\",\"Photo library enrichment\",\"\",\"\")),\"executor\",\"Mac\",\"\",\"\") or label_replace((label_replace((label_replace((vector(1)),\"workload\",\"Basic-caption recovery\",\"\",\"\")),\"owner\",\"Knowledge index caption recovery\",\"\",\"\")),\"executor\",\"Mac Metal + piglet RTX\",\"\",\"\") or label_replace((label_replace((label_replace((vector(1)),\"workload\",\"Video audio analysis\",\"\",\"\")),\"owner\",\"Knowledge index audio processing\",\"\",\"\")),\"executor\",\"Audio worker pool\",\"\",\"\") or label_replace((label_replace((label_replace((vector(1)),\"workload\",\"Waffles identification\",\"\",\"\")),\"owner\",\"Immich pet tagging\",\"\",\"\")),\"executor\",\"Waffles workers\",\"\",\"\") or label_replace((label_replace((label_replace((vector(1)),\"workload\",\"Local action projection\",\"\",\"\")),\"owner\",\"Downstream action backfill\",\"\",\"\")),\"executor\",\"Mac\",\"\",\"\") or label_replace((label_replace((label_replace((vector(1)),\"workload\",\"Semantic action publication\",\"\",\"\")),\"owner\",\"Downstream action backfill\",\"\",\"\")),\"executor\",\"Unknown\",\"\",\"\") or label_replace((label_replace((label_replace((vector(1)),\"workload\",\"Cricket album indexing\",\"\",\"\")),\"owner\",\"Cricket album indexer\",\"\",\"\")),\"executor\",\"Configured album backends\",\"\",\"\") or label_replace((label_replace((label_replace((vector(1)),\"workload\",\"Combined library captions\",\"\",\"\")),\"owner\",\"Knowledge index\",\"\",\"\")),\"executor\",\"All caption producers\",\"\",\"\") or label_replace((label_replace((label_replace((vector(1)),\"workload\",\"Media summary writing\",\"\",\"\")),\"owner\",\"Knowledge index media pipeline\",\"\",\"\")),\"executor\",\"RTX primary / Mac Metal / cache\",\"\",\"\") or label_replace((label_replace((label_replace((vector(1)),\"workload\",\"Frigate detection\",\"\",\"\")),\"owner\",\"Frigate NVR\",\"\",\"\")),\"executor\",\"Frigate detector\",\"\",\"\") or label_replace((label_replace((label_replace((vector(1)),\"workload\",\"Immich face queues\",\"\",\"\")),\"owner\",\"Immich media processing\",\"\",\"\")),\"executor\",\"Immich worker pool\",\"\",\"\")",
-              "legendFormat": "Inventory",
+              "expr": "(((((label_replace((label_replace((label_replace((label_replace((label_replace((label_replace((label_replace((label_replace((label_replace((vector(1)),\"workload\",\"Photo body joints\",\"\",\"\")),\"owner\",\"Photo geometry fleet\",\"\",\"\")),\"executor\",\"Mac CPU + accepted remote profiles\",\"\",\"\")),\"service\",\"com.panderosystems.photo-geometry-producer / photo-geometry-fleet\",\"\",\"\")),\"floor\",\"Unknown\",\"\",\"\")),\"worker_unit\",\"Observed local workers\",\"\",\"\")),\"evidence\",\"Saved outputs\",\"\",\"\")),\"remaining_unit\",\"photos\",\"\",\"\")),\"rate_unit\",\"photos/min \u00b7 base profile\",\"\",\"\") * on() group_left(remaining) (count_values(\"remaining\", ((max(((sum(photo_geometry_sources{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",state=~\".*\"} and on(job,instance) ((photo_geometry_scope_fresh{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 1) and on(job,instance) (((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 120) and ((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5)) and on(job,instance) (((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 900) and ((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5))))) - (((max(photo_geometry_fleet_unique_eligible_source_versions{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} and on(job,instance) ((photo_geometry_scope_fresh{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 1) and on(job,instance) (((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 120) and ((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5)) and on(job,instance) (((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 900) and ((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5)) and on(job,instance) (photo_geometry_remote_status_known{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 1) and on(job,instance) (photo_geometry_remote_verification_errors{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 0) and on(job,instance) (photo_geometry_compatibility_registry_known{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 1)))) >= 0) <= (sum(photo_geometry_sources{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",state=~\".*\"} and on(job,instance) ((photo_geometry_scope_fresh{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 1) and on(job,instance) (((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 120) and ((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5)) and on(job,instance) (((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 900) and ((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5))))))) and on() (((max(photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"})) > time() - 120) and ((max(photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"})) <= time() + 5)))) < +Inf) >= 0) or on() (label_replace((vector(1)),\"remaining\",\"Unknown\",\"\",\"\")))) * on() group_left(occupancy) (count_values(\"occupancy\", ((max(((photo_geometry_baseline_active_workers{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} + photo_geometry_increment_active_workers{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) and on(job,instance) (photo_geometry_worker_status_unknown{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 0) and on(job,instance) ((photo_geometry_scope_fresh{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 1) and on(job,instance) (((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 120) and ((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5)) and on(job,instance) (((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 900) and ((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5))) and on(job,instance) (((photo_geometry_worker_heartbeat_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 120) and ((photo_geometry_worker_heartbeat_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5))) and on() (((max(photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"})) > time() - 120) and ((max(photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"})) <= time() + 5)))) < +Inf) >= 0) or on() (label_replace((vector(1)),\"occupancy\",\"Unknown\",\"\",\"\")))) * on() group_left(age) (count_values(\"age\", ((max(time() - (max(photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"})))) < +Inf) >= 0) or on() (label_replace((vector(1)),\"age\",\"Unknown\",\"\",\"\")))) * on() group_left(state) (count_values(\"state\", ((max((max(((photo_geometry_scope_fresh{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 1) and on(job,instance) (((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 120) and ((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5)) and on(job,instance) (((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 900) and ((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5)) and on(job,instance) (photo_geometry_remote_status_known{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 1) and on(job,instance) (photo_geometry_remote_verification_errors{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 0) and on(job,instance) (photo_geometry_compatibility_registry_known{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 1)) and on(job,instance) (photo_geometry_queue_status_unknown{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 0) and on(job,instance) (count by(job,instance) (photo_geometry_sources{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",state=~\"ready|pending|running|failed|unknown\"}) == 5) and on(job,instance) (sum by(job,instance) (photo_geometry_sources{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",state=~\"pending|running\"}) == 0) and on(job,instance) (photo_geometry_fleet_unique_eligible_source_versions{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == on(job,instance) sum by(job,instance) (photo_geometry_sources{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",state=~\"ready|pending|running|failed|unknown\"})))*0+14) or on() (sgn(max((((photo_geometry_baseline_active_workers{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} + photo_geometry_increment_active_workers{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) and on(job,instance) (photo_geometry_worker_status_unknown{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 0) and on(job,instance) ((photo_geometry_scope_fresh{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 1) and on(job,instance) (((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 120) and ((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5)) and on(job,instance) (((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 900) and ((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5))) and on(job,instance) (((photo_geometry_worker_heartbeat_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 120) and ((photo_geometry_worker_heartbeat_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5))) and on() (((max(photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"})) > time() - 120) and ((max(photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"})) <= time() + 5))) >= 0)) + 0) or on() (((time() - (max(photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}))) >= 120) * 0 + 8))) < +Inf) >= 0) or on() (label_replace((vector(1)),\"state\",\"Unobserved\",\"\",\"\")))) * on() group_left(rate) (count_values(\"rate\", ((max(sum(max((photo_geometry_cold_unique_sources_per_second{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} >= 0) and on(job,instance) (photo_geometry_rate_window_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 300) and on(job,instance) (((((photo_geometry_worker_heartbeat_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 120) and ((photo_geometry_worker_heartbeat_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5)) and on(job,instance) ((photo_geometry_scope_fresh{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 1) and on(job,instance) (((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 120) and ((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5)) and on(job,instance) (((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 900) and ((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5))) and on(job,instance) (photo_geometry_queue_status_unknown{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 0)) or on(job,instance) (((photo_geometry_scope_fresh{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 1) and on(job,instance) (((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 120) and ((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5)) and on(job,instance) (((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 900) and ((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5)) and on(job,instance) (photo_geometry_remote_status_known{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 1) and on(job,instance) (photo_geometry_remote_verification_errors{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 0) and on(job,instance) (photo_geometry_compatibility_registry_known{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 1)) and on(job,instance) (photo_geometry_queue_status_unknown{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 0) and on(job,instance) (count by(job,instance) (photo_geometry_sources{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",state=~\"ready|pending|running|failed|unknown\"}) == 5) and on(job,instance) (sum by(job,instance) (photo_geometry_sources{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",state=~\"pending|running\"}) == 0) and on(job,instance) (photo_geometry_fleet_unique_eligible_source_versions{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == on(job,instance) sum by(job,instance) (photo_geometry_sources{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",state=~\"ready|pending|running|failed|unknown\"}))))) * 60))) < +Inf) >= 0) or on() (label_replace((vector(1)),\"rate\",\"Unknown\",\"\",\"\")))) or (((((label_replace((label_replace((label_replace((label_replace((label_replace((label_replace((label_replace((label_replace((label_replace((vector(1)),\"workload\",\"Household video joints and tracks\",\"\",\"\")),\"owner\",\"Household video extraction\",\"\",\"\")),\"executor\",\"Mac CPU\",\"\",\"\")),\"service\",\"com.panderosystems.household-video-source / household-video-consumer\",\"\",\"\")),\"floor\",\"Unknown\",\"\",\"\")),\"worker_unit\",\"Active consumer processes\",\"\",\"\")),\"evidence\",\"Saved outputs\",\"\",\"\")),\"remaining_unit\",\"videos\",\"\",\"\")),\"rate_unit\",\"videos/min\",\"\",\"\") * on() group_left(remaining) (count_values(\"remaining\", ((max((sum(max by(state) (knowledge_index_video_items{scope=\"household_library\",stage=\"temporal_evidence\",state=~\"pending|running|blocked_source\"}))) and on() (((max(knowledge_index_video_exporter_timestamp_seconds{scope=\"household_library\",stage=\"temporal_evidence\"})) > time() - 90) and ((max(knowledge_index_video_exporter_timestamp_seconds{scope=\"household_library\",stage=\"temporal_evidence\"})) <= time() + 5)))) < +Inf) >= 0) or on() (label_replace((vector(1)),\"remaining\",\"Unknown\",\"\",\"\")))) * on() group_left(occupancy) (count_values(\"occupancy\", ((max((((max(knowledge_index_video_pipeline_current_items{scope=\"household_library\",stage=\"temporal_evidence\",component=\"consumer\",kind=\"active_consumer_workers\"})) and on() (max(knowledge_index_video_pipeline_current_observation_available{scope=\"household_library\",stage=\"temporal_evidence\",component=\"consumer\",reason=\"fresh\"}) == 1)) and on() (((max(knowledge_index_video_pipeline_current_timestamp_seconds{scope=\"household_library\",stage=\"temporal_evidence\",component=\"consumer\"})) > time() - 30) and ((max(knowledge_index_video_pipeline_current_timestamp_seconds{scope=\"household_library\",stage=\"temporal_evidence\",component=\"consumer\"})) <= time() + 5))) and on() (((max(knowledge_index_video_exporter_timestamp_seconds{scope=\"household_library\",stage=\"temporal_evidence\"})) > time() - 90) and ((max(knowledge_index_video_exporter_timestamp_seconds{scope=\"household_library\",stage=\"temporal_evidence\"})) <= time() + 5)))) < +Inf) >= 0) or on() (label_replace((vector(1)),\"occupancy\",\"Unknown\",\"\",\"\")))) * on() group_left(age) (count_values(\"age\", ((max(time() - (max(knowledge_index_video_exporter_timestamp_seconds{scope=\"household_library\",stage=\"temporal_evidence\"})))) < +Inf) >= 0) or on() (label_replace((vector(1)),\"age\",\"Unknown\",\"\",\"\")))) * on() group_left(state) (count_values(\"state\", ((max((((((max(knowledge_index_video_pipeline_current_state{scope=\"household_library\",stage=\"temporal_evidence\",component=\"consumer\",state=\"input_wait\"}) == 1)*0+9) and on() (max(knowledge_index_video_pipeline_current_observation_available{scope=\"household_library\",stage=\"temporal_evidence\",component=\"consumer\",reason=\"fresh\"}) == 1)) and on() (((max(knowledge_index_video_pipeline_current_timestamp_seconds{scope=\"household_library\",stage=\"temporal_evidence\",component=\"consumer\"})) > time() - 30) and ((max(knowledge_index_video_pipeline_current_timestamp_seconds{scope=\"household_library\",stage=\"temporal_evidence\",component=\"consumer\"})) <= time() + 5))) and on() (((max(knowledge_index_video_exporter_timestamp_seconds{scope=\"household_library\",stage=\"temporal_evidence\"})) > time() - 90) and ((max(knowledge_index_video_exporter_timestamp_seconds{scope=\"household_library\",stage=\"temporal_evidence\"})) <= time() + 5))) or on() (sgn(max(((((max(knowledge_index_video_pipeline_current_items{scope=\"household_library\",stage=\"temporal_evidence\",component=\"consumer\",kind=\"active_consumer_workers\"})) and on() (max(knowledge_index_video_pipeline_current_observation_available{scope=\"household_library\",stage=\"temporal_evidence\",component=\"consumer\",reason=\"fresh\"}) == 1)) and on() (((max(knowledge_index_video_pipeline_current_timestamp_seconds{scope=\"household_library\",stage=\"temporal_evidence\",component=\"consumer\"})) > time() - 30) and ((max(knowledge_index_video_pipeline_current_timestamp_seconds{scope=\"household_library\",stage=\"temporal_evidence\",component=\"consumer\"})) <= time() + 5))) and on() (((max(knowledge_index_video_exporter_timestamp_seconds{scope=\"household_library\",stage=\"temporal_evidence\"})) > time() - 90) and ((max(knowledge_index_video_exporter_timestamp_seconds{scope=\"household_library\",stage=\"temporal_evidence\"})) <= time() + 5))) >= 0)) + 0) or on() (((time() - (max(knowledge_index_video_exporter_timestamp_seconds{scope=\"household_library\",stage=\"temporal_evidence\"}))) >= 90) * 0 + 8))) < +Inf) >= 0) or on() (label_replace((vector(1)),\"state\",\"Unobserved\",\"\",\"\")))) * on() group_left(rate) (count_values(\"rate\", ((max(sum(((max by(backend)(clamp_min(deriv(knowledge_index_video_completed_by_backend{scope=\"household_library\",stage=\"temporal_evidence\"}[15m]), 0) and (changes(knowledge_index_video_completed_by_backend{scope=\"household_library\",stage=\"temporal_evidence\"}[15m]) >= 2) and (resets(knowledge_index_video_completed_by_backend{scope=\"household_library\",stage=\"temporal_evidence\"}[15m]) == 0)) * 60) and on() (((max(knowledge_index_video_exporter_timestamp_seconds{scope=\"household_library\",stage=\"temporal_evidence\"})) > time() - 180) and ((max(knowledge_index_video_exporter_timestamp_seconds{scope=\"household_library\",stage=\"temporal_evidence\"})) <= time() + 5))) and on() (((max(knowledge_index_video_exporter_timestamp_seconds{scope=\"household_library\",stage=\"temporal_evidence\"})) > time() - 90) and ((max(knowledge_index_video_exporter_timestamp_seconds{scope=\"household_library\",stage=\"temporal_evidence\"})) <= time() + 5))))) < +Inf) >= 0) or on() (label_replace((vector(1)),\"rate\",\"Unknown\",\"\",\"\")))) or (((((label_replace((label_replace((label_replace((label_replace((label_replace((label_replace((label_replace((label_replace((label_replace((vector(1)),\"workload\",\"Group action linking\",\"\",\"\")),\"owner\",\"Photo group-action enrichment\",\"\",\"\")),\"executor\",\"Mac Metal + piglet RTX\",\"\",\"\")),\"service\",\"com.panderosystems.private-photo-library-groups\",\"\",\"\")),\"floor\",\"3 Mac + 3 RTX at full duty\",\"\",\"\")),\"worker_unit\",\"Claimed backend jobs\",\"\",\"\")),\"evidence\",\"Saved outputs\",\"\",\"\")),\"remaining_unit\",\"photos\",\"\",\"\")),\"rate_unit\",\"photos/min\",\"\",\"\") * on() group_left(remaining) (count_values(\"remaining\", ((max((sum(max by(state) (knowledge_index_photo_stage_items{stage=\"library-group-actions\",state=~\"pending|running\"}))) and on() (((max(knowledge_index_photo_stage_updated_timestamp_seconds{stage=\"library-group-actions\"})) > time() - 180) and ((max(knowledge_index_photo_stage_updated_timestamp_seconds{stage=\"library-group-actions\"})) <= time() + 5)))) < +Inf) >= 0) or on() (label_replace((vector(1)),\"remaining\",\"Unknown\",\"\",\"\")))) * on() group_left(occupancy) (count_values(\"occupancy\", ((max(((sum(max by(backend) (knowledge_index_photo_stage_backend_running{stage=\"library-group-actions\"}))) and on() (((max(knowledge_index_photo_stage_backend_observed_timestamp_seconds{stage=\"library-group-actions\"})) > time() - 180) and ((max(knowledge_index_photo_stage_backend_observed_timestamp_seconds{stage=\"library-group-actions\"})) <= time() + 5))) and on() (((max(knowledge_index_photo_stage_updated_timestamp_seconds{stage=\"library-group-actions\"})) > time() - 180) and ((max(knowledge_index_photo_stage_updated_timestamp_seconds{stage=\"library-group-actions\"})) <= time() + 5)))) < +Inf) >= 0) or on() (label_replace((vector(1)),\"occupancy\",\"Unknown\",\"\",\"\")))) * on() group_left(age) (count_values(\"age\", ((max(time() - (max(knowledge_index_photo_stage_updated_timestamp_seconds{stage=\"library-group-actions\"})))) < +Inf) >= 0) or on() (label_replace((vector(1)),\"age\",\"Unknown\",\"\",\"\")))) * on() group_left(state) (count_values(\"state\", ((max((sgn(max((((sum(max by(backend) (knowledge_index_photo_stage_backend_running{stage=\"library-group-actions\"}))) and on() (((max(knowledge_index_photo_stage_backend_observed_timestamp_seconds{stage=\"library-group-actions\"})) > time() - 180) and ((max(knowledge_index_photo_stage_backend_observed_timestamp_seconds{stage=\"library-group-actions\"})) <= time() + 5))) and on() (((max(knowledge_index_photo_stage_updated_timestamp_seconds{stage=\"library-group-actions\"})) > time() - 180) and ((max(knowledge_index_photo_stage_updated_timestamp_seconds{stage=\"library-group-actions\"})) <= time() + 5))) >= 0)) + 2) or on() (((time() - (max(knowledge_index_photo_stage_updated_timestamp_seconds{stage=\"library-group-actions\"}))) >= 180) * 0 + 8))) < +Inf) >= 0) or on() (label_replace((vector(1)),\"state\",\"Unobserved\",\"\",\"\")))) * on() group_left(rate) (count_values(\"rate\", ((max(sum(((max by(backend)(clamp_min(deriv(knowledge_index_photo_stage_backend_completed{stage=\"library-group-actions\"}[15m]), 0) and (changes(knowledge_index_photo_stage_backend_completed{stage=\"library-group-actions\"}[15m]) >= 2) and (resets(knowledge_index_photo_stage_backend_completed{stage=\"library-group-actions\"}[15m]) == 0)) * 60) and on() (((max(knowledge_index_photo_stage_updated_timestamp_seconds{stage=\"library-group-actions\"})) > time() - 180) and ((max(knowledge_index_photo_stage_updated_timestamp_seconds{stage=\"library-group-actions\"})) <= time() + 5))) and on() (((max(knowledge_index_photo_stage_updated_timestamp_seconds{stage=\"library-group-actions\"})) > time() - 180) and ((max(knowledge_index_photo_stage_updated_timestamp_seconds{stage=\"library-group-actions\"})) <= time() + 5))))) < +Inf) >= 0) or on() (label_replace((vector(1)),\"rate\",\"Unknown\",\"\",\"\")))) or (((((label_replace((label_replace((label_replace((label_replace((label_replace((label_replace((label_replace((label_replace((label_replace((vector(1)),\"workload\",\"Participant linking\",\"\",\"\")),\"owner\",\"Photo participant enrichment\",\"\",\"\")),\"executor\",\"Mac\",\"\",\"\")),\"service\",\"com.panderosystems.private-photo-library-participants\",\"\",\"\")),\"floor\",\"1 participant lane\",\"\",\"\")),\"worker_unit\",\"Unknown\",\"\",\"\")),\"evidence\",\"Saved outputs\",\"\",\"\")),\"remaining_unit\",\"photos\",\"\",\"\")),\"rate_unit\",\"linked mentions/min\",\"\",\"\") * on() group_left(remaining) (count_values(\"remaining\", ((max((max(knowledge_index_participant_photos{state=\"remaining\"})) and on() (((max(knowledge_index_participant_updated_timestamp_seconds)) > time() - 180) and ((max(knowledge_index_participant_updated_timestamp_seconds)) <= time() + 5)))) < +Inf) >= 0) or on() (label_replace((vector(1)),\"remaining\",\"Unknown\",\"\",\"\")))) * on() group_left(occupancy) label_replace((vector(1)),\"occupancy\",\"Unknown\",\"\",\"\")) * on() group_left(age) (count_values(\"age\", ((max(time() - (max(knowledge_index_participant_updated_timestamp_seconds)))) < +Inf) >= 0) or on() (label_replace((vector(1)),\"age\",\"Unknown\",\"\",\"\")))) * on() group_left(state) (count_values(\"state\", ((max((sgn(max(((max(knowledge_index_participant_photos{state=\"remaining\"})) and on() (((max(knowledge_index_participant_updated_timestamp_seconds)) > time() - 180) and ((max(knowledge_index_participant_updated_timestamp_seconds)) <= time() + 5))) >= 0)) + 6) or on() (((time() - (max(knowledge_index_participant_updated_timestamp_seconds))) >= 180) * 0 + 8))) < +Inf) >= 0) or on() (label_replace((vector(1)),\"state\",\"Unobserved\",\"\",\"\")))) * on() group_left(rate) (count_values(\"rate\", ((max(sum((max(clamp_min(deriv(knowledge_index_participant_mentions{state=\"linked\"}[15m]), 0) and (changes(knowledge_index_participant_mentions{state=\"linked\"}[15m]) >= 2) and (resets(knowledge_index_participant_mentions{state=\"linked\"}[15m]) == 0)) * 60) and on() (((max(knowledge_index_participant_updated_timestamp_seconds)) > time() - 180) and ((max(knowledge_index_participant_updated_timestamp_seconds)) <= time() + 5))))) < +Inf) >= 0) or on() (label_replace((vector(1)),\"rate\",\"Unknown\",\"\",\"\")))) or (((((label_replace((label_replace((label_replace((label_replace((label_replace((label_replace((label_replace((label_replace((label_replace((vector(1)),\"workload\",\"Life stage and action per face\",\"\",\"\")),\"owner\",\"Photo library enrichment\",\"\",\"\")),\"executor\",\"Mac Metal + piglet RTX\",\"\",\"\")),\"service\",\"com.panderosystems.private-photo-library-worker\",\"\",\"\")),\"floor\",\"Unknown\",\"\",\"\")),\"worker_unit\",\"Unknown\",\"\",\"\")),\"evidence\",\"Saved outputs\",\"\",\"\")),\"remaining_unit\",\"faces\",\"\",\"\")),\"rate_unit\",\"faces/min\",\"\",\"\") * on() group_left(remaining) (count_values(\"remaining\", ((max((sum(max by(state) (knowledge_index_photo_stage_items{stage=\"library-face-observations\",state=~\"pending|running\"}))) and on() (((max(knowledge_index_photo_stage_updated_timestamp_seconds{stage=\"library-face-observations\"})) > time() - 180) and ((max(knowledge_index_photo_stage_updated_timestamp_seconds{stage=\"library-face-observations\"})) <= time() + 5)))) < +Inf) >= 0) or on() (label_replace((vector(1)),\"remaining\",\"Unknown\",\"\",\"\")))) * on() group_left(occupancy) label_replace((vector(1)),\"occupancy\",\"Unknown\",\"\",\"\")) * on() group_left(age) (count_values(\"age\", ((max(time() - (max(knowledge_index_photo_stage_updated_timestamp_seconds{stage=\"library-face-observations\"})))) < +Inf) >= 0) or on() (label_replace((vector(1)),\"age\",\"Unknown\",\"\",\"\")))) * on() group_left(state) (count_values(\"state\", ((max((sgn(max(((sum(max by(state) (knowledge_index_photo_stage_items{stage=\"library-face-observations\",state=~\"pending|running\"}))) and on() (((max(knowledge_index_photo_stage_updated_timestamp_seconds{stage=\"library-face-observations\"})) > time() - 180) and ((max(knowledge_index_photo_stage_updated_timestamp_seconds{stage=\"library-face-observations\"})) <= time() + 5))) >= 0)) + 6) or on() (((time() - (max(knowledge_index_photo_stage_updated_timestamp_seconds{stage=\"library-face-observations\"}))) >= 180) * 0 + 8))) < +Inf) >= 0) or on() (label_replace((vector(1)),\"state\",\"Unobserved\",\"\",\"\")))) * on() group_left(rate) (count_values(\"rate\", ((max(sum(((max by(backend)(clamp_min(deriv(knowledge_index_photo_stage_backend_completed{stage=\"library-face-observations\"}[15m]), 0) and (changes(knowledge_index_photo_stage_backend_completed{stage=\"library-face-observations\"}[15m]) >= 2) and (resets(knowledge_index_photo_stage_backend_completed{stage=\"library-face-observations\"}[15m]) == 0)) * 60) and on() (((max(knowledge_index_photo_stage_updated_timestamp_seconds{stage=\"library-face-observations\"})) > time() - 180) and ((max(knowledge_index_photo_stage_updated_timestamp_seconds{stage=\"library-face-observations\"})) <= time() + 5))) and on() (((max(knowledge_index_photo_stage_updated_timestamp_seconds{stage=\"library-face-observations\"})) > time() - 180) and ((max(knowledge_index_photo_stage_updated_timestamp_seconds{stage=\"library-face-observations\"})) <= time() + 5))))) < +Inf) >= 0) or on() (label_replace((vector(1)),\"rate\",\"Unknown\",\"\",\"\")))) or (((((label_replace((label_replace((label_replace((label_replace((label_replace((label_replace((label_replace((label_replace((label_replace((vector(1)),\"workload\",\"Saved-action reuse\",\"\",\"\")),\"owner\",\"Photo group-action enrichment\",\"\",\"\")),\"executor\",\"Saved evidence\",\"\",\"\")),\"service\",\"Group action queue \u00b7 saved-evidence path\",\"\",\"\")),\"floor\",\"Unknown\",\"\",\"\")),\"worker_unit\",\"Unknown\",\"\",\"\")),\"evidence\",\"Reused outputs\",\"\",\"\")),\"remaining_unit\",\"photos\",\"\",\"\")),\"rate_unit\",\"photos/min\",\"\",\"\") * on() group_left(remaining) label_replace((vector(1)),\"remaining\",\"Unknown\",\"\",\"\")) * on() group_left(occupancy) label_replace((vector(1)),\"occupancy\",\"Unknown\",\"\",\"\")) * on() group_left(age) (count_values(\"age\", ((max(time() - (max(knowledge_index_enrichment_report_timestamp_seconds)))) < +Inf) >= 0) or on() (label_replace((vector(1)),\"age\",\"Unknown\",\"\",\"\")))) * on() group_left(state) (count_values(\"state\", ((max(((((max(knowledge_index_saved_action_updated_timestamp_seconds)) > 0)*0 + 10) and on() (((max(knowledge_index_enrichment_report_timestamp_seconds)) > time() - 180) and ((max(knowledge_index_enrichment_report_timestamp_seconds)) <= time() + 5))) or on() (((time() - (max(knowledge_index_enrichment_report_timestamp_seconds))) >= 180) * 0 + 8))) < +Inf) >= 0) or on() (label_replace((vector(1)),\"state\",\"Unobserved\",\"\",\"\")))) * on() group_left(rate) (count_values(\"rate\", ((max(sum(((max by(backend)(clamp_min(deriv(knowledge_index_saved_action_photos{backend=\"saved-evidence\",state=\"reused\"}[15m]), 0) and (changes(knowledge_index_saved_action_photos{backend=\"saved-evidence\",state=\"reused\"}[15m]) >= 2) and (resets(knowledge_index_saved_action_photos{backend=\"saved-evidence\",state=\"reused\"}[15m]) == 0)) * 60) and on() (((max(knowledge_index_saved_action_updated_timestamp_seconds)) > time() - 180) and ((max(knowledge_index_saved_action_updated_timestamp_seconds)) <= time() + 5))) and on() (((max(knowledge_index_enrichment_report_timestamp_seconds)) > time() - 180) and ((max(knowledge_index_enrichment_report_timestamp_seconds)) <= time() + 5))))) < +Inf) >= 0) or on() (label_replace((vector(1)),\"rate\",\"Unknown\",\"\",\"\")))) or (((((label_replace((label_replace((label_replace((label_replace((label_replace((label_replace((label_replace((label_replace((label_replace((vector(1)),\"workload\",\"Residual action planning\",\"\",\"\")),\"owner\",\"Photo group-action enrichment\",\"\",\"\")),\"executor\",\"Unknown\",\"\",\"\")),\"service\",\"Action plan snapshot\",\"\",\"\")),\"floor\",\"Unknown\",\"\",\"\")),\"worker_unit\",\"Unknown\",\"\",\"\")),\"evidence\",\"Plan cutoff only\",\"\",\"\")),\"remaining_unit\",\"photos\",\"\",\"\")),\"rate_unit\",\"photos/min\",\"\",\"\") * on() group_left(remaining) (count_values(\"remaining\", ((max((max(knowledge_index_action_plan_photos{scope=\"residual\"})) and on() (((max(knowledge_index_action_plan_cutoff_timestamp_seconds)) > time() - 180) and ((max(knowledge_index_action_plan_cutoff_timestamp_seconds)) <= time() + 5)))) < +Inf) >= 0) or on() (label_replace((vector(1)),\"remaining\",\"Unknown\",\"\",\"\")))) * on() group_left(occupancy) label_replace((vector(1)),\"occupancy\",\"Unknown\",\"\",\"\")) * on() group_left(age) (count_values(\"age\", ((max(time() - (max(knowledge_index_action_plan_cutoff_timestamp_seconds)))) < +Inf) >= 0) or on() (label_replace((vector(1)),\"age\",\"Unknown\",\"\",\"\")))) * on() group_left(state) (count_values(\"state\", ((max(((((max(knowledge_index_action_plan_cutoff_timestamp_seconds)) > 0)*0 + 10) and on() (((max(knowledge_index_action_plan_cutoff_timestamp_seconds)) > time() - 180) and ((max(knowledge_index_action_plan_cutoff_timestamp_seconds)) <= time() + 5))) or on() (((time() - (max(knowledge_index_action_plan_cutoff_timestamp_seconds))) >= 180) * 0 + 8))) < +Inf) >= 0) or on() (label_replace((vector(1)),\"state\",\"Unobserved\",\"\",\"\")))) * on() group_left(rate) label_replace((vector(1)),\"rate\",\"Unknown\",\"\",\"\")) or (((((label_replace((label_replace((label_replace((label_replace((label_replace((label_replace((label_replace((label_replace((label_replace((vector(1)),\"workload\",\"Library OCR tags\",\"\",\"\")),\"owner\",\"Photo library enrichment\",\"\",\"\")),\"executor\",\"All workers\",\"\",\"\")),\"service\",\"Library inventory \u00b7 native OCR reuse\",\"\",\"\")),\"floor\",\"Unknown\",\"\",\"\")),\"worker_unit\",\"Unknown\",\"\",\"\")),\"evidence\",\"Reused OCR tags\",\"\",\"\")),\"remaining_unit\",\"photos\",\"\",\"\")),\"rate_unit\",\"photos/min\",\"\",\"\") * on() group_left(remaining) (count_values(\"remaining\", ((max((sum(max by(state) (knowledge_index_photo_stage_items{stage=\"library-ocr-tags\",state=~\"pending|running\"}))) and on() (((max(knowledge_index_photo_stage_updated_timestamp_seconds{stage=\"library-ocr-tags\"})) > time() - 180) and ((max(knowledge_index_photo_stage_updated_timestamp_seconds{stage=\"library-ocr-tags\"})) <= time() + 5)))) < +Inf) >= 0) or on() (label_replace((vector(1)),\"remaining\",\"Unknown\",\"\",\"\")))) * on() group_left(occupancy) label_replace((vector(1)),\"occupancy\",\"Unknown\",\"\",\"\")) * on() group_left(age) (count_values(\"age\", ((max(time() - (max(knowledge_index_photo_stage_updated_timestamp_seconds{stage=\"library-ocr-tags\"})))) < +Inf) >= 0) or on() (label_replace((vector(1)),\"age\",\"Unknown\",\"\",\"\")))) * on() group_left(state) (count_values(\"state\", ((max((sgn(max(((sum(max by(state) (knowledge_index_photo_stage_items{stage=\"library-ocr-tags\",state=~\"pending|running\"}))) and on() (((max(knowledge_index_photo_stage_updated_timestamp_seconds{stage=\"library-ocr-tags\"})) > time() - 180) and ((max(knowledge_index_photo_stage_updated_timestamp_seconds{stage=\"library-ocr-tags\"})) <= time() + 5))) >= 0)) + 6) or on() (((time() - (max(knowledge_index_photo_stage_updated_timestamp_seconds{stage=\"library-ocr-tags\"}))) >= 180) * 0 + 8))) < +Inf) >= 0) or on() (label_replace((vector(1)),\"state\",\"Unobserved\",\"\",\"\")))) * on() group_left(rate) (count_values(\"rate\", ((max(sum((max(clamp_min(deriv(knowledge_index_photo_stage_items{stage=\"library-ocr-tags\",state=\"reused\"}[15m]), 0) and (changes(knowledge_index_photo_stage_items{stage=\"library-ocr-tags\",state=\"reused\"}[15m]) >= 2) and (resets(knowledge_index_photo_stage_items{stage=\"library-ocr-tags\",state=\"reused\"}[15m]) == 0)) * 60) and on() (((max(knowledge_index_photo_stage_updated_timestamp_seconds{stage=\"library-ocr-tags\"})) > time() - 180) and ((max(knowledge_index_photo_stage_updated_timestamp_seconds{stage=\"library-ocr-tags\"})) <= time() + 5))))) < +Inf) >= 0) or on() (label_replace((vector(1)),\"rate\",\"Unknown\",\"\",\"\")))) or (((((label_replace((label_replace((label_replace((label_replace((label_replace((label_replace((label_replace((label_replace((label_replace((vector(1)),\"workload\",\"Age evidence refresh\",\"\",\"\")),\"owner\",\"Photo library enrichment\",\"\",\"\")),\"executor\",\"Mac\",\"\",\"\")),\"service\",\"com.panderosystems.private-photo-library-age-evidence\",\"\",\"\")),\"floor\",\"Unknown\",\"\",\"\")),\"worker_unit\",\"Unknown\",\"\",\"\")),\"evidence\",\"Last refresh scan only\",\"\",\"\")),\"remaining_unit\",\"faces\",\"\",\"\")),\"rate_unit\",\"faces/min\",\"\",\"\") * on() group_left(remaining) label_replace((vector(1)),\"remaining\",\"Unknown\",\"\",\"\")) * on() group_left(occupancy) label_replace((vector(1)),\"occupancy\",\"Unknown\",\"\",\"\")) * on() group_left(age) (count_values(\"age\", ((max(time() - (max(knowledge_index_photo_stage_updated_timestamp_seconds{stage=\"library-age-tag-refresh\"})))) < +Inf) >= 0) or on() (label_replace((vector(1)),\"age\",\"Unknown\",\"\",\"\")))) * on() group_left(state) (count_values(\"state\", ((max(((((max(knowledge_index_photo_stage_updated_timestamp_seconds{stage=\"library-age-tag-refresh\"})) > 0)*0 + 10) and on() (((max(knowledge_index_photo_stage_updated_timestamp_seconds{stage=\"library-age-tag-refresh\"})) > time() - 180) and ((max(knowledge_index_photo_stage_updated_timestamp_seconds{stage=\"library-age-tag-refresh\"})) <= time() + 5))) or on() (((time() - (max(knowledge_index_photo_stage_updated_timestamp_seconds{stage=\"library-age-tag-refresh\"}))) >= 180) * 0 + 8))) < +Inf) >= 0) or on() (label_replace((vector(1)),\"state\",\"Unobserved\",\"\",\"\")))) * on() group_left(rate) label_replace((vector(1)),\"rate\",\"Unknown\",\"\",\"\")) or (((((label_replace((label_replace((label_replace((label_replace((label_replace((label_replace((label_replace((label_replace((label_replace((vector(1)),\"workload\",\"Basic-caption recovery\",\"\",\"\")),\"owner\",\"Knowledge index caption recovery\",\"\",\"\")),\"executor\",\"Mac Metal + piglet RTX\",\"\",\"\")),\"service\",\"caption-recovery/process.py + verify-cr2.py\",\"\",\"\")),\"floor\",\"Unknown\",\"\",\"\")),\"worker_unit\",\"Unknown\",\"\",\"\")),\"evidence\",\"Saved outputs\",\"\",\"\")),\"remaining_unit\",\"photos\",\"\",\"\")),\"rate_unit\",\"captions/min\",\"\",\"\") * on() group_left(remaining) (count_values(\"remaining\", ((max((sum(max by(state) (knowledge_index_caption_recovery_assets{state=~\"pending|generated|queued\"}))) and on() (((max(knowledge_index_caption_recovery_snapshot_seconds)) > time() - 180) and ((max(knowledge_index_caption_recovery_snapshot_seconds)) <= time() + 5)))) < +Inf) >= 0) or on() (label_replace((vector(1)),\"remaining\",\"Unknown\",\"\",\"\")))) * on() group_left(occupancy) label_replace((vector(1)),\"occupancy\",\"Unknown\",\"\",\"\")) * on() group_left(age) (count_values(\"age\", ((max(time() - (max(knowledge_index_caption_recovery_snapshot_seconds)))) < +Inf) >= 0) or on() (label_replace((vector(1)),\"age\",\"Unknown\",\"\",\"\")))) * on() group_left(state) (count_values(\"state\", ((max((sgn(max(((sum(max by(state) (knowledge_index_caption_recovery_assets{state=~\"pending|generated|queued\"}))) and on() (((max(knowledge_index_caption_recovery_snapshot_seconds)) > time() - 180) and ((max(knowledge_index_caption_recovery_snapshot_seconds)) <= time() + 5))) >= 0)) + 6) or on() (((time() - (max(knowledge_index_caption_recovery_snapshot_seconds))) >= 180) * 0 + 8))) < +Inf) >= 0) or on() (label_replace((vector(1)),\"state\",\"Unobserved\",\"\",\"\")))) * on() group_left(rate) (count_values(\"rate\", ((max(sum((max by(backend) (knowledge_index_caption_recovery_saved_per_minute)) and on() (((max(knowledge_index_caption_recovery_snapshot_seconds)) > time() - 180) and ((max(knowledge_index_caption_recovery_snapshot_seconds)) <= time() + 5))))) < +Inf) >= 0) or on() (label_replace((vector(1)),\"rate\",\"Unknown\",\"\",\"\")))) or (((((label_replace((label_replace((label_replace((label_replace((label_replace((label_replace((label_replace((label_replace((label_replace((vector(1)),\"workload\",\"Video audio analysis\",\"\",\"\")),\"owner\",\"Knowledge index audio processing\",\"\",\"\")),\"executor\",\"Audio worker pool\",\"\",\"\")),\"service\",\"audio-story/worker.py + knowledge-index-whisper\",\"\",\"\")),\"floor\",\"Unknown\",\"\",\"\")),\"worker_unit\",\"Unknown\",\"\",\"\")),\"evidence\",\"Durable speech/no-audio decisions\",\"\",\"\")),\"remaining_unit\",\"videos\",\"\",\"\")),\"rate_unit\",\"videos/min\",\"\",\"\") * on() group_left(remaining) (count_values(\"remaining\", ((max((sum(max by(state) (knowledge_index_audio_jobs{stage=\"audio\",state=~\"pending|inflight\"}))) and on() (((max(knowledge_index_audio_updated_timestamp_seconds)) > time() - 180) and ((max(knowledge_index_audio_updated_timestamp_seconds)) <= time() + 5)))) < +Inf) >= 0) or on() (label_replace((vector(1)),\"remaining\",\"Unknown\",\"\",\"\")))) * on() group_left(occupancy) label_replace((vector(1)),\"occupancy\",\"Unknown\",\"\",\"\")) * on() group_left(age) (count_values(\"age\", ((max(time() - (max(knowledge_index_audio_updated_timestamp_seconds)))) < +Inf) >= 0) or on() (label_replace((vector(1)),\"age\",\"Unknown\",\"\",\"\")))) * on() group_left(state) (count_values(\"state\", ((max((sgn(max(((sum(max by(state) (knowledge_index_audio_jobs{stage=\"audio\",state=~\"pending|inflight\"}))) and on() (((max(knowledge_index_audio_updated_timestamp_seconds)) > time() - 180) and ((max(knowledge_index_audio_updated_timestamp_seconds)) <= time() + 5))) >= 0)) + 6) or on() (((time() - (max(knowledge_index_audio_updated_timestamp_seconds))) >= 180) * 0 + 8))) < +Inf) >= 0) or on() (label_replace((vector(1)),\"state\",\"Unobserved\",\"\",\"\")))) * on() group_left(rate) (count_values(\"rate\", ((max(sum((clamp_min(deriv((sum(max by(state) (knowledge_index_audio_jobs{stage=\"audio\",state=~\"speech|no_audio|no_speech\"})))[15m:1m]),0)*60 and (changes((sum(max by(state) (knowledge_index_audio_jobs{stage=\"audio\",state=~\"speech|no_audio|no_speech\"})))[15m:1m]) >= 2) and (resets((sum(max by(state) (knowledge_index_audio_jobs{stage=\"audio\",state=~\"speech|no_audio|no_speech\"})))[15m:1m]) == 0)) and on() (((max(knowledge_index_audio_updated_timestamp_seconds)) > time() - 180) and ((max(knowledge_index_audio_updated_timestamp_seconds)) <= time() + 5))))) < +Inf) >= 0) or on() (label_replace((vector(1)),\"rate\",\"Unknown\",\"\",\"\")))) or (((((label_replace((label_replace((label_replace((label_replace((label_replace((label_replace((label_replace((label_replace((label_replace((vector(1)),\"workload\",\"Waffles identification\",\"\",\"\")),\"owner\",\"Immich pet tagging\",\"\",\"\")),\"executor\",\"Waffles workers\",\"\",\"\")),\"service\",\"com.panderosystems.waffles-worker\",\"\",\"\")),\"floor\",\"Unknown\",\"\",\"\")),\"worker_unit\",\"Active worker instances\",\"\",\"\")),\"evidence\",\"Saved outputs\",\"\",\"\")),\"remaining_unit\",\"photos\",\"\",\"\")),\"rate_unit\",\"photos/min\",\"\",\"\") * on() group_left(remaining) (count_values(\"remaining\", ((max((sum(max by(worker,state) (waffles_jobs{run=\"historical-waffles\",state=~\"pending|running\"}))) and on() (((max(waffles_queue_report_timestamp_seconds)) > time() - 180) and ((max(waffles_queue_report_timestamp_seconds)) <= time() + 5)))) < +Inf) >= 0) or on() (label_replace((vector(1)),\"remaining\",\"Unknown\",\"\",\"\")))) * on() group_left(occupancy) (count_values(\"occupancy\", ((max((sum(max by(worker) (waffles_worker_active_instances))) and on() (((max(waffles_queue_report_timestamp_seconds)) > time() - 180) and ((max(waffles_queue_report_timestamp_seconds)) <= time() + 5)))) < +Inf) >= 0) or on() (label_replace((vector(1)),\"occupancy\",\"Unknown\",\"\",\"\")))) * on() group_left(age) (count_values(\"age\", ((max(time() - (max(waffles_queue_report_timestamp_seconds)))) < +Inf) >= 0) or on() (label_replace((vector(1)),\"age\",\"Unknown\",\"\",\"\")))) * on() group_left(state) (count_values(\"state\", ((max((sgn(max(((sum(max by(worker) (waffles_worker_active_instances))) and on() (((max(waffles_queue_report_timestamp_seconds)) > time() - 180) and ((max(waffles_queue_report_timestamp_seconds)) <= time() + 5))) >= 0)) + 0) or on() (((time() - (max(waffles_queue_report_timestamp_seconds))) >= 180) * 0 + 8))) < +Inf) >= 0) or on() (label_replace((vector(1)),\"state\",\"Unobserved\",\"\",\"\")))) * on() group_left(rate) (count_values(\"rate\", ((max(sum(((max by(worker)(clamp_min(deriv(waffles_jobs{run=\"historical-waffles\",state=\"complete\"}[15m]), 0) and (changes(waffles_jobs{run=\"historical-waffles\",state=\"complete\"}[15m]) >= 2) and (resets(waffles_jobs{run=\"historical-waffles\",state=\"complete\"}[15m]) == 0)) * 60) and on() (((max(waffles_queue_report_timestamp_seconds)) > time() - 180) and ((max(waffles_queue_report_timestamp_seconds)) <= time() + 5))) and on() (((max(waffles_queue_report_timestamp_seconds)) > time() - 180) and ((max(waffles_queue_report_timestamp_seconds)) <= time() + 5))))) < +Inf) >= 0) or on() (label_replace((vector(1)),\"rate\",\"Unknown\",\"\",\"\")))) or (((((label_replace((label_replace((label_replace((label_replace((label_replace((label_replace((label_replace((label_replace((label_replace((vector(1)),\"workload\",\"Local action projection\",\"\",\"\")),\"owner\",\"Downstream action backfill\",\"\",\"\")),\"executor\",\"Mac\",\"\",\"\")),\"service\",\"com.panderosystems.private-photo-action-consumer\",\"\",\"\")),\"floor\",\"Unknown\",\"\",\"\")),\"worker_unit\",\"Unknown\",\"\",\"\")),\"evidence\",\"Local projection commits\",\"\",\"\")),\"remaining_unit\",\"batches\",\"\",\"\")),\"rate_unit\",\"batches/min\",\"\",\"\") * on() group_left(remaining) label_replace((vector(1)),\"remaining\",\"Unknown\",\"\",\"\")) * on() group_left(occupancy) label_replace((vector(1)),\"occupancy\",\"Unknown\",\"\",\"\")) * on() group_left(age) (count_values(\"age\", ((max(time() - (max(knowledge_index_action_backfill_exporter_observed_timestamp_seconds)))) < +Inf) >= 0) or on() (label_replace((vector(1)),\"age\",\"Unknown\",\"\",\"\")))) * on() group_left(state) (count_values(\"state\", ((max(((((max(knowledge_index_action_backfill_incremental_updated_timestamp_seconds)) > 0)*0 + 10) and on() (((max(knowledge_index_action_backfill_exporter_observed_timestamp_seconds)) > time() - 180) and ((max(knowledge_index_action_backfill_exporter_observed_timestamp_seconds)) <= time() + 5))) or on() (((time() - (max(knowledge_index_action_backfill_exporter_observed_timestamp_seconds))) >= 180) * 0 + 8))) < +Inf) >= 0) or on() (label_replace((vector(1)),\"state\",\"Unobserved\",\"\",\"\")))) * on() group_left(rate) (count_values(\"rate\", ((max(sum((((max(clamp_min(deriv(knowledge_index_action_backfill_incremental_batches[15m]), 0) and (changes(knowledge_index_action_backfill_incremental_batches[15m]) >= 2) and (resets(knowledge_index_action_backfill_incremental_batches[15m]) == 0)) * 60) and on() (((max(knowledge_index_action_backfill_exporter_observed_timestamp_seconds)) > time() - 180) and ((max(knowledge_index_action_backfill_exporter_observed_timestamp_seconds)) <= time() + 5))) and on() ((max(knowledge_index_action_backfill_incremental_readback_success) == 1) and on() (((max(knowledge_index_action_backfill_exporter_observed_timestamp_seconds)) > time() - 180) and ((max(knowledge_index_action_backfill_exporter_observed_timestamp_seconds)) <= time() + 5)))) and on() (((max(knowledge_index_action_backfill_exporter_observed_timestamp_seconds)) > time() - 180) and ((max(knowledge_index_action_backfill_exporter_observed_timestamp_seconds)) <= time() + 5))))) < +Inf) >= 0) or on() (label_replace((vector(1)),\"rate\",\"Unknown\",\"\",\"\")))) or (((((label_replace((label_replace((label_replace((label_replace((label_replace((label_replace((label_replace((label_replace((label_replace((vector(1)),\"workload\",\"Semantic action publication\",\"\",\"\")),\"owner\",\"Downstream action backfill\",\"\",\"\")),\"executor\",\"Unknown\",\"\",\"\")),\"service\",\"Unknown\",\"\",\"\")),\"floor\",\"Unknown\",\"\",\"\")),\"worker_unit\",\"Unknown\",\"\",\"\")),\"evidence\",\"Canonical useful throughput unmeasured\",\"\",\"\")),\"remaining_unit\",\"Unknown\",\"\",\"\")),\"rate_unit\",\"outputs/min\",\"\",\"\") * on() group_left(remaining) label_replace((vector(1)),\"remaining\",\"Unknown\",\"\",\"\")) * on() group_left(occupancy) label_replace((vector(1)),\"occupancy\",\"Unknown\",\"\",\"\")) * on() group_left(age) (count_values(\"age\", ((max(time() - (max(knowledge_index_action_backfill_exporter_observed_timestamp_seconds)))) < +Inf) >= 0) or on() (label_replace((vector(1)),\"age\",\"Unknown\",\"\",\"\")))) * on() group_left(state) (count_values(\"state\", ((max(((((max(knowledge_index_action_backfill_verified_throughput_measured) == 0)*0 + 13)) and on() (((max(knowledge_index_action_backfill_exporter_observed_timestamp_seconds)) > time() - 180) and ((max(knowledge_index_action_backfill_exporter_observed_timestamp_seconds)) <= time() + 5))) or on() (((time() - (max(knowledge_index_action_backfill_exporter_observed_timestamp_seconds))) >= 180) * 0 + 8))) < +Inf) >= 0) or on() (label_replace((vector(1)),\"state\",\"Unobserved\",\"\",\"\")))) * on() group_left(rate) label_replace((vector(1)),\"rate\",\"Unknown\",\"\",\"\")) or (((((label_replace((label_replace((label_replace((label_replace((label_replace((label_replace((label_replace((label_replace((label_replace((vector(1)),\"workload\",\"Cricket album indexing\",\"\",\"\")),\"owner\",\"Cricket album indexer\",\"\",\"\")),\"executor\",\"Configured album backends\",\"\",\"\")),\"service\",\"cricket/worker.py\",\"\",\"\")),\"floor\",\"Unknown\",\"\",\"\")),\"worker_unit\",\"Active album workers\",\"\",\"\")),\"evidence\",\"Separate from household videos\",\"\",\"\")),\"remaining_unit\",\"album jobs\",\"\",\"\")),\"rate_unit\",\"album jobs/min\",\"\",\"\") * on() group_left(remaining) (count_values(\"remaining\", ((max((sum(max by(state) (cricket_jobs{state=~\"queued|running\"}))) and on() (((max(cricket_heartbeat_timestamp_seconds)) > time() - 180) and ((max(cricket_heartbeat_timestamp_seconds)) <= time() + 5)))) < +Inf) >= 0) or on() (label_replace((vector(1)),\"remaining\",\"Unknown\",\"\",\"\")))) * on() group_left(occupancy) (count_values(\"occupancy\", ((max((sum(max by(backend) (cricket_workers{kind=\"active\"}))) and on() (((max(cricket_heartbeat_timestamp_seconds)) > time() - 180) and ((max(cricket_heartbeat_timestamp_seconds)) <= time() + 5)))) < +Inf) >= 0) or on() (label_replace((vector(1)),\"occupancy\",\"Unknown\",\"\",\"\")))) * on() group_left(age) (count_values(\"age\", ((max(time() - (max(cricket_heartbeat_timestamp_seconds)))) < +Inf) >= 0) or on() (label_replace((vector(1)),\"age\",\"Unknown\",\"\",\"\")))) * on() group_left(state) (count_values(\"state\", ((max((sgn(max(((sum(max by(backend) (cricket_workers{kind=\"active\"}))) and on() (((max(cricket_heartbeat_timestamp_seconds)) > time() - 180) and ((max(cricket_heartbeat_timestamp_seconds)) <= time() + 5))) >= 0)) + 0) or on() (((time() - (max(cricket_heartbeat_timestamp_seconds))) >= 180) * 0 + 8))) < +Inf) >= 0) or on() (label_replace((vector(1)),\"state\",\"Unobserved\",\"\",\"\")))) * on() group_left(rate) (count_values(\"rate\", ((max(sum((max(clamp_min(deriv(cricket_jobs{state=\"complete\"}[15m]), 0) and (changes(cricket_jobs{state=\"complete\"}[15m]) >= 2) and (resets(cricket_jobs{state=\"complete\"}[15m]) == 0)) * 60) and on() (((max(cricket_heartbeat_timestamp_seconds)) > time() - 180) and ((max(cricket_heartbeat_timestamp_seconds)) <= time() + 5))))) < +Inf) >= 0) or on() (label_replace((vector(1)),\"rate\",\"Unknown\",\"\",\"\")))) or (((((label_replace((label_replace((label_replace((label_replace((label_replace((label_replace((label_replace((label_replace((label_replace((vector(1)),\"workload\",\"Combined library captions\",\"\",\"\")),\"owner\",\"Knowledge index\",\"\",\"\")),\"executor\",\"All caption producers\",\"\",\"\")),\"service\",\"Local Bonsai + Luna captions\",\"\",\"\")),\"floor\",\"Unknown\",\"\",\"\")),\"worker_unit\",\"Unknown\",\"\",\"\")),\"evidence\",\"First retained caption\",\"\",\"\")),\"remaining_unit\",\"media versions\",\"\",\"\")),\"rate_unit\",\"media versions/min\",\"\",\"\") * on() group_left(remaining) (count_values(\"remaining\", ((max((max(knowledge_index_caption_coverage{coverage=\"neither\"} and on(instance,job) (knowledge_index_exporter_success == 1))) and on() (((max(knowledge_index_last_run_timestamp_seconds)) > time() - 900) and ((max(knowledge_index_last_run_timestamp_seconds)) <= time() + 5)))) < +Inf) >= 0) or on() (label_replace((vector(1)),\"remaining\",\"Unknown\",\"\",\"\")))) * on() group_left(occupancy) label_replace((vector(1)),\"occupancy\",\"Unknown\",\"\",\"\")) * on() group_left(age) (count_values(\"age\", ((max(time() - (max(knowledge_index_last_run_timestamp_seconds)))) < +Inf) >= 0) or on() (label_replace((vector(1)),\"age\",\"Unknown\",\"\",\"\")))) * on() group_left(state) (count_values(\"state\", ((max((sgn(max(((max(knowledge_index_caption_coverage{coverage=\"neither\"} and on(instance,job) (knowledge_index_exporter_success == 1))) and on() (((max(knowledge_index_last_run_timestamp_seconds)) > time() - 900) and ((max(knowledge_index_last_run_timestamp_seconds)) <= time() + 5))) >= 0)) + 6) or on() (((time() - (max(knowledge_index_last_run_timestamp_seconds))) >= 900) * 0 + 8))) < +Inf) >= 0) or on() (label_replace((vector(1)),\"state\",\"Unobserved\",\"\",\"\")))) * on() group_left(rate) (count_values(\"rate\", ((max(sum((max(knowledge_index_caption_first_saved_last_ten_minutes and on(instance,job) (knowledge_index_exporter_success == 1)) / 10) and on() (((max(knowledge_index_last_run_timestamp_seconds)) > time() - 900) and ((max(knowledge_index_last_run_timestamp_seconds)) <= time() + 5))))) < +Inf) >= 0) or on() (label_replace((vector(1)),\"rate\",\"Unknown\",\"\",\"\")))) or (((((label_replace((label_replace((label_replace((label_replace((label_replace((label_replace((label_replace((label_replace((label_replace((vector(1)),\"workload\",\"Media summary writing\",\"\",\"\")),\"owner\",\"Knowledge index media pipeline\",\"\",\"\")),\"executor\",\"RTX primary / Mac Metal / cache\",\"\",\"\")),\"service\",\"Knowledge index \u00b7 media pipeline\",\"\",\"\")),\"floor\",\"Unknown\",\"\",\"\")),\"worker_unit\",\"In-flight model requests\",\"\",\"\")),\"evidence\",\"Saved writes; sources may repeat\",\"\",\"\")),\"remaining_unit\",\"items\",\"\",\"\")),\"rate_unit\",\"Parquet writes/min\",\"\",\"\") * on() group_left(remaining) (count_values(\"remaining\", ((max((sum(max by(enricher) (media_pipeline_queue))) and on() (((max(media_pipeline_heartbeat_timestamp_seconds)) > time() - 180) and ((max(media_pipeline_heartbeat_timestamp_seconds)) <= time() + 5)))) < +Inf) >= 0) or on() (label_replace((vector(1)),\"remaining\",\"Unknown\",\"\",\"\")))) * on() group_left(occupancy) (count_values(\"occupancy\", ((max((sum(max by(enricher,backend) (media_pipeline_backend_in_flight))) and on() (((max(media_pipeline_heartbeat_timestamp_seconds)) > time() - 180) and ((max(media_pipeline_heartbeat_timestamp_seconds)) <= time() + 5)))) < +Inf) >= 0) or on() (label_replace((vector(1)),\"occupancy\",\"Unknown\",\"\",\"\")))) * on() group_left(age) (count_values(\"age\", ((max(time() - (max(media_pipeline_heartbeat_timestamp_seconds)))) < +Inf) >= 0) or on() (label_replace((vector(1)),\"age\",\"Unknown\",\"\",\"\")))) * on() group_left(state) (count_values(\"state\", ((max((sgn(max(((sum(max by(enricher,backend) (media_pipeline_backend_in_flight))) and on() (((max(media_pipeline_heartbeat_timestamp_seconds)) > time() - 180) and ((max(media_pipeline_heartbeat_timestamp_seconds)) <= time() + 5))) >= 0)) + 4) or on() (((time() - (max(media_pipeline_heartbeat_timestamp_seconds))) >= 180) * 0 + 8))) < +Inf) >= 0) or on() (label_replace((vector(1)),\"state\",\"Unobserved\",\"\",\"\")))) * on() group_left(rate) (count_values(\"rate\", ((max(sum(max by(enricher,backend) ((rate(media_pipeline_backend_saved_total[15m])*60) and on(instance,job,enricher) (((media_pipeline_heartbeat_timestamp_seconds) > time() - 180) and ((media_pipeline_heartbeat_timestamp_seconds) <= time() + 5)))))) < +Inf) >= 0) or on() (label_replace((vector(1)),\"rate\",\"Unknown\",\"\",\"\")))) or (((((label_replace((label_replace((label_replace((label_replace((label_replace((label_replace((label_replace((label_replace((label_replace((vector(1)),\"workload\",\"Frigate detection\",\"\",\"\")),\"owner\",\"Frigate NVR\",\"\",\"\")),\"executor\",\"Frigate detector\",\"\",\"\")),\"service\",\"frigate/Deployment/frigate\",\"\",\"\")),\"floor\",\"Unknown\",\"\",\"\")),\"worker_unit\",\"Unknown\",\"\",\"\")),\"evidence\",\"Service FPS only; durable output unknown\",\"\",\"\")),\"remaining_unit\",\"Unknown\",\"\",\"\")),\"rate_unit\",\"outputs/min\",\"\",\"\") * on() group_left(remaining) label_replace((vector(1)),\"remaining\",\"Unknown\",\"\",\"\")) * on() group_left(occupancy) label_replace((vector(1)),\"occupancy\",\"Unknown\",\"\",\"\")) * on() group_left(age) (count_values(\"age\", ((max(time() - (max(photo_frigate_last_poll_timestamp_seconds)))) < +Inf) >= 0) or on() (label_replace((vector(1)),\"age\",\"Unknown\",\"\",\"\")))) * on() group_left(state) (count_values(\"state\", ((max(((12 - max(photo_frigate_service_up)) and on() (((max(photo_frigate_last_poll_timestamp_seconds)) > time() - 180) and ((max(photo_frigate_last_poll_timestamp_seconds)) <= time() + 5))) or on() (((time() - (max(photo_frigate_last_poll_timestamp_seconds))) >= 180) * 0 + 8))) < +Inf) >= 0) or on() (label_replace((vector(1)),\"state\",\"Unobserved\",\"\",\"\")))) * on() group_left(rate) label_replace((vector(1)),\"rate\",\"Unknown\",\"\",\"\")) or (((((label_replace((label_replace((label_replace((label_replace((label_replace((label_replace((label_replace((label_replace((label_replace((vector(1)),\"workload\",\"Immich face queues\",\"\",\"\")),\"owner\",\"Immich media processing\",\"\",\"\")),\"executor\",\"Immich worker pool\",\"\",\"\")),\"service\",\"Immich face detection / facial recognition\",\"\",\"\")),\"floor\",\"Unknown\",\"\",\"\")),\"worker_unit\",\"Unknown\",\"\",\"\")),\"evidence\",\"Queue operations; durable output unknown\",\"\",\"\")),\"remaining_unit\",\"queue operations\",\"\",\"\")),\"rate_unit\",\"outputs/min\",\"\",\"\") * on() group_left(remaining) (count_values(\"remaining\", ((max((sum(max by(queue,state) (immich_queue_jobs{queue=~\"face_detection|facial_recognition\",state=~\"waiting|prioritized|delayed|active\"})) and on() (max(immich_observer_source_up{source=\"queues\"}) == 1)) and on() (((max(immich_observer_last_success_timestamp_seconds{source=\"queues\"})) > time() - 180) and ((max(immich_observer_last_success_timestamp_seconds{source=\"queues\"})) <= time() + 5)))) < +Inf) >= 0) or on() (label_replace((vector(1)),\"remaining\",\"Unknown\",\"\",\"\")))) * on() group_left(occupancy) label_replace((vector(1)),\"occupancy\",\"Unknown\",\"\",\"\")) * on() group_left(age) (count_values(\"age\", ((max(time() - (max(immich_observer_last_success_timestamp_seconds{source=\"queues\"})))) < +Inf) >= 0) or on() (label_replace((vector(1)),\"age\",\"Unknown\",\"\",\"\")))) * on() group_left(state) (count_values(\"state\", ((max((sgn(max(((sum(max by(queue,state) (immich_queue_jobs{queue=~\"face_detection|facial_recognition\",state=~\"waiting|prioritized|delayed|active\"})) and on() (max(immich_observer_source_up{source=\"queues\"}) == 1)) and on() (((max(immich_observer_last_success_timestamp_seconds{source=\"queues\"})) > time() - 180) and ((max(immich_observer_last_success_timestamp_seconds{source=\"queues\"})) <= time() + 5))) >= 0)) + 6) or on() (((time() - (max(immich_observer_last_success_timestamp_seconds{source=\"queues\"}))) >= 180) * 0 + 8))) < +Inf) >= 0) or on() (label_replace((vector(1)),\"state\",\"Unobserved\",\"\",\"\")))) * on() group_left(rate) label_replace((vector(1)),\"rate\",\"Unknown\",\"\",\"\"))",
+              "legendFormat": "Workload inventory",
               "refId": "A",
               "instant": true,
               "range": false,
-              "format": "table"
-            },
-            {
-              "expr": "label_replace((label_replace((label_replace((label_replace((vector(1)),\"workload\",\"Photo body joints\",\"\",\"\")),\"service\",\"com.panderosystems.photo-geometry-producer / photo-geometry-fleet\",\"\",\"\")),\"floor\",\"Unknown\",\"\",\"\")),\"worker_unit\",\"Observed local workers\",\"\",\"\") or label_replace((label_replace((label_replace((label_replace((vector(1)),\"workload\",\"Household video joints and tracks\",\"\",\"\")),\"service\",\"com.panderosystems.household-video-source / household-video-consumer\",\"\",\"\")),\"floor\",\"Unknown\",\"\",\"\")),\"worker_unit\",\"Active consumer processes\",\"\",\"\") or label_replace((label_replace((label_replace((label_replace((vector(1)),\"workload\",\"Group action linking\",\"\",\"\")),\"service\",\"com.panderosystems.private-photo-library-groups\",\"\",\"\")),\"floor\",\"3 Mac + 3 RTX at full duty\",\"\",\"\")),\"worker_unit\",\"Claimed backend jobs\",\"\",\"\") or label_replace((label_replace((label_replace((label_replace((vector(1)),\"workload\",\"Participant linking\",\"\",\"\")),\"service\",\"com.panderosystems.private-photo-library-participants\",\"\",\"\")),\"floor\",\"1 participant lane\",\"\",\"\")),\"worker_unit\",\"Unknown\",\"\",\"\") or label_replace((label_replace((label_replace((label_replace((vector(1)),\"workload\",\"Life stage and action per face\",\"\",\"\")),\"service\",\"com.panderosystems.private-photo-library-worker\",\"\",\"\")),\"floor\",\"Unknown\",\"\",\"\")),\"worker_unit\",\"Unknown\",\"\",\"\") or label_replace((label_replace((label_replace((label_replace((vector(1)),\"workload\",\"Saved-action reuse\",\"\",\"\")),\"service\",\"Group action queue \u00b7 saved-evidence path\",\"\",\"\")),\"floor\",\"Unknown\",\"\",\"\")),\"worker_unit\",\"Unknown\",\"\",\"\") or label_replace((label_replace((label_replace((label_replace((vector(1)),\"workload\",\"Residual action planning\",\"\",\"\")),\"service\",\"Action plan snapshot\",\"\",\"\")),\"floor\",\"Unknown\",\"\",\"\")),\"worker_unit\",\"Unknown\",\"\",\"\") or label_replace((label_replace((label_replace((label_replace((vector(1)),\"workload\",\"Library OCR tags\",\"\",\"\")),\"service\",\"Library inventory \u00b7 native OCR reuse\",\"\",\"\")),\"floor\",\"Unknown\",\"\",\"\")),\"worker_unit\",\"Unknown\",\"\",\"\") or label_replace((label_replace((label_replace((label_replace((vector(1)),\"workload\",\"Age evidence refresh\",\"\",\"\")),\"service\",\"com.panderosystems.private-photo-library-age-evidence\",\"\",\"\")),\"floor\",\"Unknown\",\"\",\"\")),\"worker_unit\",\"Unknown\",\"\",\"\") or label_replace((label_replace((label_replace((label_replace((vector(1)),\"workload\",\"Basic-caption recovery\",\"\",\"\")),\"service\",\"caption-recovery/process.py + verify-cr2.py\",\"\",\"\")),\"floor\",\"Unknown\",\"\",\"\")),\"worker_unit\",\"Unknown\",\"\",\"\") or label_replace((label_replace((label_replace((label_replace((vector(1)),\"workload\",\"Video audio analysis\",\"\",\"\")),\"service\",\"audio-story/worker.py + knowledge-index-whisper\",\"\",\"\")),\"floor\",\"Unknown\",\"\",\"\")),\"worker_unit\",\"Unknown\",\"\",\"\") or label_replace((label_replace((label_replace((label_replace((vector(1)),\"workload\",\"Waffles identification\",\"\",\"\")),\"service\",\"com.panderosystems.waffles-worker\",\"\",\"\")),\"floor\",\"Unknown\",\"\",\"\")),\"worker_unit\",\"Active worker instances\",\"\",\"\") or label_replace((label_replace((label_replace((label_replace((vector(1)),\"workload\",\"Local action projection\",\"\",\"\")),\"service\",\"com.panderosystems.private-photo-action-consumer\",\"\",\"\")),\"floor\",\"Unknown\",\"\",\"\")),\"worker_unit\",\"Unknown\",\"\",\"\") or label_replace((label_replace((label_replace((label_replace((vector(1)),\"workload\",\"Semantic action publication\",\"\",\"\")),\"service\",\"Unknown\",\"\",\"\")),\"floor\",\"Unknown\",\"\",\"\")),\"worker_unit\",\"Unknown\",\"\",\"\") or label_replace((label_replace((label_replace((label_replace((vector(1)),\"workload\",\"Cricket album indexing\",\"\",\"\")),\"service\",\"cricket/worker.py\",\"\",\"\")),\"floor\",\"Unknown\",\"\",\"\")),\"worker_unit\",\"Active album workers\",\"\",\"\") or label_replace((label_replace((label_replace((label_replace((vector(1)),\"workload\",\"Combined library captions\",\"\",\"\")),\"service\",\"Local Bonsai + Luna captions\",\"\",\"\")),\"floor\",\"Unknown\",\"\",\"\")),\"worker_unit\",\"Unknown\",\"\",\"\") or label_replace((label_replace((label_replace((label_replace((vector(1)),\"workload\",\"Media summary writing\",\"\",\"\")),\"service\",\"Knowledge index \u00b7 media pipeline\",\"\",\"\")),\"floor\",\"Unknown\",\"\",\"\")),\"worker_unit\",\"In-flight model requests\",\"\",\"\") or label_replace((label_replace((label_replace((label_replace((vector(1)),\"workload\",\"Frigate detection\",\"\",\"\")),\"service\",\"frigate/Deployment/frigate\",\"\",\"\")),\"floor\",\"Unknown\",\"\",\"\")),\"worker_unit\",\"Unknown\",\"\",\"\") or label_replace((label_replace((label_replace((label_replace((vector(1)),\"workload\",\"Immich face queues\",\"\",\"\")),\"service\",\"Immich face detection / facial recognition\",\"\",\"\")),\"floor\",\"Unknown\",\"\",\"\")),\"worker_unit\",\"Unknown\",\"\",\"\")",
-              "legendFormat": "Inventory",
-              "refId": "B",
-              "instant": true,
-              "range": false,
-              "format": "table"
-            },
-            {
-              "expr": "label_replace((label_replace((label_replace((label_replace((vector(1)),\"workload\",\"Photo body joints\",\"\",\"\")),\"evidence\",\"Saved outputs\",\"\",\"\")),\"remaining_unit\",\"photos\",\"\",\"\")),\"rate_unit\",\"photos/min \u00b7 base profile\",\"\",\"\") or label_replace((label_replace((label_replace((label_replace((vector(1)),\"workload\",\"Household video joints and tracks\",\"\",\"\")),\"evidence\",\"Saved outputs\",\"\",\"\")),\"remaining_unit\",\"videos\",\"\",\"\")),\"rate_unit\",\"videos/min\",\"\",\"\") or label_replace((label_replace((label_replace((label_replace((vector(1)),\"workload\",\"Group action linking\",\"\",\"\")),\"evidence\",\"Saved outputs\",\"\",\"\")),\"remaining_unit\",\"photos\",\"\",\"\")),\"rate_unit\",\"photos/min\",\"\",\"\") or label_replace((label_replace((label_replace((label_replace((vector(1)),\"workload\",\"Participant linking\",\"\",\"\")),\"evidence\",\"Saved outputs\",\"\",\"\")),\"remaining_unit\",\"photos\",\"\",\"\")),\"rate_unit\",\"linked mentions/min\",\"\",\"\") or label_replace((label_replace((label_replace((label_replace((vector(1)),\"workload\",\"Life stage and action per face\",\"\",\"\")),\"evidence\",\"Saved outputs\",\"\",\"\")),\"remaining_unit\",\"faces\",\"\",\"\")),\"rate_unit\",\"faces/min\",\"\",\"\") or label_replace((label_replace((label_replace((label_replace((vector(1)),\"workload\",\"Saved-action reuse\",\"\",\"\")),\"evidence\",\"Reused outputs\",\"\",\"\")),\"remaining_unit\",\"photos\",\"\",\"\")),\"rate_unit\",\"photos/min\",\"\",\"\") or label_replace((label_replace((label_replace((label_replace((vector(1)),\"workload\",\"Residual action planning\",\"\",\"\")),\"evidence\",\"Plan cutoff only\",\"\",\"\")),\"remaining_unit\",\"photos\",\"\",\"\")),\"rate_unit\",\"photos/min\",\"\",\"\") or label_replace((label_replace((label_replace((label_replace((vector(1)),\"workload\",\"Library OCR tags\",\"\",\"\")),\"evidence\",\"Reused OCR tags\",\"\",\"\")),\"remaining_unit\",\"photos\",\"\",\"\")),\"rate_unit\",\"photos/min\",\"\",\"\") or label_replace((label_replace((label_replace((label_replace((vector(1)),\"workload\",\"Age evidence refresh\",\"\",\"\")),\"evidence\",\"Last refresh scan only\",\"\",\"\")),\"remaining_unit\",\"faces\",\"\",\"\")),\"rate_unit\",\"faces/min\",\"\",\"\") or label_replace((label_replace((label_replace((label_replace((vector(1)),\"workload\",\"Basic-caption recovery\",\"\",\"\")),\"evidence\",\"Saved outputs\",\"\",\"\")),\"remaining_unit\",\"photos\",\"\",\"\")),\"rate_unit\",\"captions/min\",\"\",\"\") or label_replace((label_replace((label_replace((label_replace((vector(1)),\"workload\",\"Video audio analysis\",\"\",\"\")),\"evidence\",\"Durable speech/no-audio decisions\",\"\",\"\")),\"remaining_unit\",\"videos\",\"\",\"\")),\"rate_unit\",\"videos/min\",\"\",\"\") or label_replace((label_replace((label_replace((label_replace((vector(1)),\"workload\",\"Waffles identification\",\"\",\"\")),\"evidence\",\"Saved outputs\",\"\",\"\")),\"remaining_unit\",\"photos\",\"\",\"\")),\"rate_unit\",\"photos/min\",\"\",\"\") or label_replace((label_replace((label_replace((label_replace((vector(1)),\"workload\",\"Local action projection\",\"\",\"\")),\"evidence\",\"Local projection commits\",\"\",\"\")),\"remaining_unit\",\"batches\",\"\",\"\")),\"rate_unit\",\"batches/min\",\"\",\"\") or label_replace((label_replace((label_replace((label_replace((vector(1)),\"workload\",\"Semantic action publication\",\"\",\"\")),\"evidence\",\"Canonical useful throughput unmeasured\",\"\",\"\")),\"remaining_unit\",\"Unknown\",\"\",\"\")),\"rate_unit\",\"outputs/min\",\"\",\"\") or label_replace((label_replace((label_replace((label_replace((vector(1)),\"workload\",\"Cricket album indexing\",\"\",\"\")),\"evidence\",\"Separate from household videos\",\"\",\"\")),\"remaining_unit\",\"album jobs\",\"\",\"\")),\"rate_unit\",\"album jobs/min\",\"\",\"\") or label_replace((label_replace((label_replace((label_replace((vector(1)),\"workload\",\"Combined library captions\",\"\",\"\")),\"evidence\",\"First retained caption\",\"\",\"\")),\"remaining_unit\",\"media versions\",\"\",\"\")),\"rate_unit\",\"media versions/min\",\"\",\"\") or label_replace((label_replace((label_replace((label_replace((vector(1)),\"workload\",\"Media summary writing\",\"\",\"\")),\"evidence\",\"Saved writes; sources may repeat\",\"\",\"\")),\"remaining_unit\",\"items\",\"\",\"\")),\"rate_unit\",\"Parquet writes/min\",\"\",\"\") or label_replace((label_replace((label_replace((label_replace((vector(1)),\"workload\",\"Frigate detection\",\"\",\"\")),\"evidence\",\"Service FPS only; durable output unknown\",\"\",\"\")),\"remaining_unit\",\"Unknown\",\"\",\"\")),\"rate_unit\",\"outputs/min\",\"\",\"\") or label_replace((label_replace((label_replace((label_replace((vector(1)),\"workload\",\"Immich face queues\",\"\",\"\")),\"evidence\",\"Queue operations; durable output unknown\",\"\",\"\")),\"remaining_unit\",\"queue operations\",\"\",\"\")),\"rate_unit\",\"outputs/min\",\"\",\"\")",
-              "legendFormat": "Inventory",
-              "refId": "C",
-              "instant": true,
-              "range": false,
-              "format": "table"
-            },
-            {
-              "expr": "label_replace((max(((sum(photo_geometry_sources{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",state=~\".*\"} and on(job,instance) ((photo_geometry_scope_fresh{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 1) and on(job,instance) (((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 120) and ((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5)) and on(job,instance) (((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 900) and ((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5))))) - (((max(photo_geometry_fleet_unique_eligible_source_versions{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} and on(job,instance) ((photo_geometry_scope_fresh{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 1) and on(job,instance) (((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 120) and ((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5)) and on(job,instance) (((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 900) and ((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5)) and on(job,instance) (photo_geometry_remote_status_known{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 1) and on(job,instance) (photo_geometry_remote_verification_errors{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 0) and on(job,instance) (photo_geometry_compatibility_registry_known{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 1)))) >= 0) <= (sum(photo_geometry_sources{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",state=~\".*\"} and on(job,instance) ((photo_geometry_scope_fresh{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 1) and on(job,instance) (((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 120) and ((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5)) and on(job,instance) (((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 900) and ((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5))))))) and on() (((max(photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"})) > time() - 120) and ((max(photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"})) <= time() + 5)))),\"workload\",\"Photo body joints\",\"\",\"\") or label_replace((max((sum(max by(state) (knowledge_index_video_items{scope=\"household_library\",stage=\"temporal_evidence\",state=~\"pending|running|blocked_source\"}))) and on() (((max(knowledge_index_video_exporter_timestamp_seconds{scope=\"household_library\",stage=\"temporal_evidence\"})) > time() - 90) and ((max(knowledge_index_video_exporter_timestamp_seconds{scope=\"household_library\",stage=\"temporal_evidence\"})) <= time() + 5)))),\"workload\",\"Household video joints and tracks\",\"\",\"\") or label_replace((max((sum(max by(state) (knowledge_index_photo_stage_items{stage=\"library-group-actions\",state=~\"pending|running\"}))) and on() (((max(knowledge_index_photo_stage_updated_timestamp_seconds{stage=\"library-group-actions\"})) > time() - 180) and ((max(knowledge_index_photo_stage_updated_timestamp_seconds{stage=\"library-group-actions\"})) <= time() + 5)))),\"workload\",\"Group action linking\",\"\",\"\") or label_replace((max((max(knowledge_index_participant_photos{state=\"remaining\"})) and on() (((max(knowledge_index_participant_updated_timestamp_seconds)) > time() - 180) and ((max(knowledge_index_participant_updated_timestamp_seconds)) <= time() + 5)))),\"workload\",\"Participant linking\",\"\",\"\") or label_replace((max((sum(max by(state) (knowledge_index_photo_stage_items{stage=\"library-face-observations\",state=~\"pending|running\"}))) and on() (((max(knowledge_index_photo_stage_updated_timestamp_seconds{stage=\"library-face-observations\"})) > time() - 180) and ((max(knowledge_index_photo_stage_updated_timestamp_seconds{stage=\"library-face-observations\"})) <= time() + 5)))),\"workload\",\"Life stage and action per face\",\"\",\"\") or label_replace((max((max(knowledge_index_action_plan_photos{scope=\"residual\"})) and on() (((max(knowledge_index_action_plan_cutoff_timestamp_seconds)) > time() - 180) and ((max(knowledge_index_action_plan_cutoff_timestamp_seconds)) <= time() + 5)))),\"workload\",\"Residual action planning\",\"\",\"\") or label_replace((max((sum(max by(state) (knowledge_index_photo_stage_items{stage=\"library-ocr-tags\",state=~\"pending|running\"}))) and on() (((max(knowledge_index_photo_stage_updated_timestamp_seconds{stage=\"library-ocr-tags\"})) > time() - 180) and ((max(knowledge_index_photo_stage_updated_timestamp_seconds{stage=\"library-ocr-tags\"})) <= time() + 5)))),\"workload\",\"Library OCR tags\",\"\",\"\") or label_replace((max((sum(max by(state) (knowledge_index_caption_recovery_assets{state=~\"pending|generated|queued\"}))) and on() (((max(knowledge_index_caption_recovery_snapshot_seconds)) > time() - 180) and ((max(knowledge_index_caption_recovery_snapshot_seconds)) <= time() + 5)))),\"workload\",\"Basic-caption recovery\",\"\",\"\") or label_replace((max((sum(max by(state) (knowledge_index_audio_jobs{stage=\"audio\",state=~\"pending|inflight\"}))) and on() (((max(knowledge_index_audio_updated_timestamp_seconds)) > time() - 180) and ((max(knowledge_index_audio_updated_timestamp_seconds)) <= time() + 5)))),\"workload\",\"Video audio analysis\",\"\",\"\") or label_replace((max((sum(max by(worker,state) (waffles_jobs{run=\"historical-waffles\",state=~\"pending|running\"}))) and on() (((max(waffles_queue_report_timestamp_seconds)) > time() - 180) and ((max(waffles_queue_report_timestamp_seconds)) <= time() + 5)))),\"workload\",\"Waffles identification\",\"\",\"\") or label_replace((max((sum(max by(state) (cricket_jobs{state=~\"queued|running\"}))) and on() (((max(cricket_heartbeat_timestamp_seconds)) > time() - 180) and ((max(cricket_heartbeat_timestamp_seconds)) <= time() + 5)))),\"workload\",\"Cricket album indexing\",\"\",\"\") or label_replace((max((max(knowledge_index_caption_coverage{coverage=\"neither\"} and on(instance,job) (knowledge_index_exporter_success == 1))) and on() (((max(knowledge_index_last_run_timestamp_seconds)) > time() - 900) and ((max(knowledge_index_last_run_timestamp_seconds)) <= time() + 5)))),\"workload\",\"Combined library captions\",\"\",\"\") or label_replace((max((sum(max by(enricher) (media_pipeline_queue))) and on() (((max(media_pipeline_heartbeat_timestamp_seconds)) > time() - 180) and ((max(media_pipeline_heartbeat_timestamp_seconds)) <= time() + 5)))),\"workload\",\"Media summary writing\",\"\",\"\") or label_replace((max((sum(max by(queue,state) (immich_queue_jobs{queue=~\"face_detection|facial_recognition\",state=~\"waiting|prioritized|delayed|active\"})) and on() (max(immich_observer_source_up{source=\"queues\"}) == 1)) and on() (((max(immich_observer_last_success_timestamp_seconds{source=\"queues\"})) > time() - 180) and ((max(immich_observer_last_success_timestamp_seconds{source=\"queues\"})) <= time() + 5)))),\"workload\",\"Immich face queues\",\"\",\"\")",
-              "legendFormat": "remaining",
-              "refId": "D",
-              "instant": true,
-              "range": false,
-              "format": "table"
-            },
-            {
-              "expr": "label_replace((max(((photo_geometry_baseline_active_workers{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} + photo_geometry_increment_active_workers{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) and on(job,instance) (photo_geometry_worker_status_unknown{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 0) and on(job,instance) ((photo_geometry_scope_fresh{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 1) and on(job,instance) (((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 120) and ((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5)) and on(job,instance) (((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 900) and ((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5))) and on(job,instance) (((photo_geometry_worker_heartbeat_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 120) and ((photo_geometry_worker_heartbeat_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5))) and on() (((max(photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"})) > time() - 120) and ((max(photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"})) <= time() + 5)))),\"workload\",\"Photo body joints\",\"\",\"\") or label_replace((max((((max(knowledge_index_video_pipeline_current_items{scope=\"household_library\",stage=\"temporal_evidence\",component=\"consumer\",kind=\"active_consumer_workers\"})) and on() (max(knowledge_index_video_pipeline_current_observation_available{scope=\"household_library\",stage=\"temporal_evidence\",component=\"consumer\",reason=\"fresh\"}) == 1)) and on() (((max(knowledge_index_video_pipeline_current_timestamp_seconds{scope=\"household_library\",stage=\"temporal_evidence\",component=\"consumer\"})) > time() - 30) and ((max(knowledge_index_video_pipeline_current_timestamp_seconds{scope=\"household_library\",stage=\"temporal_evidence\",component=\"consumer\"})) <= time() + 5))) and on() (((max(knowledge_index_video_exporter_timestamp_seconds{scope=\"household_library\",stage=\"temporal_evidence\"})) > time() - 90) and ((max(knowledge_index_video_exporter_timestamp_seconds{scope=\"household_library\",stage=\"temporal_evidence\"})) <= time() + 5)))),\"workload\",\"Household video joints and tracks\",\"\",\"\") or label_replace((max(((sum(max by(backend) (knowledge_index_photo_stage_backend_running{stage=\"library-group-actions\"}))) and on() (((max(knowledge_index_photo_stage_backend_observed_timestamp_seconds{stage=\"library-group-actions\"})) > time() - 180) and ((max(knowledge_index_photo_stage_backend_observed_timestamp_seconds{stage=\"library-group-actions\"})) <= time() + 5))) and on() (((max(knowledge_index_photo_stage_updated_timestamp_seconds{stage=\"library-group-actions\"})) > time() - 180) and ((max(knowledge_index_photo_stage_updated_timestamp_seconds{stage=\"library-group-actions\"})) <= time() + 5)))),\"workload\",\"Group action linking\",\"\",\"\") or label_replace((max((sum(max by(worker) (waffles_worker_active_instances))) and on() (((max(waffles_queue_report_timestamp_seconds)) > time() - 180) and ((max(waffles_queue_report_timestamp_seconds)) <= time() + 5)))),\"workload\",\"Waffles identification\",\"\",\"\") or label_replace((max((sum(max by(backend) (cricket_workers{kind=\"active\"}))) and on() (((max(cricket_heartbeat_timestamp_seconds)) > time() - 180) and ((max(cricket_heartbeat_timestamp_seconds)) <= time() + 5)))),\"workload\",\"Cricket album indexing\",\"\",\"\") or label_replace((max((sum(max by(enricher,backend) (media_pipeline_backend_in_flight))) and on() (((max(media_pipeline_heartbeat_timestamp_seconds)) > time() - 180) and ((max(media_pipeline_heartbeat_timestamp_seconds)) <= time() + 5)))),\"workload\",\"Media summary writing\",\"\",\"\")",
-              "legendFormat": "occupancy",
-              "refId": "E",
-              "instant": true,
-              "range": false,
-              "format": "table"
-            },
-            {
-              "expr": "label_replace((max(time() - (max(photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"})))),\"workload\",\"Photo body joints\",\"\",\"\") or label_replace((max(time() - (max(knowledge_index_video_exporter_timestamp_seconds{scope=\"household_library\",stage=\"temporal_evidence\"})))),\"workload\",\"Household video joints and tracks\",\"\",\"\") or label_replace((max(time() - (max(knowledge_index_photo_stage_updated_timestamp_seconds{stage=\"library-group-actions\"})))),\"workload\",\"Group action linking\",\"\",\"\") or label_replace((max(time() - (max(knowledge_index_participant_updated_timestamp_seconds)))),\"workload\",\"Participant linking\",\"\",\"\") or label_replace((max(time() - (max(knowledge_index_photo_stage_updated_timestamp_seconds{stage=\"library-face-observations\"})))),\"workload\",\"Life stage and action per face\",\"\",\"\") or label_replace((max(time() - (max(knowledge_index_enrichment_report_timestamp_seconds)))),\"workload\",\"Saved-action reuse\",\"\",\"\") or label_replace((max(time() - (max(knowledge_index_action_plan_cutoff_timestamp_seconds)))),\"workload\",\"Residual action planning\",\"\",\"\") or label_replace((max(time() - (max(knowledge_index_photo_stage_updated_timestamp_seconds{stage=\"library-ocr-tags\"})))),\"workload\",\"Library OCR tags\",\"\",\"\") or label_replace((max(time() - (max(knowledge_index_photo_stage_updated_timestamp_seconds{stage=\"library-age-tag-refresh\"})))),\"workload\",\"Age evidence refresh\",\"\",\"\") or label_replace((max(time() - (max(knowledge_index_caption_recovery_snapshot_seconds)))),\"workload\",\"Basic-caption recovery\",\"\",\"\") or label_replace((max(time() - (max(knowledge_index_audio_updated_timestamp_seconds)))),\"workload\",\"Video audio analysis\",\"\",\"\") or label_replace((max(time() - (max(waffles_queue_report_timestamp_seconds)))),\"workload\",\"Waffles identification\",\"\",\"\") or label_replace((max(time() - (max(knowledge_index_action_backfill_exporter_observed_timestamp_seconds)))),\"workload\",\"Local action projection\",\"\",\"\") or label_replace((max(time() - (max(knowledge_index_action_backfill_exporter_observed_timestamp_seconds)))),\"workload\",\"Semantic action publication\",\"\",\"\") or label_replace((max(time() - (max(cricket_heartbeat_timestamp_seconds)))),\"workload\",\"Cricket album indexing\",\"\",\"\") or label_replace((max(time() - (max(knowledge_index_last_run_timestamp_seconds)))),\"workload\",\"Combined library captions\",\"\",\"\") or label_replace((max(time() - (max(media_pipeline_heartbeat_timestamp_seconds)))),\"workload\",\"Media summary writing\",\"\",\"\") or label_replace((max(time() - (max(photo_frigate_last_poll_timestamp_seconds)))),\"workload\",\"Frigate detection\",\"\",\"\") or label_replace((max(time() - (max(immich_observer_last_success_timestamp_seconds{source=\"queues\"})))),\"workload\",\"Immich face queues\",\"\",\"\")",
-              "legendFormat": "age",
-              "refId": "F",
-              "instant": true,
-              "range": false,
-              "format": "table"
-            },
-            {
-              "expr": "label_replace((max((max(((photo_geometry_scope_fresh{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 1) and on(job,instance) (((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 120) and ((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5)) and on(job,instance) (((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 900) and ((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5)) and on(job,instance) (photo_geometry_remote_status_known{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 1) and on(job,instance) (photo_geometry_remote_verification_errors{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 0) and on(job,instance) (photo_geometry_compatibility_registry_known{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 1)) and on(job,instance) (photo_geometry_queue_status_unknown{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 0) and on(job,instance) (count by(job,instance) (photo_geometry_sources{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",state=~\"ready|pending|running|failed|unknown\"}) == 5) and on(job,instance) (sum by(job,instance) (photo_geometry_sources{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",state=~\"pending|running\"}) == 0) and on(job,instance) (photo_geometry_fleet_unique_eligible_source_versions{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == on(job,instance) sum by(job,instance) (photo_geometry_sources{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",state=~\"ready|pending|running|failed|unknown\"})))*0+14) or on() (sgn(max((((photo_geometry_baseline_active_workers{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} + photo_geometry_increment_active_workers{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) and on(job,instance) (photo_geometry_worker_status_unknown{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 0) and on(job,instance) ((photo_geometry_scope_fresh{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 1) and on(job,instance) (((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 120) and ((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5)) and on(job,instance) (((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 900) and ((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5))) and on(job,instance) (((photo_geometry_worker_heartbeat_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 120) and ((photo_geometry_worker_heartbeat_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5))) and on() (((max(photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"})) > time() - 120) and ((max(photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"})) <= time() + 5))) >= 0)) + 0) or on() (((time() - (max(photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}))) >= 120) * 0 + 8))),\"workload\",\"Photo body joints\",\"\",\"\") or label_replace((max((((((max(knowledge_index_video_pipeline_current_state{scope=\"household_library\",stage=\"temporal_evidence\",component=\"consumer\",state=\"input_wait\"}) == 1)*0+9) and on() (max(knowledge_index_video_pipeline_current_observation_available{scope=\"household_library\",stage=\"temporal_evidence\",component=\"consumer\",reason=\"fresh\"}) == 1)) and on() (((max(knowledge_index_video_pipeline_current_timestamp_seconds{scope=\"household_library\",stage=\"temporal_evidence\",component=\"consumer\"})) > time() - 30) and ((max(knowledge_index_video_pipeline_current_timestamp_seconds{scope=\"household_library\",stage=\"temporal_evidence\",component=\"consumer\"})) <= time() + 5))) and on() (((max(knowledge_index_video_exporter_timestamp_seconds{scope=\"household_library\",stage=\"temporal_evidence\"})) > time() - 90) and ((max(knowledge_index_video_exporter_timestamp_seconds{scope=\"household_library\",stage=\"temporal_evidence\"})) <= time() + 5))) or on() (sgn(max(((((max(knowledge_index_video_pipeline_current_items{scope=\"household_library\",stage=\"temporal_evidence\",component=\"consumer\",kind=\"active_consumer_workers\"})) and on() (max(knowledge_index_video_pipeline_current_observation_available{scope=\"household_library\",stage=\"temporal_evidence\",component=\"consumer\",reason=\"fresh\"}) == 1)) and on() (((max(knowledge_index_video_pipeline_current_timestamp_seconds{scope=\"household_library\",stage=\"temporal_evidence\",component=\"consumer\"})) > time() - 30) and ((max(knowledge_index_video_pipeline_current_timestamp_seconds{scope=\"household_library\",stage=\"temporal_evidence\",component=\"consumer\"})) <= time() + 5))) and on() (((max(knowledge_index_video_exporter_timestamp_seconds{scope=\"household_library\",stage=\"temporal_evidence\"})) > time() - 90) and ((max(knowledge_index_video_exporter_timestamp_seconds{scope=\"household_library\",stage=\"temporal_evidence\"})) <= time() + 5))) >= 0)) + 0) or on() (((time() - (max(knowledge_index_video_exporter_timestamp_seconds{scope=\"household_library\",stage=\"temporal_evidence\"}))) >= 90) * 0 + 8))),\"workload\",\"Household video joints and tracks\",\"\",\"\") or label_replace((max((sgn(max((((sum(max by(backend) (knowledge_index_photo_stage_backend_running{stage=\"library-group-actions\"}))) and on() (((max(knowledge_index_photo_stage_backend_observed_timestamp_seconds{stage=\"library-group-actions\"})) > time() - 180) and ((max(knowledge_index_photo_stage_backend_observed_timestamp_seconds{stage=\"library-group-actions\"})) <= time() + 5))) and on() (((max(knowledge_index_photo_stage_updated_timestamp_seconds{stage=\"library-group-actions\"})) > time() - 180) and ((max(knowledge_index_photo_stage_updated_timestamp_seconds{stage=\"library-group-actions\"})) <= time() + 5))) >= 0)) + 2) or on() (((time() - (max(knowledge_index_photo_stage_updated_timestamp_seconds{stage=\"library-group-actions\"}))) >= 180) * 0 + 8))),\"workload\",\"Group action linking\",\"\",\"\") or label_replace((max((sgn(max(((max(knowledge_index_participant_photos{state=\"remaining\"})) and on() (((max(knowledge_index_participant_updated_timestamp_seconds)) > time() - 180) and ((max(knowledge_index_participant_updated_timestamp_seconds)) <= time() + 5))) >= 0)) + 6) or on() (((time() - (max(knowledge_index_participant_updated_timestamp_seconds))) >= 180) * 0 + 8))),\"workload\",\"Participant linking\",\"\",\"\") or label_replace((max((sgn(max(((sum(max by(state) (knowledge_index_photo_stage_items{stage=\"library-face-observations\",state=~\"pending|running\"}))) and on() (((max(knowledge_index_photo_stage_updated_timestamp_seconds{stage=\"library-face-observations\"})) > time() - 180) and ((max(knowledge_index_photo_stage_updated_timestamp_seconds{stage=\"library-face-observations\"})) <= time() + 5))) >= 0)) + 6) or on() (((time() - (max(knowledge_index_photo_stage_updated_timestamp_seconds{stage=\"library-face-observations\"}))) >= 180) * 0 + 8))),\"workload\",\"Life stage and action per face\",\"\",\"\") or label_replace((max(((((max(knowledge_index_saved_action_updated_timestamp_seconds)) > 0)*0 + 10) and on() (((max(knowledge_index_enrichment_report_timestamp_seconds)) > time() - 180) and ((max(knowledge_index_enrichment_report_timestamp_seconds)) <= time() + 5))) or on() (((time() - (max(knowledge_index_enrichment_report_timestamp_seconds))) >= 180) * 0 + 8))),\"workload\",\"Saved-action reuse\",\"\",\"\") or label_replace((max(((((max(knowledge_index_action_plan_cutoff_timestamp_seconds)) > 0)*0 + 10) and on() (((max(knowledge_index_action_plan_cutoff_timestamp_seconds)) > time() - 180) and ((max(knowledge_index_action_plan_cutoff_timestamp_seconds)) <= time() + 5))) or on() (((time() - (max(knowledge_index_action_plan_cutoff_timestamp_seconds))) >= 180) * 0 + 8))),\"workload\",\"Residual action planning\",\"\",\"\") or label_replace((max((sgn(max(((sum(max by(state) (knowledge_index_photo_stage_items{stage=\"library-ocr-tags\",state=~\"pending|running\"}))) and on() (((max(knowledge_index_photo_stage_updated_timestamp_seconds{stage=\"library-ocr-tags\"})) > time() - 180) and ((max(knowledge_index_photo_stage_updated_timestamp_seconds{stage=\"library-ocr-tags\"})) <= time() + 5))) >= 0)) + 6) or on() (((time() - (max(knowledge_index_photo_stage_updated_timestamp_seconds{stage=\"library-ocr-tags\"}))) >= 180) * 0 + 8))),\"workload\",\"Library OCR tags\",\"\",\"\") or label_replace((max(((((max(knowledge_index_photo_stage_updated_timestamp_seconds{stage=\"library-age-tag-refresh\"})) > 0)*0 + 10) and on() (((max(knowledge_index_photo_stage_updated_timestamp_seconds{stage=\"library-age-tag-refresh\"})) > time() - 180) and ((max(knowledge_index_photo_stage_updated_timestamp_seconds{stage=\"library-age-tag-refresh\"})) <= time() + 5))) or on() (((time() - (max(knowledge_index_photo_stage_updated_timestamp_seconds{stage=\"library-age-tag-refresh\"}))) >= 180) * 0 + 8))),\"workload\",\"Age evidence refresh\",\"\",\"\") or label_replace((max((sgn(max(((sum(max by(state) (knowledge_index_caption_recovery_assets{state=~\"pending|generated|queued\"}))) and on() (((max(knowledge_index_caption_recovery_snapshot_seconds)) > time() - 180) and ((max(knowledge_index_caption_recovery_snapshot_seconds)) <= time() + 5))) >= 0)) + 6) or on() (((time() - (max(knowledge_index_caption_recovery_snapshot_seconds))) >= 180) * 0 + 8))),\"workload\",\"Basic-caption recovery\",\"\",\"\") or label_replace((max((sgn(max(((sum(max by(state) (knowledge_index_audio_jobs{stage=\"audio\",state=~\"pending|inflight\"}))) and on() (((max(knowledge_index_audio_updated_timestamp_seconds)) > time() - 180) and ((max(knowledge_index_audio_updated_timestamp_seconds)) <= time() + 5))) >= 0)) + 6) or on() (((time() - (max(knowledge_index_audio_updated_timestamp_seconds))) >= 180) * 0 + 8))),\"workload\",\"Video audio analysis\",\"\",\"\") or label_replace((max((sgn(max(((sum(max by(worker) (waffles_worker_active_instances))) and on() (((max(waffles_queue_report_timestamp_seconds)) > time() - 180) and ((max(waffles_queue_report_timestamp_seconds)) <= time() + 5))) >= 0)) + 0) or on() (((time() - (max(waffles_queue_report_timestamp_seconds))) >= 180) * 0 + 8))),\"workload\",\"Waffles identification\",\"\",\"\") or label_replace((max(((((max(knowledge_index_action_backfill_incremental_updated_timestamp_seconds)) > 0)*0 + 10) and on() (((max(knowledge_index_action_backfill_exporter_observed_timestamp_seconds)) > time() - 180) and ((max(knowledge_index_action_backfill_exporter_observed_timestamp_seconds)) <= time() + 5))) or on() (((time() - (max(knowledge_index_action_backfill_exporter_observed_timestamp_seconds))) >= 180) * 0 + 8))),\"workload\",\"Local action projection\",\"\",\"\") or label_replace((max(((((max(knowledge_index_action_backfill_verified_throughput_measured) == 0)*0 + 13)) and on() (((max(knowledge_index_action_backfill_exporter_observed_timestamp_seconds)) > time() - 180) and ((max(knowledge_index_action_backfill_exporter_observed_timestamp_seconds)) <= time() + 5))) or on() (((time() - (max(knowledge_index_action_backfill_exporter_observed_timestamp_seconds))) >= 180) * 0 + 8))),\"workload\",\"Semantic action publication\",\"\",\"\") or label_replace((max((sgn(max(((sum(max by(backend) (cricket_workers{kind=\"active\"}))) and on() (((max(cricket_heartbeat_timestamp_seconds)) > time() - 180) and ((max(cricket_heartbeat_timestamp_seconds)) <= time() + 5))) >= 0)) + 0) or on() (((time() - (max(cricket_heartbeat_timestamp_seconds))) >= 180) * 0 + 8))),\"workload\",\"Cricket album indexing\",\"\",\"\") or label_replace((max((sgn(max(((max(knowledge_index_caption_coverage{coverage=\"neither\"} and on(instance,job) (knowledge_index_exporter_success == 1))) and on() (((max(knowledge_index_last_run_timestamp_seconds)) > time() - 900) and ((max(knowledge_index_last_run_timestamp_seconds)) <= time() + 5))) >= 0)) + 6) or on() (((time() - (max(knowledge_index_last_run_timestamp_seconds))) >= 900) * 0 + 8))),\"workload\",\"Combined library captions\",\"\",\"\") or label_replace((max((sgn(max(((sum(max by(enricher,backend) (media_pipeline_backend_in_flight))) and on() (((max(media_pipeline_heartbeat_timestamp_seconds)) > time() - 180) and ((max(media_pipeline_heartbeat_timestamp_seconds)) <= time() + 5))) >= 0)) + 4) or on() (((time() - (max(media_pipeline_heartbeat_timestamp_seconds))) >= 180) * 0 + 8))),\"workload\",\"Media summary writing\",\"\",\"\") or label_replace((max(((12 - max(photo_frigate_service_up)) and on() (((max(photo_frigate_last_poll_timestamp_seconds)) > time() - 180) and ((max(photo_frigate_last_poll_timestamp_seconds)) <= time() + 5))) or on() (((time() - (max(photo_frigate_last_poll_timestamp_seconds))) >= 180) * 0 + 8))),\"workload\",\"Frigate detection\",\"\",\"\") or label_replace((max((sgn(max(((sum(max by(queue,state) (immich_queue_jobs{queue=~\"face_detection|facial_recognition\",state=~\"waiting|prioritized|delayed|active\"})) and on() (max(immich_observer_source_up{source=\"queues\"}) == 1)) and on() (((max(immich_observer_last_success_timestamp_seconds{source=\"queues\"})) > time() - 180) and ((max(immich_observer_last_success_timestamp_seconds{source=\"queues\"})) <= time() + 5))) >= 0)) + 6) or on() (((time() - (max(immich_observer_last_success_timestamp_seconds{source=\"queues\"}))) >= 180) * 0 + 8))),\"workload\",\"Immich face queues\",\"\",\"\")",
-              "legendFormat": "state",
-              "refId": "G",
-              "instant": true,
-              "range": false,
-              "format": "table"
-            },
-            {
-              "expr": "label_replace((max(sum(max((photo_geometry_cold_unique_sources_per_second{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} >= 0) and on(job,instance) (photo_geometry_rate_window_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 300) and on(job,instance) (((((photo_geometry_worker_heartbeat_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 120) and ((photo_geometry_worker_heartbeat_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5)) and on(job,instance) ((photo_geometry_scope_fresh{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 1) and on(job,instance) (((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 120) and ((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5)) and on(job,instance) (((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 900) and ((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5))) and on(job,instance) (photo_geometry_queue_status_unknown{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 0)) or on(job,instance) (((photo_geometry_scope_fresh{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 1) and on(job,instance) (((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 120) and ((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5)) and on(job,instance) (((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 900) and ((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5)) and on(job,instance) (photo_geometry_remote_status_known{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 1) and on(job,instance) (photo_geometry_remote_verification_errors{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 0) and on(job,instance) (photo_geometry_compatibility_registry_known{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 1)) and on(job,instance) (photo_geometry_queue_status_unknown{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 0) and on(job,instance) (count by(job,instance) (photo_geometry_sources{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",state=~\"ready|pending|running|failed|unknown\"}) == 5) and on(job,instance) (sum by(job,instance) (photo_geometry_sources{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",state=~\"pending|running\"}) == 0) and on(job,instance) (photo_geometry_fleet_unique_eligible_source_versions{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == on(job,instance) sum by(job,instance) (photo_geometry_sources{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",state=~\"ready|pending|running|failed|unknown\"}))))) * 60))),\"workload\",\"Photo body joints\",\"\",\"\") or label_replace((max(sum(((max by(backend)(clamp_min(deriv(knowledge_index_video_completed_by_backend{scope=\"household_library\",stage=\"temporal_evidence\"}[15m]), 0) and (changes(knowledge_index_video_completed_by_backend{scope=\"household_library\",stage=\"temporal_evidence\"}[15m]) >= 2) and (resets(knowledge_index_video_completed_by_backend{scope=\"household_library\",stage=\"temporal_evidence\"}[15m]) == 0)) * 60) and on() (((max(knowledge_index_video_exporter_timestamp_seconds{scope=\"household_library\",stage=\"temporal_evidence\"})) > time() - 180) and ((max(knowledge_index_video_exporter_timestamp_seconds{scope=\"household_library\",stage=\"temporal_evidence\"})) <= time() + 5))) and on() (((max(knowledge_index_video_exporter_timestamp_seconds{scope=\"household_library\",stage=\"temporal_evidence\"})) > time() - 90) and ((max(knowledge_index_video_exporter_timestamp_seconds{scope=\"household_library\",stage=\"temporal_evidence\"})) <= time() + 5))))),\"workload\",\"Household video joints and tracks\",\"\",\"\") or label_replace((max(sum(((max by(backend)(clamp_min(deriv(knowledge_index_photo_stage_backend_completed{stage=\"library-group-actions\"}[15m]), 0) and (changes(knowledge_index_photo_stage_backend_completed{stage=\"library-group-actions\"}[15m]) >= 2) and (resets(knowledge_index_photo_stage_backend_completed{stage=\"library-group-actions\"}[15m]) == 0)) * 60) and on() (((max(knowledge_index_photo_stage_updated_timestamp_seconds{stage=\"library-group-actions\"})) > time() - 180) and ((max(knowledge_index_photo_stage_updated_timestamp_seconds{stage=\"library-group-actions\"})) <= time() + 5))) and on() (((max(knowledge_index_photo_stage_updated_timestamp_seconds{stage=\"library-group-actions\"})) > time() - 180) and ((max(knowledge_index_photo_stage_updated_timestamp_seconds{stage=\"library-group-actions\"})) <= time() + 5))))),\"workload\",\"Group action linking\",\"\",\"\") or label_replace((max(sum((max(clamp_min(deriv(knowledge_index_participant_mentions{state=\"linked\"}[15m]), 0) and (changes(knowledge_index_participant_mentions{state=\"linked\"}[15m]) >= 2) and (resets(knowledge_index_participant_mentions{state=\"linked\"}[15m]) == 0)) * 60) and on() (((max(knowledge_index_participant_updated_timestamp_seconds)) > time() - 180) and ((max(knowledge_index_participant_updated_timestamp_seconds)) <= time() + 5))))),\"workload\",\"Participant linking\",\"\",\"\") or label_replace((max(sum(((max by(backend)(clamp_min(deriv(knowledge_index_photo_stage_backend_completed{stage=\"library-face-observations\"}[15m]), 0) and (changes(knowledge_index_photo_stage_backend_completed{stage=\"library-face-observations\"}[15m]) >= 2) and (resets(knowledge_index_photo_stage_backend_completed{stage=\"library-face-observations\"}[15m]) == 0)) * 60) and on() (((max(knowledge_index_photo_stage_updated_timestamp_seconds{stage=\"library-face-observations\"})) > time() - 180) and ((max(knowledge_index_photo_stage_updated_timestamp_seconds{stage=\"library-face-observations\"})) <= time() + 5))) and on() (((max(knowledge_index_photo_stage_updated_timestamp_seconds{stage=\"library-face-observations\"})) > time() - 180) and ((max(knowledge_index_photo_stage_updated_timestamp_seconds{stage=\"library-face-observations\"})) <= time() + 5))))),\"workload\",\"Life stage and action per face\",\"\",\"\") or label_replace((max(sum(((max by(backend)(clamp_min(deriv(knowledge_index_saved_action_photos{backend=\"saved-evidence\",state=\"reused\"}[15m]), 0) and (changes(knowledge_index_saved_action_photos{backend=\"saved-evidence\",state=\"reused\"}[15m]) >= 2) and (resets(knowledge_index_saved_action_photos{backend=\"saved-evidence\",state=\"reused\"}[15m]) == 0)) * 60) and on() (((max(knowledge_index_saved_action_updated_timestamp_seconds)) > time() - 180) and ((max(knowledge_index_saved_action_updated_timestamp_seconds)) <= time() + 5))) and on() (((max(knowledge_index_enrichment_report_timestamp_seconds)) > time() - 180) and ((max(knowledge_index_enrichment_report_timestamp_seconds)) <= time() + 5))))),\"workload\",\"Saved-action reuse\",\"\",\"\") or label_replace((max(sum((max(clamp_min(deriv(knowledge_index_photo_stage_items{stage=\"library-ocr-tags\",state=\"reused\"}[15m]), 0) and (changes(knowledge_index_photo_stage_items{stage=\"library-ocr-tags\",state=\"reused\"}[15m]) >= 2) and (resets(knowledge_index_photo_stage_items{stage=\"library-ocr-tags\",state=\"reused\"}[15m]) == 0)) * 60) and on() (((max(knowledge_index_photo_stage_updated_timestamp_seconds{stage=\"library-ocr-tags\"})) > time() - 180) and ((max(knowledge_index_photo_stage_updated_timestamp_seconds{stage=\"library-ocr-tags\"})) <= time() + 5))))),\"workload\",\"Library OCR tags\",\"\",\"\") or label_replace((max(sum((max by(backend) (knowledge_index_caption_recovery_saved_per_minute)) and on() (((max(knowledge_index_caption_recovery_snapshot_seconds)) > time() - 180) and ((max(knowledge_index_caption_recovery_snapshot_seconds)) <= time() + 5))))),\"workload\",\"Basic-caption recovery\",\"\",\"\") or label_replace((max(sum((clamp_min(deriv((sum(max by(state) (knowledge_index_audio_jobs{stage=\"audio\",state=~\"speech|no_audio|no_speech\"})))[15m:1m]),0)*60 and (changes((sum(max by(state) (knowledge_index_audio_jobs{stage=\"audio\",state=~\"speech|no_audio|no_speech\"})))[15m:1m]) >= 2) and (resets((sum(max by(state) (knowledge_index_audio_jobs{stage=\"audio\",state=~\"speech|no_audio|no_speech\"})))[15m:1m]) == 0)) and on() (((max(knowledge_index_audio_updated_timestamp_seconds)) > time() - 180) and ((max(knowledge_index_audio_updated_timestamp_seconds)) <= time() + 5))))),\"workload\",\"Video audio analysis\",\"\",\"\") or label_replace((max(sum(((max by(worker)(clamp_min(deriv(waffles_jobs{run=\"historical-waffles\",state=\"complete\"}[15m]), 0) and (changes(waffles_jobs{run=\"historical-waffles\",state=\"complete\"}[15m]) >= 2) and (resets(waffles_jobs{run=\"historical-waffles\",state=\"complete\"}[15m]) == 0)) * 60) and on() (((max(waffles_queue_report_timestamp_seconds)) > time() - 180) and ((max(waffles_queue_report_timestamp_seconds)) <= time() + 5))) and on() (((max(waffles_queue_report_timestamp_seconds)) > time() - 180) and ((max(waffles_queue_report_timestamp_seconds)) <= time() + 5))))),\"workload\",\"Waffles identification\",\"\",\"\") or label_replace((max(sum((((max(clamp_min(deriv(knowledge_index_action_backfill_incremental_batches[15m]), 0) and (changes(knowledge_index_action_backfill_incremental_batches[15m]) >= 2) and (resets(knowledge_index_action_backfill_incremental_batches[15m]) == 0)) * 60) and on() (((max(knowledge_index_action_backfill_exporter_observed_timestamp_seconds)) > time() - 180) and ((max(knowledge_index_action_backfill_exporter_observed_timestamp_seconds)) <= time() + 5))) and on() ((max(knowledge_index_action_backfill_incremental_readback_success) == 1) and on() (((max(knowledge_index_action_backfill_exporter_observed_timestamp_seconds)) > time() - 180) and ((max(knowledge_index_action_backfill_exporter_observed_timestamp_seconds)) <= time() + 5)))) and on() (((max(knowledge_index_action_backfill_exporter_observed_timestamp_seconds)) > time() - 180) and ((max(knowledge_index_action_backfill_exporter_observed_timestamp_seconds)) <= time() + 5))))),\"workload\",\"Local action projection\",\"\",\"\") or label_replace((max(sum((max(clamp_min(deriv(cricket_jobs{state=\"complete\"}[15m]), 0) and (changes(cricket_jobs{state=\"complete\"}[15m]) >= 2) and (resets(cricket_jobs{state=\"complete\"}[15m]) == 0)) * 60) and on() (((max(cricket_heartbeat_timestamp_seconds)) > time() - 180) and ((max(cricket_heartbeat_timestamp_seconds)) <= time() + 5))))),\"workload\",\"Cricket album indexing\",\"\",\"\") or label_replace((max(sum((max(knowledge_index_caption_first_saved_last_ten_minutes and on(instance,job) (knowledge_index_exporter_success == 1)) / 10) and on() (((max(knowledge_index_last_run_timestamp_seconds)) > time() - 900) and ((max(knowledge_index_last_run_timestamp_seconds)) <= time() + 5))))),\"workload\",\"Combined library captions\",\"\",\"\") or label_replace((max(sum(max by(enricher,backend) ((rate(media_pipeline_backend_saved_total[15m])*60) and on(instance,job,enricher) (((media_pipeline_heartbeat_timestamp_seconds) > time() - 180) and ((media_pipeline_heartbeat_timestamp_seconds) <= time() + 5)))))),\"workload\",\"Media summary writing\",\"\",\"\")",
-              "legendFormat": "rate",
-              "refId": "H",
-              "instant": true,
-              "range": false,
-              "format": "table"
+              "format": "time_series"
             }
           ],
           "fieldConfig": {
@@ -1611,6 +925,78 @@ data:
               "noValue": "Unknown"
             },
             "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Workload"
+                },
+                "properties": [
+                  {
+                    "id": "custom.width",
+                    "value": 244
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Accountable owner"
+                },
+                "properties": [
+                  {
+                    "id": "custom.width",
+                    "value": 244
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "State"
+                },
+                "properties": [
+                  {
+                    "id": "custom.width",
+                    "value": 177
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Node / backend"
+                },
+                "properties": [
+                  {
+                    "id": "custom.width",
+                    "value": 212
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Useful rate"
+                },
+                "properties": [
+                  {
+                    "id": "decimals",
+                    "value": 2
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Report age (s)"
+                },
+                "properties": [
+                  {
+                    "id": "decimals",
+                    "value": 0
+                  }
+                ]
+              },
               {
                 "matcher": {
                   "id": "byName",
@@ -1690,10 +1076,40 @@ data:
           "description": "Each workload retains an inventory row when its measurements are unavailable. Owner identifies the accountable operation. The state distinguishes observed workers, claims, requests and queue dispositions. Output rates retain their native units. Geometry shows selected-base rate here and separate accepted remote profiles in the chart. The configured floor is a reservation. Reporter age can differ from the last saved result.",
           "transformations": [
             {
-              "id": "joinByField",
+              "id": "labelsToFields",
               "options": {
-                "byField": "workload",
-                "mode": "outerTabular"
+                "mode": "columns"
+              }
+            },
+            {
+              "id": "merge",
+              "options": {}
+            },
+            {
+              "id": "convertFieldType",
+              "options": {
+                "conversions": [
+                  {
+                    "targetField": "state",
+                    "destinationType": "number"
+                  },
+                  {
+                    "targetField": "rate",
+                    "destinationType": "number"
+                  },
+                  {
+                    "targetField": "remaining",
+                    "destinationType": "number"
+                  },
+                  {
+                    "targetField": "occupancy",
+                    "destinationType": "number"
+                  },
+                  {
+                    "targetField": "age",
+                    "destinationType": "number"
+                  }
+                ]
               }
             },
             {
@@ -1703,16 +1119,16 @@ data:
                   "names": [
                     "workload",
                     "owner",
-                    "Value #G",
+                    "state",
                     "executor",
-                    "Value #H",
+                    "rate",
                     "rate_unit",
-                    "Value #D",
+                    "remaining",
                     "remaining_unit",
-                    "Value #E",
+                    "occupancy",
                     "worker_unit",
                     "floor",
-                    "Value #F",
+                    "age",
                     "service",
                     "evidence"
                   ]
@@ -1725,32 +1141,32 @@ data:
                 "indexByName": {
                   "workload": 0,
                   "owner": 1,
-                  "Value #G": 2,
+                  "state": 2,
                   "executor": 3,
-                  "Value #H": 4,
+                  "rate": 4,
                   "rate_unit": 5,
-                  "Value #D": 6,
+                  "remaining": 6,
                   "remaining_unit": 7,
-                  "Value #E": 8,
+                  "occupancy": 8,
                   "worker_unit": 9,
                   "floor": 10,
-                  "Value #F": 11,
+                  "age": 11,
                   "service": 12,
                   "evidence": 13
                 },
                 "renameByName": {
                   "workload": "Workload",
                   "owner": "Accountable owner",
-                  "Value #G": "State",
+                  "state": "State",
                   "executor": "Node / backend",
-                  "Value #H": "Useful rate",
+                  "rate": "Useful rate",
                   "rate_unit": "Rate unit",
-                  "Value #D": "Remaining",
+                  "remaining": "Remaining",
                   "remaining_unit": "Remainder unit",
-                  "Value #E": "Observed occupancy",
+                  "occupancy": "Observed occupancy",
                   "worker_unit": "Occupancy unit",
                   "floor": "Protected floor",
-                  "Value #F": "Report age (s)",
+                  "age": "Report age (s)",
                   "service": "Service / worker",
                   "evidence": "Output scope"
                 }
@@ -2357,7 +1773,7 @@ data:
             "colorMode": "value",
             "graphMode": "none"
           },
-          "description": "Fleet coverage counts each current source/version once across the base and accepted remote profiles. The remainder includes every inventory source/version outside that union. Failures, rate and drain estimate use the selected base profile. The base-only history predates fleet observation. An absent fleet proof leaves a gap."
+          "description": "Fleet coverage counts each current source/version once across the base and accepted remote profiles. The remainder includes every inventory source/version outside that union. Failures count explicit failed base jobs. The rate and nonzero drain estimate use the base queue. Zero drain requires verified fleet completion. The base-only history predates fleet observation. An absent fleet proof leaves a gap."
         },
         {
           "id": 9142,
@@ -2428,7 +1844,7 @@ data:
             "colorMode": "value",
             "graphMode": "none"
           },
-          "description": "Fleet coverage counts each current source/version once across the base and accepted remote profiles. The remainder includes every inventory source/version outside that union. Failures, rate and drain estimate use the selected base profile. The base-only history predates fleet observation. An absent fleet proof leaves a gap."
+          "description": "Fleet coverage counts each current source/version once across the base and accepted remote profiles. The remainder includes every inventory source/version outside that union. Failures count explicit failed base jobs. The rate and nonzero drain estimate use the base queue. Zero drain requires verified fleet completion. The base-only history predates fleet observation. An absent fleet proof leaves a gap."
         },
         {
           "id": 9143,
@@ -2499,7 +1915,7 @@ data:
             "colorMode": "value",
             "graphMode": "none"
           },
-          "description": "Fleet coverage counts each current source/version once across the base and accepted remote profiles. The remainder includes every inventory source/version outside that union. Failures, rate and drain estimate use the selected base profile. The base-only history predates fleet observation. An absent fleet proof leaves a gap."
+          "description": "Fleet coverage counts each current source/version once across the base and accepted remote profiles. The remainder includes every inventory source/version outside that union. Failures count explicit failed base jobs. The rate and nonzero drain estimate use the base queue. Zero drain requires verified fleet completion. The base-only history predates fleet observation. An absent fleet proof leaves a gap."
         },
         {
           "id": 9144,
@@ -2517,7 +1933,7 @@ data:
           },
           "targets": [
             {
-              "expr": "(sum(photo_geometry_sources{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",state=~\"failed|unknown\"} and on(job,instance) ((photo_geometry_scope_fresh{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 1) and on(job,instance) (((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 120) and ((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5)) and on(job,instance) (((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 900) and ((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5))))) or on() vector(-1)",
+              "expr": "(max(photo_geometry_sources{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",state=\"failed\"} and on(job,instance) (photo_geometry_queue_status_unknown{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 0) and on(job,instance) ((photo_geometry_scope_fresh{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 1) and on(job,instance) (((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 120) and ((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5)) and on(job,instance) (((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 900) and ((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5))))) or on() vector(-1)",
               "legendFormat": "photos",
               "refId": "A",
               "instant": true,
@@ -2570,7 +1986,7 @@ data:
             "colorMode": "value",
             "graphMode": "none"
           },
-          "description": "Fleet coverage counts each current source/version once across the base and accepted remote profiles. The remainder includes every inventory source/version outside that union. Failures, rate and drain estimate use the selected base profile. The base-only history predates fleet observation. An absent fleet proof leaves a gap."
+          "description": "Fleet coverage counts each current source/version once across the base and accepted remote profiles. The remainder includes every inventory source/version outside that union. Failures count explicit failed base jobs. The rate and nonzero drain estimate use the base queue. Zero drain requires verified fleet completion. The base-only history predates fleet observation. An absent fleet proof leaves a gap."
         },
         {
           "id": 9145,
@@ -2588,7 +2004,7 @@ data:
           },
           "targets": [
             {
-              "expr": "(((sum(photo_geometry_sources{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",state=~\"pending|running\"} and on(job,instance) ((photo_geometry_scope_fresh{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 1) and on(job,instance) (((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 120) and ((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5)) and on(job,instance) (((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 900) and ((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5))))) > 0) * 60 / ((max((photo_geometry_cold_unique_sources_per_second{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} >= 0) and on(job,instance) (photo_geometry_rate_window_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 300) and on(job,instance) (((((photo_geometry_worker_heartbeat_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 120) and ((photo_geometry_worker_heartbeat_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5)) and on(job,instance) ((photo_geometry_scope_fresh{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 1) and on(job,instance) (((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 120) and ((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5)) and on(job,instance) (((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 900) and ((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5))) and on(job,instance) (photo_geometry_queue_status_unknown{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 0)) or on(job,instance) (((photo_geometry_scope_fresh{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 1) and on(job,instance) (((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 120) and ((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5)) and on(job,instance) (((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 900) and ((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5)) and on(job,instance) (photo_geometry_remote_status_known{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 1) and on(job,instance) (photo_geometry_remote_verification_errors{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 0) and on(job,instance) (photo_geometry_compatibility_registry_known{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 1)) and on(job,instance) (photo_geometry_queue_status_unknown{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 0) and on(job,instance) (count by(job,instance) (photo_geometry_sources{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",state=~\"ready|pending|running|failed|unknown\"}) == 5) and on(job,instance) (sum by(job,instance) (photo_geometry_sources{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",state=~\"pending|running\"}) == 0) and on(job,instance) (photo_geometry_fleet_unique_eligible_source_versions{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == on(job,instance) sum by(job,instance) (photo_geometry_sources{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",state=~\"ready|pending|running|failed|unknown\"}))))) * 60) > 0)) or on() vector(-1)",
+              "expr": "((((sum(photo_geometry_sources{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",state=~\"pending|running\"} and on(job,instance) ((photo_geometry_scope_fresh{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 1) and on(job,instance) (((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 120) and ((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5)) and on(job,instance) (((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 900) and ((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5))))) > 0) * 60 / ((max((photo_geometry_cold_unique_sources_per_second{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} >= 0) and on(job,instance) (photo_geometry_rate_window_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 300) and on(job,instance) (((((photo_geometry_worker_heartbeat_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 120) and ((photo_geometry_worker_heartbeat_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5)) and on(job,instance) ((photo_geometry_scope_fresh{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 1) and on(job,instance) (((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 120) and ((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5)) and on(job,instance) (((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 900) and ((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5))) and on(job,instance) (photo_geometry_queue_status_unknown{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 0)) or on(job,instance) (((photo_geometry_scope_fresh{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 1) and on(job,instance) (((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 120) and ((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5)) and on(job,instance) (((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 900) and ((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5)) and on(job,instance) (photo_geometry_remote_status_known{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 1) and on(job,instance) (photo_geometry_remote_verification_errors{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 0) and on(job,instance) (photo_geometry_compatibility_registry_known{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 1)) and on(job,instance) (photo_geometry_queue_status_unknown{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 0) and on(job,instance) (count by(job,instance) (photo_geometry_sources{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",state=~\"ready|pending|running|failed|unknown\"}) == 5) and on(job,instance) (sum by(job,instance) (photo_geometry_sources{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",state=~\"pending|running\"}) == 0) and on(job,instance) (photo_geometry_fleet_unique_eligible_source_versions{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == on(job,instance) sum by(job,instance) (photo_geometry_sources{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",state=~\"ready|pending|running|failed|unknown\"}))))) * 60) > 0)) or on() (max(((photo_geometry_scope_fresh{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 1) and on(job,instance) (((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 120) and ((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5)) and on(job,instance) (((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 900) and ((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5)) and on(job,instance) (photo_geometry_remote_status_known{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 1) and on(job,instance) (photo_geometry_remote_verification_errors{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 0) and on(job,instance) (photo_geometry_compatibility_registry_known{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 1)) and on(job,instance) (photo_geometry_queue_status_unknown{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 0) and on(job,instance) (count by(job,instance) (photo_geometry_sources{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",state=~\"ready|pending|running|failed|unknown\"}) == 5) and on(job,instance) (sum by(job,instance) (photo_geometry_sources{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",state=~\"pending|running\"}) == 0) and on(job,instance) (photo_geometry_fleet_unique_eligible_source_versions{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == on(job,instance) sum by(job,instance) (photo_geometry_sources{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",state=~\"ready|pending|running|failed|unknown\"}))) * 0)) or on() vector(-1)",
               "legendFormat": "Photo body joints",
               "refId": "A",
               "instant": true,
@@ -2641,7 +2057,7 @@ data:
             "colorMode": "value",
             "graphMode": "none"
           },
-          "description": "Fleet coverage counts each current source/version once across the base and accepted remote profiles. The remainder includes every inventory source/version outside that union. Failures, rate and drain estimate use the selected base profile. The base-only history predates fleet observation. An absent fleet proof leaves a gap."
+          "description": "Fleet coverage counts each current source/version once across the base and accepted remote profiles. The remainder includes every inventory source/version outside that union. Failures count explicit failed base jobs. The rate and nonzero drain estimate use the base queue. Zero drain requires verified fleet completion. The base-only history predates fleet observation. An absent fleet proof leaves a gap."
         },
         {
           "id": 9146,
@@ -2720,7 +2136,7 @@ data:
             "colorMode": "value",
             "graphMode": "none"
           },
-          "description": "Fleet coverage counts each current source/version once across the base and accepted remote profiles. The remainder includes every inventory source/version outside that union. Failures, rate and drain estimate use the selected base profile. The base-only history predates fleet observation. An absent fleet proof leaves a gap."
+          "description": "Fleet coverage counts each current source/version once across the base and accepted remote profiles. The remainder includes every inventory source/version outside that union. Failures count explicit failed base jobs. The rate and nonzero drain estimate use the base queue. Zero drain requires verified fleet completion. The base-only history predates fleet observation. An absent fleet proof leaves a gap."
         },
         {
           "id": 9147,
@@ -2778,7 +2194,7 @@ data:
               "mode": "multi"
             }
           },
-          "description": "Fleet coverage counts each current source/version once across the base and accepted remote profiles. The remainder includes every inventory source/version outside that union. Failures, rate and drain estimate use the selected base profile. The base-only history predates fleet observation. An absent fleet proof leaves a gap. No line means this stage has no eligible samples for the selected window.",
+          "description": "Fleet coverage counts each current source/version once across the base and accepted remote profiles. The remainder includes every inventory source/version outside that union. Failures count explicit failed base jobs. The rate and nonzero drain estimate use the base queue. Zero drain requires verified fleet completion. The base-only history predates fleet observation. An absent fleet proof leaves a gap. No line means this stage has no eligible samples for the selected window.",
           "links": [
             {
               "title": "Workload details",
@@ -2847,7 +2263,7 @@ data:
               "mode": "multi"
             }
           },
-          "description": "Fleet coverage counts each current source/version once across the base and accepted remote profiles. The remainder includes every inventory source/version outside that union. Failures, rate and drain estimate use the selected base profile. The base-only history predates fleet observation. An absent fleet proof leaves a gap. No line means this stage has no eligible samples for the selected window.",
+          "description": "Fleet coverage counts each current source/version once across the base and accepted remote profiles. The remainder includes every inventory source/version outside that union. Failures count explicit failed base jobs. The rate and nonzero drain estimate use the base queue. Zero drain requires verified fleet completion. The base-only history predates fleet observation. An absent fleet proof leaves a gap. No line means this stage has no eligible samples for the selected window.",
           "links": [
             {
               "title": "Workload details",
@@ -2956,6 +2372,20 @@ data:
               "refId": "D",
               "instant": true,
               "range": false
+            },
+            {
+              "expr": "(sum(photo_geometry_sources{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",state=~\"unknown\"} and on(job,instance) ((photo_geometry_scope_fresh{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 1) and on(job,instance) (((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 120) and ((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5)) and on(job,instance) (((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 900) and ((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5))))) or on() vector(-1)",
+              "legendFormat": "Base disposition unknown",
+              "refId": "E",
+              "instant": true,
+              "range": false
+            },
+            {
+              "expr": "(max(photo_geometry_compatible_reused_source_versions{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} and on(job,instance) ((photo_geometry_scope_fresh{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 1) and on(job,instance) (((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 120) and ((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5)) and on(job,instance) (((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 900) and ((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5))) and on(job,instance) (photo_geometry_queue_status_unknown{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 0))) or on() vector(-1)",
+              "legendFormat": "Verified compatible reuse",
+              "refId": "F",
+              "instant": true,
+              "range": false
             }
           ],
           "fieldConfig": {
@@ -3006,7 +2436,7 @@ data:
             "colorMode": "value",
             "orientation": "vertical"
           },
-          "description": "Overlap counts source/versions credited by multiple accepted contributors. Unknown remote proof withholds the union and overlap. The base and inventory remain independently observable."
+          "description": "Overlap counts source/versions credited by multiple accepted contributors. Compatible remote reuse can leave the base disposition unknown while the fleet has a verified output. Unknown remote proof withholds the union and overlap."
         },
         {
           "id": 9152,
