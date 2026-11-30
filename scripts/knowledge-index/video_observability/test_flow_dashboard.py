@@ -18,7 +18,10 @@ def test_native_canvas_topology_matches_required_flow():
     elements = {e['name']:e for e in opts['root']['elements']}
     background=opts['root']['background']
     assert background['size']=='fill'
-    svg=ET.fromstring(base64.b64decode(background['image']['fixed'].split(',',1)[1]))
+    # Grafana12 getPublicOrAbsoluteUrl uses :/ to avoid public/ prefixing.
+    assert background['image']['fixed'].index(':/') > 0
+    assert background['image']['fixed'].endswith('#:/static-routes')
+    svg=ET.fromstring(base64.b64decode(background['image']['fixed'].split(',',1)[1].split('#',1)[0]))
     assert svg.attrib['preserveAspectRatio']=='none'
     lines=svg.findall('{http://www.w3.org/2000/svg}line')
     edges={(line.attrib['data-source'],line.attrib['data-target']) for line in lines}
