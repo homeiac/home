@@ -6,6 +6,20 @@ description: Implement, observe or tune workloads sharing CPU, accelerators, mem
 Use the [agent journey](../../../docs/guides/shared-workload-agent.md) and
 [adapter contract](../../../docs/reference/workload-adapter-contract.md). The workload
 owns execution, semantic quality and canonical data; shared scripts review evidence.
+Before any substantive assignment or delegation, record each agent's
+[SMART goal](../../../docs/reference/smart-agent-goals.md), including managers,
+researchers, reviewers and every swarm child. Seal it with `workload.py register-goal`;
+run `check-smart-goals` against the independent assignment roster before dispatch
+and again with first-work evidence. Require a specific outcome, measured baseline
+and target/native units, feasible evidence, user relevance, absolute evaluation
+deadline, comparison plan, guardrails and executable verification. An unknown
+baseline gets a discovery goal, never a fabricated zero. At closure run
+`check-goal-result`: retain fresh versus recovered output, comparable before/after
+windows and peer outcomes; do not claim every fix caused an overlapping gain.
+Missing, late, replaced or unmeasured goals fail acceptance. Record already-started
+work honestly; never backdate goals. Goal deadlines do not expire production or
+require chat renewal. Use static checks before compile/type checks, then focused
+counterexample tests and actual runtime evidence; CI fixtures do not prove adoption.
 For execution, start `scripts/perf/workload.py` with the actual
 workload/run/stage/resource IDs.
 
