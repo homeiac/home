@@ -53,8 +53,8 @@ def build(panel: Callable[..., dict[str, Any]], row: Callable[..., dict[str, Any
     whole = metric("conditional_seconds_remaining", whole_selector)
     unknown_whole = f'(max({metric("eta_available", HOUSE)}) == 0) unless on() max({whole})'
     eta_terms = [f'label_replace(({unknown_whole}) - 4, "stage", "Whole library", "", "")',
-                 current(f'label_replace(max({whole}), "stage", "Whole library · provisional scenario", "", "")')]
-    for basis, label in (("active_cycles", "Eligible short · active time"), ("elapsed_window", "Eligible short · including gaps")):
+                 current(f'label_replace(max({whole}), "stage", "Whole library · serial scenario", "", "")')]
+    for basis, label in (("active_cycles", "Eligible short · serial active"), ("elapsed_window", "Eligible short · serial elapsed")):
         selector = HOUSE + f',stratum="short_bounded",objective="terminal_disposition",basis="{basis}"'
         estimate = metric("conditional_seconds_remaining", selector)
         eta_terms.append(current(f'label_replace(max({estimate}), "stage", "{label}", "", "")'))
@@ -115,7 +115,7 @@ def build(panel: Callable[..., dict[str, Any]], row: Callable[..., dict[str, Any
     def maximum(name: str, selector: str = TRIAL) -> str:
         return f'max({metric(name, selector)})'
     items.extend([
-        detail("Video workers · desired / alive / CPU busy", [(maximum("trial_initial_workers"), "Initial requested contexts"), (maximum("desired_workers"), "Retry requested contexts"), (current(maximum("active_workers")), "Alive worker processes"), (current(maximum("trial_cpu_active_workers")), "CPU-advancing workers"), (current(maximum("trial_closed")), "Trial state")], 0, 19,
+        detail("Cached trial · requested / alive / CPU observed", [(maximum("trial_initial_workers"), "Initial requested contexts"), (maximum("desired_workers"), "Retry requested contexts"), (current(maximum("active_workers")), "Alive worker processes"), (current(maximum("trial_cpu_active_workers")), "CPU-advancing workers"), (current(maximum("trial_closed")), "Trial state")], 0, 19,
                description="Initial/retry requests are historical settings; alive/CPU advancement require an exporter report within 90 seconds plus producer-side receipt freshness. Stale current occupancy is unavailable, never zero. These are video workers, not physical cores or photo/GPU reservations."),
         detail("Report freshness · exporter / inventory", [(f'time() - {maximum("exporter_timestamp_seconds", HOUSE)}', "Exporter report age"), (f'time() - {maximum("inventory_timestamp_seconds", HOUSE)}', "Inventory snapshot age"), (f'time() - {maximum("trial_progress_timestamp_seconds")}', "Trial process observation age")], 8, 19, unit="s",
                description="Independent timestamps; a fresh exporter can report an old inventory or a closed run. Check these before using any occupancy value."),
@@ -128,8 +128,12 @@ def build(panel: Callable[..., dict[str, Any]], row: Callable[..., dict[str, Any
     ])
     from .cycle_dashboard import build as cycle_details
     items.extend(cycle_details(detail, panel))
+    from .pipeline_dashboard import build as pipeline_details
+    items.extend(pipeline_details(detail, panel))
+    from .source_policy_dashboard import build as source_policy_details
+    items.extend(source_policy_details(detail, panel))
     for item in items:
-        if item["title"] == "Video workers · desired / alive / CPU busy":
+        if item["title"] == "Cached trial · requested / alive / CPU observed":
             item["fieldConfig"]["overrides"].append({"matcher": {"id": "byName", "options": "Trial state"}, "properties": [{"id": "mappings", "value": [{"type": "value", "options": {"0": {"text": "Open"}, "1": {"text": "Closed"}}}]}]})
         if item["type"] != "row":
             item["transformations"] = [{"id": "renameByRegex", "options": {"regex": "^" + stage + "(.*)$", "renamePattern": label + "$1"}} for stage, label in [("temporal_evidence", "Library videos"), ("joint_diagnostic", "Closed joint videos"), ("person_joint", "Joint trial partitions"), ("retained_person_partitions", "Retained person partitions")]]
