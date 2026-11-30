@@ -108,7 +108,7 @@ def build() -> dict:
     """One fixed topology, percentage placement, scalar alias per field, no motion."""
     targets, elements, overrides, bindings = [], [], [], {}
     routes = []
-    unknown = {'type': 'value', 'options': {'-1': {'text': 'Unknown', 'color': '#8e969f'},'-5':{'text':'Queue locked','color':'#e02f44'}}}
+    unknown = {'type': 'value', 'options': {'-1': {'text': 'Missing', 'color': '#e02f44'},'-5':{'text':'Queue locked','color':'#e02f44'}}}
 
     def place(x: float, y: float, w: float, h: float) -> dict:
         return {'left': 100*x/WIDTH, 'right': 100*(WIDTH-x-w)/WIDTH,
@@ -140,7 +140,7 @@ def build() -> dict:
                         'instant': True, 'range': False, 'format': 'time_series'})
         bindings[name] = {'refId': ref, 'query': query}
         properties = [{'id':'unit','value':unit}, {'id':'decimals','value':decimals},
-                      {'id':'mappings','value':[unknown] + (mappings or [])}]
+                      {'id':'mappings','value':(mappings or []) + [unknown]}]
         overrides.append({'matcher':{'id':'byName','options':name},'properties':properties})
         return element(name, 'metric-value',x,y,w,h,
                        {'text':{'field':name,'fixed':'','mode':'field'},'align':'center',
@@ -269,7 +269,7 @@ def build() -> dict:
     value('Ready seen',age('ready','mac-cpu'),573,280,70,20,'s',0,size=11)
     value('Publication seen',age('publication','mac-cpu'),1095,443,165,26,'s',0,size=14)
     text('seen-label','B/s: shared settled household receipts, not Mac-only or socket speed.',15,520,620,28,12,'#9ba3ae',align='left')
-    text('readiness-label','Obs.=Mac processes; Svc≥=remote service lower bound, not model slots. Missing coverage fails acceptance.',15,550,650,28,12,'#9ba3ae',align='left')
+    text('readiness-label','Obs.=Mac processes; Svc≥=remote service lower bound, not model slots. Missing coverage fails acceptance.',15,550,1000,28,11,'#9ba3ae',align='left')
     text('canonical-note','Evidence outputs · highlights and canonical publication separate.',15,581,650,28,12,'#9ba3ae',align='left')
     text('trace-gap','Stage traces: local journal only · Tempo delivery unverified',15,611,1400,24,11,'#9ba3ae',align='left')
     value('Unattributed useful rate',saved_rate('unknown'),1080,548,350,28,'suffix: unattributed videos/min',2,size=14)
@@ -288,7 +288,7 @@ def build() -> dict:
 
     panel = {'id':1,'type':'canvas','title':'Live pipeline · household video evidence',
         'datasource':{'type':'prometheus','uid':'prometheus'},'gridPos':{'x':0,'y':0,'w':24,'h':14},
-        'targets':targets,'fieldConfig':{'defaults':{'unit':'short','decimals':0,'noValue':'Unknown',
+        'targets':targets,'fieldConfig':{'defaults':{'unit':'short','decimals':0,'noValue':'Telemetry missing',
             'color':{'mode':'thresholds'},'thresholds':{'mode':'absolute','steps':[{'color':'text','value':None}]},
             'mappings':[unknown]},'overrides':overrides},
         'options':{'inlineEditing':False,'panZoom':False,'infinitePan':False,'showAdvancedTypes':False,

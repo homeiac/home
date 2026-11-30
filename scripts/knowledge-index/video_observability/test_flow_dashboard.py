@@ -65,7 +65,7 @@ def test_every_field_has_one_scalar_alias_and_display_only_unknown():
         assert t['expr'].count('vector(-1)')==1
         assert 'vector(0)' not in t['expr']
         assert 'configured_workers' not in t['expr']
-    assert panel['fieldConfig']['defaults']['mappings'][0]['options']['-1']['text']=='Unknown'
+    assert panel['fieldConfig']['defaults']['mappings'][0]['options']['-1']['text']=='Missing'
 
 
 def test_counts_rates_and_phase_do_not_infer_activity_or_starvation():
@@ -167,3 +167,13 @@ def test_source_rate_unit_and_remote_service_scope_are_explicit():
     assert 'kind="observed_services"' in targets['Chief-horse processes']
     assert 'component="remote_adoption"' in targets['Remote adoption children']
     assert 'Bytes complete' in json.dumps(dashboard)
+
+
+def test_field_specific_mapping_precedes_generic_fault_and_footer_fits():
+    panel=build()['panels'][0]
+    overrides={o['matcher']['options']:o['properties'] for o in panel['fieldConfig']['overrides']}
+    maps=next(p['value'] for p in overrides['Still-fawn · VM108 processes'] if p['id']=='mappings')
+    assert maps[0]['options']['-1']['text']=='Missing'
+    assert maps[0]['options']['-1']['color']=='#e02f44'
+    footer=next(e for e in panel['options']['root']['elements'] if e['name']=='readiness-label')
+    assert 100-footer['placement']['left']-footer['placement']['right']>=1000/14.4
