@@ -56,5 +56,5 @@ def test_conditional_projection_keeps_scope_clock_and_freshness_explicit() -> No
     assert 'max by(stratum)' in strata["targets"][0]["expr"]
     assert "time() - 90" in strata["targets"][0]["expr"]
     text = panels["Video projection · assumptions and next action"]["options"]["content"]
-    assert "Whole-library ETA: unavailable" in text
+    assert "Whole-library estimate is a provisional scenario" in text
     assert "Administrative idle" in text

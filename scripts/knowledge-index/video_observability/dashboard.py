@@ -49,7 +49,11 @@ def build(panel: Callable[..., dict[str, Any]], row: Callable[..., dict[str, Any
     age = union(f'time() - max by(stage) ({metric("progress_timestamp_seconds", HOUSE)})',
                 f'time() - max by(stage) ({metric("diagnostic_end_timestamp_seconds", DIAG)})',
                 f'time() - max by(stage) ({metric("trial_last_durable_progress_timestamp_seconds", TRIAL)})')
-    eta_terms = [f'label_replace(max({metric("eta_available", HOUSE)}), "stage", "Whole library", "", "")']
+    whole_selector = HOUSE + ',stratum="whole_library",basis="stratum_weighted",objective="terminal_disposition"'
+    whole = metric("conditional_seconds_remaining", whole_selector)
+    unknown_whole = f'(max({metric("eta_available", HOUSE)}) == 0) unless on() max({whole})'
+    eta_terms = [f'label_replace(({unknown_whole}), "stage", "Whole library", "", "")',
+                 current(f'label_replace(max({whole}), "stage", "Whole library · provisional scenario", "", "")')]
     for basis, label in (("active_cycles", "Eligible short · active time"), ("elapsed_window", "Eligible short · including gaps")):
         selector = HOUSE + f',stratum="short_bounded",objective="terminal_disposition",basis="{basis}"'
         estimate = metric("conditional_seconds_remaining", selector)
@@ -62,7 +66,7 @@ def build(panel: Callable[..., dict[str, Any]], row: Callable[..., dict[str, Any
         ("Items queued, running or blocked", pending, "locale", "Includes source-blocked household jobs. Current queue/occupancy is withheld if exporter age exceeds 90 seconds; missing is not zero. Trial partitions and closed diagnostic videos retain separate scopes. " + common),
         ("Stage completion", f'({done}) / on(stage) ({scope} > 0)', "percentunit", "Complete/reused over the registered stage scope, including failed/withheld. Unknown scope is unavailable, never 100%. " + common),
         ("Failed or withheld", failures, "locale", "Known dispositions only; missing telemetry remains unavailable. " + common),
-        ("Time to drain queue", eta, "s", "Whole-library ETA remains unavailable. Eligible-short values are conditional terminal-drain projections: active_cycles excludes administrative idle; elapsed_window includes gaps within the measured window. Positive duration <=31,000ms and size <=67,108,864 bytes. Assumes measured mix/profile and renewed allowance. Not a calendar commitment or guaranteed useful completion; long/large/unknown sources are excluded. See timing, cutoff and constraints below."),
+        ("Time to drain queue", eta, "s", "Whole-library value, when supplied, is a provisional size/runtime-weighted scenario, including unmeasured strata; otherwise unavailable. It predicts terminal disposition, not verified usable coverage. Eligible-short values use active_cycles or elapsed_window including gaps, for positive duration <=31,000ms and size <=67,108,864 bytes. Assumes source/profile mix and renewed allowance, not a calendar commitment. See method, coverage, cutoff and constraints below."),
         ("Last durable progress", age, "s", "Queue registration/progress, diagnostic finish and last durable trial save have distinct meanings. This is not exporter heartbeat; old closed-batch times remain visible."),
     ]
     for index, (title, expr, unit, description) in enumerate(cards):

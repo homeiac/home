@@ -2,7 +2,7 @@
 
 from typing import Any, Callable
 
-from .dashboard import HOUSE, metric
+from .dashboard import HOUSE, counts, metric
 
 
 def build(detail: Callable[..., dict[str, Any]], panel: Callable[..., dict[str, Any]]) -> list[dict[str, Any]]:
@@ -41,13 +41,17 @@ def build(detail: Callable[..., dict[str, Any]], panel: Callable[..., dict[str, 
                description="Owner marker is1, not worker count; constraint age is seconds. Stale/missing authority must be renewed by its owner before execution. Exporter refresh alone does not renew source permission."),
         detail("Excluded videos · over-bound reasons", [(current(f'max by(reason) ({metric("excluded_remaining", HOUSE)})'), "{{reason}}")], 12, 54, width=12, unit="locale",
                description="Known duration-only, bytes-only and both-bound exclusions partition long_or_large. Missing/nonpositive metadata stays in metadata_unknown instead; excluded work does not disappear from whole-library scope."),
-        panel("text", "Video projection · assumptions and next action", [], 0, 59, 24, 5,
+        detail("Whole library · exact done and left", [(current(maximum("eligible")), "Registered videos"), (current(counts("items", HOUSE, "complete|reused")), "Saved or reused videos"), (current(counts("items", HOUSE, "blocked_source|pending|running")), "Videos left to reach disposition"), (current(counts("items", HOUSE, "failed|withheld_metadata")), "Failed or withheld videos")], 0, 59, width=12, unit="locale",
+               description="Exact native queue counts. Saved/reused plus remaining plus terminal failure/withholding equals registered scope. Evidence-stage completion is not reviewed Cricket highlights or independently verified canonical publication."),
+        detail("Whole library · provisional drain scenario", [(current(maximum("conditional_seconds_remaining", ',stratum="whole_library",basis="stratum_weighted",objective="terminal_disposition"')), "Size/runtime-weighted · provisional")], 12, 59, width=12, unit="s",
+               description="Optional producer projection from measured source-byte, decoded-duration and overhead costs over actual remaining inventory. Long/large strata may remain empirically unqualified: this is a scenario, not measured fleet throughput, a calendar commitment or successful evidence coverage. Missing model inputs/coverage are unavailable; no short-count-only extrapolation is substituted."),
+        panel("text", "Video projection · assumptions and next action", [], 0, 64, 24, 5,
               extra={"options": {"mode": "markdown", "content":
                   "**Active time is not a calendar deadline.** The short-cohort estimate assumes the measured source/profile mix and continued source-byte/rate allowance plus compute availability. Administrative idle after expiry is separate from source/model service time.\n\n"
-                  "**Whole-library ETA: unavailable.** Known longer/larger videos and metadata-unknown sources are excluded; they need their own admitted route and measurements. Terminal drain may include withholding/failure; it does not promise usable evidence for every video.\n\n"
+                  "**Whole-library estimate is a provisional scenario when supplied; otherwise unavailable.** Its size/runtime weighting is separate from the measured short-cohort projection. Longer/larger strata need their own route qualification; a modelled cost is not measured coverage. Terminal drain may include withholding/failure; it does not promise usable evidence for every video.\n\n"
                   "**Operations:** the Cricket implementation owner owns source access, renewal and worker submission; Knowledge Index coordinates shared demand. Reporting never renews an allowance or starts workers. See current authority/idle evidence before treating any active-time projection as executable."}}),
     ]
-    items[-3]["fieldConfig"]["overrides"].extend([
+    items[10]["fieldConfig"]["overrides"].extend([
         {"matcher": {"id": "byRegexp", "options": "^Renewal owner"}, "properties": [{"id": "mappings", "value": [{"type": "value", "options": {"1": {"text": "Assigned"}}}]}]},
         {"matcher": {"id": "byName", "options": "Time allowance status"}, "properties": [{"id": "mappings", "value": [{"type": "value", "options": {"1": {"text": "Expired · no new submissions", "color": "orange"}, "0": {"text": "Before hard end · other gates apply"}}}]}]},
         {"matcher": {"id": "byName", "options": "Constraint observation age (seconds)"}, "properties": [{"id": "unit", "value": "s"}]},
