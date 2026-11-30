@@ -235,3 +235,23 @@ def test_native_owned_idle_zero_requires_known_scope_and_clock():
     assert v['ready','mac-cpu']['items']['runnable_chunks']==0
     assert v['publication_queue','mac-cpu']['items']['pending_outputs']==0
     assert load({},owned_flow(flow_scope='whole_library'),110)['ready','mac-cpu']=={'reason':'invalid'}
+
+
+def test_producer_update_during_collection_uses_actual_completion_clock(tmp_path,monkeypatch):
+    from . import flow_metrics
+    config=pool(tmp_path,observed=149)
+    original=flow_metrics.json.loads;events=[]
+    def decoded(raw):
+        value=original(raw)
+        if isinstance(value,dict) and value.get('role')=='source-preparation':events.append('producer-read')
+        return value
+    def captured():
+        assert 'producer-read' in events
+        return 150
+    monkeypatch.setattr(flow_metrics.json,'loads',decoded)
+    value=load(config,None,148,capture_clock=captured)
+    assert value['preparation','library']['reason']=='fresh'
+    assert value['preparation','library']['observed']==149
+    assert value['preparation','library']['captured']==150
+    value=load(pool(tmp_path,observed=151),None,148,capture_clock=captured)
+    assert value['preparation','library']['reason']=='stale'  # Genuine future is rejected.

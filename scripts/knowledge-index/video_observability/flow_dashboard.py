@@ -3,39 +3,20 @@
 import base64
 import json
 
-from .flow_metrics import NODES
+from .flow_metrics import NODES, PHASES, STATE_SCHEMA
 
 UID = 'household-video-flow'
 PREFIX = 'knowledge_index_video_'
 BASE = 'instance=~"$instance",scope="household_library",stage="temporal_evidence"'
 WIDTH, HEIGHT = 1440, 640
+# Existing reporter15s + Prometheus scrape30s + configured scrape timeout10s.
+REPORT_DELIVERY_SECONDS = 55
+SAMPLE_DELIVERY_SECONDS = 40
+NATIVE_AT_REPORT_SECONDS = 30
 NAMES = {'mac-cpu': 'Mac', 'still-fawn-host/cpu': 'Still-fawn · host', 'still-fawn-vm108/cpu': 'Still-fawn · VM108',
          'chief-horse-host/cpu': 'Chief-horse', 'fun-bedbug-ct112/cpu': 'Fun-bedbug · CT112',
          'pve-vm107/cpu': 'PVE · VM107'}
-PHASES = {
-    0: ('Idle', ('idle', 'closed')),
-    1: ('Preparing', ('preparing', 'reading', 'reading_extent', 'copying', 'staging', 'preparing_independent_sources')),
-    2: ('Checking access', ('access', 'checking')),
-    3: ('Verifying', ('verifying', 'checkpoint', 'checkpointing')),
-    4: ('Input wait', ('input_wait',)),
-    5: ('Admission wait', ('admission_wait',)),
-    6: ('Peer hold', ('peer_hold', 'source_io_hold', 'waiting_for_protected_peer_recovery')),
-    7: ('Paused / stopped', ('paused', 'stopped')),
-    8: ('Working', ('active', 'running', 'extracting', 'publishing', 'publish')),
-    9: ('Draining', ('draining',)),
-    10: ('Starting', ('starting', 'recovering')),
-    11: ('Waiting', ('waiting',)),
-    12: ('Failure reported', ('failed',)),
-    13: ('Native state', ('other', 'source_ready')),
-    14: ('Last ctrl: feeding', ('supervisor_feeding',)),
-    15: ('Last ctrl: recovery', ('supervisor_recovering',)),
-    16: ('Last ctrl: stopped', ('supervisor_stopped',)),
-    17: ('Last ctrl: waiting', ('supervisor_waiting',)),
-    18: ('Controller unmapped', ('supervisor_unmapped',)),
-    19: ('Retry wait', ('retry_wait',)),
-    20: ('Consuming source', ('consuming_cached_source',)),
-    21: ('Source prepared', ('remote_source_ready',)),
-}
+
 
 
 def metric(name: str, labels: str = '') -> str:
@@ -46,7 +27,9 @@ def exported(raw: str) -> str:
     """Filter each reporting identity before aggregating any displayed value."""
     stamp = metric('exporter_timestamp_seconds')
     return (f'({raw}) and on(job,instance,scope,stage) '
-            f'(({stamp} > time() - 90) and ({stamp} <= time() + 5))')
+            f'(({stamp} >= time() - {REPORT_DELIVERY_SECONDS}) and ({stamp} <= time()) '
+            f'and (timestamp({stamp}) >= time() - {SAMPLE_DELIVERY_SECONDS}) '
+            f'and (timestamp({stamp}) <= time()))')
 
 
 def queue_value(raw: str) -> str:
@@ -59,9 +42,16 @@ def observed(raw: str, component: str, node: str) -> str:
     labels = f',component="{component}",node="{node}"'
     clock = metric('flow_observed_timestamp_seconds', labels)
     available = metric('flow_observation_available', labels + ',reason="fresh"')
-    return exported(f'({raw}) and on(job,instance,scope,stage,component,node) '
-                    f'(({clock} > time() - 30) and ({clock} <= time() + 5)) '
-                    f'and on(job,instance,scope,stage,component,node) ({available} == 1)')
+    report=metric('exporter_timestamp_seconds')
+    capture=metric('flow_capture_timestamp_seconds',labels)
+    identity='job,instance,scope,stage'
+    component='job,instance,scope,stage,component,node'
+    at_capture=(f'({clock} >= on({component}) ({capture} - {NATIVE_AT_REPORT_SECONDS})) '
+                f'and ({clock} <= on({component}) {capture})')
+    delivery=(f'({capture} >= time() - {REPORT_DELIVERY_SECONDS}) and ({capture} <= time()) '
+              f'and ({capture} <= on({identity}) group_left() {report})')
+    return exported(f'({raw}) and on({component}) ({at_capture}) '
+                    f'and on({component}) ({delivery}) and on({component}) ({available} == 1)')
 
 
 def native(raw: str, component: str, node: str) -> str:
@@ -74,14 +64,11 @@ def count(component: str, node: str, kind: str) -> str:
 
 
 def phase(component: str, node: str) -> str:
-    labels = f',component="{component}",node="{node}"'
-    terms = []
-    for code, (_, states) in PHASES.items():
-        raw = metric('flow_state', labels + ',state=~"' + '|'.join(states) + '"')
-        terms.append(native(f'({raw} == 1) * 0 + {code}', component, node))
-    raw = observed(metric('flow_state', labels), component, node)
-    unique = f'count(max by(state) (({raw}) == 1)) == 1'
-    return '(' + ' or on() '.join(terms) + f') and on() ({unique})'
+    labels=f',component="{component}",node="{node}",phase_schema="{STATE_SCHEMA}"'
+    raw=observed(metric('flow_state_code',labels),component,node)
+    # Conflicting fresh reporting identities are a fault, not an arbitrary max.
+    unique=f'count(count_values("phase_code", {raw})) == 1'
+    return f'max({raw}) and on() ({unique})'
 
 
 def age(component: str, node: str) -> str:
@@ -187,7 +174,7 @@ def build() -> dict:
     value('Measured source bytes',source_rate,294,214,116,25,'binBps',1,size=13)
 
     text('prep-phase-label','Phase',230,148,55,28,11,align='left')
-    text('prep-alive-label','Alive',230,181,55,27,11,align='left')
+    text('prep-alive-label','Obs.',230,181,55,27,11,align='left')
     text('prep-rate-label','Shared B/s',230,214,66,25,11,align='left')
 
     ready = box('ready-buffer','Ready buffer',475,90,170,165)
@@ -210,7 +197,7 @@ def build() -> dict:
     text('remote-prepare-scope','Originals → physical host',230,410,180,23,12,'#9ba3ae')
     remote_cache = box('remote-cache','Still-host cache',475,330,170,125)
     elements[-1]['config']['size'] = 13
-    value('Still host staged bytes',copy_snapshot('still-fawn-host/cpu','retained_staged_prefix_bytes'),480,371,160,35,'binB',1,size=20)
+    value('Still host staged bytes',copy_snapshot('still-fawn-host/cpu','retained_staged_prefix_bytes'),480,371,160,35,'bytes',1,size=20)
     text('remote-ready-unit','Retained staged bytes',480,412,160,22,11,'#9ba3ae')
     text('remote-ready-note','Staged is not ready',480,438,160,16,10,'#9ba3ae')
 
@@ -222,7 +209,7 @@ def build() -> dict:
         elements[-1]['config']['align'] = 'left'
         elements[-1]['placement'] = place(732,y+3,190,27)
         value(NAMES[node]+' useful rate',saved_rate(node),925,y+3,82,27,'suffix: /min',2,size=12)
-        text('compute-alive-'+str(i),'Alive',732,y+36,42,25,10,align='left')
+        text('compute-alive-'+str(i),'Obs.',732,y+36,42,25,10,align='left')
         value(NAMES[node]+' processes',count('compute',node,'active_processes'),774,y+36,53,25,'locale',size=14)
         value(NAMES[node]+' phase',phase('compute',node),831,y+36,120,25,mappings=phase_map,size=11)
         value(NAMES[node]+' seen',age('compute',node),954,y+36,55,25,'s',0,size=11)
@@ -234,7 +221,7 @@ def build() -> dict:
     value('Publication processes',count('publication','mac-cpu','active_processes'),1153,312,102,27,'locale',size=15)
     value('Publication pending',count('publication_queue','mac-cpu','pending_outputs'),1160,348,95,25,'locale',size=13)
     text('publication-phase-label','Phase',1100,276,53,29,11,align='left')
-    text('publication-alive-label','Alive',1100,312,53,27,11,align='left')
+    text('publication-alive-label','Obs.',1100,312,53,27,11,align='left')
     text('publication-pending-label','Pending',1100,348,60,25,11,align='left')
     text('publication-note','Mac-owned publication lane',1080,402,195,25,13,'#9ba3ae')
 
@@ -256,7 +243,7 @@ def build() -> dict:
     value('Ready seen',age('ready','mac-cpu'),475,282,170,20,'s',0,size=14)
     value('Publication seen',age('publication','mac-cpu'),1095,443,165,26,'s',0,size=14)
     text('seen-label','B/s: shared settled household receipts, not Mac-only or socket speed.',15,520,620,28,12,'#9ba3ae',align='left')
-    text('readiness-label','Empty ready buffer alone does not establish input starvation.',15,550,650,28,12,'#9ba3ae',align='left')
+    text('readiness-label','Obs. = last observed processes, not alive-now. Original source ages remain visible.',15,550,650,28,12,'#9ba3ae',align='left')
     text('canonical-note','Evidence outputs · highlights and canonical publication separate.',15,581,650,28,12,'#9ba3ae',align='left')
     text('trace-gap','Stage traces: local journal only · Tempo delivery unverified',15,611,1400,24,11,'#9ba3ae',align='left')
     value('Unattributed useful rate',saved_rate('unknown'),1080,548,350,28,'suffix: unattributed videos/min',2,size=14)
@@ -280,7 +267,7 @@ def build() -> dict:
             'mappings':[unknown]},'overrides':overrides},
         'options':{'inlineEditing':False,'panZoom':False,'infinitePan':False,'showAdvancedTypes':False,
                    'root':{'name':'Household flow','type':'frame','elements':elements,'background':route_background}},
-        'description':'Native snapshots only. Process counts are not CPU advancement. Runnable chunks and whole-source candidates use different native clocks and units; source candidates exclude held/claimed snapshots and require native dispatch revalidation. Missing source/ready rates or remote activity remain unknown. Arrows show dependencies, never measured packet motion. Saved counts are private evidence, not reviewed highlights or canonical publication.',
+        'description':'Three clocks: native<=30s at reporter capture, report delivery<=55s, scrape sample<=40s; max original source age85s. Values are last observed, not alive-now. Native snapshots only. Process counts are not CPU advancement. Runnable chunks and whole-source candidates use different native clocks and units; source candidates exclude held/claimed snapshots and require native dispatch revalidation. Missing source/ready rates or remote activity remain unknown. Arrows show dependencies, never measured packet motion. Saved counts are private evidence, not reviewed highlights or canonical publication.',
         'links':[{'title':'Workload overview','url':'/d/knowledge-index/knowledge-index?viewPanel=panel-302','targetBlank':False}]}
     dashboard = {'uid':UID,'title':'Household video · live pipeline','schemaVersion':39,'version':1,
         'editable':False,'timepicker':{'refresh_intervals':['5s','10s','15s','30s','1m','5m']},'refresh':'15s','timezone':'browser','time':{'from':'now-30m','to':'now'},
@@ -306,12 +293,12 @@ def build() -> dict:
         text('route-path-'+node,'Pumped-piglet originals → '+destination,210,y,300,80,14)
         expr=phase('preparation','library') if node=='mac-cpu' else phase('preparation_control',node)
         value('Route phase '+node,expr,530,y,190,65,mappings=phase_map,size=14)
-        value('Staged bytes '+node,snapshot_count(node,'retained_staged_prefix_bytes'),740,y,160,65,'binB',1,size=20)
-        value('Target bytes '+node,snapshot_count(node,'target_bytes'),915,y,140,65,'binB',1,size=20)
+        value('Staged bytes '+node,snapshot_count(node,'retained_staged_prefix_bytes'),740,y,160,65,'bytes',1,size=20)
+        value('Target bytes '+node,snapshot_count(node,'target_bytes'),915,y,140,65,'bytes',1,size=20)
         verified='('+snapshot_count(node,'verified_prefix_bytes')+') or on() (('+snapshot_count(node,'post_access_pending_sources')+' > 0) * 0 - 2)'
         if node=='mac-cpu':
             verified+=' or on() (('+snapshot_count(node,'starting_sources')+' > 0) * 0 - 3) or on() (('+snapshot_count(node,'missing_snapshot_sources')+' > 0) * 0 - 4)'
-        value('Verified bytes '+node,verified,1070,y,150,65,'binB',1,mappings=[{'type':'value','options':{'-2':{'text':'Checking access','color':'#e0b400'},'-3':{'text':'Starting sources','color':'#e0b400'},'-4':{'text':'Telemetry missing','color':'#e02f44'}}}],size=15)
+        value('Verified bytes '+node,verified,1070,y,150,65,'bytes',1,mappings=[{'type':'value','options':{'-2':{'text':'Checking access','color':'#e0b400'},'-3':{'text':'Starting sources','color':'#e0b400'},'-4':{'text':'Telemetry missing','color':'#e02f44'}}}],size=15)
         value('Byte snapshot age '+node,age('preparation_bytes',node),1240,y,160,65,'s',0,size=16)
         value('Source observations '+node,snapshot_count(node,'observed_sources'),740,y+72,160,40,'suffix: sources observed',0,size=11)
         value('Target sources '+node,snapshot_count(node,'sources'),915,y+72,140,40,'suffix: target sources',0,size=11)

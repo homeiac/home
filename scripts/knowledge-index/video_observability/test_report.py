@@ -119,3 +119,15 @@ def test_queue_schema_or_authorization_failures_are_not_reclassified_as_lock(tmp
     with sqlite3.connect(path):pass
     with pytest.raises(sqlite3.OperationalError,match='no such table'):
         snapshot({'queue':str(path)})
+
+
+def test_report_completion_is_after_native_capture_not_before_read(tmp_path,monkeypatch):
+    from . import report
+    path=tmp_path/'progress.json';path.write_text(json.dumps({'observed':149,'phase':'extracting','workers':[{'alive':True}]}))
+    ticks=iter([148,150])
+    monkeypatch.setattr(report.time,'time',lambda:next(ticks,150))
+    data=report.independent_snapshot({'household_progress':str(path)},'queue_read_locked')
+    native=data['flow']['compute','mac-cpu']
+    assert data['queue_attempted']==148
+    assert data['observed']==150>=native['captured']==150>=native['observed']==149
+    assert native['reason']=='fresh' and data['active_workers']==1

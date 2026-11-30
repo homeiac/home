@@ -4,7 +4,9 @@ import json
 import math
 import plistlib
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
+
+CaptureClock = float | Callable[[],float]
 
 PREPARATION_BACKENDS=frozenset(('mac-cpu','still-fawn-host/cpu'))
 
@@ -22,12 +24,13 @@ def number(value: Any) -> int:
     return value
 
 
-def snapshot(stamp: Any, now: float, items: dict) -> dict:
+def snapshot(stamp: Any, now: CaptureClock, items: dict) -> dict:
+    now=now() if callable(now) else now
     if type(stamp) not in (int,float) or not math.isfinite(stamp) or not 0<=stamp<=now:raise ValueError('route_clock')
-    return {'observed':stamp,'reason':'verified_snapshot','state':'other','items':{k:number(v) for k,v in items.items()}}
+    return {'observed':stamp,'captured':now,'reason':'verified_snapshot','state':'other','items':{k:number(v) for k,v in items.items()}}
 
 
-def mac(runtime: Path, now: float) -> dict:
+def mac(runtime: Path, now: CaptureClock) -> dict:
     """Active-job prefix snapshots; their min clock never borrows pool heartbeat."""
     root=runtime/'stage-feeder';pool,raw=read(root/'preparation-pool.json',root,4<<20)
     jobs=pool['jobs'];active=[row for row in jobs.values() if row['state']=='running']
@@ -42,7 +45,7 @@ def mac(runtime: Path, now: float) -> dict:
         total+=number(version[2])
         folder=root/'sources'/hashlib.sha256((row['asset']+row['version']).encode()).hexdigest()
         if not (folder/'ranges.json').exists():
-            if 0<=now-row['started']<=30:starting+=1
+            if 0<=(now() if callable(now) else now)-row['started']<=30:starting+=1
             else:missing+=1
             continue
         ranges,ranges_raw=read(folder/'ranges.json',root)
@@ -68,7 +71,7 @@ def mac(runtime: Path, now: float) -> dict:
     return result
 
 
-def physical(runtime: Path, now: float) -> dict:
+def physical(runtime: Path, now: CaptureClock) -> dict:
     """Current direct-to-host job identity, controller state and verified prefix."""
     root=runtime/'remote-dispatch/still-host-preparation'
     control=root/'control/first';status,status_raw=read(control/'status.json',root)
@@ -93,14 +96,15 @@ def physical(runtime: Path, now: float) -> dict:
     return result
 
 
-def load(runtime: Path, now: float, source_host: str | None=None, registry: str | None=None) -> dict:
+def load(runtime: Path, now: CaptureClock, source_host: str | None=None, registry: str | None=None) -> dict:
     """Isolate unavailable routes; a backend never borrows another's clocks."""
     result={}
     if registry is not None:
         native,_=read(Path(registry),runtime)
         if native['schema']!='native-video-preparation-routes-v1':raise ValueError('preparation_registry_schema')
         validate_registry(native,runtime)
-        result['_registry']={'reason':'fresh','observed':now,'state':'other','items':{}}
+        captured=now() if callable(now) else now
+        result['_registry']={'reason':'fresh','observed':captured,'captured':captured,'state':'other','items':{}}
     else:result['_registry']={'reason':'not_provided'}
     if source_host is None or source_host.rsplit('@',1)[-1]!='pumped-piglet.maas':
         result.update({backend:{'reason':'source_binding_unavailable'} for backend in PREPARATION_BACKENDS})
