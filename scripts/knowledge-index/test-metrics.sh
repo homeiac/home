@@ -179,6 +179,7 @@ have.update("photo_enrichment_" + name for name in PHOTO_HELP)
 have.update("photo_review_" + name for name in PHOTO_HELP)
 have.update(re.findall(r"# HELP (photo_[a-z_]+) ", pathlib.Path(here + "/photo_enrichment/snapshots.py").read_text()))
 have.update(re.findall(r"# HELP (photo_[a-z_]+) ", pathlib.Path(here + "/photo_enrichment/triage.py").read_text()))
+have.update(re.findall(r"# TYPE (immich_observer_[a-z_]+) gauge", pathlib.Path(here, "immich-queue-metrics.mjs").read_text()))
 have.update({"immich_queue_jobs", "immich_jobs_asset_generate_thumbnails_success_total", "immich_jobs_ocr_success_total", "immich_jobs_ocr_failed_total"})
 have.update({"immich_jobs_asset_encode_video_success_total", "immich_jobs_asset_encode_video_failed_total"})
 have.update({"immich_sync_available_summaries", "immich_sync_assets", "immich_sync_recovery_conflicts"})
@@ -214,6 +215,7 @@ have.update({"knowledge_index_mac_host_cpu_percent", "knowledge_index_mac_host_g
 have.update("knowledge_index_action_backfill_" + name for name in (
     "exporter_observed_timestamp_seconds", "incremental_readback_success", "incremental_batches",
     "incremental_updated_timestamp_seconds", "incremental_sources", "incremental_video_sources", "incremental_rows",
+    "verified_throughput_measured",
 ))
 # The video workload owner emits these through video_observability/report.py.
 have.update("knowledge_index_video_"+name for name in (

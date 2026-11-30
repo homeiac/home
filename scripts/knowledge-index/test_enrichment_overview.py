@@ -102,5 +102,34 @@ class OverviewTest(unittest.TestCase):
         self.assertNotIn("worker_heartbeat", targets["Workers with unknown status"])
         self.assertIn("worker_heartbeat", targets["Verified active baseline workers"])
 
+    def test_executive_charts_preserve_native_units_and_table_follows_them(self):
+        charts = [self.all[i] for i in (9120, 9121)]
+        for chart in charts:
+            targets = chart["targets"]
+            ids = {t["refId"] for t in targets}
+            self.assertEqual(len(ids), len(targets))
+            overrides = {o["matcher"]["options"]: dict(
+                (p["id"], p["value"]) for p in o["properties"]
+            ) for o in chart["fieldConfig"]["overrides"]
+                if o["matcher"]["id"] == "byFrameRefID"}
+            self.assertEqual(set(overrides), ids)
+            for target in targets:
+                unit = target["legendFormat"].rsplit(" · ", 1)[-1]
+                self.assertEqual(overrides[target["refId"]]["unit"], f"suffix: {unit}")
+                self.assertEqual(overrides[target["refId"]]["custom.axisLabel"], unit)
+            self.assertEqual(chart["links"][0]["url"].split("=")[-1], "9130")
+            legends = " ".join(t["legendFormat"] for t in targets).lower()
+            for unit in ("photos", "videos", "batches"):
+                self.assertIn(unit, legends)
+        self.assertEqual(self.all[9130]["type"], "table")
+        table = self.all[9130]["gridPos"]
+        self.assertEqual(table["w"], 24)
+        self.assertEqual(table["y"], max(c["gridPos"]["y"] + c["gridPos"]["h"] for c in charts))
+        self.assertGreaterEqual(self.all[9107]["gridPos"]["y"], table["y"] + table["h"])
+
     def test_dashboard_fits_kubernetes_configmap_limit(self):
-        self.assertLess(len(json.dumps(self.top, indent=2).encode()), 1024 * 1024)
+        # Kubernetes accounts for the bytes of the ConfigMap's decoded values.
+        path = pathlib.Path(__file__).resolve().parents[2] / "gitops/clusters/homelab/apps/photo-enrichment/knowledge-index-dashboard.yaml"
+        lines = path.read_text().split("  knowledge-index.json: |\n", 1)[1].splitlines(keepends=True)
+        self.assertTrue(all(line.startswith("    ") for line in lines))
+        self.assertLessEqual(len("".join(line[4:] for line in lines).encode()), 1024 * 1024)
