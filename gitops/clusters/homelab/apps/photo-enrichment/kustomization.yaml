@@ -8,6 +8,7 @@ resources:
   - immich-pet-tagger
   - immich-wifi
   - knowledge-index-dashboard.yaml
+  - household-video-flow-dashboard.yaml
   - immich-observer.yaml
   - vpa
   - vpa/policies

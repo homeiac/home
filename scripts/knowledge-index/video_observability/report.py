@@ -13,9 +13,10 @@ import tempfile
 import time
 
 try:
-    from . import execution_metrics, pipeline_metrics, source_policy_metrics
+    from . import execution_metrics, flow_metrics, pipeline_metrics, source_policy_metrics
 except ImportError:
     import execution_metrics
+    import flow_metrics
     import pipeline_metrics
     import source_policy_metrics
 
@@ -24,11 +25,11 @@ METRIC_NAMES = ('knowledge_index_video_active_workers', 'knowledge_index_video_a
 
 TIMING_METRICS = ('constraint_observation_available', 'closed_cycle_seconds', 'closed_cycle_outputs', 'closed_cycle_count', 'measured_window_seconds', 'measured_window_start_timestamp_seconds', 'measured_window_end_timestamp_seconds', 'eligible_remaining', 'excluded_remaining', 'conditional_seconds_remaining', 'measured_outputs_per_second', 'queue_asof_timestamp_seconds', 'coordination_idle_seconds', 'allowance_hard_end_timestamp_seconds', 'latest_dispatch_timestamp_seconds', 'renewal_review_timestamp_seconds', 'renewal_owner', 'source_budget_bytes', 'source_rate_limit_bytes_per_second', 'constraint_asof_timestamp_seconds')
 METRIC_NAMES += tuple('knowledge_index_video_'+name for name in TIMING_METRICS)
-METRIC_NAMES += pipeline_metrics.METRIC_NAMES + source_policy_metrics.METRIC_NAMES
+METRIC_NAMES += pipeline_metrics.METRIC_NAMES + source_policy_metrics.METRIC_NAMES + flow_metrics.METRIC_NAMES
 METRIC_NAMES += ('knowledge_index_video_execution_attribution','knowledge_index_video_saved_outputs_per_second','knowledge_index_video_saved_output_rate_available')
 
 OBSERVATION_CONFIG_KEYS = frozenset(('pipeline_observation','pipeline_feeder_progress',
-                                    'source_policy_launch_agent','source_policy_observation'))
+                                    'source_policy_launch_agent','source_policy_observation','flow_preparation_progress'))
 
 
 def observation_config(config: dict, path: Path | None = None) -> dict:
@@ -204,7 +205,7 @@ def snapshot(config):
         except (KeyError,TypeError,ValueError):
             active=None
     legacy_constraints,constraint_status=optional_constraints(config)
-    return {'execution_attribution':execution,'source_policy':source_policy_metrics.load(config),'constraint_status':constraint_status,'pipeline_observation':pipeline_metrics.load(config),'pipeline_live':pipeline_metrics.live(config,progress,observed),'whole_projection':whole,'strata':strata,'cycle_measurement':cycle_measurement(config),'constraint_measurement':legacy_constraints,'household_new':counts.get('complete',0),'trial_verified_seconds':extent,'ten':ten,'previous_trial':previous,'ten_root':str(Path(config['ten_progress']).parent) if ten else None,'observed':observed,'inventory_observed':meta['inventory_observed'],'queue_updated':meta['registered'],
+    return {'flow':flow_metrics.load(config,progress,observed),'execution_attribution':execution,'source_policy':source_policy_metrics.load(config),'constraint_status':constraint_status,'pipeline_observation':pipeline_metrics.load(config),'pipeline_live':pipeline_metrics.live(config,progress,observed),'whole_projection':whole,'strata':strata,'cycle_measurement':cycle_measurement(config),'constraint_measurement':legacy_constraints,'household_new':counts.get('complete',0),'trial_verified_seconds':extent,'ten':ten,'previous_trial':previous,'ten_root':str(Path(config['ten_progress']).parent) if ten else None,'observed':observed,'inventory_observed':meta['inventory_observed'],'queue_updated':meta['registered'],
             'counts':counts,'eligible':n,'source_seconds':duration,'worker_state':worker_state,
             'diagnostic_end':receipt['ended'],'diagnostic_wall':receipt['elapsed'],
             'diagnostic_new':sum(not r['reused'] for r in jobs),'diagnostic_reused':sum(r['reused'] for r in jobs),
@@ -244,6 +245,7 @@ def render(data):
             label=','.join(f'{k}={json.dumps(str(v))}' for k,v in sorted(labels.items()))
             lines.append(f'{full}{{{label}}} {value}')
     base={'scope':'household_library','stage':'temporal_evidence'}
+    flow_metrics.render(data.get('flow',{}),gauge,base)
     render_timing(data,gauge,base)
     pipeline_metrics.render(data.get('pipeline_observation', {'reason':'not_configured'}),gauge,base)
     pipeline_metrics.render_live(data.get('pipeline_live', {}),gauge,base)

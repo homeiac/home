@@ -13,14 +13,15 @@ PORT="${LOCAL_PORT:-29090}"
 kubectl port-forward -n monitoring svc/kube-prometheus-stack-prometheus "$PORT:9090" >/dev/null 2>&1 & PF=$!
 trap 'kill $PF 2>/dev/null || true' EXIT
 for _ in $(seq 1 20); do curl -sf "http://127.0.0.1:$PORT/-/ready" >/dev/null 2>&1 && break; sleep 0.5; done
-python3 - "$MON" "$PORT" <<'PY'
+python3 - "$MON" "$PORT" "${DASHBOARD_FILES:-knowledge-index-dashboard.yaml,household-video-flow-dashboard.yaml}" <<'PY'
 import json, sys, urllib.parse, urllib.request, yaml
-mon, port = sys.argv[1:3]
+mon, port, files = sys.argv[1:4]
 exprs = []
-j = json.loads(list(yaml.safe_load(open(mon + "/../../apps/photo-enrichment/knowledge-index-dashboard.yaml"))["data"].values())[0])
-for p in j["panels"]:
-    for t in p.get("targets", []):
-        exprs.append(("panel: " + p["title"], t["expr"]))
+for filename in files.split(","):
+    j = json.loads(list(yaml.safe_load(open(mon + "/../../apps/photo-enrichment/" + filename))["data"].values())[0])
+    for p in j["panels"]:
+        for t in p.get("targets", []):
+            exprs.append(("panel: " + p["title"], t["expr"]))
 for g in yaml.safe_load(open(mon + "/knowledge-index-alerting-rules.yaml"))["spec"]["groups"]:
     for r in g["rules"]:
         exprs.append(("alert: " + r["alert"], r["expr"]))
