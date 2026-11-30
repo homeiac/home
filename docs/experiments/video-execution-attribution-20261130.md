@@ -93,7 +93,7 @@ This implementation does not qualify a remote speedup or a new allocation.
 - [x] Owner installed reporter runtime; all six installed Python files and the
   cache CLI flag independently matched source. Live datasource conservation
   passed at the recorded cutoff.
-- [ ] Merge/serve/render the acceptance-window query follow-up after PR #332.
+- [x] Merge/serve/render the acceptance-window query follow-up after PR #332.
 
 Producer writer bytes exercised by the disposable integration had SHA256
 `2bb2e2555198084fd019fecab81b3c0416f7a2bc63956083814f335894b1afe1`.
@@ -163,3 +163,62 @@ an overlapping all-executor total. A regression migrates an output from unknown
 to Mac proof and verifies that the original-window aggregate remains exactly one.
 Missing/invalid native acceptance times still make the complete rate unavailable.
 This refinement does not infer an executor or turn proof migration into new work.
+
+## Deployed acceptance
+
+[PR #333](https://github.com/homeiac/home/pull/333) merged as
+`413def4daa71319b09bd81275f3cf4091ff7368c`; final reviewed source was
+`0ee68840eecaa02bde5e244d5e2c2aaabf7b4549`. Claude review, documentation build and
+workload offline-fitness passed that head. Entire's agent did **not** run because
+organization credits were exhausted; its failed gate is not a review pass.
+Knowledge Index independently reviewed the final useful-window/alive-flags delta
+and passed 54 focused tests. No source/consumer actuation was performed here.
+
+The producer owner installed the final reporter using its existing LaunchAgent.
+All six installed runtime Python files independently matched source, including
+the cache CLI argument. At a fixed datasource evaluation time
+`1796065726.864`, **377 complete = 35 Mac + 3 chief-horse + 2 fun-bedbug + 2 PVE +
+3 still-fawn + 332 unknown**. Rate availability was one, and original-window
+components included the unknown executor rather than hiding that useful work.
+This was a single fixed query cutoff; later queue/visual values can advance.
+
+Flux source and application readback matched the merge revision. Served Grafana
+**version 100** matched all **475 generated panel definitions**, including all
+45 video panels. All **90 video datasource queries** succeeded; two returned
+empty vectors at their observation cutoffs. The actual served executive and
+household reference layouts passed the shared checker. The prior PR #332 table
+and chart-axis rendering changes were retained.
+
+Chrome rendered household cumulative/backend-rate charts with Mac, all four
+remote backends and unknown explicitly separated. Original accepted-time window
+labels were visible. The executive ownership table showed **4.00 videos/min**,
+execution scope **Mac + provenance-verified remote CPU**, and occupancy **10
+Observed local consumer processes** at its own later cutoff. The other components
+were not asserted to be current remote occupancy. Browser screenshots were
+inspected in-session; no standalone PNG is claimed.
+
+Fifteen aggregate payload/tool files are retained in the private dated
+observability `backend-review-0ee68840` archive. Every payload digest was rechecked;
+manifest SHA256 is
+`3d38de69a17631ba2683558ce895d45f0f73f10a11d1f75d5541d7551a2e6327`.
+No raw media or authentication helper is included.
+
+### Subsequent evidence-bound legacy migration
+
+The producer then reported a strictly verified backfill of 184 legacy Mac
+receipts, preserving original acceptance times. This changed executor attribution,
+not completed output. A separate read-only transaction at `1796065849.875238`
+independently read **379 complete = 219 Mac + 4 still-fawn + 4 chief-horse + 2
+fun-bedbug + 2 PVE + 148 unknown**. Its 900-second component sum was **54**, exactly
+matching a direct native completion-time query in the same transaction; the 184
+proof migrations were not counted as new accepted events. The unsupported legacy
+remainder stayed unknown. This verifies reporting conservation, not the semantic
+quality of those outputs or an independent audit of every migration decision.
+
+The separate two-file backfill readback archive manifest is
+`62734c6579a0c99ceed0d5f21824860e95180ea313c3d3ea8bb8bf297a8ad07a`;
+the earlier sealed acceptance archive remains unchanged.
+
+Live views: [per-backend useful rates](https://grafana.app.home.panderosystems.com/d/knowledge-index/knowledge-index?viewPanel=panel-308),
+[backend totals](https://grafana.app.home.panderosystems.com/d/knowledge-index/knowledge-index?viewPanel=panel-309)
+and [workload ownership](https://grafana.app.home.panderosystems.com/d/knowledge-index/knowledge-index?viewPanel=panel-9130).
