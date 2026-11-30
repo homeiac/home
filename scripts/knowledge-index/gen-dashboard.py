@@ -601,11 +601,16 @@ def panels():
                  + shift(audio, RECONCILIATION_HEIGHT + VIDEO_TUNING_HEIGHT)
                  + shift(all_panels, RECONCILIATION_HEIGHT + VIDEO_TUNING_HEIGHT + AUDIO_STORY_HEIGHT))
     recovery_height = max(p['gridPos']['y'] + p['gridPos']['h'] for p in recovery)
-    from enrichment_overview import prepend
+    from enrichment_overview import photo_layout, prepend
     existing = recovery + shift(processing + shift(remaining, processing_height), recovery_height)
+    indexed = {panel["id"]: panel for panel in existing}
+    template = [indexed[i] for i in (247, 248, 249, 250, 251, 252, 253, 273, 274)]
     video = video_processing_overview(_panel, row, stat, series)
+    photo_layout(video, template, preserve_titles=True)
+    chart_bottom = max(p["gridPos"]["y"] + p["gridPos"]["h"] for p in video[7:9])
+    shift(video[9:], chart_bottom - video[9]["gridPos"]["y"])
     video_height = max(p["gridPos"]["y"] + p["gridPos"]["h"] for p in video)
-    return prepend(video + shift(existing, video_height), _panel, row, series, shift)
+    return prepend(video + shift(existing, video_height), _panel, row, series, shift, template)
 
 
 def caption_recovery_panels():

@@ -352,15 +352,14 @@ def chart(series, ident, title, queries, x, y, unit, description, link):
     return p
 
 
-def photo_layout(section, template):
+def photo_layout(section, template, *, preserve_titles=False):
     """Use the actual photo row for the eight primary panels; keep native data bindings."""
     row_y = section[0]["gridPos"]["y"]
     template_y = template[0]["gridPos"]["y"]
     for position, (panel, original) in enumerate(zip(section[1:9], template[1:9])):
-        panel["title"] = original["title"]
-        if position == 6:
+        if not preserve_titles:
             # Reported producer windows vary by workload.
-            panel["title"] = original["title"].split(" (")[0]
+            panel["title"] = original["title"].split(" (")[0] if position == 6 else original["title"]
         grid = dict(original["gridPos"])
         grid["y"] += row_y - template_y
         panel["gridPos"] = grid
@@ -819,10 +818,8 @@ def top(panel, row, series, works, template):
     return result[:9] + extra
 
 
-def prepend(layout, panel, row, series, shift):
+def prepend(layout, panel, row, series, shift, template):
     works = workloads() + other_workloads()
-    indexed = {p["id"]:p for p in layout}
-    template = [indexed[i] for i in (247,248,249,250,251,252,253,273,274)]
     overview = top(panel, row, series, works, template)
     y = max(p["gridPos"]["y"] + p["gridPos"]["h"] for p in overview)
     has_video_row = any(
