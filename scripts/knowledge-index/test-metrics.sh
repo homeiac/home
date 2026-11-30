@@ -210,6 +210,11 @@ exporter_calls = [n for n in ast.walk(ast.parse(executive_text)) if isinstance(n
 have.update("knowledge_index_"+n.args[0].value for n in exporter_calls
             if n.args and isinstance(n.args[0], ast.Constant) and isinstance(n.args[0].value, str))
 have.update({"knowledge_index_mac_host_cpu_percent", "knowledge_index_mac_host_gpu_percent", "knowledge_index_mac_host_memory_pressure_level"})
+# The action backfill producer publishes these local projection readbacks independently.
+have.update("knowledge_index_action_backfill_" + name for name in (
+    "exporter_observed_timestamp_seconds", "incremental_readback_success", "incremental_batches",
+    "incremental_updated_timestamp_seconds", "incremental_sources", "incremental_video_sources", "incremental_rows",
+))
 # The video workload owner emits these through video_observability/report.py.
 have.update("knowledge_index_video_"+name for name in (
     "items", "eligible", "progress_timestamp_seconds", "exporter_timestamp_seconds",

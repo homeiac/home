@@ -27,3 +27,10 @@ For each scaling decision, record the panel link, cutoff time, workload, unit, b
 Read panels 9141–9143 and 9150 at the same cutoff to compare the accepted fleet union with the current inventory, the base profile’s ready count and contributor overlap. Each eligible source/version contributes once. Panel 9149 breaks verified remote outputs down by backend, runtime profile and compatibility. Adding its lines can double-count photos. Panel 9148 preserves both base history and the fleet series beginning when the producer could verify the full union. The rate and drain estimate in 9147 and 9145 apply to the base queue.
 
 Panel 9109 shows household video process occupancy from the last checked batch receipt. The producer checks live worker samples within 30 seconds or confirms the batch was fully reaped. Missing process evidence or an expired exporter observation displays **Unavailable**. The Cricket section retains the separate cached-partition trial.
+
+
+### Reading the expanded workload rows
+
+The six cards and two backend charts use the original Photo processing row as their layout template. The executive graphs (9120 and 9121) compare photos processed by the joint and group-action workloads. Each trace keeps its own workload, backend and rate window. Completion and physical CPU/GPU history remain directly below (9107 and 9108).
+
+The downstream action row (9284) counts distinct committed local projection batches. Panels 9291 and 9292 keep this all-worker measurement separate from library-wide action coverage. Panel 9293 shows how many sources and evidence rows the checkpoint retained. Library queue size, failures and ETA require their own execution ledger.
