@@ -206,7 +206,7 @@ def build() -> dict:
     text('ready-rate-label','Ready/min',475,307,67,20,10,align='left')
 
     remote_prep = box('remote-preparation','Prep · Still host',225,330,190,125)
-    value('Remote preparation processes',grouped_count('preparation','active_processes'),292,376,118,30,'locale',size=16)
+    value('Still host copy phase',phase('preparation_control','still-fawn-host/cpu'),230,371,180,32,mappings=phase_map,size=12)
     text('remote-prepare-scope','Originals → physical host',230,410,180,23,12,'#9ba3ae')
     remote_cache = box('remote-cache','Still-host cache',475,330,170,125)
     elements[-1]['config']['size'] = 13

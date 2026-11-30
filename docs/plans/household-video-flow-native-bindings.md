@@ -89,3 +89,12 @@ labels/modules/configs, and physical owner-context digest/selectors. Duplicate
 IDs and a second unique original-preparation route on the same backend fail until
 mapped; cache uploads remain explicitly separate. Registration validation is not
 process liveness. Actual remote service completeness remains an open next slice.
+
+Final-head validation correction: `22fcb812` had a fatal overview build reference
+left after a post-test topology cleanup. The earlier 174-pass run preceded that
+last edit and is not valid evidence for that head. Root reproduced 61 passes and
+seven Canvas failures, all the same undefined helper. The call is now replaced
+with the intended physical-host copy phase; the actual generator is rerun and
+its artifact regenerated before a new full run: 174 tests plus 18 subtests pass.
+Reporter-only lock/native-route evidence remains separately scoped. No broken
+Canvas revision was merged or deployed.
