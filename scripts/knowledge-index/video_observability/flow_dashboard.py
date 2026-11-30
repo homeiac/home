@@ -196,8 +196,11 @@ def build() -> dict:
     text('whole-source-label','Whole sources',480,207,160,17,10,'#9ba3ae')
     value('Ready whole sources',count('ready','library','runnable_sources'),480,225,160,25,'short',size=14)
     text('ready-note','Held / claimed excluded',455,258,210,22,11,'#9ba3ae')
-    ready_rate = native(f'{metric("flow_rate_per_second", ",component=\"ready\",node=\"library\",unit=\"sources\"")} * 60','ready','library')
-    value('Ready arrivals',ready_rate,542,307,100,20,'locale',1,size=12)
+    source_component='prepared_source_arrivals'
+    ready_rate = native(f'{metric("flow_rate_per_second", ",component=\"prepared_source_arrivals\",node=\"mac-cpu\",unit=\"sources\"")} * 60',source_component,'mac-cpu')
+    source_state=phase(source_component,'mac-cpu')
+    ready_rate+=' or on() ((('+source_state+') == 30) * 0 - 2) or on() ((('+source_state+') == 31) * 0 - 3)'
+    value('Ready arrivals',ready_rate,542,307,100,20,'locale',1,mappings=[{'type':'value','options':{'-2':{'text':'Partial window','color':'#e0b400'},'-3':{'text':'Incomplete','color':'#e02f44'}}}],size=11)
 
     text('ready-rate-label','Sources/min',475,307,67,20,10,align='left')
 
@@ -330,6 +333,8 @@ def build() -> dict:
         value('Target sources '+node,snapshot_count(node,'sources'),915,y+72,140,40,'suffix: target sources',0,size=11)
     text('prep-detail-note','Staged is not ready. Verified prefix requires version/range binding and completed post-access checks.',20,480,1380,50,13,'#9ba3ae',align='left')
     text('prep-detail-scope','Mac bytes cover currently owned preparation jobs; still-fawn bytes cover its current direct-copy request. B/s above is shared ledger settlement rate.',20,535,1380,55,12,'#9ba3ae',align='left')
+    text('source-rate-scope','Prepared Mac-supply source versions · trailing300s · independent clock',20,600,900,25,11,'#9ba3ae',align='left')
+    value('Prepared-source rate observation age',age('prepared_source_arrivals','mac-cpu'),1100,600,300,25,'s',0,size=12)
     dashboard['panels'].append({'id':2,'type':'canvas','title':'Preparation routes · original source → executor / cache',
         'datasource':{'type':'prometheus','uid':'prometheus'},'gridPos':{'x':0,'y':14,'w':24,'h':9},
         'targets':targets,'fieldConfig':{'defaults':{'noValue':'Telemetry missing','mappings':[unknown]},'overrides':overrides},

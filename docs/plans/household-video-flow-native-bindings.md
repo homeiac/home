@@ -153,3 +153,12 @@ its native progress/active agreement and own clocks. Test handoff, partial sibli
 coverage, stale/missing records and request mismatches. No network observation,
 media read, producer write, sampler, service or allocation change. Existing native
 providers only; full required-field acceptance stays open until verified live.
+
+Prepared-source rate projection registered 2026-11-30T23:00:10Z before adapter edits.
+Consume only the frozen native-prepared-source-flow-v1 optional field. Give it a
+separate component/capture/observation clock from ready depth. Validate the300s
+window, coverage/state/count/null/rate consistency; partial initial coverage and
+ambiguous closures remain explicit nonnumeric states. Never turn diagnostic
+lower-bound closures or ready depth deltas into a complete arrival rate. Unit is
+Mac-supply original source/version child closure, not runnable chunks or remote
+supply. Existing reporter only, no producer writes or worker/service changes.
