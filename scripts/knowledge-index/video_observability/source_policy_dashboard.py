@@ -10,8 +10,18 @@ def build(detail: Callable[..., dict[str, Any]], panel: Callable[..., dict[str, 
     def maximum(name: str, labels: str = "") -> str:
         return f'max({metric(name, HOUSE + labels)})'
 
-    def current(expression: str) -> str:
+    def exported(expression: str) -> str:
         return f'({expression}) and on() ({maximum("exporter_timestamp_seconds")} > time() - 90)'
+
+    native_clock = maximum("source_policy_observed_timestamp_seconds")
+
+    def current(expression: str) -> str:
+        return exported(f'({expression}) and on() ({native_clock} > time() - 30)')
+
+    fresh_status = f'max by(reason) ({metric("source_policy_observation_available", HOUSE + ",reason=\"fresh\"")})'
+    other_status = f'max by(reason) ({metric("source_policy_observation_available", HOUSE + ",reason!=\"fresh\"")})'
+    status = (f'(({fresh_status}) and on() ({native_clock} > time() - 30)) or ({other_status}) or '
+              f'label_replace((({fresh_status}) * 0) and on() ({native_clock} <= time() - 30), "reason", "stale_at_query", "", "")')
 
     def amount(window: str, kind: str) -> str:
         return current(maximum("source_policy_bytes", f',window="{window}",kind="{kind}"'))
@@ -46,8 +56,8 @@ def build(detail: Callable[..., dict[str, Any]], panel: Callable[..., dict[str, 
             (current(maximum("source_policy_operator_stop")), "Source owner STOP flag"),
         ], 12, 98, width=12, description="Configured source policy phase and actual owner switch/STOP observation. Active does not imply useful model work or a health pass. A profile-change stop is distinct from a failure; reporting never changes these controls."),
         detail("Source policy · availability and missing detail", [
-            (current(f'max by(reason) ({metric("source_policy_observation_available", HOUSE)})'), "Standing policy · {{reason}}"),
-            (current(f'max by(reason) ({metric("constraint_observation_available", HOUSE)})'), "Historical first activation · {{reason}}"),
+            (exported(status), "Standing policy · {{reason}}"),
+            (exported(f'max by(reason) ({metric("constraint_observation_available", HOUSE)})'), "Historical first activation · {{reason}}"),
             (current(f'min({metric("source_policy_detail_available", HOUSE)})'), "Optional activation / extent / PSI detail"),
         ], 0, 103, width=24, description="A malformed/missing/stale current policy is constraint_unavailable; a bad legacy reference cannot stop authoritative queue/ETA exports. Optional additive fields missing from the installed qualified helper are explicitly unavailable. Neither exporter heartbeat nor an old legacy horizon supplies current policy evidence."),
         detail("Current source · native policy observation and windows", [

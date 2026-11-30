@@ -13,6 +13,16 @@ def build(detail: Callable[..., dict[str, Any]], panel: Callable[..., dict[str, 
     def current(expression: str) -> str:
         return f'({expression}) and on() ({maximum("exporter_timestamp_seconds")} > time() - 90)'
 
+    clocks = f'max by(component) ({metric("pipeline_current_timestamp_seconds", HOUSE)})'
+
+    def observed(expression: str, component: str) -> str:
+        clock = maximum("pipeline_current_timestamp_seconds", f',component="{component}"')
+        return current(f'({expression}) and on() ({clock} > time() - 30)')
+
+    fresh_status = f'max by(component,reason) ({metric("pipeline_current_observation_available", HOUSE + ",reason=\"fresh\"")})'
+    other_status = f'max by(component,reason) ({metric("pipeline_current_observation_available", HOUSE + ",reason!=\"fresh\"")})'
+    status = (f'(({fresh_status}) and on(component) ({clocks} > time() - 30)) or ({other_status}) or '
+              f'label_replace((({fresh_status}) * 0) and on(component) ({clocks} <= time() - 30), "reason", "stale_at_query", "", "")')
     items = [
         detail("Feeder / consumer overlap · saved observation", [
             (maximum("pipeline_overlap_seconds", ',kind="source_transfer"'), "Source transfer union"),
@@ -25,17 +35,17 @@ def build(detail: Callable[..., dict[str, Any]], panel: Callable[..., dict[str, 
             (maximum("pipeline_overlap_peak_slots", ',kind="closed_slot_lifetime"'), "Peak overlapping slot lifetimes"),
         ], 12, 69, width=12, unit="locale", description="These are different units, never a sum. Adoptions already belong to household completion totals. Prior-buffer outputs are not credited to this feeder's new supply. Original CPU samples were lost; CPU-positive sample counts and peak are unavailable, not zero."),
         detail("Pipeline now · ready candidates and active workers", [
-            (current(maximum("pipeline_current_items", ',kind="source_checkpoint_ready_candidates"')), "Source-checkpoint-ready candidates"),
-            (current(maximum("pipeline_current_items", ',kind="active_consumer_workers"')), "Active consumer workers"),
+            (observed(maximum("pipeline_current_items", ',kind="source_checkpoint_ready_candidates"'), "feeder"), "Source-checkpoint-ready candidates"),
+            (observed(maximum("pipeline_current_items", ',kind="active_consumer_workers"'), "consumer"), "Active consumer workers"),
         ], 0, 74, width=12, unit="locale", description="Native feeder ready_sources and consumer active_workers, each requiring its own observation within30 seconds. Ready candidates are current-version source checkpoints, not SQL pending jobs; access/reuse is revalidated before compute. Stale/missing is unavailable; a measured zero stays zero."),
         detail("Pipeline observation availability", [
-            (current(f'max by(component,reason) ({metric("pipeline_current_observation_available", HOUSE)})'), "{{component}} · {{reason}}"),
+            (current(status), "{{component}} · {{reason}}"),
             (maximum("pipeline_observation_available"), "Saved reconstructed overlap"),
             (maximum("pipeline_cpu_evidence_available"), "Original CPU sample evidence"),
             (current(maximum("pipeline_current_cpu_observation_available")), "Current CPU progress · not provided"),
         ], 0, 79, width=24, description="Current feeder/consumer availability expires after90 seconds without an exporter report and after30 seconds without native observations. Saved overlap is a separately pinned historical snapshot, not an always-live sampler."),
         detail("Pipeline now · coordinator states", [
-            (current(f'max by(component,state) ({metric("pipeline_current_state", HOUSE)})'), "{{component}} · {{state}}"),
+            (current(f'(max by(component,state) ({metric("pipeline_current_state", HOUSE)})) and on(component) ({clocks} > time() - 30)'), "{{component}} · {{state}}"),
         ], 12, 74, width=12, description="Reported native phases. Consumer input_wait is a coordinator state, not a count of waiting workers. A feeder stop for a profile change is not proof of a health outage; an old generation's stop reason is not assigned to its successor."),
         detail("Pipeline evidence · actual observation times", [
             (maximum("pipeline_observation_start_timestamp_seconds") + " * 1000", "Saved overlap · baseline"),

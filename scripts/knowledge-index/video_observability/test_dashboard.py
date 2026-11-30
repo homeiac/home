@@ -65,3 +65,18 @@ def test_conditional_projection_keeps_scope_clock_and_freshness_explicit() -> No
     text = panels["Video projection · assumptions and next action"]["options"]["content"]
     assert "Whole-library estimate is a provisional scenario" in text
     assert "Administrative idle" in text
+
+
+def test_pipeline_and_policy_expire_on_native_clocks_before_exporter_expiry() -> None:
+    """A fresh-ish exporter must not keep older ready/budget observations current."""
+    namespace = runpy.run_path(str(Path(__file__).parents[1] / "gen-dashboard.py"))
+    panels = {p["id"]: p for p in namespace["dashboard"]()["panels"]}
+    for ident in (333, 335, 338, 339, 340, 341, 342):
+        for target in panels[ident]["targets"]:
+            assert 'time() - 30' in target['expr']
+            assert 'time() - 90' in target['expr']
+    for ident in (334, 343):
+        assert 'stale_at_query' in panels[ident]['targets'][0]['expr']
+        assert 'timestamp_seconds' in panels[ident]['targets'][0]['expr']
+    assert 'pipeline_current_cpu_observation_available' in str(panels[334]['targets'])
+    assert panels[311]['title'].startswith('Cached trial')

@@ -11445,14 +11445,14 @@ data:
           },
           "targets": [
             {
-              "expr": "(max(knowledge_index_video_pipeline_current_items{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",kind=\"source_checkpoint_ready_candidates\"})) and on() (max(knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) > time() - 90)",
+              "expr": "((max(knowledge_index_video_pipeline_current_items{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",kind=\"source_checkpoint_ready_candidates\"})) and on() (max(knowledge_index_video_pipeline_current_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",component=\"feeder\"}) > time() - 30)) and on() (max(knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) > time() - 90)",
               "legendFormat": "Source-checkpoint-ready candidates",
               "refId": "A",
               "instant": true,
               "range": false
             },
             {
-              "expr": "(max(knowledge_index_video_pipeline_current_items{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",kind=\"active_consumer_workers\"})) and on() (max(knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) > time() - 90)",
+              "expr": "((max(knowledge_index_video_pipeline_current_items{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",kind=\"active_consumer_workers\"})) and on() (max(knowledge_index_video_pipeline_current_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",component=\"consumer\"}) > time() - 30)) and on() (max(knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) > time() - 90)",
               "legendFormat": "Active consumer workers",
               "refId": "B",
               "instant": true,
@@ -11536,7 +11536,7 @@ data:
           },
           "targets": [
             {
-              "expr": "(max by(component,reason) (knowledge_index_video_pipeline_current_observation_available{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"})) and on() (max(knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) > time() - 90)",
+              "expr": "(((max by(component,reason) (knowledge_index_video_pipeline_current_observation_available{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",reason=\"fresh\"})) and on(component) (max by(component) (knowledge_index_video_pipeline_current_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) > time() - 30)) or (max by(component,reason) (knowledge_index_video_pipeline_current_observation_available{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",reason!=\"fresh\"})) or label_replace(((max by(component,reason) (knowledge_index_video_pipeline_current_observation_available{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",reason=\"fresh\"})) * 0) and on(component) (max by(component) (knowledge_index_video_pipeline_current_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) <= time() - 30), \"reason\", \"stale_at_query\", \"\", \"\")) and on() (max(knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) > time() - 90)",
               "legendFormat": "{{component}} \u00b7 {{reason}}",
               "refId": "A",
               "instant": true,
@@ -11655,7 +11655,7 @@ data:
           },
           "targets": [
             {
-              "expr": "(max by(component,state) (knowledge_index_video_pipeline_current_state{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"})) and on() (max(knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) > time() - 90)",
+              "expr": "((max by(component,state) (knowledge_index_video_pipeline_current_state{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"})) and on(component) (max by(component) (knowledge_index_video_pipeline_current_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) > time() - 30)) and on() (max(knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) > time() - 90)",
               "legendFormat": "{{component}} \u00b7 {{state}}",
               "refId": "A",
               "instant": true,
@@ -11919,28 +11919,28 @@ data:
           },
           "targets": [
             {
-              "expr": "(max(knowledge_index_video_source_policy_bytes{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",window=\"activation\",kind=\"limit\"})) and on() (max(knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) > time() - 90)",
+              "expr": "((max(knowledge_index_video_source_policy_bytes{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",window=\"activation\",kind=\"limit\"})) and on() (max(knowledge_index_video_source_policy_observed_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) > time() - 30)) and on() (max(knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) > time() - 90)",
               "legendFormat": "Initial activation limit",
               "refId": "A",
               "instant": true,
               "range": false
             },
             {
-              "expr": "(max(knowledge_index_video_source_policy_bytes{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",window=\"activation\",kind=\"remaining\"})) and on() (max(knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) > time() - 90)",
+              "expr": "((max(knowledge_index_video_source_policy_bytes{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",window=\"activation\",kind=\"remaining\"})) and on() (max(knowledge_index_video_source_policy_observed_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) > time() - 30)) and on() (max(knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) > time() - 90)",
               "legendFormat": "Initial activation remaining",
               "refId": "B",
               "instant": true,
               "range": false
             },
             {
-              "expr": "(max(knowledge_index_video_source_policy_bytes{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",window=\"effective\",kind=\"available\"})) and on() (max(knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) > time() - 90)",
+              "expr": "((max(knowledge_index_video_source_policy_bytes{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",window=\"effective\",kind=\"available\"})) and on() (max(knowledge_index_video_source_policy_observed_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) > time() - 30)) and on() (max(knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) > time() - 90)",
               "legendFormat": "Native effective byte allowance",
               "refId": "C",
               "instant": true,
               "range": false
             },
             {
-              "expr": "(max(knowledge_index_video_source_policy_bytes{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",window=\"owner_gated\",kind=\"available\"})) and on() (max(knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) > time() - 90)",
+              "expr": "((max(knowledge_index_video_source_policy_bytes{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",window=\"owner_gated\",kind=\"available\"})) and on() (max(knowledge_index_video_source_policy_observed_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) > time() - 30)) and on() (max(knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) > time() - 90)",
               "legendFormat": "After owner switch / STOP",
               "refId": "D",
               "instant": true,
@@ -12024,28 +12024,28 @@ data:
           },
           "targets": [
             {
-              "expr": "(max(knowledge_index_video_source_policy_bytes{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",window=\"rolling\",kind=\"limit\"})) and on() (max(knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) > time() - 90)",
+              "expr": "((max(knowledge_index_video_source_policy_bytes{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",window=\"rolling\",kind=\"limit\"})) and on() (max(knowledge_index_video_source_policy_observed_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) > time() - 30)) and on() (max(knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) > time() - 90)",
               "legendFormat": "Rolling limit",
               "refId": "A",
               "instant": true,
               "range": false
             },
             {
-              "expr": "(max(knowledge_index_video_source_policy_bytes{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",window=\"rolling\",kind=\"charged\"})) and on() (max(knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) > time() - 90)",
+              "expr": "((max(knowledge_index_video_source_policy_bytes{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",window=\"rolling\",kind=\"charged\"})) and on() (max(knowledge_index_video_source_policy_observed_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) > time() - 30)) and on() (max(knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) > time() - 90)",
               "legendFormat": "Settled bytes in trailing window",
               "refId": "B",
               "instant": true,
               "range": false
             },
             {
-              "expr": "(max(knowledge_index_video_source_policy_bytes{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",window=\"rolling\",kind=\"reserved\"})) and on() (max(knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) > time() - 90)",
+              "expr": "((max(knowledge_index_video_source_policy_bytes{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",window=\"rolling\",kind=\"reserved\"})) and on() (max(knowledge_index_video_source_policy_observed_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) > time() - 30)) and on() (max(knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) > time() - 90)",
               "legendFormat": "In-flight reservations",
               "refId": "C",
               "instant": true,
               "range": false
             },
             {
-              "expr": "(max(knowledge_index_video_source_policy_bytes{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",window=\"rolling\",kind=\"available\"})) and on() (max(knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) > time() - 90)",
+              "expr": "((max(knowledge_index_video_source_policy_bytes{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",window=\"rolling\",kind=\"available\"})) and on() (max(knowledge_index_video_source_policy_observed_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) > time() - 30)) and on() (max(knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) > time() - 90)",
               "legendFormat": "Native rolling bytes available",
               "refId": "D",
               "instant": true,
@@ -12129,21 +12129,21 @@ data:
           },
           "targets": [
             {
-              "expr": "(max(knowledge_index_video_source_policy_bytes{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",window=\"lifetime\",kind=\"charged\"})) and on() (max(knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) > time() - 90)",
+              "expr": "((max(knowledge_index_video_source_policy_bytes{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",window=\"lifetime\",kind=\"charged\"})) and on() (max(knowledge_index_video_source_policy_observed_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) > time() - 30)) and on() (max(knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) > time() - 90)",
               "legendFormat": "Lifetime settled charges",
               "refId": "A",
               "instant": true,
               "range": false
             },
             {
-              "expr": "(max(knowledge_index_video_source_policy_bytes{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",window=\"lifetime\",kind=\"reserved\"})) and on() (max(knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) > time() - 90)",
+              "expr": "((max(knowledge_index_video_source_policy_bytes{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",window=\"lifetime\",kind=\"reserved\"})) and on() (max(knowledge_index_video_source_policy_observed_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) > time() - 30)) and on() (max(knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) > time() - 90)",
               "legendFormat": "Lifetime in-flight reservations",
               "refId": "B",
               "instant": true,
               "range": false
             },
             {
-              "expr": "(max(knowledge_index_video_source_policy_bytes{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",window=\"lifetime\",kind=\"inherited_undated\"})) and on() (max(knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) > time() - 90)",
+              "expr": "((max(knowledge_index_video_source_policy_bytes{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",window=\"lifetime\",kind=\"inherited_undated\"})) and on() (max(knowledge_index_video_source_policy_observed_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) > time() - 30)) and on() (max(knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) > time() - 90)",
               "legendFormat": "Inherited undated charges",
               "refId": "C",
               "instant": true,
@@ -12227,35 +12227,35 @@ data:
           },
           "targets": [
             {
-              "expr": "(max(knowledge_index_video_source_policy_configured_rate_bytes_per_second{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",kind=\"normal\"})) and on() (max(knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) > time() - 90)",
+              "expr": "((max(knowledge_index_video_source_policy_configured_rate_bytes_per_second{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",kind=\"normal\"})) and on() (max(knowledge_index_video_source_policy_observed_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) > time() - 30)) and on() (max(knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) > time() - 90)",
               "legendFormat": "Configured normal ceiling",
               "refId": "A",
               "instant": true,
               "range": false
             },
             {
-              "expr": "(max(knowledge_index_video_source_policy_configured_rate_bytes_per_second{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",kind=\"pressure\"})) and on() (max(knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) > time() - 90)",
+              "expr": "((max(knowledge_index_video_source_policy_configured_rate_bytes_per_second{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",kind=\"pressure\"})) and on() (max(knowledge_index_video_source_policy_observed_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) > time() - 30)) and on() (max(knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) > time() - 90)",
               "legendFormat": "Configured pressure ceiling",
               "refId": "B",
               "instant": true,
               "range": false
             },
             {
-              "expr": "(max(knowledge_index_video_source_policy_extent_bytes{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"})) and on() (max(knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) > time() - 90)",
+              "expr": "((max(knowledge_index_video_source_policy_extent_bytes{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"})) and on() (max(knowledge_index_video_source_policy_observed_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) > time() - 30)) and on() (max(knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) > time() - 90)",
               "legendFormat": "Configured extent cap",
               "refId": "C",
               "instant": true,
               "range": false
             },
             {
-              "expr": "(max(knowledge_index_video_source_policy_pressure_threshold_percent{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"})) and on() (max(knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) > time() - 90)",
+              "expr": "((max(knowledge_index_video_source_policy_pressure_threshold_percent{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"})) and on() (max(knowledge_index_video_source_policy_observed_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) > time() - 30)) and on() (max(knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) > time() - 90)",
               "legendFormat": "Configured IO-full threshold",
               "refId": "D",
               "instant": true,
               "range": false
             },
             {
-              "expr": "(max(knowledge_index_video_source_policy_selected_rate_available{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"})) and on() (max(knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) > time() - 90)",
+              "expr": "((max(knowledge_index_video_source_policy_selected_rate_available{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"})) and on() (max(knowledge_index_video_source_policy_observed_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) > time() - 30)) and on() (max(knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) > time() - 90)",
               "legendFormat": "Selected instantaneous rate",
               "refId": "E",
               "instant": true,
@@ -12386,14 +12386,14 @@ data:
           },
           "targets": [
             {
-              "expr": "(max by(phase,owner_state) (knowledge_index_video_source_policy_state{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"})) and on() (max(knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) > time() - 90)",
+              "expr": "((max by(phase,owner_state) (knowledge_index_video_source_policy_state{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"})) and on() (max(knowledge_index_video_source_policy_observed_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) > time() - 30)) and on() (max(knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) > time() - 90)",
               "legendFormat": "{{phase}} \u00b7 owner {{owner_state}}",
               "refId": "A",
               "instant": true,
               "range": false
             },
             {
-              "expr": "(max(knowledge_index_video_source_policy_operator_stop{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"})) and on() (max(knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) > time() - 90)",
+              "expr": "((max(knowledge_index_video_source_policy_operator_stop{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"})) and on() (max(knowledge_index_video_source_policy_observed_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) > time() - 30)) and on() (max(knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) > time() - 90)",
               "legendFormat": "Source owner STOP flag",
               "refId": "B",
               "instant": true,
@@ -12513,7 +12513,7 @@ data:
           },
           "targets": [
             {
-              "expr": "(max by(reason) (knowledge_index_video_source_policy_observation_available{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"})) and on() (max(knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) > time() - 90)",
+              "expr": "(((max by(reason) (knowledge_index_video_source_policy_observation_available{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",reason=\"fresh\"})) and on() (max(knowledge_index_video_source_policy_observed_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) > time() - 30)) or (max by(reason) (knowledge_index_video_source_policy_observation_available{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",reason!=\"fresh\"})) or label_replace(((max by(reason) (knowledge_index_video_source_policy_observation_available{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",reason=\"fresh\"})) * 0) and on() (max(knowledge_index_video_source_policy_observed_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) <= time() - 30), \"reason\", \"stale_at_query\", \"\", \"\")) and on() (max(knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) > time() - 90)",
               "legendFormat": "Standing policy \u00b7 {{reason}}",
               "refId": "A",
               "instant": true,
@@ -12527,7 +12527,7 @@ data:
               "range": false
             },
             {
-              "expr": "(min(knowledge_index_video_source_policy_detail_available{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"})) and on() (max(knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) > time() - 90)",
+              "expr": "((min(knowledge_index_video_source_policy_detail_available{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"})) and on() (max(knowledge_index_video_source_policy_observed_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) > time() - 30)) and on() (max(knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) > time() - 90)",
               "legendFormat": "Optional activation / extent / PSI detail",
               "refId": "C",
               "instant": true,
