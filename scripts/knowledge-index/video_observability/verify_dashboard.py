@@ -29,13 +29,19 @@ for expected in spec['panels']:
   expression=target['expr'].replace('$instance','.*')
   result=get('/api/datasources/proxy/uid/prometheus/api/v1/query?'+urllib.parse.urlencode({'query':expression}))
   if result.get('status')!='success':raise ValueError('Datasource query failed')
-  queries.append({'refId':target['refId'],'expression':expression,'data':result['data'],'warnings':result.get('warnings',[])})
+  query={'refId':target['refId'],'expression':expression,'data':result['data'],'warnings':result.get('warnings',[])}
+  if 'time() - 90' in expression:
+   evaluation=time.time()+120
+   expired=get('/api/datasources/proxy/uid/prometheus/api/v1/query?'+urllib.parse.urlencode({'query':expression,'time':evaluation}))
+   if expired.get('status')!='success' or expired['data']['result']:raise ValueError('Expired occupancy was not withheld')
+   query['expiry_probe']={'kind':'fixed existing TSDB evaluated 120s later; not a future workload observation','evaluation_time':evaluation,'returned_series':0}
+  queries.append(query)
  results.append({'id':panel['id'],'title':panel['title'],'queries':queries})
 print(json.dumps({'observed_ns':time.time_ns(),'uid':spec['uid'],'dashboard_version':served['dashboard']['version'],'provisioned':served['meta']['provisioned'],'source_revision':spec['source_revision'],'panels_match':True,'panels':results}))
 '''
 
 
-def main():
+def main() -> None:
     """Read a generated ConfigMap and retain source-bound aggregate live evidence."""
     import yaml
     parser = argparse.ArgumentParser(description=__doc__)

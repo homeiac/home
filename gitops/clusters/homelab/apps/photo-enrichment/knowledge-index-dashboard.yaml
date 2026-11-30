@@ -7454,7 +7454,7 @@ data:
           },
           "targets": [
             {
-              "expr": "(sum by(stage) (max by(stage,state) (knowledge_index_video_items{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",state=~\"pending|running|blocked_source\"}))) or (sum by(stage) (max by(stage,state) (knowledge_index_video_diagnostic_items{instance=~\"$instance\",scope=\"five_match_videos\",stage=\"joint_diagnostic\",state=~\"pending|running\"}))) or (sum by(stage) (max by(stage,state) (knowledge_index_video_trial_items{instance=~\"$instance\",scope=\"cached_partition_trial\",stage=\"person_joint\",state=~\"pending|running\"})))",
+              "expr": "((sum by(stage) (max by(stage,state) (knowledge_index_video_items{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",state=~\"pending|running|blocked_source\"}))) or (sum by(stage) (max by(stage,state) (knowledge_index_video_diagnostic_items{instance=~\"$instance\",scope=\"five_match_videos\",stage=\"joint_diagnostic\",state=~\"pending|running\"}))) or (sum by(stage) (max by(stage,state) (knowledge_index_video_trial_items{instance=~\"$instance\",scope=\"cached_partition_trial\",stage=\"person_joint\",state=~\"pending|running\"})))) and on() (max(knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) > time() - 90)",
               "legendFormat": "{{stage}}",
               "refId": "A",
               "instant": true,
@@ -7492,7 +7492,7 @@ data:
             "textMode": "value_and_name",
             "orientation": "vertical"
           },
-          "description": "Includes source-blocked household jobs. Trial partitions and closed diagnostic videos retain separate scopes. Units are separate: household videos, closed diagnostic videos, and current trial partitions. These are evidence-stage saves, not reviewed highlights or canonical publication.",
+          "description": "Includes source-blocked household jobs. Current queue/occupancy is withheld if exporter age exceeds 90 seconds; missing is not zero. Trial partitions and closed diagnostic videos retain separate scopes. Units are separate: household videos, closed diagnostic videos, and current trial partitions. These are evidence-stage saves, not reviewed highlights or canonical publication.",
           "transformations": [
             {
               "id": "renameByRegex",
@@ -7712,7 +7712,7 @@ data:
           },
           "targets": [
             {
-              "expr": "(max by(stage) (knowledge_index_video_eta_available{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"})) or (max by(stage) (knowledge_index_video_diagnostic_end_timestamp_seconds{instance=~\"$instance\",scope=\"five_match_videos\",stage=\"joint_diagnostic\"}) * 0 - 2) or (-1 - 2 * max by(stage) (knowledge_index_video_trial_closed{instance=~\"$instance\",scope=\"cached_partition_trial\",stage=\"person_joint\"}))",
+              "expr": "max by(stage) (knowledge_index_video_eta_available{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"})",
               "legendFormat": "{{stage}}",
               "refId": "A",
               "instant": true,
@@ -7741,7 +7741,7 @@ data:
                   "type": "value",
                   "options": {
                     "0": {
-                      "text": "Unavailable \u00b7 no sustained rate",
+                      "text": "Unavailable",
                       "color": "orange"
                     },
                     "-1": {
@@ -8105,7 +8105,7 @@ data:
           },
           "options": {
             "mode": "markdown",
-            "content": "**Scope:** `temporal_evidence` = authenticated household-video inventory; `joint_diagnostic` = closed five-Cricket-video batch; `person_joint` = bounded cached-partition trial; `retained_person_partitions` = saved person-stage partitions from that trial, not completed joints. Their denominators differ. **No reviewed four/six/wicket or canonical-publication completion is claimed.**\n\nThe queue can be source-blocked while a cached trial runs. Missing values mean unavailable, not zero. Fifteen-minute rate needs two observed advances; short/closed runs can lack enough history. ETA stays unavailable without a representative live rate. The diagnostic finish is a closed snapshot, not a live worker heartbeat. Reserved photo/GPU floors are not released by idle video workers."
+            "content": "**Scope:** `temporal_evidence` = authenticated household-video inventory; `joint_diagnostic` = closed five-Cricket-video batch; `person_joint` = bounded cached-partition trial; `retained_person_partitions` = saved person-stage partitions from that trial, not completed joints. Their denominators differ. **No reviewed four/six/wicket or canonical-publication completion is claimed.**\n\nThe queue can be source-blocked while a cached trial runs. Current queue/worker occupancy requires an exporter report within 90 seconds; historical batch counts retain their as-of timestamps. Missing values mean unavailable, not zero. Fifteen-minute rate needs two observed advances; short/closed runs can lack enough history. ETA stays unavailable without a representative live rate. The diagnostic finish is a closed snapshot, not a live worker heartbeat. Reserved photo/GPU floors are not released by idle video workers."
           },
           "transformations": [
             {
@@ -8168,16 +8168,23 @@ data:
               "range": false
             },
             {
-              "expr": "max(knowledge_index_video_active_workers{instance=~\"$instance\",scope=\"cached_partition_trial\",stage=\"person_joint\"})",
+              "expr": "(max(knowledge_index_video_active_workers{instance=~\"$instance\",scope=\"cached_partition_trial\",stage=\"person_joint\"})) and on() (max(knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) > time() - 90)",
               "legendFormat": "Alive worker processes",
               "refId": "C",
               "instant": true,
               "range": false
             },
             {
-              "expr": "max(knowledge_index_video_trial_cpu_active_workers{instance=~\"$instance\",scope=\"cached_partition_trial\",stage=\"person_joint\"})",
+              "expr": "(max(knowledge_index_video_trial_cpu_active_workers{instance=~\"$instance\",scope=\"cached_partition_trial\",stage=\"person_joint\"})) and on() (max(knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) > time() - 90)",
               "legendFormat": "CPU-advancing workers",
               "refId": "D",
+              "instant": true,
+              "range": false
+            },
+            {
+              "expr": "(max(knowledge_index_video_trial_closed{instance=~\"$instance\",scope=\"cached_partition_trial\",stage=\"person_joint\"})) and on() (max(knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) > time() - 90)",
+              "legendFormat": "Trial state",
+              "refId": "E",
               "instant": true,
               "range": false
             }
@@ -8199,7 +8206,32 @@ data:
               },
               "noValue": "Unavailable \u00b7 no current report"
             },
-            "overrides": []
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Trial state"
+                },
+                "properties": [
+                  {
+                    "id": "mappings",
+                    "value": [
+                      {
+                        "type": "value",
+                        "options": {
+                          "0": {
+                            "text": "Open"
+                          },
+                          "1": {
+                            "text": "Closed"
+                          }
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
           },
           "options": {
             "textMode": "value_and_name",
@@ -8211,7 +8243,7 @@ data:
               ]
             }
           },
-          "description": "Separate desired, alive and sampled CPU advancement. These are video trial workers, not physical cores or photo/GPU reservations.",
+          "description": "Initial/retry requests are historical settings; alive/CPU advancement require an exporter report within 90 seconds plus producer-side receipt freshness. Stale current occupancy is unavailable, never zero. These are video workers, not physical cores or photo/GPU reservations.",
           "transformations": [
             {
               "id": "renameByRegex",
@@ -8372,7 +8404,7 @@ data:
             },
             {
               "expr": "max(knowledge_index_video_trial_verified_source_seconds{instance=~\"$instance\",scope=\"cached_partition_trial\",stage=\"person_joint\"})",
-              "legendFormat": "Completed non-overlapping source seconds",
+              "legendFormat": "Completed requested interval seconds",
               "refId": "C",
               "instant": true,
               "range": false
@@ -8407,7 +8439,7 @@ data:
               ]
             }
           },
-          "description": "Partition completion is not additional unique source coverage. Seconds are a separate quantity, never added to counts.",
+          "description": "Partition completion is not additional unique source coverage. Requested interval seconds describe sampled processing, not continuous semantic coverage. Seconds are separate, never added to counts.",
           "transformations": [
             {
               "id": "renameByRegex",
@@ -8539,7 +8571,7 @@ data:
           },
           "targets": [
             {
-              "expr": "max by(state) (knowledge_index_video_items{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"})",
+              "expr": "(max by(state) (knowledge_index_video_items{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"})) and on() (max(knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) > time() - 90)",
               "legendFormat": "{{state}}",
               "refId": "A",
               "instant": true,

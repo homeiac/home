@@ -3,7 +3,7 @@ import runpy
 from pathlib import Path
 
 
-def test_video_overview_layout_preserves_existing_bookmarks():
+def test_video_overview_layout_preserves_existing_bookmarks() -> None:
     generator = Path(__file__).parents[1] / "gen-dashboard.py"
     namespace = runpy.run_path(str(generator))
     dashboard = namespace["dashboard"]()

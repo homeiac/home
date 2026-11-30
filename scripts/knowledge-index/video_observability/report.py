@@ -2,6 +2,7 @@
 import argparse
 from contextlib import closing
 import json
+import hashlib
 import math
 import re
 from pathlib import Path
@@ -13,6 +14,29 @@ import time
 
 
 METRIC_NAMES = ('knowledge_index_video_active_workers', 'knowledge_index_video_allocation', 'knowledge_index_video_canonical_status', 'knowledge_index_video_completed_by_backend', 'knowledge_index_video_desired_workers', 'knowledge_index_video_diagnostic_cpu_seconds', 'knowledge_index_video_diagnostic_end_timestamp_seconds', 'knowledge_index_video_diagnostic_items', 'knowledge_index_video_diagnostic_model_calls', 'knowledge_index_video_diagnostic_peak_rss_bytes', 'knowledge_index_video_diagnostic_scope_total', 'knowledge_index_video_diagnostic_wall_seconds', 'knowledge_index_video_eligible', 'knowledge_index_video_eta_available', 'knowledge_index_video_eta_reason', 'knowledge_index_video_evidence', 'knowledge_index_video_exporter_timestamp_seconds', 'knowledge_index_video_inventory_timestamp_seconds', 'knowledge_index_video_items', 'knowledge_index_video_progress_timestamp_seconds', 'knowledge_index_video_source_seconds', 'knowledge_index_video_trial_closed', 'knowledge_index_video_trial_cpu_active_workers', 'knowledge_index_video_trial_elapsed_seconds', 'knowledge_index_video_trial_guard_stop_timestamp_seconds', 'knowledge_index_video_trial_host_cpu_percent', 'knowledge_index_video_trial_host_sample_timestamp_seconds', 'knowledge_index_video_trial_initial_workers', 'knowledge_index_video_trial_items', 'knowledge_index_video_trial_last_durable_progress_timestamp_seconds', 'knowledge_index_video_trial_peak_rss_bytes', 'knowledge_index_video_trial_progress_timestamp_seconds', 'knowledge_index_video_trial_retained_partitions', 'knowledge_index_video_trial_scope_total', 'knowledge_index_video_trial_started_timestamp_seconds', 'knowledge_index_video_trial_stepdowns', 'knowledge_index_video_trial_unique_sources', 'knowledge_index_video_trial_verified_source_seconds', 'knowledge_index_video_tuning_available', 'knowledge_index_video_worker_state')
+
+def verified_extent(progress_root,completed):
+    """Independently bind completed extents to queue and immutable result payloads."""
+    result_files=list(progress_root.glob('partition-*/result.json'))
+    # Each completed result must bind the queued extent and retained source digest.
+    queued={j['partition']:j for j in json.loads((progress_root/'queue.json').read_text())['partitions']}
+    intervals={}
+    for file in result_files:
+        result=json.loads(file.read_text());job=queued[result['partition']]
+        envelope=json.loads(Path(result['joints']['manifest']).read_text());payload=envelope['payload']
+        digest=hashlib.sha256(json.dumps(payload,sort_keys=True).encode()).hexdigest()
+        if (digest!=envelope['sha256'] or payload['source_sha256']!=job['source_sha256'] or result['asset']!=job['asset'] or result['extent']!=job['extent']):raise ValueError('trial_result_binding')
+        left,right=job['extent']
+        if not left<right or any(not left<=s['time']<right for s in payload['samples']):raise ValueError('trial_interval_binding')
+        intervals.setdefault(job['source_sha256'],[]).append((left,right))
+    if len(result_files)!=completed:raise ValueError('trial_completion_snapshot_race')
+    seconds=0.0
+    for ranges in intervals.values():
+        end=None
+        for left,right in sorted(ranges):
+            seconds+=max(0,right-max(left,end if end is not None else left));end=max(right,end if end is not None else right)
+    return seconds
+
 
 def snapshot(config):
     """Keep queue scope, closed diagnostic work and evidence units separate."""
@@ -32,9 +56,18 @@ def snapshot(config):
         db.execute('BEGIN')
         observations,poses,known=db.execute('SELECT count(*),sum(pose),sum(wrist_speed IS NOT NULL) FROM observations').fetchone()
         samples=db.execute('SELECT sum(samples) FROM partitions').fetchone()[0]
+        index_rows={a:(v,k,d) for a,v,k,d in db.execute('SELECT asset,source_version,evidence_key,payload_digest FROM partitions')}
+        expected={}
+        for job in jobs:
+            envelope=json.loads(Path(job['manifest']).read_text());payload=envelope['payload']
+            digest=hashlib.sha256(json.dumps(payload,sort_keys=True).encode()).hexdigest()
+            if digest!=envelope['sha256'] or payload['source_sha256']!=job['source_sha256']:raise ValueError('diagnostic_source_binding')
+            expected[job['asset']]=(job['source_sha256'],payload['key'],digest)
+        if index_rows!=expected:raise ValueError('diagnostic_index_receipt_binding')
     ten=json.loads(Path(config['ten_progress']).read_text()) if config.get('ten_progress') else None
     previous=json.loads(Path(config['previous_trial_receipt']).read_text()) if config.get('previous_trial_receipt') else None
-    return {'ten':ten,'previous_trial':previous,'ten_root':str(Path(config['ten_progress']).parent) if ten else None,'observed':time.time(),'inventory_observed':meta['inventory_observed'],'queue_updated':meta['registered'],
+    extent=verified_extent(Path(config['ten_progress']).parent,ten['completed']) if ten else 0
+    return {'trial_verified_seconds':extent,'ten':ten,'previous_trial':previous,'ten_root':str(Path(config['ten_progress']).parent) if ten else None,'observed':time.time(),'inventory_observed':meta['inventory_observed'],'queue_updated':meta['registered'],
             'counts':counts,'eligible':n,'source_seconds':duration,'worker_state':meta['worker_state'],
             'diagnostic_end':receipt['ended'],'diagnostic_wall':receipt['elapsed'],
             'diagnostic_new':sum(not r['reused'] for r in jobs),'diagnostic_reused':sum(r['reused'] for r in jobs),
@@ -95,7 +128,7 @@ def render(data):
         gauge('trial_scope_total','Registered disjoint partitions, not unique videos.',[(scope,ten['partition_count'])])
         gauge('trial_items','Disjoint new-profile partitions; not unique videos.',[
             ({**scope,'state':'complete'},ten['completed']),
-            ({**scope,'state':'running'},active),
+            *([({**scope,'state':'running'},active)] if fresh or ten.get('all_reaped') else []),
             ({**scope,'state':'stopped_or_failed'},sum(not w['alive'] and w['state']!='complete' for w in workers))])
         gauge('completed_by_backend','Durable new results; excludes reuse, units remain stage-specific.',[(scope,ten['completed'])])
         durable=[]
@@ -105,13 +138,13 @@ def render(data):
         for manifest in progress_root.glob('partition-*/people/*.json'):
             envelope=json.loads(manifest.read_text())
             if 'payload' in envelope:
-                import hashlib
                 if hashlib.sha256(json.dumps(envelope['payload'],sort_keys=True).encode()).hexdigest()!=envelope['sha256']:raise ValueError('person_manifest_digest')
                 person_manifests.append(manifest);durable.append(manifest.stat().st_mtime)
         gauge('trial_retained_partitions','Independently envelope-verified person partitions, not completed joints.',[({**scope,'retained_stage':'person'},len({p.parent.parent for p in person_manifests}))])
         if durable:gauge('trial_last_durable_progress_timestamp_seconds','Newest saved person or joint result; distinct from supervisor polling.',[(scope,max(durable))])
         gauge('trial_unique_sources','Already-exposed source count; not new source coverage.',[(scope,ten['unique_video_sources'])])
-        gauge('trial_verified_source_seconds','Non-overlapping extent seconds from completed new-profile partitions.',[(scope,29*ten['completed'])])
+        seconds=data['trial_verified_seconds']
+        gauge('trial_verified_source_seconds','Union of requested extents with verified completed results; sampled processing, not semantic coverage.',[(scope,seconds)])
         gauge('trial_progress_timestamp_seconds','Owned process state readback time.',[(scope,ten['observed'])])
         gauge('trial_started_timestamp_seconds','Actual dispatch time.',[(scope,ten['started'])])
         gauge('trial_elapsed_seconds','Elapsed actual trial time; closed receipt freezes the value.',[(scope,ten.get('elapsed',ten['observed']-ten['started']))])
@@ -119,7 +152,8 @@ def render(data):
         gauge('trial_stepdowns','Only owned workers removed by resource guard.',[(scope,len(ten['stepdowns']))])
         if ten['samples']:
             sample=ten['samples'][-1]
-            gauge('trial_cpu_active_workers','Workers whose CPU time increased since previous sample.',[(scope,0 if ten.get('all_reaped') else sample['cpu_active_since_previous_sample'])])
+            if fresh or ten.get('all_reaped'):
+                gauge('trial_cpu_active_workers','Workers whose CPU time increased since previous sample.',[(scope,0 if ten.get('all_reaped') else sample['cpu_active_since_previous_sample'])])
             gauge('trial_host_cpu_percent','Last sampled total Mac CPU including peers; see sample timestamp.',[(scope,sample['cpu_busy_pct'])])
             gauge('trial_host_sample_timestamp_seconds','Timestamp of host CPU measurement.',[(scope,sample['at'])])
         previous=data.get('previous_trial')
