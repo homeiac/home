@@ -53,8 +53,8 @@ data:
           },
           "targets": [
             {
-              "expr": "((sum(max by(state) (photo_geometry_sources{state=~\"ready\"}))) and on() ((max(photo_geometry_scope_fresh) == 1) and on() (((max(photo_geometry_worker_heartbeat_timestamp_seconds)) > time() - 120) and ((max(photo_geometry_worker_heartbeat_timestamp_seconds)) <= time() + 5)) and on() (((max(photo_geometry_snapshot_timestamp_seconds)) > time() - 120) and ((max(photo_geometry_snapshot_timestamp_seconds)) <= time() + 5)))) or on() vector(-1)",
-              "legendFormat": "Photo joints \u00b7 photos",
+              "expr": "(((max(photo_geometry_fleet_unique_eligible_source_versions{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} and on(job,instance) ((photo_geometry_scope_fresh{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 1) and on(job,instance) (((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 120) and ((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5)) and on(job,instance) (((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 900) and ((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5)) and on(job,instance) (photo_geometry_remote_status_known{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 1) and on(job,instance) (photo_geometry_remote_verification_errors{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 0) and on(job,instance) (photo_geometry_compatibility_registry_known{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 1)))) >= 0) <= (sum(photo_geometry_sources{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",state=~\".*\"} and on(job,instance) ((photo_geometry_scope_fresh{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 1) and on(job,instance) (((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 120) and ((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5)) and on(job,instance) (((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 900) and ((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5)))))) or on() vector(-1)",
+              "legendFormat": "Photo joints \u00b7 fleet \u00b7 photos",
               "refId": "A",
               "instant": true,
               "range": false
@@ -140,8 +140,8 @@ data:
           },
           "targets": [
             {
-              "expr": "((sum(max by(state) (photo_geometry_sources{state=~\"pending|running\"}))) and on() ((max(photo_geometry_scope_fresh) == 1) and on() (((max(photo_geometry_worker_heartbeat_timestamp_seconds)) > time() - 120) and ((max(photo_geometry_worker_heartbeat_timestamp_seconds)) <= time() + 5)) and on() (((max(photo_geometry_snapshot_timestamp_seconds)) > time() - 120) and ((max(photo_geometry_snapshot_timestamp_seconds)) <= time() + 5)))) or on() vector(-1)",
-              "legendFormat": "Photo joints \u00b7 photos",
+              "expr": "((sum(photo_geometry_sources{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",state=~\".*\"} and on(job,instance) ((photo_geometry_scope_fresh{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 1) and on(job,instance) (((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 120) and ((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5)) and on(job,instance) (((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 900) and ((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5))))) - (((max(photo_geometry_fleet_unique_eligible_source_versions{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} and on(job,instance) ((photo_geometry_scope_fresh{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 1) and on(job,instance) (((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 120) and ((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5)) and on(job,instance) (((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 900) and ((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5)) and on(job,instance) (photo_geometry_remote_status_known{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 1) and on(job,instance) (photo_geometry_remote_verification_errors{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 0) and on(job,instance) (photo_geometry_compatibility_registry_known{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 1)))) >= 0) <= (sum(photo_geometry_sources{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",state=~\".*\"} and on(job,instance) ((photo_geometry_scope_fresh{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 1) and on(job,instance) (((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 120) and ((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5)) and on(job,instance) (((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 900) and ((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5))))))) or on() vector(-1)",
+              "legendFormat": "Photo joints \u00b7 fleet \u00b7 photos",
               "refId": "A",
               "instant": true,
               "range": false
@@ -227,8 +227,8 @@ data:
           },
           "targets": [
             {
-              "expr": "(100 * ((sum(max by(state) (photo_geometry_sources{state=~\"ready\"}))) and on() ((max(photo_geometry_scope_fresh) == 1) and on() (((max(photo_geometry_worker_heartbeat_timestamp_seconds)) > time() - 120) and ((max(photo_geometry_worker_heartbeat_timestamp_seconds)) <= time() + 5)) and on() (((max(photo_geometry_snapshot_timestamp_seconds)) > time() - 120) and ((max(photo_geometry_snapshot_timestamp_seconds)) <= time() + 5)))) / (((sum(max by(state) (photo_geometry_sources{state=~\".*\"}))) and on() ((max(photo_geometry_scope_fresh) == 1) and on() (((max(photo_geometry_worker_heartbeat_timestamp_seconds)) > time() - 120) and ((max(photo_geometry_worker_heartbeat_timestamp_seconds)) <= time() + 5)) and on() (((max(photo_geometry_snapshot_timestamp_seconds)) > time() - 120) and ((max(photo_geometry_snapshot_timestamp_seconds)) <= time() + 5)))) > 0)) or on() vector(-1)",
-              "legendFormat": "Photo joints",
+              "expr": "(100 * (((max(photo_geometry_fleet_unique_eligible_source_versions{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} and on(job,instance) ((photo_geometry_scope_fresh{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 1) and on(job,instance) (((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 120) and ((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5)) and on(job,instance) (((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 900) and ((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5)) and on(job,instance) (photo_geometry_remote_status_known{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 1) and on(job,instance) (photo_geometry_remote_verification_errors{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 0) and on(job,instance) (photo_geometry_compatibility_registry_known{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 1)))) >= 0) <= (sum(photo_geometry_sources{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",state=~\".*\"} and on(job,instance) ((photo_geometry_scope_fresh{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 1) and on(job,instance) (((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 120) and ((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5)) and on(job,instance) (((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 900) and ((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5)))))) / ((sum(photo_geometry_sources{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",state=~\".*\"} and on(job,instance) ((photo_geometry_scope_fresh{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 1) and on(job,instance) (((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 120) and ((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5)) and on(job,instance) (((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 900) and ((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5))))) > 0)) or on() vector(-1)",
+              "legendFormat": "Photo joints \u00b7 fleet",
               "refId": "A",
               "instant": true,
               "range": false
@@ -314,8 +314,8 @@ data:
           },
           "targets": [
             {
-              "expr": "((sum(max by(state) (photo_geometry_sources{state=~\"failed|unknown\"}))) and on() ((max(photo_geometry_scope_fresh) == 1) and on() (((max(photo_geometry_worker_heartbeat_timestamp_seconds)) > time() - 120) and ((max(photo_geometry_worker_heartbeat_timestamp_seconds)) <= time() + 5)) and on() (((max(photo_geometry_snapshot_timestamp_seconds)) > time() - 120) and ((max(photo_geometry_snapshot_timestamp_seconds)) <= time() + 5)))) or on() vector(-1)",
-              "legendFormat": "Photo joints \u00b7 photos",
+              "expr": "(sum(photo_geometry_sources{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",state=~\"failed|unknown\"} and on(job,instance) ((photo_geometry_scope_fresh{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 1) and on(job,instance) (((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 120) and ((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5)) and on(job,instance) (((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 900) and ((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5))))) or on() vector(-1)",
+              "legendFormat": "Photo joints \u00b7 base \u00b7 photos",
               "refId": "A",
               "instant": true,
               "range": false
@@ -401,8 +401,8 @@ data:
           },
           "targets": [
             {
-              "expr": "((((sum(max by(state) (photo_geometry_sources{state=~\"pending|running\"}))) and on() ((max(photo_geometry_scope_fresh) == 1) and on() (((max(photo_geometry_worker_heartbeat_timestamp_seconds)) > time() - 120) and ((max(photo_geometry_worker_heartbeat_timestamp_seconds)) <= time() + 5)) and on() (((max(photo_geometry_snapshot_timestamp_seconds)) > time() - 120) and ((max(photo_geometry_snapshot_timestamp_seconds)) <= time() + 5)))) > 0) * 60 / (((max(photo_geometry_cold_unique_sources_per_second) * 60) and on() ((max(photo_geometry_scope_fresh) == 1) and on() (((max(photo_geometry_worker_heartbeat_timestamp_seconds)) > time() - 120) and ((max(photo_geometry_worker_heartbeat_timestamp_seconds)) <= time() + 5)) and on() (((max(photo_geometry_snapshot_timestamp_seconds)) > time() - 120) and ((max(photo_geometry_snapshot_timestamp_seconds)) <= time() + 5)))) > 0)) or on() vector(-1)",
-              "legendFormat": "Photo joints",
+              "expr": "(((sum(photo_geometry_sources{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",state=~\"pending|running\"} and on(job,instance) ((photo_geometry_scope_fresh{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 1) and on(job,instance) (((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 120) and ((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5)) and on(job,instance) (((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 900) and ((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5))))) > 0) * 60 / ((max(photo_geometry_cold_unique_sources_per_second{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} and on(job,instance) ((photo_geometry_scope_fresh{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 1) and on(job,instance) (((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 120) and ((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5)) and on(job,instance) (((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 900) and ((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5))) and on(job,instance) (((photo_geometry_worker_heartbeat_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 120) and ((photo_geometry_worker_heartbeat_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5))) * 60) > 0)) or on() vector(-1)",
+              "legendFormat": "Photo joints \u00b7 base",
               "refId": "A",
               "instant": true,
               "range": false
@@ -488,8 +488,8 @@ data:
           },
           "targets": [
             {
-              "expr": "(time() - (max(photo_geometry_snapshot_timestamp_seconds))) or on() vector(-1)",
-              "legendFormat": "Photo joints",
+              "expr": "(time() - (max(photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}))) or on() vector(-1)",
+              "legendFormat": "Photo joints \u00b7 report",
               "refId": "A",
               "instant": true,
               "range": false
@@ -575,8 +575,8 @@ data:
           },
           "targets": [
             {
-              "expr": "100 * ((sum(max by(state) (photo_geometry_sources{state=~\"ready\"}))) and on() ((max(photo_geometry_scope_fresh) == 1) and on() (((max(photo_geometry_worker_heartbeat_timestamp_seconds)) > time() - 120) and ((max(photo_geometry_worker_heartbeat_timestamp_seconds)) <= time() + 5)) and on() (((max(photo_geometry_snapshot_timestamp_seconds)) > time() - 120) and ((max(photo_geometry_snapshot_timestamp_seconds)) <= time() + 5)))) / (((sum(max by(state) (photo_geometry_sources{state=~\".*\"}))) and on() ((max(photo_geometry_scope_fresh) == 1) and on() (((max(photo_geometry_worker_heartbeat_timestamp_seconds)) > time() - 120) and ((max(photo_geometry_worker_heartbeat_timestamp_seconds)) <= time() + 5)) and on() (((max(photo_geometry_snapshot_timestamp_seconds)) > time() - 120) and ((max(photo_geometry_snapshot_timestamp_seconds)) <= time() + 5)))) > 0)",
-              "legendFormat": "Photo body joints",
+              "expr": "100 * (((max(photo_geometry_fleet_unique_eligible_source_versions{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} and on(job,instance) ((photo_geometry_scope_fresh{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 1) and on(job,instance) (((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 120) and ((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5)) and on(job,instance) (((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 900) and ((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5)) and on(job,instance) (photo_geometry_remote_status_known{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 1) and on(job,instance) (photo_geometry_remote_verification_errors{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 0) and on(job,instance) (photo_geometry_compatibility_registry_known{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 1)))) >= 0) <= (sum(photo_geometry_sources{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",state=~\".*\"} and on(job,instance) ((photo_geometry_scope_fresh{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 1) and on(job,instance) (((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 120) and ((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5)) and on(job,instance) (((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 900) and ((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5)))))) / ((sum(photo_geometry_sources{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",state=~\".*\"} and on(job,instance) ((photo_geometry_scope_fresh{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 1) and on(job,instance) (((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 120) and ((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5)) and on(job,instance) (((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 900) and ((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5))))) > 0)",
+              "legendFormat": "Photo joints \u00b7 accepted fleet",
               "refId": "A"
             },
             {
@@ -588,6 +588,11 @@ data:
               "expr": "100 * (sum(max by(state) (knowledge_index_video_items{scope=\"household_library\",stage=\"temporal_evidence\",state=~\"complete|reused\"}))) / ((max(knowledge_index_video_eligible{scope=\"household_library\",stage=\"temporal_evidence\"})) > 0)",
               "legendFormat": "Video joints and tracks",
               "refId": "C"
+            },
+            {
+              "expr": "100 * (sum(photo_geometry_sources{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",state=~\"ready\"} and on(job,instance) ((photo_geometry_scope_fresh{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 1) and on(job,instance) (((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 120) and ((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5)) and on(job,instance) (((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 900) and ((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5))))) / ((sum(photo_geometry_sources{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",state=~\".*\"} and on(job,instance) ((photo_geometry_scope_fresh{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 1) and on(job,instance) (((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 120) and ((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5)) and on(job,instance) (((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 900) and ((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5))))) > 0)",
+              "legendFormat": "Photo joints \u00b7 selected base",
+              "refId": "D"
             }
           ],
           "fieldConfig": {
@@ -736,23 +741,9 @@ data:
               "range": false
             },
             {
-              "expr": "(max(knowledge_index_video_desired_workers{scope=\"cached_partition_trial\",stage=\"person_joint\",backend=\"mac-cpu\"}) and on() (((max(knowledge_index_video_trial_host_sample_timestamp_seconds{scope=\"cached_partition_trial\",stage=\"person_joint\",backend=\"mac-cpu\"})) > time() - 180) and ((max(knowledge_index_video_trial_host_sample_timestamp_seconds{scope=\"cached_partition_trial\",stage=\"person_joint\",backend=\"mac-cpu\"})) <= time() + 5))) or on() vector(-1)",
-              "legendFormat": "Video \u00b7 desired",
+              "expr": "(max(knowledge_index_video_active_workers{scope=\"household_library\",stage=\"temporal_evidence\",backend=\"mac-cpu\"}) and on() (max(knowledge_index_video_worker_state{scope=\"household_library\",stage=\"temporal_evidence\",state=~\"active_library_batch|closed_library_batch\"}) == 1) and on() (((max(knowledge_index_video_exporter_timestamp_seconds{scope=\"household_library\",stage=\"temporal_evidence\"})) > time() - 90) and ((max(knowledge_index_video_exporter_timestamp_seconds{scope=\"household_library\",stage=\"temporal_evidence\"})) <= time() + 5))) or on() vector(-1)",
+              "legendFormat": "Household video \u00b7 Mac CPU alive",
               "refId": "C",
-              "instant": true,
-              "range": false
-            },
-            {
-              "expr": "(max(knowledge_index_video_active_workers{scope=\"cached_partition_trial\",stage=\"person_joint\",backend=\"mac-cpu\"}) and on() (((max(knowledge_index_video_trial_host_sample_timestamp_seconds{scope=\"cached_partition_trial\",stage=\"person_joint\",backend=\"mac-cpu\"})) > time() - 180) and ((max(knowledge_index_video_trial_host_sample_timestamp_seconds{scope=\"cached_partition_trial\",stage=\"person_joint\",backend=\"mac-cpu\"})) <= time() + 5))) or on() vector(-1)",
-              "legendFormat": "Video \u00b7 alive",
-              "refId": "D",
-              "instant": true,
-              "range": false
-            },
-            {
-              "expr": "(max(knowledge_index_video_trial_cpu_active_workers{scope=\"cached_partition_trial\",stage=\"person_joint\",backend=\"mac-cpu\"}) and on() (((max(knowledge_index_video_trial_host_sample_timestamp_seconds{scope=\"cached_partition_trial\",stage=\"person_joint\",backend=\"mac-cpu\"})) > time() - 180) and ((max(knowledge_index_video_trial_host_sample_timestamp_seconds{scope=\"cached_partition_trial\",stage=\"person_joint\",backend=\"mac-cpu\"})) <= time() + 5))) or on() vector(-1)",
-              "legendFormat": "Video \u00b7 CPU advancing",
-              "refId": "E",
               "instant": true,
               "range": false
             }
@@ -805,7 +796,7 @@ data:
             "colorMode": "value",
             "orientation": "vertical"
           },
-          "description": "Photo counts are claimed group-action jobs, including request preparation and model waits. Video counts apply only to the cached-partition trial. Compare active workers with the dated capacity policy below."
+          "description": "Photo counts are claimed group-action jobs, including request preparation and model waits. The household video producer checks open process receipts within 30 seconds or verifies all workers were reaped. The dashboard requires a fresh household export and a recognized batch state. Missing occupancy displays Unavailable."
         },
         {
           "id": 9110,
@@ -1101,7 +1092,7 @@ data:
         {
           "id": 9141,
           "type": "stat",
-          "title": "Done or reused",
+          "title": "Fleet processed",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
@@ -1114,7 +1105,7 @@ data:
           },
           "targets": [
             {
-              "expr": "((sum(max by(state) (photo_geometry_sources{state=~\"ready\"}))) and on() ((max(photo_geometry_scope_fresh) == 1) and on() (((max(photo_geometry_worker_heartbeat_timestamp_seconds)) > time() - 120) and ((max(photo_geometry_worker_heartbeat_timestamp_seconds)) <= time() + 5)) and on() (((max(photo_geometry_snapshot_timestamp_seconds)) > time() - 120) and ((max(photo_geometry_snapshot_timestamp_seconds)) <= time() + 5)))) or on() vector(-1)",
+              "expr": "(((max(photo_geometry_fleet_unique_eligible_source_versions{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} and on(job,instance) ((photo_geometry_scope_fresh{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 1) and on(job,instance) (((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 120) and ((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5)) and on(job,instance) (((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 900) and ((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5)) and on(job,instance) (photo_geometry_remote_status_known{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 1) and on(job,instance) (photo_geometry_remote_verification_errors{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 0) and on(job,instance) (photo_geometry_compatibility_registry_known{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 1)))) >= 0) <= (sum(photo_geometry_sources{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",state=~\".*\"} and on(job,instance) ((photo_geometry_scope_fresh{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 1) and on(job,instance) (((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 120) and ((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5)) and on(job,instance) (((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 900) and ((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5)))))) or on() vector(-1)",
               "legendFormat": "photos",
               "refId": "A",
               "instant": true,
@@ -1155,7 +1146,7 @@ data:
           "links": [
             {
               "title": "Workload details",
-              "url": "/d/knowledge-index/knowledge-index?viewPanel=9108"
+              "url": "/d/knowledge-index/knowledge-index?viewPanel=9148"
             }
           ],
           "options": {
@@ -1169,12 +1160,12 @@ data:
             "colorMode": "value",
             "orientation": "vertical"
           },
-          "description": "Ready sources have a retained result for the selected profile. The cold-source rate counts distinct photos, including valid empty detections. These are photos processed, independent of pose count or pose accuracy. Counts expire with the worker/scope report."
+          "description": "Fleet coverage counts each current source/version once across the base and accepted remote profiles. The remainder includes every inventory source/version outside that union. Failures, rate and drain estimate use the selected base profile. The base-only history predates fleet observation. An absent fleet proof leaves a gap."
         },
         {
           "id": 9142,
           "type": "stat",
-          "title": "Remaining",
+          "title": "Fleet remaining",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
@@ -1187,7 +1178,7 @@ data:
           },
           "targets": [
             {
-              "expr": "((sum(max by(state) (photo_geometry_sources{state=~\"pending|running\"}))) and on() ((max(photo_geometry_scope_fresh) == 1) and on() (((max(photo_geometry_worker_heartbeat_timestamp_seconds)) > time() - 120) and ((max(photo_geometry_worker_heartbeat_timestamp_seconds)) <= time() + 5)) and on() (((max(photo_geometry_snapshot_timestamp_seconds)) > time() - 120) and ((max(photo_geometry_snapshot_timestamp_seconds)) <= time() + 5)))) or on() vector(-1)",
+              "expr": "((sum(photo_geometry_sources{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",state=~\".*\"} and on(job,instance) ((photo_geometry_scope_fresh{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 1) and on(job,instance) (((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 120) and ((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5)) and on(job,instance) (((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 900) and ((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5))))) - (((max(photo_geometry_fleet_unique_eligible_source_versions{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} and on(job,instance) ((photo_geometry_scope_fresh{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 1) and on(job,instance) (((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 120) and ((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5)) and on(job,instance) (((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 900) and ((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5)) and on(job,instance) (photo_geometry_remote_status_known{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 1) and on(job,instance) (photo_geometry_remote_verification_errors{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 0) and on(job,instance) (photo_geometry_compatibility_registry_known{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 1)))) >= 0) <= (sum(photo_geometry_sources{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",state=~\".*\"} and on(job,instance) ((photo_geometry_scope_fresh{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 1) and on(job,instance) (((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 120) and ((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5)) and on(job,instance) (((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 900) and ((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5))))))) or on() vector(-1)",
               "legendFormat": "photos",
               "refId": "A",
               "instant": true,
@@ -1228,7 +1219,7 @@ data:
           "links": [
             {
               "title": "Workload details",
-              "url": "/d/knowledge-index/knowledge-index?viewPanel=9108"
+              "url": "/d/knowledge-index/knowledge-index?viewPanel=9148"
             }
           ],
           "options": {
@@ -1242,12 +1233,12 @@ data:
             "colorMode": "value",
             "orientation": "vertical"
           },
-          "description": "Ready sources have a retained result for the selected profile. The cold-source rate counts distinct photos, including valid empty detections. These are photos processed, independent of pose count or pose accuracy. Counts expire with the worker/scope report."
+          "description": "Fleet coverage counts each current source/version once across the base and accepted remote profiles. The remainder includes every inventory source/version outside that union. Failures, rate and drain estimate use the selected base profile. The base-only history predates fleet observation. An absent fleet proof leaves a gap."
         },
         {
           "id": 9143,
           "type": "stat",
-          "title": "Completion",
+          "title": "Fleet completion",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
@@ -1260,7 +1251,7 @@ data:
           },
           "targets": [
             {
-              "expr": "(100 * ((sum(max by(state) (photo_geometry_sources{state=~\"ready\"}))) and on() ((max(photo_geometry_scope_fresh) == 1) and on() (((max(photo_geometry_worker_heartbeat_timestamp_seconds)) > time() - 120) and ((max(photo_geometry_worker_heartbeat_timestamp_seconds)) <= time() + 5)) and on() (((max(photo_geometry_snapshot_timestamp_seconds)) > time() - 120) and ((max(photo_geometry_snapshot_timestamp_seconds)) <= time() + 5)))) / (((sum(max by(state) (photo_geometry_sources{state=~\".*\"}))) and on() ((max(photo_geometry_scope_fresh) == 1) and on() (((max(photo_geometry_worker_heartbeat_timestamp_seconds)) > time() - 120) and ((max(photo_geometry_worker_heartbeat_timestamp_seconds)) <= time() + 5)) and on() (((max(photo_geometry_snapshot_timestamp_seconds)) > time() - 120) and ((max(photo_geometry_snapshot_timestamp_seconds)) <= time() + 5)))) > 0)) or on() vector(-1)",
+              "expr": "(100 * (((max(photo_geometry_fleet_unique_eligible_source_versions{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} and on(job,instance) ((photo_geometry_scope_fresh{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 1) and on(job,instance) (((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 120) and ((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5)) and on(job,instance) (((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 900) and ((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5)) and on(job,instance) (photo_geometry_remote_status_known{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 1) and on(job,instance) (photo_geometry_remote_verification_errors{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 0) and on(job,instance) (photo_geometry_compatibility_registry_known{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 1)))) >= 0) <= (sum(photo_geometry_sources{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",state=~\".*\"} and on(job,instance) ((photo_geometry_scope_fresh{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 1) and on(job,instance) (((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 120) and ((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5)) and on(job,instance) (((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 900) and ((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5)))))) / ((sum(photo_geometry_sources{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",state=~\".*\"} and on(job,instance) ((photo_geometry_scope_fresh{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 1) and on(job,instance) (((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 120) and ((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5)) and on(job,instance) (((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 900) and ((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5))))) > 0)) or on() vector(-1)",
               "legendFormat": "Photo body joints",
               "refId": "A",
               "instant": true,
@@ -1301,7 +1292,7 @@ data:
           "links": [
             {
               "title": "Workload details",
-              "url": "/d/knowledge-index/knowledge-index?viewPanel=9108"
+              "url": "/d/knowledge-index/knowledge-index?viewPanel=9148"
             }
           ],
           "options": {
@@ -1315,12 +1306,12 @@ data:
             "colorMode": "value",
             "orientation": "vertical"
           },
-          "description": "Ready sources have a retained result for the selected profile. The cold-source rate counts distinct photos, including valid empty detections. These are photos processed, independent of pose count or pose accuracy. Counts expire with the worker/scope report."
+          "description": "Fleet coverage counts each current source/version once across the base and accepted remote profiles. The remainder includes every inventory source/version outside that union. Failures, rate and drain estimate use the selected base profile. The base-only history predates fleet observation. An absent fleet proof leaves a gap."
         },
         {
           "id": 9144,
           "type": "stat",
-          "title": "Failed or withheld",
+          "title": "Base failed or unknown",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
@@ -1333,7 +1324,7 @@ data:
           },
           "targets": [
             {
-              "expr": "((sum(max by(state) (photo_geometry_sources{state=~\"failed|unknown\"}))) and on() ((max(photo_geometry_scope_fresh) == 1) and on() (((max(photo_geometry_worker_heartbeat_timestamp_seconds)) > time() - 120) and ((max(photo_geometry_worker_heartbeat_timestamp_seconds)) <= time() + 5)) and on() (((max(photo_geometry_snapshot_timestamp_seconds)) > time() - 120) and ((max(photo_geometry_snapshot_timestamp_seconds)) <= time() + 5)))) or on() vector(-1)",
+              "expr": "(sum(photo_geometry_sources{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",state=~\"failed|unknown\"} and on(job,instance) ((photo_geometry_scope_fresh{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 1) and on(job,instance) (((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 120) and ((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5)) and on(job,instance) (((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 900) and ((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5))))) or on() vector(-1)",
               "legendFormat": "photos",
               "refId": "A",
               "instant": true,
@@ -1374,7 +1365,7 @@ data:
           "links": [
             {
               "title": "Workload details",
-              "url": "/d/knowledge-index/knowledge-index?viewPanel=9108"
+              "url": "/d/knowledge-index/knowledge-index?viewPanel=9148"
             }
           ],
           "options": {
@@ -1388,12 +1379,12 @@ data:
             "colorMode": "value",
             "orientation": "vertical"
           },
-          "description": "Ready sources have a retained result for the selected profile. The cold-source rate counts distinct photos, including valid empty detections. These are photos processed, independent of pose count or pose accuracy. Counts expire with the worker/scope report."
+          "description": "Fleet coverage counts each current source/version once across the base and accepted remote profiles. The remainder includes every inventory source/version outside that union. Failures, rate and drain estimate use the selected base profile. The base-only history predates fleet observation. An absent fleet proof leaves a gap."
         },
         {
           "id": 9145,
           "type": "stat",
-          "title": "Drain estimate",
+          "title": "Base queue drain estimate",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
@@ -1406,7 +1397,7 @@ data:
           },
           "targets": [
             {
-              "expr": "((((sum(max by(state) (photo_geometry_sources{state=~\"pending|running\"}))) and on() ((max(photo_geometry_scope_fresh) == 1) and on() (((max(photo_geometry_worker_heartbeat_timestamp_seconds)) > time() - 120) and ((max(photo_geometry_worker_heartbeat_timestamp_seconds)) <= time() + 5)) and on() (((max(photo_geometry_snapshot_timestamp_seconds)) > time() - 120) and ((max(photo_geometry_snapshot_timestamp_seconds)) <= time() + 5)))) > 0) * 60 / (((max(photo_geometry_cold_unique_sources_per_second) * 60) and on() ((max(photo_geometry_scope_fresh) == 1) and on() (((max(photo_geometry_worker_heartbeat_timestamp_seconds)) > time() - 120) and ((max(photo_geometry_worker_heartbeat_timestamp_seconds)) <= time() + 5)) and on() (((max(photo_geometry_snapshot_timestamp_seconds)) > time() - 120) and ((max(photo_geometry_snapshot_timestamp_seconds)) <= time() + 5)))) > 0)) or on() vector(-1)",
+              "expr": "(((sum(photo_geometry_sources{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",state=~\"pending|running\"} and on(job,instance) ((photo_geometry_scope_fresh{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 1) and on(job,instance) (((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 120) and ((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5)) and on(job,instance) (((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 900) and ((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5))))) > 0) * 60 / ((max(photo_geometry_cold_unique_sources_per_second{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} and on(job,instance) ((photo_geometry_scope_fresh{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 1) and on(job,instance) (((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 120) and ((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5)) and on(job,instance) (((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 900) and ((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5))) and on(job,instance) (((photo_geometry_worker_heartbeat_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 120) and ((photo_geometry_worker_heartbeat_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5))) * 60) > 0)) or on() vector(-1)",
               "legendFormat": "Photo body joints",
               "refId": "A",
               "instant": true,
@@ -1447,7 +1438,7 @@ data:
           "links": [
             {
               "title": "Workload details",
-              "url": "/d/knowledge-index/knowledge-index?viewPanel=9108"
+              "url": "/d/knowledge-index/knowledge-index?viewPanel=9148"
             }
           ],
           "options": {
@@ -1461,7 +1452,7 @@ data:
             "colorMode": "value",
             "orientation": "vertical"
           },
-          "description": "Ready sources have a retained result for the selected profile. The cold-source rate counts distinct photos, including valid empty detections. These are photos processed, independent of pose count or pose accuracy. Counts expire with the worker/scope report."
+          "description": "Fleet coverage counts each current source/version once across the base and accepted remote profiles. The remainder includes every inventory source/version outside that union. Failures, rate and drain estimate use the selected base profile. The base-only history predates fleet observation. An absent fleet proof leaves a gap."
         },
         {
           "id": 9146,
@@ -1479,7 +1470,7 @@ data:
           },
           "targets": [
             {
-              "expr": "(time() - (max(photo_geometry_snapshot_timestamp_seconds))) or on() vector(-1)",
+              "expr": "(time() - (max(photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}))) or on() vector(-1)",
               "legendFormat": "Photo body joints",
               "refId": "A",
               "instant": true,
@@ -1520,7 +1511,7 @@ data:
           "links": [
             {
               "title": "Workload details",
-              "url": "/d/knowledge-index/knowledge-index?viewPanel=9108"
+              "url": "/d/knowledge-index/knowledge-index?viewPanel=9148"
             }
           ],
           "options": {
@@ -1534,12 +1525,12 @@ data:
             "colorMode": "value",
             "orientation": "vertical"
           },
-          "description": "Ready sources have a retained result for the selected profile. The cold-source rate counts distinct photos, including valid empty detections. These are photos processed, independent of pose count or pose accuracy. Counts expire with the worker/scope report."
+          "description": "Fleet coverage counts each current source/version once across the base and accepted remote profiles. The remainder includes every inventory source/version outside that union. Failures, rate and drain estimate use the selected base profile. The base-only history predates fleet observation. An absent fleet proof leaves a gap."
         },
         {
           "id": 9147,
           "type": "timeseries",
-          "title": "Useful outputs per minute",
+          "title": "Selected base \u00b7 newly processed photos per minute",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
@@ -1552,8 +1543,8 @@ data:
           },
           "targets": [
             {
-              "expr": "(max(photo_geometry_cold_unique_sources_per_second) * 60) and on() ((max(photo_geometry_scope_fresh) == 1) and on() (((max(photo_geometry_worker_heartbeat_timestamp_seconds)) > time() - 120) and ((max(photo_geometry_worker_heartbeat_timestamp_seconds)) <= time() + 5)) and on() (((max(photo_geometry_snapshot_timestamp_seconds)) > time() - 120) and ((max(photo_geometry_snapshot_timestamp_seconds)) <= time() + 5)))",
-              "legendFormat": "Photo geometry \u00b7 combined workers",
+              "expr": "max(photo_geometry_cold_unique_sources_per_second{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} and on(job,instance) ((photo_geometry_scope_fresh{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 1) and on(job,instance) (((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 120) and ((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5)) and on(job,instance) (((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 900) and ((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5))) and on(job,instance) (((photo_geometry_worker_heartbeat_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 120) and ((photo_geometry_worker_heartbeat_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5))) * 60",
+              "legendFormat": "Selected base profile",
               "refId": "A"
             }
           ],
@@ -1587,18 +1578,18 @@ data:
               "mode": "multi"
             }
           },
-          "description": "Ready sources have a retained result for the selected profile. The cold-source rate counts distinct photos, including valid empty detections. These are photos processed, independent of pose count or pose accuracy. Counts expire with the worker/scope report. No line means this stage has no eligible samples for the selected window.",
+          "description": "Fleet coverage counts each current source/version once across the base and accepted remote profiles. The remainder includes every inventory source/version outside that union. Failures, rate and drain estimate use the selected base profile. The base-only history predates fleet observation. An absent fleet proof leaves a gap. No line means this stage has no eligible samples for the selected window.",
           "links": [
             {
               "title": "Workload details",
-              "url": "/d/knowledge-index/knowledge-index?viewPanel=9108"
+              "url": "/d/knowledge-index/knowledge-index?viewPanel=9148"
             }
           ]
         },
         {
           "id": 9148,
           "type": "timeseries",
-          "title": "Cumulative output",
+          "title": "Processed photos \u00b7 fleet and selected base",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
@@ -1611,8 +1602,72 @@ data:
           },
           "targets": [
             {
-              "expr": "(sum(max by(state) (photo_geometry_sources{state=~\"ready\"}))) and on() ((max(photo_geometry_scope_fresh) == 1) and on() (((max(photo_geometry_worker_heartbeat_timestamp_seconds)) > time() - 120) and ((max(photo_geometry_worker_heartbeat_timestamp_seconds)) <= time() + 5)) and on() (((max(photo_geometry_snapshot_timestamp_seconds)) > time() - 120) and ((max(photo_geometry_snapshot_timestamp_seconds)) <= time() + 5)))",
-              "legendFormat": "Photo geometry \u00b7 combined workers",
+              "expr": "sum(photo_geometry_sources{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",state=~\"ready\"} and on(job,instance) ((photo_geometry_scope_fresh{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 1) and on(job,instance) (((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 120) and ((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5)) and on(job,instance) (((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 900) and ((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5))))",
+              "legendFormat": "Selected base profile",
+              "refId": "A"
+            },
+            {
+              "expr": "((max(photo_geometry_fleet_unique_eligible_source_versions{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} and on(job,instance) ((photo_geometry_scope_fresh{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 1) and on(job,instance) (((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 120) and ((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5)) and on(job,instance) (((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 900) and ((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5)) and on(job,instance) (photo_geometry_remote_status_known{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 1) and on(job,instance) (photo_geometry_remote_verification_errors{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 0) and on(job,instance) (photo_geometry_compatibility_registry_known{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 1)))) >= 0) <= (sum(photo_geometry_sources{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",state=~\".*\"} and on(job,instance) ((photo_geometry_scope_fresh{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 1) and on(job,instance) (((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 120) and ((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5)) and on(job,instance) (((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 900) and ((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5)))))",
+              "legendFormat": "Accepted fleet union \u00b7 unique source/versions",
+              "refId": "B"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "suffix: photos",
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  }
+                ]
+              },
+              "color": {
+                "mode": "palette-classic"
+              },
+              "custom": {
+                "spanNulls": false
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi"
+            }
+          },
+          "description": "Fleet coverage counts each current source/version once across the base and accepted remote profiles. The remainder includes every inventory source/version outside that union. Failures, rate and drain estimate use the selected base profile. The base-only history predates fleet observation. An absent fleet proof leaves a gap. No line means this stage has no eligible samples for the selected window.",
+          "links": [
+            {
+              "title": "Workload details",
+              "url": "/d/knowledge-index/knowledge-index?viewPanel=9148"
+            }
+          ]
+        },
+        {
+          "id": 9149,
+          "type": "timeseries",
+          "title": "Verified remote outputs by source node and profile",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "h": 8,
+            "w": 12,
+            "x": 0,
+            "y": 39
+          },
+          "targets": [
+            {
+              "expr": "label_replace((photo_geometry_remote_verified_outputs{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} and on(job,instance) ((photo_geometry_scope_fresh{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 1) and on(job,instance) (((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 120) and ((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5)) and on(job,instance) (((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 900) and ((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5))) and on(job,instance) (photo_geometry_remote_status_known{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 1) and on(job,instance) (photo_geometry_remote_verification_errors{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 0)), \"profile_short\",\"$1\",\"profile\",\"(.{8}).*\")",
+              "legendFormat": "{{backend}} \u00b7 {{compatibility}} \u00b7 {{profile_short}}",
               "refId": "A"
             }
           ],
@@ -1646,13 +1701,107 @@ data:
               "mode": "multi"
             }
           },
-          "description": "Ready sources have a retained result for the selected profile. The cold-source rate counts distinct photos, including valid empty detections. These are photos processed, independent of pose count or pose accuracy. Counts expire with the worker/scope report. No line means this stage has no eligible samples for the selected window.",
+          "description": "Each line counts verified source/versions for its node and profile. The same source can occur on more than one line. Fleet coverage uses the deduplicated accepted union.",
           "links": [
             {
               "title": "Workload details",
-              "url": "/d/knowledge-index/knowledge-index?viewPanel=9108"
+              "url": "/d/knowledge-index/knowledge-index?viewPanel=9148"
             }
           ]
+        },
+        {
+          "id": 9150,
+          "type": "stat",
+          "title": "Fleet accounting \u00b7 current inventory",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "h": 5,
+            "w": 12,
+            "x": 12,
+            "y": 39
+          },
+          "targets": [
+            {
+              "expr": "(sum(photo_geometry_sources{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",state=~\".*\"} and on(job,instance) ((photo_geometry_scope_fresh{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 1) and on(job,instance) (((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 120) and ((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5)) and on(job,instance) (((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 900) and ((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5))))) or on() vector(-1)",
+              "legendFormat": "Inventory \u00b7 source/versions",
+              "refId": "A",
+              "instant": true,
+              "range": false
+            },
+            {
+              "expr": "(sum(photo_geometry_sources{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",state=~\"ready\"} and on(job,instance) ((photo_geometry_scope_fresh{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 1) and on(job,instance) (((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 120) and ((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5)) and on(job,instance) (((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 900) and ((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5))))) or on() vector(-1)",
+              "legendFormat": "Selected base \u00b7 ready",
+              "refId": "B",
+              "instant": true,
+              "range": false
+            },
+            {
+              "expr": "(((max(photo_geometry_fleet_unique_eligible_source_versions{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} and on(job,instance) ((photo_geometry_scope_fresh{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 1) and on(job,instance) (((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 120) and ((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5)) and on(job,instance) (((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 900) and ((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5)) and on(job,instance) (photo_geometry_remote_status_known{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 1) and on(job,instance) (photo_geometry_remote_verification_errors{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 0) and on(job,instance) (photo_geometry_compatibility_registry_known{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 1)))) >= 0) <= (sum(photo_geometry_sources{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",state=~\".*\"} and on(job,instance) ((photo_geometry_scope_fresh{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 1) and on(job,instance) (((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 120) and ((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5)) and on(job,instance) (((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 900) and ((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5)))))) or on() vector(-1)",
+              "legendFormat": "Fleet \u00b7 accepted unique",
+              "refId": "C",
+              "instant": true,
+              "range": false
+            },
+            {
+              "expr": "(max(photo_geometry_fleet_overlapping_source_versions{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} and on(job,instance) ((photo_geometry_scope_fresh{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 1) and on(job,instance) (((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 120) and ((photo_geometry_snapshot_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5)) and on(job,instance) (((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) > time() - 900) and ((photo_geometry_inventory_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) <= time() + 5)) and on(job,instance) (photo_geometry_remote_status_known{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 1) and on(job,instance) (photo_geometry_remote_verification_errors{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 0) and on(job,instance) (photo_geometry_compatibility_registry_known{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"} == 1)))) or on() vector(-1)",
+              "legendFormat": "Overlap \u00b7 source/versions",
+              "refId": "D",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "locale",
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  }
+                ]
+              },
+              "color": {
+                "mode": "palette-classic"
+              },
+              "decimals": 0,
+              "noValue": "Unavailable",
+              "mappings": [
+                {
+                  "type": "value",
+                  "options": {
+                    "-1": {
+                      "text": "Unavailable",
+                      "color": "text"
+                    }
+                  }
+                }
+              ]
+            },
+            "overrides": []
+          },
+          "links": [
+            {
+              "title": "Workload details",
+              "url": "/d/knowledge-index/knowledge-index?viewPanel=9148"
+            }
+          ],
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            },
+            "graphMode": "none",
+            "textMode": "value_and_name",
+            "colorMode": "value",
+            "orientation": "vertical"
+          },
+          "description": "Overlap counts source/versions credited by multiple accepted contributors. Unknown remote proof withholds the union and overlap. The base and inventory remain independently observable."
         },
         {
           "id": 9152,
@@ -1663,7 +1812,7 @@ data:
             "h": 1,
             "w": 24,
             "x": 0,
-            "y": 39
+            "y": 47
           },
           "panels": []
         },
@@ -1679,7 +1828,7 @@ data:
             "h": 5,
             "w": 4,
             "x": 0,
-            "y": 40
+            "y": 48
           },
           "targets": [
             {
@@ -1752,7 +1901,7 @@ data:
             "h": 5,
             "w": 4,
             "x": 4,
-            "y": 40
+            "y": 48
           },
           "targets": [
             {
@@ -1825,7 +1974,7 @@ data:
             "h": 5,
             "w": 4,
             "x": 8,
-            "y": 40
+            "y": 48
           },
           "targets": [
             {
@@ -1898,7 +2047,7 @@ data:
             "h": 5,
             "w": 4,
             "x": 12,
-            "y": 40
+            "y": 48
           },
           "targets": [
             {
@@ -1971,7 +2120,7 @@ data:
             "h": 5,
             "w": 4,
             "x": 16,
-            "y": 40
+            "y": 48
           },
           "targets": [
             {
@@ -2044,7 +2193,7 @@ data:
             "h": 5,
             "w": 4,
             "x": 20,
-            "y": 40
+            "y": 48
           },
           "targets": [
             {
@@ -2117,7 +2266,7 @@ data:
             "h": 8,
             "w": 12,
             "x": 0,
-            "y": 45
+            "y": 53
           },
           "targets": [
             {
@@ -2176,7 +2325,7 @@ data:
             "h": 8,
             "w": 12,
             "x": 12,
-            "y": 45
+            "y": 53
           },
           "targets": [
             {
@@ -2232,7 +2381,7 @@ data:
             "h": 1,
             "w": 24,
             "x": 0,
-            "y": 53
+            "y": 61
           },
           "panels": [
             {
@@ -2247,7 +2396,7 @@ data:
                 "h": 5,
                 "w": 4,
                 "x": 0,
-                "y": 54
+                "y": 62
               },
               "targets": [
                 {
@@ -2320,7 +2469,7 @@ data:
                 "h": 5,
                 "w": 4,
                 "x": 4,
-                "y": 54
+                "y": 62
               },
               "targets": [
                 {
@@ -2393,7 +2542,7 @@ data:
                 "h": 5,
                 "w": 4,
                 "x": 8,
-                "y": 54
+                "y": 62
               },
               "targets": [
                 {
@@ -2466,7 +2615,7 @@ data:
                 "h": 5,
                 "w": 4,
                 "x": 12,
-                "y": 54
+                "y": 62
               },
               "targets": [
                 {
@@ -2539,7 +2688,7 @@ data:
                 "h": 5,
                 "w": 4,
                 "x": 16,
-                "y": 54
+                "y": 62
               },
               "targets": [
                 {
@@ -2612,7 +2761,7 @@ data:
                 "h": 5,
                 "w": 4,
                 "x": 20,
-                "y": 54
+                "y": 62
               },
               "targets": [
                 {
@@ -2685,7 +2834,7 @@ data:
                 "h": 8,
                 "w": 12,
                 "x": 0,
-                "y": 59
+                "y": 67
               },
               "targets": [
                 {
@@ -2744,7 +2893,7 @@ data:
                 "h": 8,
                 "w": 12,
                 "x": 12,
-                "y": 59
+                "y": 67
               },
               "targets": [
                 {
@@ -2802,7 +2951,7 @@ data:
             "h": 1,
             "w": 24,
             "x": 0,
-            "y": 54
+            "y": 62
           },
           "panels": [
             {
@@ -2817,7 +2966,7 @@ data:
                 "h": 5,
                 "w": 4,
                 "x": 0,
-                "y": 55
+                "y": 63
               },
               "targets": [
                 {
@@ -2890,7 +3039,7 @@ data:
                 "h": 5,
                 "w": 4,
                 "x": 4,
-                "y": 55
+                "y": 63
               },
               "targets": [
                 {
@@ -2963,7 +3112,7 @@ data:
                 "h": 5,
                 "w": 4,
                 "x": 8,
-                "y": 55
+                "y": 63
               },
               "targets": [
                 {
@@ -3036,7 +3185,7 @@ data:
                 "h": 5,
                 "w": 4,
                 "x": 12,
-                "y": 55
+                "y": 63
               },
               "targets": [
                 {
@@ -3109,7 +3258,7 @@ data:
                 "h": 5,
                 "w": 4,
                 "x": 16,
-                "y": 55
+                "y": 63
               },
               "targets": [
                 {
@@ -3182,7 +3331,7 @@ data:
                 "h": 5,
                 "w": 4,
                 "x": 20,
-                "y": 55
+                "y": 63
               },
               "targets": [
                 {
@@ -3255,7 +3404,7 @@ data:
                 "h": 8,
                 "w": 12,
                 "x": 0,
-                "y": 60
+                "y": 68
               },
               "targets": [
                 {
@@ -3314,7 +3463,7 @@ data:
                 "h": 8,
                 "w": 12,
                 "x": 12,
-                "y": 60
+                "y": 68
               },
               "targets": [
                 {
@@ -3372,7 +3521,7 @@ data:
             "h": 1,
             "w": 24,
             "x": 0,
-            "y": 55
+            "y": 63
           },
           "panels": [
             {
@@ -3387,7 +3536,7 @@ data:
                 "h": 5,
                 "w": 4,
                 "x": 0,
-                "y": 56
+                "y": 64
               },
               "targets": [
                 {
@@ -3460,7 +3609,7 @@ data:
                 "h": 5,
                 "w": 4,
                 "x": 4,
-                "y": 56
+                "y": 64
               },
               "targets": [
                 {
@@ -3533,7 +3682,7 @@ data:
                 "h": 5,
                 "w": 4,
                 "x": 8,
-                "y": 56
+                "y": 64
               },
               "targets": [
                 {
@@ -3606,7 +3755,7 @@ data:
                 "h": 5,
                 "w": 4,
                 "x": 12,
-                "y": 56
+                "y": 64
               },
               "targets": [
                 {
@@ -3679,7 +3828,7 @@ data:
                 "h": 5,
                 "w": 4,
                 "x": 16,
-                "y": 56
+                "y": 64
               },
               "targets": [
                 {
@@ -3752,7 +3901,7 @@ data:
                 "h": 5,
                 "w": 4,
                 "x": 20,
-                "y": 56
+                "y": 64
               },
               "targets": [
                 {
@@ -3825,7 +3974,7 @@ data:
                 "h": 8,
                 "w": 12,
                 "x": 0,
-                "y": 61
+                "y": 69
               },
               "targets": [
                 {
@@ -3884,7 +4033,7 @@ data:
                 "h": 8,
                 "w": 12,
                 "x": 12,
-                "y": 61
+                "y": 69
               },
               "targets": [
                 {
@@ -3942,7 +4091,7 @@ data:
             "h": 1,
             "w": 24,
             "x": 0,
-            "y": 56
+            "y": 64
           },
           "panels": [
             {
@@ -3957,7 +4106,7 @@ data:
                 "h": 5,
                 "w": 4,
                 "x": 0,
-                "y": 57
+                "y": 65
               },
               "targets": [
                 {
@@ -4030,7 +4179,7 @@ data:
                 "h": 5,
                 "w": 4,
                 "x": 4,
-                "y": 57
+                "y": 65
               },
               "targets": [
                 {
@@ -4103,7 +4252,7 @@ data:
                 "h": 5,
                 "w": 4,
                 "x": 8,
-                "y": 57
+                "y": 65
               },
               "targets": [
                 {
@@ -4176,7 +4325,7 @@ data:
                 "h": 5,
                 "w": 4,
                 "x": 12,
-                "y": 57
+                "y": 65
               },
               "targets": [
                 {
@@ -4249,7 +4398,7 @@ data:
                 "h": 5,
                 "w": 4,
                 "x": 16,
-                "y": 57
+                "y": 65
               },
               "targets": [
                 {
@@ -4322,7 +4471,7 @@ data:
                 "h": 5,
                 "w": 4,
                 "x": 20,
-                "y": 57
+                "y": 65
               },
               "targets": [
                 {
@@ -4395,7 +4544,7 @@ data:
                 "h": 8,
                 "w": 12,
                 "x": 0,
-                "y": 62
+                "y": 70
               },
               "targets": [
                 {
@@ -4454,7 +4603,7 @@ data:
                 "h": 8,
                 "w": 12,
                 "x": 12,
-                "y": 62
+                "y": 70
               },
               "targets": [
                 {
@@ -4512,7 +4661,7 @@ data:
             "h": 1,
             "w": 24,
             "x": 0,
-            "y": 57
+            "y": 65
           },
           "panels": [
             {
@@ -4527,7 +4676,7 @@ data:
                 "h": 5,
                 "w": 4,
                 "x": 0,
-                "y": 58
+                "y": 66
               },
               "targets": [
                 {
@@ -4600,7 +4749,7 @@ data:
                 "h": 5,
                 "w": 4,
                 "x": 4,
-                "y": 58
+                "y": 66
               },
               "targets": [
                 {
@@ -4673,7 +4822,7 @@ data:
                 "h": 5,
                 "w": 4,
                 "x": 8,
-                "y": 58
+                "y": 66
               },
               "targets": [
                 {
@@ -4746,7 +4895,7 @@ data:
                 "h": 5,
                 "w": 4,
                 "x": 12,
-                "y": 58
+                "y": 66
               },
               "targets": [
                 {
@@ -4819,7 +4968,7 @@ data:
                 "h": 5,
                 "w": 4,
                 "x": 16,
-                "y": 58
+                "y": 66
               },
               "targets": [
                 {
@@ -4892,7 +5041,7 @@ data:
                 "h": 5,
                 "w": 4,
                 "x": 20,
-                "y": 58
+                "y": 66
               },
               "targets": [
                 {
@@ -4965,7 +5114,7 @@ data:
                 "h": 8,
                 "w": 12,
                 "x": 0,
-                "y": 63
+                "y": 71
               },
               "targets": [
                 {
@@ -5024,7 +5173,7 @@ data:
                 "h": 8,
                 "w": 12,
                 "x": 12,
-                "y": 63
+                "y": 71
               },
               "targets": [
                 {
@@ -5082,7 +5231,7 @@ data:
             "h": 1,
             "w": 24,
             "x": 0,
-            "y": 58
+            "y": 66
           },
           "panels": [
             {
@@ -5097,7 +5246,7 @@ data:
                 "h": 5,
                 "w": 4,
                 "x": 0,
-                "y": 59
+                "y": 67
               },
               "targets": [
                 {
@@ -5170,7 +5319,7 @@ data:
                 "h": 5,
                 "w": 4,
                 "x": 4,
-                "y": 59
+                "y": 67
               },
               "targets": [
                 {
@@ -5243,7 +5392,7 @@ data:
                 "h": 5,
                 "w": 4,
                 "x": 8,
-                "y": 59
+                "y": 67
               },
               "targets": [
                 {
@@ -5316,7 +5465,7 @@ data:
                 "h": 5,
                 "w": 4,
                 "x": 12,
-                "y": 59
+                "y": 67
               },
               "targets": [
                 {
@@ -5389,7 +5538,7 @@ data:
                 "h": 5,
                 "w": 4,
                 "x": 16,
-                "y": 59
+                "y": 67
               },
               "targets": [
                 {
@@ -5462,7 +5611,7 @@ data:
                 "h": 5,
                 "w": 4,
                 "x": 20,
-                "y": 59
+                "y": 67
               },
               "targets": [
                 {
@@ -5535,7 +5684,7 @@ data:
                 "h": 8,
                 "w": 12,
                 "x": 0,
-                "y": 64
+                "y": 72
               },
               "targets": [
                 {
@@ -5594,7 +5743,7 @@ data:
                 "h": 8,
                 "w": 12,
                 "x": 12,
-                "y": 64
+                "y": 72
               },
               "targets": [
                 {
@@ -5652,7 +5801,7 @@ data:
             "h": 1,
             "w": 24,
             "x": 0,
-            "y": 59
+            "y": 67
           },
           "panels": [
             {
@@ -5667,7 +5816,7 @@ data:
                 "h": 5,
                 "w": 4,
                 "x": 0,
-                "y": 60
+                "y": 68
               },
               "targets": [
                 {
@@ -5740,7 +5889,7 @@ data:
                 "h": 5,
                 "w": 4,
                 "x": 4,
-                "y": 60
+                "y": 68
               },
               "targets": [
                 {
@@ -5813,7 +5962,7 @@ data:
                 "h": 5,
                 "w": 4,
                 "x": 8,
-                "y": 60
+                "y": 68
               },
               "targets": [
                 {
@@ -5886,7 +6035,7 @@ data:
                 "h": 5,
                 "w": 4,
                 "x": 12,
-                "y": 60
+                "y": 68
               },
               "targets": [
                 {
@@ -5959,7 +6108,7 @@ data:
                 "h": 5,
                 "w": 4,
                 "x": 16,
-                "y": 60
+                "y": 68
               },
               "targets": [
                 {
@@ -6032,7 +6181,7 @@ data:
                 "h": 5,
                 "w": 4,
                 "x": 20,
-                "y": 60
+                "y": 68
               },
               "targets": [
                 {
@@ -6105,7 +6254,7 @@ data:
                 "h": 8,
                 "w": 12,
                 "x": 0,
-                "y": 65
+                "y": 73
               },
               "targets": [
                 {
@@ -6164,7 +6313,7 @@ data:
                 "h": 8,
                 "w": 12,
                 "x": 12,
-                "y": 65
+                "y": 73
               },
               "targets": [
                 {
@@ -6222,7 +6371,7 @@ data:
             "h": 1,
             "w": 24,
             "x": 0,
-            "y": 60
+            "y": 68
           },
           "panels": [
             {
@@ -6237,7 +6386,7 @@ data:
                 "h": 5,
                 "w": 4,
                 "x": 0,
-                "y": 61
+                "y": 69
               },
               "targets": [
                 {
@@ -6310,7 +6459,7 @@ data:
                 "h": 5,
                 "w": 4,
                 "x": 4,
-                "y": 61
+                "y": 69
               },
               "targets": [
                 {
@@ -6383,7 +6532,7 @@ data:
                 "h": 5,
                 "w": 4,
                 "x": 8,
-                "y": 61
+                "y": 69
               },
               "targets": [
                 {
@@ -6456,7 +6605,7 @@ data:
                 "h": 5,
                 "w": 4,
                 "x": 12,
-                "y": 61
+                "y": 69
               },
               "targets": [
                 {
@@ -6529,7 +6678,7 @@ data:
                 "h": 5,
                 "w": 4,
                 "x": 16,
-                "y": 61
+                "y": 69
               },
               "targets": [
                 {
@@ -6602,7 +6751,7 @@ data:
                 "h": 5,
                 "w": 4,
                 "x": 20,
-                "y": 61
+                "y": 69
               },
               "targets": [
                 {
@@ -6675,7 +6824,7 @@ data:
                 "h": 8,
                 "w": 12,
                 "x": 0,
-                "y": 66
+                "y": 74
               },
               "targets": [
                 {
@@ -6734,7 +6883,7 @@ data:
                 "h": 8,
                 "w": 12,
                 "x": 12,
-                "y": 66
+                "y": 74
               },
               "targets": [
                 {
@@ -6792,7 +6941,7 @@ data:
             "h": 1,
             "w": 24,
             "x": 0,
-            "y": 61
+            "y": 69
           },
           "panels": [
             {
@@ -6807,7 +6956,7 @@ data:
                 "h": 5,
                 "w": 4,
                 "x": 0,
-                "y": 62
+                "y": 70
               },
               "targets": [
                 {
@@ -6880,7 +7029,7 @@ data:
                 "h": 5,
                 "w": 4,
                 "x": 4,
-                "y": 62
+                "y": 70
               },
               "targets": [
                 {
@@ -6953,7 +7102,7 @@ data:
                 "h": 5,
                 "w": 4,
                 "x": 8,
-                "y": 62
+                "y": 70
               },
               "targets": [
                 {
@@ -7026,7 +7175,7 @@ data:
                 "h": 5,
                 "w": 4,
                 "x": 12,
-                "y": 62
+                "y": 70
               },
               "targets": [
                 {
@@ -7099,7 +7248,7 @@ data:
                 "h": 5,
                 "w": 4,
                 "x": 16,
-                "y": 62
+                "y": 70
               },
               "targets": [
                 {
@@ -7172,7 +7321,7 @@ data:
                 "h": 5,
                 "w": 4,
                 "x": 20,
-                "y": 62
+                "y": 70
               },
               "targets": [
                 {
@@ -7245,7 +7394,7 @@ data:
                 "h": 8,
                 "w": 12,
                 "x": 0,
-                "y": 67
+                "y": 75
               },
               "targets": [
                 {
@@ -7304,7 +7453,7 @@ data:
                 "h": 8,
                 "w": 12,
                 "x": 12,
-                "y": 67
+                "y": 75
               },
               "targets": [
                 {
@@ -7362,7 +7511,7 @@ data:
             "h": 1,
             "w": 24,
             "x": 0,
-            "y": 62
+            "y": 70
           },
           "panels": []
         },
@@ -7378,7 +7527,7 @@ data:
             "h": 6,
             "w": 4,
             "x": 0,
-            "y": 63
+            "y": 71
           },
           "targets": [
             {
@@ -7464,7 +7613,7 @@ data:
             "h": 6,
             "w": 4,
             "x": 4,
-            "y": 63
+            "y": 71
           },
           "targets": [
             {
@@ -7550,7 +7699,7 @@ data:
             "h": 6,
             "w": 4,
             "x": 8,
-            "y": 63
+            "y": 71
           },
           "targets": [
             {
@@ -7636,7 +7785,7 @@ data:
             "h": 6,
             "w": 4,
             "x": 12,
-            "y": 63
+            "y": 71
           },
           "targets": [
             {
@@ -7722,7 +7871,7 @@ data:
             "h": 6,
             "w": 4,
             "x": 16,
-            "y": 63
+            "y": 71
           },
           "targets": [
             {
@@ -7831,7 +7980,7 @@ data:
             "h": 6,
             "w": 4,
             "x": 20,
-            "y": 63
+            "y": 71
           },
           "targets": [
             {
@@ -7925,7 +8074,7 @@ data:
             "h": 8,
             "w": 12,
             "x": 0,
-            "y": 69
+            "y": 77
           },
           "targets": [
             {
@@ -8016,7 +8165,7 @@ data:
             "h": 8,
             "w": 12,
             "x": 12,
-            "y": 69
+            "y": 77
           },
           "targets": [
             {
@@ -8096,7 +8245,7 @@ data:
             "h": 4,
             "w": 24,
             "x": 0,
-            "y": 77
+            "y": 85
           },
           "targets": [],
           "fieldConfig": {
@@ -8164,7 +8313,7 @@ data:
             "h": 5,
             "w": 8,
             "x": 0,
-            "y": 81
+            "y": 89
           },
           "targets": [
             {
@@ -8301,7 +8450,7 @@ data:
             "h": 5,
             "w": 8,
             "x": 8,
-            "y": 81
+            "y": 89
           },
           "targets": [
             {
@@ -8399,7 +8548,7 @@ data:
             "h": 5,
             "w": 8,
             "x": 16,
-            "y": 81
+            "y": 89
           },
           "targets": [
             {
@@ -8497,7 +8646,7 @@ data:
             "h": 5,
             "w": 12,
             "x": 0,
-            "y": 86
+            "y": 94
           },
           "targets": [
             {
@@ -8581,7 +8730,7 @@ data:
             "h": 5,
             "w": 12,
             "x": 12,
-            "y": 86
+            "y": 94
           },
           "targets": [
             {
@@ -8662,7 +8811,7 @@ data:
             "h": 1,
             "w": 24,
             "x": 0,
-            "y": 91
+            "y": 99
           },
           "panels": []
         },
@@ -8678,7 +8827,7 @@ data:
             "h": 4,
             "w": 5,
             "x": 0,
-            "y": 92
+            "y": 100
           },
           "targets": [
             {
@@ -8730,7 +8879,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 5,
-            "y": 92
+            "y": 100
           },
           "targets": [
             {
@@ -8782,7 +8931,7 @@ data:
             "h": 4,
             "w": 5,
             "x": 9,
-            "y": 92
+            "y": 100
           },
           "targets": [
             {
@@ -8833,7 +8982,7 @@ data:
             "h": 4,
             "w": 5,
             "x": 14,
-            "y": 92
+            "y": 100
           },
           "targets": [
             {
@@ -8884,7 +9033,7 @@ data:
             "h": 4,
             "w": 5,
             "x": 19,
-            "y": 92
+            "y": 100
           },
           "targets": [
             {
@@ -8939,7 +9088,7 @@ data:
             "h": 7,
             "w": 12,
             "x": 0,
-            "y": 96
+            "y": 104
           },
           "targets": [
             {
@@ -8989,7 +9138,7 @@ data:
             "h": 7,
             "w": 12,
             "x": 12,
-            "y": 96
+            "y": 104
           },
           "targets": [
             {
@@ -9089,7 +9238,7 @@ data:
             "h": 15,
             "w": 24,
             "x": 0,
-            "y": 103
+            "y": 111
           },
           "targets": [],
           "fieldConfig": {
@@ -9127,7 +9276,7 @@ data:
             "h": 4,
             "w": 6,
             "x": 0,
-            "y": 118
+            "y": 126
           },
           "targets": [
             {
@@ -9179,7 +9328,7 @@ data:
             "h": 4,
             "w": 6,
             "x": 6,
-            "y": 118
+            "y": 126
           },
           "targets": [
             {
@@ -9231,7 +9380,7 @@ data:
             "h": 4,
             "w": 6,
             "x": 12,
-            "y": 118
+            "y": 126
           },
           "targets": [
             {
@@ -9287,7 +9436,7 @@ data:
             "h": 4,
             "w": 6,
             "x": 18,
-            "y": 118
+            "y": 126
           },
           "targets": [
             {
@@ -9339,7 +9488,7 @@ data:
             "h": 1,
             "w": 24,
             "x": 0,
-            "y": 122
+            "y": 130
           },
           "panels": []
         },
@@ -9355,7 +9504,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 0,
-            "y": 123
+            "y": 131
           },
           "targets": [
             {
@@ -9417,7 +9566,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 4,
-            "y": 123
+            "y": 131
           },
           "targets": [
             {
@@ -9478,7 +9627,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 8,
-            "y": 123
+            "y": 131
           },
           "targets": [
             {
@@ -9541,7 +9690,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 12,
-            "y": 123
+            "y": 131
           },
           "targets": [
             {
@@ -9602,7 +9751,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 16,
-            "y": 123
+            "y": 131
           },
           "targets": [
             {
@@ -9664,7 +9813,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 20,
-            "y": 123
+            "y": 131
           },
           "targets": [
             {
@@ -9733,7 +9882,7 @@ data:
             "h": 7,
             "w": 12,
             "x": 0,
-            "y": 127
+            "y": 135
           },
           "targets": [
             {
@@ -9809,7 +9958,7 @@ data:
             "h": 7,
             "w": 12,
             "x": 12,
-            "y": 127
+            "y": 135
           },
           "targets": [
             {
@@ -9884,7 +10033,7 @@ data:
             "h": 7,
             "w": 12,
             "x": 0,
-            "y": 134
+            "y": 142
           },
           "targets": [
             {
@@ -9966,7 +10115,7 @@ data:
             "h": 7,
             "w": 12,
             "x": 12,
-            "y": 134
+            "y": 142
           },
           "targets": [
             {
@@ -10048,7 +10197,7 @@ data:
             "h": 6,
             "w": 12,
             "x": 0,
-            "y": 141
+            "y": 149
           },
           "targets": [
             {
@@ -10109,7 +10258,7 @@ data:
             "h": 6,
             "w": 12,
             "x": 12,
-            "y": 141
+            "y": 149
           },
           "targets": [
             {
@@ -10170,7 +10319,7 @@ data:
             "h": 8,
             "w": 24,
             "x": 0,
-            "y": 147
+            "y": 155
           },
           "targets": [],
           "fieldConfig": {
@@ -10208,7 +10357,7 @@ data:
             "h": 7,
             "w": 24,
             "x": 0,
-            "y": 155
+            "y": 163
           },
           "targets": [
             {
@@ -10283,7 +10432,7 @@ data:
             "h": 7,
             "w": 24,
             "x": 0,
-            "y": 162
+            "y": 170
           },
           "targets": [
             {
@@ -10389,7 +10538,7 @@ data:
             "h": 7,
             "w": 24,
             "x": 0,
-            "y": 169
+            "y": 177
           },
           "targets": [
             {
@@ -10495,7 +10644,7 @@ data:
             "h": 7,
             "w": 24,
             "x": 0,
-            "y": 176
+            "y": 184
           },
           "targets": [
             {
@@ -10601,7 +10750,7 @@ data:
             "h": 9,
             "w": 24,
             "x": 0,
-            "y": 183
+            "y": 191
           },
           "targets": [],
           "fieldConfig": {
@@ -10639,7 +10788,7 @@ data:
             "h": 11,
             "w": 24,
             "x": 0,
-            "y": 192
+            "y": 200
           },
           "targets": [],
           "fieldConfig": {
@@ -10677,7 +10826,7 @@ data:
             "h": 11,
             "w": 24,
             "x": 0,
-            "y": 203
+            "y": 211
           },
           "targets": [],
           "fieldConfig": {
@@ -10715,7 +10864,7 @@ data:
             "h": 11,
             "w": 24,
             "x": 0,
-            "y": 214
+            "y": 222
           },
           "targets": [],
           "fieldConfig": {
@@ -10753,7 +10902,7 @@ data:
             "h": 7,
             "w": 12,
             "x": 0,
-            "y": 225
+            "y": 233
           },
           "targets": [
             {
@@ -10811,7 +10960,7 @@ data:
             "h": 7,
             "w": 12,
             "x": 12,
-            "y": 225
+            "y": 233
           },
           "targets": [
             {
@@ -10870,7 +11019,7 @@ data:
             "h": 7,
             "w": 24,
             "x": 0,
-            "y": 232
+            "y": 240
           },
           "targets": [
             {
@@ -10926,7 +11075,7 @@ data:
             "h": 1,
             "w": 24,
             "x": 0,
-            "y": 239
+            "y": 247
           },
           "panels": []
         },
@@ -10942,7 +11091,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 0,
-            "y": 240
+            "y": 248
           },
           "targets": [
             {
@@ -10996,7 +11145,7 @@ data:
             "h": 4,
             "w": 5,
             "x": 4,
-            "y": 240
+            "y": 248
           },
           "targets": [
             {
@@ -11050,7 +11199,7 @@ data:
             "h": 4,
             "w": 5,
             "x": 9,
-            "y": 240
+            "y": 248
           },
           "targets": [
             {
@@ -11115,7 +11264,7 @@ data:
             "h": 4,
             "w": 5,
             "x": 14,
-            "y": 240
+            "y": 248
           },
           "targets": [
             {
@@ -11179,7 +11328,7 @@ data:
             "h": 4,
             "w": 5,
             "x": 19,
-            "y": 240
+            "y": 248
           },
           "targets": [
             {
@@ -11233,7 +11382,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 0,
-            "y": 244
+            "y": 252
           },
           "targets": [
             {
@@ -11286,7 +11435,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 4,
-            "y": 244
+            "y": 252
           },
           "targets": [
             {
@@ -11339,7 +11488,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 8,
-            "y": 244
+            "y": 252
           },
           "targets": [
             {
@@ -11396,7 +11545,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 12,
-            "y": 244
+            "y": 252
           },
           "targets": [
             {
@@ -11449,7 +11598,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 16,
-            "y": 244
+            "y": 252
           },
           "targets": [
             {
@@ -11502,7 +11651,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 20,
-            "y": 244
+            "y": 252
           },
           "targets": [
             {
@@ -11571,7 +11720,7 @@ data:
             "h": 7,
             "w": 12,
             "x": 0,
-            "y": 248
+            "y": 256
           },
           "targets": [
             {
@@ -11639,7 +11788,7 @@ data:
             "h": 7,
             "w": 12,
             "x": 12,
-            "y": 248
+            "y": 256
           },
           "targets": [
             {
@@ -11698,7 +11847,7 @@ data:
             "h": 4,
             "w": 8,
             "x": 0,
-            "y": 255
+            "y": 263
           },
           "targets": [
             {
@@ -11766,7 +11915,7 @@ data:
             "h": 4,
             "w": 8,
             "x": 8,
-            "y": 255
+            "y": 263
           },
           "targets": [
             {
@@ -11820,7 +11969,7 @@ data:
             "h": 4,
             "w": 8,
             "x": 16,
-            "y": 255
+            "y": 263
           },
           "targets": [
             {
@@ -11874,7 +12023,7 @@ data:
             "h": 7,
             "w": 24,
             "x": 0,
-            "y": 259
+            "y": 267
           },
           "targets": [
             {
@@ -11934,7 +12083,7 @@ data:
             "h": 1,
             "w": 24,
             "x": 0,
-            "y": 267
+            "y": 275
           },
           "panels": []
         },
@@ -11950,7 +12099,7 @@ data:
             "h": 4,
             "w": 24,
             "x": 0,
-            "y": 273
+            "y": 281
           },
           "targets": [],
           "fieldConfig": {
@@ -11988,7 +12137,7 @@ data:
             "h": 8,
             "w": 12,
             "x": 0,
-            "y": 277
+            "y": 285
           },
           "targets": [
             {
@@ -12050,7 +12199,7 @@ data:
             "h": 8,
             "w": 12,
             "x": 12,
-            "y": 277
+            "y": 285
           },
           "targets": [
             {
@@ -12112,7 +12261,7 @@ data:
             "h": 4,
             "w": 6,
             "x": 0,
-            "y": 285
+            "y": 293
           },
           "targets": [
             {
@@ -12163,7 +12312,7 @@ data:
             "h": 4,
             "w": 6,
             "x": 6,
-            "y": 285
+            "y": 293
           },
           "targets": [
             {
@@ -12214,7 +12363,7 @@ data:
             "h": 4,
             "w": 6,
             "x": 12,
-            "y": 285
+            "y": 293
           },
           "targets": [
             {
@@ -12265,7 +12414,7 @@ data:
             "h": 4,
             "w": 6,
             "x": 18,
-            "y": 285
+            "y": 293
           },
           "targets": [
             {
@@ -12315,7 +12464,7 @@ data:
             "h": 8,
             "w": 12,
             "x": 0,
-            "y": 289
+            "y": 297
           },
           "targets": [
             {
@@ -12376,7 +12525,7 @@ data:
             "h": 8,
             "w": 12,
             "x": 12,
-            "y": 289
+            "y": 297
           },
           "targets": [
             {
@@ -12432,7 +12581,7 @@ data:
             "h": 4,
             "w": 6,
             "x": 0,
-            "y": 297
+            "y": 305
           },
           "targets": [
             {
@@ -12483,7 +12632,7 @@ data:
             "h": 4,
             "w": 6,
             "x": 6,
-            "y": 297
+            "y": 305
           },
           "targets": [
             {
@@ -12534,7 +12683,7 @@ data:
             "h": 4,
             "w": 6,
             "x": 12,
-            "y": 297
+            "y": 305
           },
           "targets": [
             {
@@ -12585,7 +12734,7 @@ data:
             "h": 4,
             "w": 6,
             "x": 18,
-            "y": 297
+            "y": 305
           },
           "targets": [
             {
@@ -12636,7 +12785,7 @@ data:
             "h": 6,
             "w": 16,
             "x": 0,
-            "y": 302
+            "y": 310
           },
           "targets": [
             {
@@ -12704,7 +12853,7 @@ data:
             "h": 6,
             "w": 8,
             "x": 16,
-            "y": 302
+            "y": 310
           },
           "targets": [
             {
@@ -12755,7 +12904,7 @@ data:
             "h": 5,
             "w": 6,
             "x": 0,
-            "y": 268
+            "y": 276
           },
           "targets": [
             {
@@ -12809,7 +12958,7 @@ data:
             "h": 5,
             "w": 6,
             "x": 6,
-            "y": 268
+            "y": 276
           },
           "targets": [
             {
@@ -12863,7 +13012,7 @@ data:
             "h": 5,
             "w": 6,
             "x": 12,
-            "y": 268
+            "y": 276
           },
           "targets": [
             {
@@ -12917,7 +13066,7 @@ data:
             "h": 5,
             "w": 6,
             "x": 18,
-            "y": 268
+            "y": 276
           },
           "targets": [
             {
@@ -12968,7 +13117,7 @@ data:
             "h": 1,
             "w": 24,
             "x": 0,
-            "y": 309
+            "y": 317
           },
           "panels": []
         },
@@ -12984,7 +13133,7 @@ data:
             "h": 3,
             "w": 24,
             "x": 0,
-            "y": 310
+            "y": 318
           },
           "targets": [],
           "fieldConfig": {
@@ -13022,7 +13171,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 0,
-            "y": 313
+            "y": 321
           },
           "targets": [
             {
@@ -13072,7 +13221,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 4,
-            "y": 313
+            "y": 321
           },
           "targets": [
             {
@@ -13122,7 +13271,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 8,
-            "y": 313
+            "y": 321
           },
           "targets": [
             {
@@ -13172,7 +13321,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 12,
-            "y": 313
+            "y": 321
           },
           "targets": [
             {
@@ -13222,7 +13371,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 16,
-            "y": 313
+            "y": 321
           },
           "targets": [
             {
@@ -13272,7 +13421,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 20,
-            "y": 313
+            "y": 321
           },
           "targets": [
             {
@@ -13322,7 +13471,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 0,
-            "y": 317
+            "y": 325
           },
           "targets": [
             {
@@ -13372,7 +13521,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 4,
-            "y": 317
+            "y": 325
           },
           "targets": [
             {
@@ -13422,7 +13571,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 8,
-            "y": 317
+            "y": 325
           },
           "targets": [
             {
@@ -13472,7 +13621,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 12,
-            "y": 317
+            "y": 325
           },
           "targets": [
             {
@@ -13522,7 +13671,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 16,
-            "y": 317
+            "y": 325
           },
           "targets": [
             {
@@ -13572,7 +13721,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 20,
-            "y": 317
+            "y": 325
           },
           "targets": [
             {
@@ -13622,7 +13771,7 @@ data:
             "h": 8,
             "w": 12,
             "x": 0,
-            "y": 321
+            "y": 329
           },
           "targets": [
             {
@@ -13686,7 +13835,7 @@ data:
             "h": 8,
             "w": 12,
             "x": 12,
-            "y": 321
+            "y": 329
           },
           "targets": [
             {
@@ -13745,7 +13894,7 @@ data:
             "h": 6,
             "w": 12,
             "x": 0,
-            "y": 329
+            "y": 337
           },
           "targets": [
             {
@@ -13812,7 +13961,7 @@ data:
             "h": 6,
             "w": 12,
             "x": 12,
-            "y": 329
+            "y": 337
           },
           "targets": [],
           "fieldConfig": {
@@ -13850,7 +13999,7 @@ data:
             "h": 4,
             "w": 6,
             "x": 0,
-            "y": 335
+            "y": 343
           },
           "targets": [
             {
@@ -13899,7 +14048,7 @@ data:
             "h": 4,
             "w": 6,
             "x": 6,
-            "y": 335
+            "y": 343
           },
           "targets": [
             {
@@ -13948,7 +14097,7 @@ data:
             "h": 4,
             "w": 6,
             "x": 12,
-            "y": 335
+            "y": 343
           },
           "targets": [
             {
@@ -13997,7 +14146,7 @@ data:
             "h": 4,
             "w": 6,
             "x": 18,
-            "y": 335
+            "y": 343
           },
           "targets": [
             {
@@ -14046,7 +14195,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 0,
-            "y": 339
+            "y": 347
           },
           "targets": [
             {
@@ -14096,7 +14245,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 4,
-            "y": 339
+            "y": 347
           },
           "targets": [
             {
@@ -14161,7 +14310,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 8,
-            "y": 339
+            "y": 347
           },
           "targets": [
             {
@@ -14211,7 +14360,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 12,
-            "y": 339
+            "y": 347
           },
           "targets": [
             {
@@ -14261,7 +14410,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 16,
-            "y": 339
+            "y": 347
           },
           "targets": [
             {
@@ -14312,7 +14461,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 20,
-            "y": 339
+            "y": 347
           },
           "targets": [
             {
@@ -14359,7 +14508,7 @@ data:
             "h": 1,
             "w": 24,
             "x": 0,
-            "y": 345
+            "y": 353
           },
           "panels": []
         },
@@ -14375,7 +14524,7 @@ data:
             "h": 4,
             "w": 6,
             "x": 0,
-            "y": 346
+            "y": 354
           },
           "targets": [
             {
@@ -14428,7 +14577,7 @@ data:
             "h": 4,
             "w": 6,
             "x": 6,
-            "y": 346
+            "y": 354
           },
           "targets": [
             {
@@ -14508,7 +14657,7 @@ data:
             "h": 4,
             "w": 5,
             "x": 12,
-            "y": 346
+            "y": 354
           },
           "targets": [
             {
@@ -14562,7 +14711,7 @@ data:
             "h": 4,
             "w": 7,
             "x": 17,
-            "y": 346
+            "y": 354
           },
           "targets": [
             {
@@ -14617,7 +14766,7 @@ data:
             "h": 5,
             "w": 8,
             "x": 0,
-            "y": 350
+            "y": 358
           },
           "targets": [
             {
@@ -14672,7 +14821,7 @@ data:
             "h": 5,
             "w": 8,
             "x": 0,
-            "y": 355
+            "y": 363
           },
           "targets": [
             {
@@ -14727,7 +14876,7 @@ data:
             "h": 5,
             "w": 8,
             "x": 8,
-            "y": 350
+            "y": 358
           },
           "targets": [
             {
@@ -14782,7 +14931,7 @@ data:
             "h": 5,
             "w": 8,
             "x": 8,
-            "y": 355
+            "y": 363
           },
           "targets": [
             {
@@ -14837,7 +14986,7 @@ data:
             "h": 5,
             "w": 8,
             "x": 16,
-            "y": 350
+            "y": 358
           },
           "targets": [
             {
@@ -14892,7 +15041,7 @@ data:
             "h": 5,
             "w": 8,
             "x": 16,
-            "y": 355
+            "y": 363
           },
           "targets": [
             {
@@ -14944,7 +15093,7 @@ data:
             "h": 1,
             "w": 24,
             "x": 0,
-            "y": 360
+            "y": 368
           },
           "panels": []
         },
@@ -14960,7 +15109,7 @@ data:
             "h": 5,
             "w": 6,
             "x": 0,
-            "y": 361
+            "y": 369
           },
           "targets": [
             {
@@ -15010,7 +15159,7 @@ data:
             "h": 5,
             "w": 6,
             "x": 6,
-            "y": 361
+            "y": 369
           },
           "targets": [
             {
@@ -15074,7 +15223,7 @@ data:
             "h": 5,
             "w": 6,
             "x": 12,
-            "y": 361
+            "y": 369
           },
           "targets": [
             {
@@ -15184,7 +15333,7 @@ data:
             "h": 5,
             "w": 6,
             "x": 18,
-            "y": 361
+            "y": 369
           },
           "targets": [
             {
@@ -15241,7 +15390,7 @@ data:
             "h": 4,
             "w": 6,
             "x": 0,
-            "y": 366
+            "y": 374
           },
           "targets": [
             {
@@ -15295,7 +15444,7 @@ data:
             "h": 4,
             "w": 6,
             "x": 6,
-            "y": 366
+            "y": 374
           },
           "targets": [
             {
@@ -15348,7 +15497,7 @@ data:
             "h": 4,
             "w": 6,
             "x": 12,
-            "y": 366
+            "y": 374
           },
           "targets": [
             {
@@ -15401,7 +15550,7 @@ data:
             "h": 4,
             "w": 6,
             "x": 18,
-            "y": 366
+            "y": 374
           },
           "targets": [
             {
@@ -15454,7 +15603,7 @@ data:
             "h": 7,
             "w": 10,
             "x": 0,
-            "y": 370
+            "y": 378
           },
           "targets": [
             {
@@ -15536,7 +15685,7 @@ data:
             "h": 7,
             "w": 14,
             "x": 10,
-            "y": 370
+            "y": 378
           },
           "targets": [
             {
@@ -15659,7 +15808,7 @@ data:
             "h": 4,
             "w": 8,
             "x": 0,
-            "y": 377
+            "y": 385
           },
           "targets": [
             {
@@ -15710,7 +15859,7 @@ data:
             "h": 4,
             "w": 8,
             "x": 8,
-            "y": 377
+            "y": 385
           },
           "targets": [
             {
@@ -15763,7 +15912,7 @@ data:
             "h": 4,
             "w": 8,
             "x": 16,
-            "y": 377
+            "y": 385
           },
           "targets": [
             {
@@ -15816,7 +15965,7 @@ data:
             "h": 6,
             "w": 24,
             "x": 0,
-            "y": 381
+            "y": 389
           },
           "targets": [
             {
@@ -15892,7 +16041,7 @@ data:
             "h": 6,
             "w": 12,
             "x": 0,
-            "y": 387
+            "y": 395
           },
           "targets": [
             {
@@ -15943,7 +16092,7 @@ data:
             "h": 6,
             "w": 12,
             "x": 12,
-            "y": 387
+            "y": 395
           },
           "targets": [
             {
@@ -15994,7 +16143,7 @@ data:
             "h": 6,
             "w": 14,
             "x": 0,
-            "y": 393
+            "y": 401
           },
           "targets": [
             {
@@ -16055,7 +16204,7 @@ data:
             "h": 6,
             "w": 10,
             "x": 14,
-            "y": 393
+            "y": 401
           },
           "targets": [
             {
@@ -16108,7 +16257,7 @@ data:
             "h": 7,
             "w": 8,
             "x": 0,
-            "y": 399
+            "y": 407
           },
           "targets": [
             {
@@ -16162,7 +16311,7 @@ data:
             "h": 7,
             "w": 8,
             "x": 8,
-            "y": 399
+            "y": 407
           },
           "targets": [
             {
@@ -16216,7 +16365,7 @@ data:
             "h": 7,
             "w": 8,
             "x": 16,
-            "y": 399
+            "y": 407
           },
           "targets": [
             {
@@ -16270,7 +16419,7 @@ data:
             "h": 4,
             "w": 5,
             "x": 0,
-            "y": 407
+            "y": 415
           },
           "targets": [
             {
@@ -16322,7 +16471,7 @@ data:
             "h": 4,
             "w": 5,
             "x": 5,
-            "y": 407
+            "y": 415
           },
           "targets": [
             {
@@ -16402,7 +16551,7 @@ data:
             "h": 4,
             "w": 5,
             "x": 10,
-            "y": 407
+            "y": 415
           },
           "targets": [
             {
@@ -16455,7 +16604,7 @@ data:
             "h": 4,
             "w": 5,
             "x": 15,
-            "y": 407
+            "y": 415
           },
           "targets": [
             {
@@ -16508,7 +16657,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 20,
-            "y": 407
+            "y": 415
           },
           "targets": [
             {
@@ -16559,7 +16708,7 @@ data:
             "h": 1,
             "w": 24,
             "x": 0,
-            "y": 411
+            "y": 419
           },
           "panels": []
         },
@@ -16575,7 +16724,7 @@ data:
             "h": 6,
             "w": 8,
             "x": 0,
-            "y": 412
+            "y": 420
           },
           "targets": [
             {
@@ -16659,7 +16808,7 @@ data:
             "h": 6,
             "w": 8,
             "x": 8,
-            "y": 412
+            "y": 420
           },
           "targets": [
             {
@@ -16736,7 +16885,7 @@ data:
             "h": 6,
             "w": 8,
             "x": 16,
-            "y": 412
+            "y": 420
           },
           "targets": [
             {
@@ -16806,7 +16955,7 @@ data:
             "h": 1,
             "w": 24,
             "x": 0,
-            "y": 419
+            "y": 427
           },
           "panels": []
         },
@@ -16822,7 +16971,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 0,
-            "y": 420
+            "y": 428
           },
           "targets": [
             {
@@ -16873,7 +17022,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 4,
-            "y": 420
+            "y": 428
           },
           "targets": [
             {
@@ -16924,7 +17073,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 8,
-            "y": 420
+            "y": 428
           },
           "targets": [
             {
@@ -16975,7 +17124,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 12,
-            "y": 420
+            "y": 428
           },
           "targets": [
             {
@@ -17026,7 +17175,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 16,
-            "y": 420
+            "y": 428
           },
           "targets": [
             {
@@ -17077,7 +17226,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 20,
-            "y": 420
+            "y": 428
           },
           "targets": [
             {
@@ -17128,7 +17277,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 0,
-            "y": 424
+            "y": 432
           },
           "targets": [
             {
@@ -17178,7 +17327,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 4,
-            "y": 424
+            "y": 432
           },
           "targets": [
             {
@@ -17228,7 +17377,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 8,
-            "y": 424
+            "y": 432
           },
           "targets": [
             {
@@ -17278,7 +17427,7 @@ data:
             "h": 4,
             "w": 8,
             "x": 12,
-            "y": 424
+            "y": 432
           },
           "targets": [
             {
@@ -17329,7 +17478,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 20,
-            "y": 424
+            "y": 432
           },
           "targets": [
             {
@@ -17379,7 +17528,7 @@ data:
             "h": 7,
             "w": 12,
             "x": 0,
-            "y": 428
+            "y": 436
           },
           "targets": [
             {
@@ -17434,7 +17583,7 @@ data:
             "h": 7,
             "w": 12,
             "x": 12,
-            "y": 428
+            "y": 436
           },
           "targets": [
             {
@@ -17485,7 +17634,7 @@ data:
             "h": 1,
             "w": 24,
             "x": 0,
-            "y": 435
+            "y": 443
           },
           "panels": []
         },
@@ -17501,7 +17650,7 @@ data:
             "h": 4,
             "w": 6,
             "x": 0,
-            "y": 436
+            "y": 444
           },
           "targets": [
             {
@@ -17604,7 +17753,7 @@ data:
             "h": 4,
             "w": 6,
             "x": 6,
-            "y": 436
+            "y": 444
           },
           "targets": [
             {
@@ -17656,7 +17805,7 @@ data:
             "h": 4,
             "w": 6,
             "x": 12,
-            "y": 436
+            "y": 444
           },
           "targets": [
             {
@@ -17717,7 +17866,7 @@ data:
             "h": 4,
             "w": 6,
             "x": 18,
-            "y": 436
+            "y": 444
           },
           "targets": [
             {
@@ -17770,7 +17919,7 @@ data:
             "h": 10,
             "w": 24,
             "x": 0,
-            "y": 440
+            "y": 448
           },
           "targets": [
             {
@@ -17875,7 +18024,7 @@ data:
             "h": 6,
             "w": 8,
             "x": 0,
-            "y": 450
+            "y": 458
           },
           "targets": [
             {
@@ -17929,7 +18078,7 @@ data:
             "h": 6,
             "w": 16,
             "x": 8,
-            "y": 450
+            "y": 458
           },
           "targets": [
             {
@@ -18040,7 +18189,7 @@ data:
             "h": 7,
             "w": 12,
             "x": 0,
-            "y": 456
+            "y": 464
           },
           "targets": [
             {
@@ -18102,7 +18251,7 @@ data:
             "h": 7,
             "w": 12,
             "x": 12,
-            "y": 456
+            "y": 464
           },
           "targets": [
             {
@@ -18155,7 +18304,7 @@ data:
             "h": 7,
             "w": 12,
             "x": 0,
-            "y": 463
+            "y": 471
           },
           "targets": [
             {
@@ -18217,7 +18366,7 @@ data:
             "h": 7,
             "w": 12,
             "x": 12,
-            "y": 463
+            "y": 471
           },
           "targets": [
             {
@@ -18267,7 +18416,7 @@ data:
             "h": 1,
             "w": 24,
             "x": 0,
-            "y": 470
+            "y": 478
           },
           "panels": []
         },
@@ -18283,7 +18432,7 @@ data:
             "h": 4,
             "w": 6,
             "x": 0,
-            "y": 471
+            "y": 479
           },
           "targets": [
             {
@@ -18376,7 +18525,7 @@ data:
             "h": 4,
             "w": 6,
             "x": 6,
-            "y": 471
+            "y": 479
           },
           "targets": [
             {
@@ -18437,7 +18586,7 @@ data:
             "h": 4,
             "w": 6,
             "x": 12,
-            "y": 471
+            "y": 479
           },
           "targets": [
             {
@@ -18490,7 +18639,7 @@ data:
             "h": 4,
             "w": 6,
             "x": 18,
-            "y": 471
+            "y": 479
           },
           "targets": [
             {
@@ -18543,7 +18692,7 @@ data:
             "h": 7,
             "w": 12,
             "x": 0,
-            "y": 475
+            "y": 483
           },
           "targets": [
             {
@@ -18605,7 +18754,7 @@ data:
             "h": 7,
             "w": 12,
             "x": 12,
-            "y": 475
+            "y": 483
           },
           "targets": [
             {
@@ -18691,7 +18840,7 @@ data:
             "h": 7,
             "w": 12,
             "x": 0,
-            "y": 482
+            "y": 490
           },
           "targets": [
             {
@@ -18746,7 +18895,7 @@ data:
             "h": 7,
             "w": 12,
             "x": 12,
-            "y": 482
+            "y": 490
           },
           "targets": [
             {
@@ -18799,7 +18948,7 @@ data:
             "h": 7,
             "w": 12,
             "x": 0,
-            "y": 489
+            "y": 497
           },
           "targets": [
             {
@@ -18853,7 +19002,7 @@ data:
             "h": 7,
             "w": 6,
             "x": 12,
-            "y": 489
+            "y": 497
           },
           "targets": [
             {
@@ -18906,7 +19055,7 @@ data:
             "h": 7,
             "w": 6,
             "x": 18,
-            "y": 489
+            "y": 497
           },
           "targets": [
             {
@@ -18957,7 +19106,7 @@ data:
             "h": 1,
             "w": 24,
             "x": 0,
-            "y": 515
+            "y": 523
           },
           "panels": []
         },
@@ -18973,7 +19122,7 @@ data:
             "h": 4,
             "w": 6,
             "x": 0,
-            "y": 516
+            "y": 524
           },
           "targets": [
             {
@@ -19042,7 +19191,7 @@ data:
             "h": 4,
             "w": 6,
             "x": 6,
-            "y": 516
+            "y": 524
           },
           "targets": [
             {
@@ -19095,7 +19244,7 @@ data:
             "h": 4,
             "w": 6,
             "x": 12,
-            "y": 516
+            "y": 524
           },
           "targets": [
             {
@@ -19148,7 +19297,7 @@ data:
             "h": 4,
             "w": 6,
             "x": 18,
-            "y": 516
+            "y": 524
           },
           "targets": [
             {
@@ -19202,7 +19351,7 @@ data:
             "h": 7,
             "w": 12,
             "x": 0,
-            "y": 520
+            "y": 528
           },
           "targets": [
             {
@@ -19256,7 +19405,7 @@ data:
             "h": 7,
             "w": 12,
             "x": 12,
-            "y": 520
+            "y": 528
           },
           "targets": [
             {
@@ -19306,7 +19455,7 @@ data:
             "h": 1,
             "w": 24,
             "x": 0,
-            "y": 496
+            "y": 504
           },
           "panels": []
         },
@@ -19322,7 +19471,7 @@ data:
             "h": 7,
             "w": 12,
             "x": 0,
-            "y": 497
+            "y": 505
           },
           "targets": [
             {
@@ -19371,7 +19520,7 @@ data:
             "h": 7,
             "w": 12,
             "x": 12,
-            "y": 497
+            "y": 505
           },
           "targets": [
             {
@@ -19425,7 +19574,7 @@ data:
             "h": 4,
             "w": 6,
             "x": 0,
-            "y": 504
+            "y": 512
           },
           "targets": [
             {
@@ -19489,7 +19638,7 @@ data:
             "h": 4,
             "w": 6,
             "x": 6,
-            "y": 504
+            "y": 512
           },
           "targets": [
             {
@@ -19538,7 +19687,7 @@ data:
             "h": 4,
             "w": 6,
             "x": 12,
-            "y": 504
+            "y": 512
           },
           "targets": [
             {
@@ -19587,7 +19736,7 @@ data:
             "h": 4,
             "w": 6,
             "x": 18,
-            "y": 504
+            "y": 512
           },
           "targets": [
             {
@@ -19644,7 +19793,7 @@ data:
             "h": 7,
             "w": 12,
             "x": 0,
-            "y": 508
+            "y": 516
           },
           "targets": [
             {
@@ -19693,7 +19842,7 @@ data:
             "h": 7,
             "w": 12,
             "x": 12,
-            "y": 508
+            "y": 516
           },
           "targets": [
             {
@@ -19739,7 +19888,7 @@ data:
             "h": 1,
             "w": 24,
             "x": 0,
-            "y": 527
+            "y": 535
           },
           "panels": []
         },
@@ -19755,7 +19904,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 0,
-            "y": 528
+            "y": 536
           },
           "targets": [
             {
@@ -19805,7 +19954,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 4,
-            "y": 528
+            "y": 536
           },
           "targets": [
             {
@@ -19859,7 +20008,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 8,
-            "y": 528
+            "y": 536
           },
           "targets": [
             {
@@ -19908,7 +20057,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 12,
-            "y": 528
+            "y": 536
           },
           "targets": [
             {
@@ -19957,7 +20106,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 16,
-            "y": 528
+            "y": 536
           },
           "targets": [
             {
@@ -20007,7 +20156,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 20,
-            "y": 528
+            "y": 536
           },
           "targets": [
             {
@@ -20056,7 +20205,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 0,
-            "y": 532
+            "y": 540
           },
           "targets": [
             {
@@ -20120,7 +20269,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 4,
-            "y": 532
+            "y": 540
           },
           "targets": [
             {
@@ -20169,7 +20318,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 8,
-            "y": 532
+            "y": 540
           },
           "targets": [
             {
@@ -20219,7 +20368,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 12,
-            "y": 532
+            "y": 540
           },
           "targets": [
             {
@@ -20268,7 +20417,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 16,
-            "y": 532
+            "y": 540
           },
           "targets": [
             {
@@ -20317,7 +20466,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 20,
-            "y": 532
+            "y": 540
           },
           "targets": [
             {
@@ -20370,7 +20519,7 @@ data:
             "h": 7,
             "w": 12,
             "x": 0,
-            "y": 536
+            "y": 544
           },
           "targets": [
             {
@@ -20429,7 +20578,7 @@ data:
             "h": 7,
             "w": 6,
             "x": 12,
-            "y": 536
+            "y": 544
           },
           "targets": [
             {
@@ -20478,7 +20627,7 @@ data:
             "h": 7,
             "w": 6,
             "x": 18,
-            "y": 536
+            "y": 544
           },
           "targets": [
             {
@@ -20525,7 +20674,7 @@ data:
             "h": 1,
             "w": 24,
             "x": 0,
-            "y": 543
+            "y": 551
           },
           "panels": []
         },
@@ -20541,7 +20690,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 0,
-            "y": 544
+            "y": 552
           },
           "targets": [
             {
@@ -20595,7 +20744,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 4,
-            "y": 544
+            "y": 552
           },
           "targets": [
             {
@@ -20645,7 +20794,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 8,
-            "y": 544
+            "y": 552
           },
           "targets": [
             {
@@ -20703,7 +20852,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 12,
-            "y": 544
+            "y": 552
           },
           "targets": [
             {
@@ -20753,7 +20902,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 16,
-            "y": 544
+            "y": 552
           },
           "targets": [
             {
@@ -20811,7 +20960,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 20,
-            "y": 544
+            "y": 552
           },
           "targets": [
             {
@@ -20865,7 +21014,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 0,
-            "y": 548
+            "y": 556
           },
           "targets": [
             {
@@ -20933,7 +21082,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 4,
-            "y": 548
+            "y": 556
           },
           "targets": [
             {
@@ -20983,7 +21132,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 8,
-            "y": 548
+            "y": 556
           },
           "targets": [
             {
@@ -21042,7 +21191,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 12,
-            "y": 548
+            "y": 556
           },
           "targets": [
             {
@@ -21092,7 +21241,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 16,
-            "y": 548
+            "y": 556
           },
           "targets": [
             {
@@ -21141,7 +21290,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 20,
-            "y": 548
+            "y": 556
           },
           "targets": [
             {
@@ -21190,7 +21339,7 @@ data:
             "h": 4,
             "w": 3,
             "x": 0,
-            "y": 552
+            "y": 560
           },
           "targets": [
             {
@@ -21259,7 +21408,7 @@ data:
             "h": 4,
             "w": 3,
             "x": 3,
-            "y": 552
+            "y": 560
           },
           "targets": [
             {
@@ -21327,7 +21476,7 @@ data:
             "h": 4,
             "w": 3,
             "x": 6,
-            "y": 552
+            "y": 560
           },
           "targets": [
             {
@@ -21395,7 +21544,7 @@ data:
             "h": 4,
             "w": 3,
             "x": 9,
-            "y": 552
+            "y": 560
           },
           "targets": [
             {
@@ -21459,7 +21608,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 12,
-            "y": 552
+            "y": 560
           },
           "targets": [
             {
@@ -21510,7 +21659,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 16,
-            "y": 552
+            "y": 560
           },
           "targets": [
             {
@@ -21561,7 +21710,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 20,
-            "y": 552
+            "y": 560
           },
           "targets": [
             {
@@ -21611,7 +21760,7 @@ data:
             "h": 7,
             "w": 12,
             "x": 0,
-            "y": 556
+            "y": 564
           },
           "targets": [
             {
@@ -21660,7 +21809,7 @@ data:
             "h": 7,
             "w": 12,
             "x": 12,
-            "y": 556
+            "y": 564
           },
           "targets": [
             {
@@ -21714,7 +21863,7 @@ data:
             "h": 7,
             "w": 12,
             "x": 0,
-            "y": 563
+            "y": 571
           },
           "targets": [
             {
@@ -21768,7 +21917,7 @@ data:
             "h": 7,
             "w": 12,
             "x": 12,
-            "y": 563
+            "y": 571
           },
           "targets": [
             {
@@ -21814,7 +21963,7 @@ data:
             "h": 1,
             "w": 24,
             "x": 0,
-            "y": 570
+            "y": 578
           },
           "panels": []
         },
@@ -21830,7 +21979,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 0,
-            "y": 571
+            "y": 579
           },
           "targets": [
             {
@@ -21898,7 +22047,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 4,
-            "y": 571
+            "y": 579
           },
           "targets": [
             {
@@ -21955,7 +22104,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 8,
-            "y": 571
+            "y": 579
           },
           "targets": [
             {
@@ -22004,7 +22153,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 12,
-            "y": 571
+            "y": 579
           },
           "targets": [
             {
@@ -22053,7 +22202,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 16,
-            "y": 571
+            "y": 579
           },
           "targets": [
             {
@@ -22102,7 +22251,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 20,
-            "y": 571
+            "y": 579
           },
           "targets": [
             {
@@ -22152,7 +22301,7 @@ data:
             "h": 1,
             "w": 24,
             "x": 0,
-            "y": 575
+            "y": 583
           },
           "panels": []
         },
@@ -22168,7 +22317,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 0,
-            "y": 576
+            "y": 584
           },
           "targets": [
             {
@@ -22218,7 +22367,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 4,
-            "y": 576
+            "y": 584
           },
           "targets": [
             {
@@ -22267,7 +22416,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 8,
-            "y": 576
+            "y": 584
           },
           "targets": [
             {
@@ -22316,7 +22465,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 12,
-            "y": 576
+            "y": 584
           },
           "targets": [
             {
@@ -22369,7 +22518,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 16,
-            "y": 576
+            "y": 584
           },
           "targets": [
             {
@@ -22418,7 +22567,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 20,
-            "y": 576
+            "y": 584
           },
           "targets": [
             {
@@ -22468,7 +22617,7 @@ data:
             "h": 8,
             "w": 12,
             "x": 0,
-            "y": 580
+            "y": 588
           },
           "targets": [
             {
@@ -22518,7 +22667,7 @@ data:
             "h": 8,
             "w": 12,
             "x": 12,
-            "y": 580
+            "y": 588
           },
           "targets": [
             {
@@ -22564,7 +22713,7 @@ data:
             "h": 1,
             "w": 24,
             "x": 0,
-            "y": 588
+            "y": 596
           },
           "panels": []
         },
@@ -22580,7 +22729,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 0,
-            "y": 589
+            "y": 597
           },
           "targets": [
             {
@@ -22629,7 +22778,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 4,
-            "y": 589
+            "y": 597
           },
           "targets": [
             {
@@ -22682,7 +22831,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 8,
-            "y": 589
+            "y": 597
           },
           "targets": [
             {
@@ -22731,7 +22880,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 12,
-            "y": 589
+            "y": 597
           },
           "targets": [
             {
@@ -22781,7 +22930,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 16,
-            "y": 589
+            "y": 597
           },
           "targets": [
             {
@@ -22845,7 +22994,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 20,
-            "y": 589
+            "y": 597
           },
           "targets": [
             {
@@ -22894,7 +23043,7 @@ data:
             "h": 8,
             "w": 24,
             "x": 0,
-            "y": 593
+            "y": 601
           },
           "targets": [
             {
@@ -23029,7 +23178,7 @@ data:
             "h": 8,
             "w": 12,
             "x": 0,
-            "y": 601
+            "y": 609
           },
           "targets": [
             {
@@ -23083,7 +23232,7 @@ data:
             "h": 8,
             "w": 12,
             "x": 12,
-            "y": 601
+            "y": 609
           },
           "targets": [
             {
@@ -23134,7 +23283,7 @@ data:
             "h": 1,
             "w": 24,
             "x": 0,
-            "y": 609
+            "y": 617
           },
           "panels": []
         },
@@ -23150,7 +23299,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 0,
-            "y": 610
+            "y": 618
           },
           "targets": [
             {
@@ -23214,7 +23363,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 4,
-            "y": 610
+            "y": 618
           },
           "targets": [
             {
@@ -23263,7 +23412,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 8,
-            "y": 610
+            "y": 618
           },
           "targets": [
             {
@@ -23331,7 +23480,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 12,
-            "y": 610
+            "y": 618
           },
           "targets": [
             {
@@ -23380,7 +23529,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 16,
-            "y": 610
+            "y": 618
           },
           "targets": [
             {
@@ -23429,7 +23578,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 20,
-            "y": 610
+            "y": 618
           },
           "targets": [
             {
@@ -23479,7 +23628,7 @@ data:
             "h": 6,
             "w": 24,
             "x": 0,
-            "y": 614
+            "y": 622
           },
           "targets": [
             {
@@ -23525,7 +23674,7 @@ data:
             "h": 1,
             "w": 24,
             "x": 0,
-            "y": 620
+            "y": 628
           },
           "panels": []
         },
@@ -23541,7 +23690,7 @@ data:
             "h": 4,
             "w": 6,
             "x": 0,
-            "y": 621
+            "y": 629
           },
           "targets": [
             {
@@ -23609,7 +23758,7 @@ data:
             "h": 4,
             "w": 6,
             "x": 6,
-            "y": 621
+            "y": 629
           },
           "targets": [
             {
@@ -23658,7 +23807,7 @@ data:
             "h": 8,
             "w": 12,
             "x": 12,
-            "y": 621
+            "y": 629
           },
           "targets": [
             {
@@ -23717,7 +23866,7 @@ data:
             "h": 6,
             "w": 12,
             "x": 0,
-            "y": 625
+            "y": 633
           },
           "targets": [
             {
@@ -23766,7 +23915,7 @@ data:
             "h": 6,
             "w": 12,
             "x": 0,
-            "y": 631
+            "y": 639
           },
           "targets": [
             {
@@ -23812,7 +23961,7 @@ data:
             "h": 1,
             "w": 24,
             "x": 0,
-            "y": 637
+            "y": 645
           },
           "panels": []
         },
@@ -23828,7 +23977,7 @@ data:
             "h": 7,
             "w": 12,
             "x": 0,
-            "y": 638
+            "y": 646
           },
           "targets": [
             {
@@ -23883,7 +24032,7 @@ data:
             "h": 4,
             "w": 6,
             "x": 12,
-            "y": 638
+            "y": 646
           },
           "targets": [
             {
@@ -23940,7 +24089,7 @@ data:
             "h": 4,
             "w": 6,
             "x": 18,
-            "y": 638
+            "y": 646
           },
           "targets": [
             {
@@ -23986,7 +24135,7 @@ data:
             "h": 1,
             "w": 24,
             "x": 0,
-            "y": 645
+            "y": 653
           },
           "panels": []
         },
@@ -24002,7 +24151,7 @@ data:
             "h": 4,
             "w": 24,
             "x": 0,
-            "y": 646
+            "y": 654
           },
           "targets": [],
           "fieldConfig": {
@@ -24040,7 +24189,7 @@ data:
             "h": 8,
             "w": 12,
             "x": 0,
-            "y": 650
+            "y": 658
           },
           "targets": [
             {
@@ -24102,7 +24251,7 @@ data:
             "h": 8,
             "w": 12,
             "x": 12,
-            "y": 650
+            "y": 658
           },
           "targets": [
             {
@@ -24157,7 +24306,7 @@ data:
             "h": 4,
             "w": 6,
             "x": 0,
-            "y": 658
+            "y": 666
           },
           "targets": [
             {
@@ -24208,7 +24357,7 @@ data:
             "h": 4,
             "w": 6,
             "x": 6,
-            "y": 658
+            "y": 666
           },
           "targets": [
             {
@@ -24259,7 +24408,7 @@ data:
             "h": 4,
             "w": 6,
             "x": 12,
-            "y": 658
+            "y": 666
           },
           "targets": [
             {
@@ -24309,7 +24458,7 @@ data:
             "h": 4,
             "w": 6,
             "x": 18,
-            "y": 658
+            "y": 666
           },
           "targets": [
             {
@@ -24359,7 +24508,7 @@ data:
             "h": 8,
             "w": 12,
             "x": 0,
-            "y": 662
+            "y": 670
           },
           "targets": [
             {
@@ -24457,7 +24606,7 @@ data:
             "h": 8,
             "w": 12,
             "x": 12,
-            "y": 662
+            "y": 670
           },
           "targets": [
             {
@@ -24544,7 +24693,7 @@ data:
             "h": 7,
             "w": 24,
             "x": 0,
-            "y": 670
+            "y": 678
           },
           "targets": [
             {
@@ -24605,7 +24754,7 @@ data:
             "h": 7,
             "w": 12,
             "x": 0,
-            "y": 677
+            "y": 685
           },
           "targets": [
             {
@@ -24666,7 +24815,7 @@ data:
             "h": 7,
             "w": 12,
             "x": 12,
-            "y": 677
+            "y": 685
           },
           "targets": [
             {
@@ -24727,7 +24876,7 @@ data:
             "h": 7,
             "w": 24,
             "x": 0,
-            "y": 684
+            "y": 692
           },
           "targets": [
             {
@@ -24788,7 +24937,7 @@ data:
             "h": 7,
             "w": 12,
             "x": 0,
-            "y": 691
+            "y": 699
           },
           "targets": [
             {
@@ -24856,7 +25005,7 @@ data:
             "h": 7,
             "w": 12,
             "x": 12,
-            "y": 691
+            "y": 699
           },
           "targets": [
             {
