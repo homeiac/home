@@ -826,7 +826,7 @@ def prepend(layout, panel, row, series, shift):
     overview = top(panel, row, series, works, template)
     y = max(p["gridPos"]["y"] + p["gridPos"]["h"] for p in overview)
     has_video_row = any(
-        p["title"] == "Video processing · Cricket and household temporal evidence"
+        p["id"] == 301 and p["type"] == "row"
         for p in layout
     )
     for i, w in enumerate(works):

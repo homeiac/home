@@ -1,4 +1,4 @@
-"""Test the generated Grafana contract, including collapsed workload rows."""
+"""Test the generated Grafana contract, including each expanded workload row."""
 
 import json
 import pathlib
@@ -20,6 +20,8 @@ class OverviewTest(unittest.TestCase):
 
     def test_all_original_panels_preserved_with_distinct_new_ids(self):
         self.assertEqual(self.top[0]["id"], 9100)
+        self.assertEqual(self.all[301]["type"], "row")
+        self.assertNotIn(9164, self.all, "Household video already has its native workload row")
         self.assertIn(247, self.all)
         self.assertIn(274, self.all)
         self.assertEqual(

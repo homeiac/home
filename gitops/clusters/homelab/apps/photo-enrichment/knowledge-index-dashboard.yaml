@@ -8324,7 +8324,7 @@ data:
         {
           "id": 301,
           "type": "row",
-          "title": "Video processing \u00b7 Cricket and household temporal evidence",
+          "title": "Video processing \u00b7 household library temporal evidence",
           "collapsed": false,
           "gridPos": {
             "h": 1,
@@ -8694,7 +8694,7 @@ data:
           },
           "targets": [
             {
-              "expr": "max by(stage) (knowledge_index_video_eta_available{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"})",
+              "expr": "(label_replace(((max(knowledge_index_video_eta_available{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) == 0) unless on() max(knowledge_index_video_conditional_seconds_remaining{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",stratum=\"whole_library\",basis=\"stratum_weighted\",objective=\"terminal_disposition\"})) - 4, \"stage\", \"Whole library\", \"\", \"\")) or ((label_replace(max(knowledge_index_video_conditional_seconds_remaining{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",stratum=\"whole_library\",basis=\"stratum_weighted\",objective=\"terminal_disposition\"}), \"stage\", \"Whole library \u00b7 provisional scenario\", \"\", \"\")) and on() (max(knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) > time() - 90)) or ((label_replace(max(knowledge_index_video_conditional_seconds_remaining{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",stratum=\"short_bounded\",objective=\"terminal_disposition\",basis=\"active_cycles\"}), \"stage\", \"Eligible short \u00b7 active time\", \"\", \"\")) and on() (max(knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) > time() - 90)) or ((label_replace(max(knowledge_index_video_conditional_seconds_remaining{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",stratum=\"short_bounded\",objective=\"terminal_disposition\",basis=\"elapsed_window\"}), \"stage\", \"Eligible short \u00b7 including gaps\", \"\", \"\")) and on() (max(knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) > time() - 90))",
               "legendFormat": "{{stage}}",
               "refId": "A",
               "instant": true,
@@ -8703,7 +8703,7 @@ data:
           ],
           "fieldConfig": {
             "defaults": {
-              "unit": "none",
+              "unit": "s",
               "thresholds": {
                 "mode": "absolute",
                 "steps": [
@@ -8722,7 +8722,7 @@ data:
                 {
                   "type": "value",
                   "options": {
-                    "0": {
+                    "-4": {
                       "text": "Unavailable",
                       "color": "orange"
                     },
@@ -8755,7 +8755,7 @@ data:
             "textMode": "value_and_name",
             "orientation": "vertical"
           },
-          "description": "No representative sustained library rate yet. Closed diagnostic and bounded partition-trial states are explicit; neither supports a fleet finish-time prediction.",
+          "description": "Whole-library value, when supplied, is a provisional size/runtime-weighted scenario, including unmeasured strata; otherwise unavailable. It predicts terminal disposition, not verified usable coverage. Eligible-short values use active_cycles or elapsed_window including gaps, for positive duration <=31,000ms and size <=67,108,864 bytes. Assumes source/profile mix and renewed allowance, not a calendar commitment. See method, coverage, cutoff and constraints below.",
           "transformations": [
             {
               "id": "renameByRegex",
@@ -9087,7 +9087,7 @@ data:
           },
           "options": {
             "mode": "markdown",
-            "content": "**Scope:** `temporal_evidence` = authenticated household-video inventory; `joint_diagnostic` = closed five-Cricket-video batch; `person_joint` = bounded cached-partition trial; `retained_person_partitions` = saved person-stage partitions from that trial, not completed joints. Their denominators differ. **No reviewed four/six/wicket or canonical-publication completion is claimed.**\n\nThe queue can be source-blocked while a cached trial runs. Current queue/worker occupancy requires an exporter report within 90 seconds; historical batch counts retain their as-of timestamps. Missing values mean unavailable, not zero. Fifteen-minute rate needs two observed advances; short/closed runs can lack enough history. ETA stays unavailable without a representative live rate. The diagnostic finish is a closed snapshot, not a live worker heartbeat. Reserved photo/GPU floors are not released by idle video workers."
+            "content": "**Scope:** `temporal_evidence` = authenticated household-video inventory; `joint_diagnostic` = closed five-Cricket-video batch; `person_joint` = bounded cached-partition trial; `retained_person_partitions` = saved person-stage partitions from that trial, not completed joints. Their denominators differ. **No reviewed four/six/wicket or canonical-publication completion is claimed.**\n\nThe queue can be source-blocked while a cached trial runs. Current queue/worker occupancy requires an exporter report within 90 seconds; historical batch counts retain their as-of timestamps. Missing values mean unavailable, not zero. Fifteen-minute rate needs two observed advances; short/closed runs can lack enough history. Whole-library ETA remains unavailable; eligible-short conditional projections and their measured denominators/constraints appear below. The diagnostic finish is a closed snapshot, not a live worker heartbeat. Reserved photo/GPU floors are not released by idle video workers."
           },
           "transformations": [
             {
@@ -9622,6 +9622,1630 @@ data:
           ]
         },
         {
+          "id": 316,
+          "type": "stat",
+          "title": "Eligible short videos \u00b7 conditional active time",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "h": 5,
+            "w": 8,
+            "x": 0,
+            "y": 223
+          },
+          "targets": [
+            {
+              "expr": "(max(knowledge_index_video_conditional_seconds_remaining{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",stratum=\"short_bounded\",basis=\"active_cycles\",objective=\"terminal_disposition\"})) and on() (max(knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) > time() - 90)",
+              "legendFormat": "Terminal drain \u00b7 active processing time",
+              "refId": "A",
+              "instant": true,
+              "range": false
+            },
+            {
+              "expr": "(max(knowledge_index_video_conditional_seconds_remaining{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",stratum=\"short_bounded\",basis=\"elapsed_window\",objective=\"terminal_disposition\"})) and on() (max(knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) > time() - 90)",
+              "legendFormat": "Terminal drain \u00b7 measured calendar-span pace",
+              "refId": "B",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "s",
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  }
+                ]
+              },
+              "color": {
+                "mode": "palette-classic"
+              },
+              "noValue": "Unavailable \u00b7 no current report"
+            },
+            "overrides": []
+          },
+          "options": {
+            "textMode": "value_and_name",
+            "graphMode": "none",
+            "orientation": "vertical",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            }
+          },
+          "description": "Remaining eligible-short jobs divided by closed-cycle terminal dispositions per active end-to-end second. Positive duration <=31,000 ms and positive source size <=67,108,864 bytes. Assumes measured mix/profile, renewed source allowance and available compute. Not calendar time or a guarantee of useful completion. Whole-library ETA remains unavailable.",
+          "transformations": [
+            {
+              "id": "renameByRegex",
+              "options": {
+                "regex": "^temporal_evidence(.*)$",
+                "renamePattern": "Library videos$1"
+              }
+            },
+            {
+              "id": "renameByRegex",
+              "options": {
+                "regex": "^joint_diagnostic(.*)$",
+                "renamePattern": "Closed joint videos$1"
+              }
+            },
+            {
+              "id": "renameByRegex",
+              "options": {
+                "regex": "^person_joint(.*)$",
+                "renamePattern": "Joint trial partitions$1"
+              }
+            },
+            {
+              "id": "renameByRegex",
+              "options": {
+                "regex": "^retained_person_partitions(.*)$",
+                "renamePattern": "Retained person partitions$1"
+              }
+            }
+          ]
+        },
+        {
+          "id": 317,
+          "type": "stat",
+          "title": "Closed cycles \u00b7 useful saves vs terminal drain",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "h": 5,
+            "w": 8,
+            "x": 8,
+            "y": 223
+          },
+          "targets": [
+            {
+              "expr": "max by(basis,objective) (knowledge_index_video_measured_outputs_per_second{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) * 60",
+              "legendFormat": "{{objective}} \u00b7 {{basis}} / minute",
+              "refId": "A",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "none",
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  }
+                ]
+              },
+              "color": {
+                "mode": "palette-classic"
+              },
+              "noValue": "Unavailable \u00b7 no current report"
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "new_evidence \u00b7 active_cycles / minute"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "New saves / active minute"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "new_evidence \u00b7 elapsed_window / minute"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "New saves / elapsed minute including gaps"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "terminal_disposition \u00b7 active_cycles / minute"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Terminal dispositions / active minute"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "terminal_disposition \u00b7 elapsed_window / minute"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Terminal dispositions / elapsed minute including gaps"
+                  }
+                ]
+              }
+            ]
+          },
+          "options": {
+            "textMode": "value_and_name",
+            "graphMode": "none",
+            "orientation": "vertical",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            }
+          },
+          "description": "New useful evidence excludes reuse/withholding/failure. Terminal dispositions are new saves plus terminal withholdings/failures; reuse and retried attempts are excluded. Historical measured active-cycle rates exclude administrative idle and failed staging; calendar-span rates below include those costs. Closed adopted batch wall intervals, not parallel worker-seconds. Reuse, withholdings and failures are not new useful saves. No reviewed highlight or canonical-publication completion is implied.",
+          "transformations": [
+            {
+              "id": "renameByRegex",
+              "options": {
+                "regex": "^temporal_evidence(.*)$",
+                "renamePattern": "Library videos$1"
+              }
+            },
+            {
+              "id": "renameByRegex",
+              "options": {
+                "regex": "^joint_diagnostic(.*)$",
+                "renamePattern": "Closed joint videos$1"
+              }
+            },
+            {
+              "id": "renameByRegex",
+              "options": {
+                "regex": "^person_joint(.*)$",
+                "renamePattern": "Joint trial partitions$1"
+              }
+            },
+            {
+              "id": "renameByRegex",
+              "options": {
+                "regex": "^retained_person_partitions(.*)$",
+                "renamePattern": "Retained person partitions$1"
+              }
+            }
+          ]
+        },
+        {
+          "id": 318,
+          "type": "stat",
+          "title": "Remaining videos \u00b7 measured-route eligibility",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "h": 5,
+            "w": 8,
+            "x": 16,
+            "y": 223
+          },
+          "targets": [
+            {
+              "expr": "(max by(stratum) (knowledge_index_video_eligible_remaining{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"})) and on() (max(knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) > time() - 90)",
+              "legendFormat": "{{stratum}}",
+              "refId": "A",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "locale",
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  }
+                ]
+              },
+              "color": {
+                "mode": "palette-classic"
+              },
+              "noValue": "Unavailable \u00b7 no current report"
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "short_bounded"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Eligible short videos"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "long_or_large"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Longer or larger videos"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "metadata_unknown"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Unknown metadata"
+                  }
+                ]
+              }
+            ]
+          },
+          "options": {
+            "textMode": "value_and_name",
+            "graphMode": "none",
+            "orientation": "vertical",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            }
+          },
+          "description": "Timestamped native queue pending/running/source-blocked jobs partitioned into eligible-short, known long-or-large and metadata-unknown. Eligibility is not successful processing. No extrapolation of the measured short mix to excluded cohorts.",
+          "transformations": [
+            {
+              "id": "renameByRegex",
+              "options": {
+                "regex": "^temporal_evidence(.*)$",
+                "renamePattern": "Library videos$1"
+              }
+            },
+            {
+              "id": "renameByRegex",
+              "options": {
+                "regex": "^joint_diagnostic(.*)$",
+                "renamePattern": "Closed joint videos$1"
+              }
+            },
+            {
+              "id": "renameByRegex",
+              "options": {
+                "regex": "^person_joint(.*)$",
+                "renamePattern": "Joint trial partitions$1"
+              }
+            },
+            {
+              "id": "renameByRegex",
+              "options": {
+                "regex": "^retained_person_partitions(.*)$",
+                "renamePattern": "Retained person partitions$1"
+              }
+            }
+          ]
+        },
+        {
+          "id": 319,
+          "type": "stat",
+          "title": "Closed cycles \u00b7 measured phase wall time",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "h": 5,
+            "w": 12,
+            "x": 0,
+            "y": 228
+          },
+          "targets": [
+            {
+              "expr": "max by(phase) (knowledge_index_video_closed_cycle_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"})",
+              "legendFormat": "{{phase}}",
+              "refId": "A",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "s",
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  }
+                ]
+              },
+              "color": {
+                "mode": "palette-classic"
+              },
+              "noValue": "Unavailable \u00b7 no current report"
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "staging_setup"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Staging and setup"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "compute_readback"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Compute and readback"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "adoption"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Adoption and postprocessing"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "end_to_end"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Total active cycle wall time"
+                  }
+                ]
+              }
+            ]
+          },
+          "options": {
+            "textMode": "value_and_name",
+            "graphMode": "none",
+            "orientation": "vertical",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            }
+          },
+          "description": "Staging/setup, compute/readback and adoption are disjoint batch-wall phases; end_to_end is their total, not an additional stage to sum. The largest phase identifies where elapsed time was observed, not a proven CPU/network/storage cause. Closed adopted batch wall intervals, not parallel worker-seconds. Reuse, withholdings and failures are not new useful saves. No reviewed highlight or canonical-publication completion is implied.",
+          "transformations": [
+            {
+              "id": "renameByRegex",
+              "options": {
+                "regex": "^temporal_evidence(.*)$",
+                "renamePattern": "Library videos$1"
+              }
+            },
+            {
+              "id": "renameByRegex",
+              "options": {
+                "regex": "^joint_diagnostic(.*)$",
+                "renamePattern": "Closed joint videos$1"
+              }
+            },
+            {
+              "id": "renameByRegex",
+              "options": {
+                "regex": "^person_joint(.*)$",
+                "renamePattern": "Joint trial partitions$1"
+              }
+            },
+            {
+              "id": "renameByRegex",
+              "options": {
+                "regex": "^retained_person_partitions(.*)$",
+                "renamePattern": "Retained person partitions$1"
+              }
+            }
+          ]
+        },
+        {
+          "id": 320,
+          "type": "stat",
+          "title": "Closed cycles \u00b7 output accounting",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "h": 5,
+            "w": 12,
+            "x": 12,
+            "y": 228
+          },
+          "targets": [
+            {
+              "expr": "max by(state) (knowledge_index_video_closed_cycle_outputs{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"})",
+              "legendFormat": "{{state}}",
+              "refId": "A",
+              "instant": true,
+              "range": false
+            },
+            {
+              "expr": "max(knowledge_index_video_closed_cycle_count{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"})",
+              "legendFormat": "Adopted closed batches",
+              "refId": "B",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "locale",
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  }
+                ]
+              },
+              "color": {
+                "mode": "palette-classic"
+              },
+              "noValue": "Unavailable \u00b7 no current report"
+            },
+            "overrides": []
+          },
+          "options": {
+            "textMode": "value_and_name",
+            "graphMode": "none",
+            "orientation": "vertical",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            }
+          },
+          "description": "Closed adopted batch wall intervals, not parallel worker-seconds. Reuse, withholdings and failures are not new useful saves. No reviewed highlight or canonical-publication completion is implied.",
+          "transformations": [
+            {
+              "id": "renameByRegex",
+              "options": {
+                "regex": "^temporal_evidence(.*)$",
+                "renamePattern": "Library videos$1"
+              }
+            },
+            {
+              "id": "renameByRegex",
+              "options": {
+                "regex": "^joint_diagnostic(.*)$",
+                "renamePattern": "Closed joint videos$1"
+              }
+            },
+            {
+              "id": "renameByRegex",
+              "options": {
+                "regex": "^person_joint(.*)$",
+                "renamePattern": "Joint trial partitions$1"
+              }
+            },
+            {
+              "id": "renameByRegex",
+              "options": {
+                "regex": "^retained_person_partitions(.*)$",
+                "renamePattern": "Retained person partitions$1"
+              }
+            }
+          ]
+        },
+        {
+          "id": 321,
+          "type": "stat",
+          "title": "Timing evidence \u00b7 window and remainder age",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "h": 5,
+            "w": 24,
+            "x": 0,
+            "y": 233
+          },
+          "targets": [
+            {
+              "expr": "max(knowledge_index_video_measured_window_start_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) * 1000",
+              "legendFormat": "Measured window start",
+              "refId": "A",
+              "instant": true,
+              "range": false
+            },
+            {
+              "expr": "max(knowledge_index_video_measured_window_end_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) * 1000",
+              "legendFormat": "Measured window end",
+              "refId": "B",
+              "instant": true,
+              "range": false
+            },
+            {
+              "expr": "max(knowledge_index_video_queue_asof_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) * 1000",
+              "legendFormat": "Remaining-work snapshot",
+              "refId": "C",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "dateTimeAsIso",
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  }
+                ]
+              },
+              "color": {
+                "mode": "palette-classic"
+              },
+              "noValue": "Unavailable \u00b7 no current report"
+            },
+            "overrides": []
+          },
+          "options": {
+            "textMode": "value_and_name",
+            "graphMode": "none",
+            "orientation": "vertical",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            }
+          },
+          "description": "Closed observations remain historical when the reporter refreshes. The remaining-work snapshot has its own cutoff. Current conditional estimates disappear after exporter age exceeds90 seconds; missing observations are unavailable.",
+          "transformations": [
+            {
+              "id": "renameByRegex",
+              "options": {
+                "regex": "^temporal_evidence(.*)$",
+                "renamePattern": "Library videos$1"
+              }
+            },
+            {
+              "id": "renameByRegex",
+              "options": {
+                "regex": "^joint_diagnostic(.*)$",
+                "renamePattern": "Closed joint videos$1"
+              }
+            },
+            {
+              "id": "renameByRegex",
+              "options": {
+                "regex": "^person_joint(.*)$",
+                "renamePattern": "Joint trial partitions$1"
+              }
+            },
+            {
+              "id": "renameByRegex",
+              "options": {
+                "regex": "^retained_person_partitions(.*)$",
+                "renamePattern": "Retained person partitions$1"
+              }
+            }
+          ]
+        },
+        {
+          "id": 322,
+          "type": "stat",
+          "title": "Measured time \u00b7 active, elapsed and administrative idle",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "h": 5,
+            "w": 12,
+            "x": 0,
+            "y": 238
+          },
+          "targets": [
+            {
+              "expr": "max by(basis) (knowledge_index_video_measured_window_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"})",
+              "legendFormat": "{{basis}}",
+              "refId": "A",
+              "instant": true,
+              "range": false
+            },
+            {
+              "expr": "max by(reason) (knowledge_index_video_coordination_idle_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"})",
+              "legendFormat": "{{reason}}",
+              "refId": "B",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "s",
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  }
+                ]
+              },
+              "color": {
+                "mode": "palette-classic"
+              },
+              "noValue": "Unavailable \u00b7 no current report"
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "active_cycles"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Active cycle wall time"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "elapsed_window"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Elapsed measurement span"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "expired_interval_no_handoff"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Idle after expiry without handoff"
+                  }
+                ]
+              }
+            ]
+          },
+          "options": {
+            "textMode": "value_and_name",
+            "graphMode": "none",
+            "orientation": "vertical",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            }
+          },
+          "description": "Active cycles and elapsed_window are alternative denominators, not additive phases. Elapsed window includes gaps within its start/end. Administrative idle after expiry is separately attributed by coordinator evidence; do not add overlapping intervals. Fresh exporter does not make historical timing current.",
+          "transformations": [
+            {
+              "id": "renameByRegex",
+              "options": {
+                "regex": "^temporal_evidence(.*)$",
+                "renamePattern": "Library videos$1"
+              }
+            },
+            {
+              "id": "renameByRegex",
+              "options": {
+                "regex": "^joint_diagnostic(.*)$",
+                "renamePattern": "Closed joint videos$1"
+              }
+            },
+            {
+              "id": "renameByRegex",
+              "options": {
+                "regex": "^person_joint(.*)$",
+                "renamePattern": "Joint trial partitions$1"
+              }
+            },
+            {
+              "id": "renameByRegex",
+              "options": {
+                "regex": "^retained_person_partitions(.*)$",
+                "renamePattern": "Retained person partitions$1"
+              }
+            }
+          ]
+        },
+        {
+          "id": 323,
+          "type": "stat",
+          "title": "Source allowance \u00b7 bytes and cap",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "h": 5,
+            "w": 12,
+            "x": 12,
+            "y": 238
+          },
+          "targets": [
+            {
+              "expr": "(max by(kind) (knowledge_index_video_source_budget_bytes{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"})) and on() (max(knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) > time() - 90)",
+              "legendFormat": "{{kind}}",
+              "refId": "A",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "bytes",
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  }
+                ]
+              },
+              "color": {
+                "mode": "palette-classic"
+              },
+              "noValue": "Unavailable \u00b7 no current report"
+            },
+            "overrides": []
+          },
+          "options": {
+            "textMode": "value_and_name",
+            "graphMode": "none",
+            "orientation": "vertical",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            }
+          },
+          "description": "Charged/reserved bytes and current source cap from the owned allowance. They are constraints, not throughput. Missing authority is unavailable; reporting grants no renewal or submissions.",
+          "transformations": [
+            {
+              "id": "renameByRegex",
+              "options": {
+                "regex": "^temporal_evidence(.*)$",
+                "renamePattern": "Library videos$1"
+              }
+            },
+            {
+              "id": "renameByRegex",
+              "options": {
+                "regex": "^joint_diagnostic(.*)$",
+                "renamePattern": "Closed joint videos$1"
+              }
+            },
+            {
+              "id": "renameByRegex",
+              "options": {
+                "regex": "^person_joint(.*)$",
+                "renamePattern": "Joint trial partitions$1"
+              }
+            },
+            {
+              "id": "renameByRegex",
+              "options": {
+                "regex": "^retained_person_partitions(.*)$",
+                "renamePattern": "Retained person partitions$1"
+              }
+            }
+          ]
+        },
+        {
+          "id": 324,
+          "type": "stat",
+          "title": "Operating authority \u00b7 expiry and renewal",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "h": 5,
+            "w": 12,
+            "x": 0,
+            "y": 243
+          },
+          "targets": [
+            {
+              "expr": "(max(knowledge_index_video_allowance_hard_end_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) * 1000) and on() (max(knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) > time() - 90)",
+              "legendFormat": "Hard end",
+              "refId": "A",
+              "instant": true,
+              "range": false
+            },
+            {
+              "expr": "(max(knowledge_index_video_latest_dispatch_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) * 1000) and on() (max(knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) > time() - 90)",
+              "legendFormat": "Latest permitted dispatch",
+              "refId": "B",
+              "instant": true,
+              "range": false
+            },
+            {
+              "expr": "(max(knowledge_index_video_renewal_review_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) * 1000) and on() (max(knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) > time() - 90)",
+              "legendFormat": "Renewal review due",
+              "refId": "C",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "dateTimeAsIso",
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  }
+                ]
+              },
+              "color": {
+                "mode": "palette-classic"
+              },
+              "noValue": "Unavailable \u00b7 no current report"
+            },
+            "overrides": []
+          },
+          "options": {
+            "textMode": "value_and_name",
+            "graphMode": "none",
+            "orientation": "vertical",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            }
+          },
+          "description": "Authoritative current permission times, not expected completion. A past expiry means permission has expired; do not reinterpret it as remaining processing time. Renewal owner is shown separately. Source/profile/peer limits still apply.",
+          "transformations": [
+            {
+              "id": "renameByRegex",
+              "options": {
+                "regex": "^temporal_evidence(.*)$",
+                "renamePattern": "Library videos$1"
+              }
+            },
+            {
+              "id": "renameByRegex",
+              "options": {
+                "regex": "^joint_diagnostic(.*)$",
+                "renamePattern": "Closed joint videos$1"
+              }
+            },
+            {
+              "id": "renameByRegex",
+              "options": {
+                "regex": "^person_joint(.*)$",
+                "renamePattern": "Joint trial partitions$1"
+              }
+            },
+            {
+              "id": "renameByRegex",
+              "options": {
+                "regex": "^retained_person_partitions(.*)$",
+                "renamePattern": "Retained person partitions$1"
+              }
+            }
+          ]
+        },
+        {
+          "id": 325,
+          "type": "stat",
+          "title": "Source constraint \u00b7 admitted read cap",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "h": 5,
+            "w": 12,
+            "x": 12,
+            "y": 243
+          },
+          "targets": [
+            {
+              "expr": "(max(knowledge_index_video_source_rate_limit_bytes_per_second{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"})) and on() (max(knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) > time() - 90)",
+              "legendFormat": "Source read rate cap",
+              "refId": "A",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "Bps",
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  }
+                ]
+              },
+              "color": {
+                "mode": "palette-classic"
+              },
+              "noValue": "Unavailable \u00b7 no current report"
+            },
+            "overrides": []
+          },
+          "options": {
+            "textMode": "value_and_name",
+            "graphMode": "none",
+            "orientation": "vertical",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            }
+          },
+          "description": "Configured admitted source rate ceiling, not measured transfer speed or proof of network saturation.",
+          "transformations": [
+            {
+              "id": "renameByRegex",
+              "options": {
+                "regex": "^temporal_evidence(.*)$",
+                "renamePattern": "Library videos$1"
+              }
+            },
+            {
+              "id": "renameByRegex",
+              "options": {
+                "regex": "^joint_diagnostic(.*)$",
+                "renamePattern": "Closed joint videos$1"
+              }
+            },
+            {
+              "id": "renameByRegex",
+              "options": {
+                "regex": "^person_joint(.*)$",
+                "renamePattern": "Joint trial partitions$1"
+              }
+            },
+            {
+              "id": "renameByRegex",
+              "options": {
+                "regex": "^retained_person_partitions(.*)$",
+                "renamePattern": "Retained person partitions$1"
+              }
+            }
+          ]
+        },
+        {
+          "id": 326,
+          "type": "stat",
+          "title": "Renewal owner and constraint freshness",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "h": 5,
+            "w": 12,
+            "x": 0,
+            "y": 248
+          },
+          "targets": [
+            {
+              "expr": "(max by(owner) (knowledge_index_video_renewal_owner{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"})) and on() (max(knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) > time() - 90)",
+              "legendFormat": "Renewal owner \u00b7 {{owner}}",
+              "refId": "A",
+              "instant": true,
+              "range": false
+            },
+            {
+              "expr": "time() - max(knowledge_index_video_constraint_asof_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"})",
+              "legendFormat": "Constraint observation age (seconds)",
+              "refId": "B",
+              "instant": true,
+              "range": false
+            },
+            {
+              "expr": "(time() > bool max(knowledge_index_video_allowance_hard_end_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"})) and on() (max(knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) > time() - 90)",
+              "legendFormat": "Time allowance status",
+              "refId": "C",
+              "instant": true,
+              "range": false
+            },
+            {
+              "expr": "(max by(state) (knowledge_index_video_worker_state{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"})) and on() (max(knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) > time() - 90)",
+              "legendFormat": "Library state \u00b7 {{state}}",
+              "refId": "D",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "none",
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  }
+                ]
+              },
+              "color": {
+                "mode": "palette-classic"
+              },
+              "noValue": "Unavailable \u00b7 no current report"
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byRegexp",
+                  "options": "^Renewal owner"
+                },
+                "properties": [
+                  {
+                    "id": "mappings",
+                    "value": [
+                      {
+                        "type": "value",
+                        "options": {
+                          "1": {
+                            "text": "Assigned"
+                          }
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Time allowance status"
+                },
+                "properties": [
+                  {
+                    "id": "mappings",
+                    "value": [
+                      {
+                        "type": "value",
+                        "options": {
+                          "1": {
+                            "text": "Expired \u00b7 no new submissions",
+                            "color": "orange"
+                          },
+                          "0": {
+                            "text": "Before hard end \u00b7 other gates apply"
+                          }
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Constraint observation age (seconds)"
+                },
+                "properties": [
+                  {
+                    "id": "unit",
+                    "value": "s"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byRegexp",
+                  "options": "^Library state"
+                },
+                "properties": [
+                  {
+                    "id": "mappings",
+                    "value": [
+                      {
+                        "type": "value",
+                        "options": {
+                          "1": {
+                            "text": "Recorded operating state"
+                          }
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "options": {
+            "textMode": "value_and_name",
+            "graphMode": "none",
+            "orientation": "vertical",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            }
+          },
+          "description": "Owner marker is1, not worker count; constraint age is seconds. Stale/missing authority must be renewed by its owner before execution. Exporter refresh alone does not renew source permission.",
+          "transformations": [
+            {
+              "id": "renameByRegex",
+              "options": {
+                "regex": "^temporal_evidence(.*)$",
+                "renamePattern": "Library videos$1"
+              }
+            },
+            {
+              "id": "renameByRegex",
+              "options": {
+                "regex": "^joint_diagnostic(.*)$",
+                "renamePattern": "Closed joint videos$1"
+              }
+            },
+            {
+              "id": "renameByRegex",
+              "options": {
+                "regex": "^person_joint(.*)$",
+                "renamePattern": "Joint trial partitions$1"
+              }
+            },
+            {
+              "id": "renameByRegex",
+              "options": {
+                "regex": "^retained_person_partitions(.*)$",
+                "renamePattern": "Retained person partitions$1"
+              }
+            }
+          ]
+        },
+        {
+          "id": 327,
+          "type": "stat",
+          "title": "Excluded videos \u00b7 over-bound reasons",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "h": 5,
+            "w": 12,
+            "x": 12,
+            "y": 248
+          },
+          "targets": [
+            {
+              "expr": "(max by(reason) (knowledge_index_video_excluded_remaining{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"})) and on() (max(knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) > time() - 90)",
+              "legendFormat": "{{reason}}",
+              "refId": "A",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "locale",
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  }
+                ]
+              },
+              "color": {
+                "mode": "palette-classic"
+              },
+              "noValue": "Unavailable \u00b7 no current report"
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "duration_only"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Duration over bound"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "bytes_only"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Size over bound"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "both"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Duration and size over bounds"
+                  }
+                ]
+              }
+            ]
+          },
+          "options": {
+            "textMode": "value_and_name",
+            "graphMode": "none",
+            "orientation": "vertical",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            }
+          },
+          "description": "Known duration-only, bytes-only and both-bound exclusions partition long_or_large. Missing/nonpositive metadata stays in metadata_unknown instead; excluded work does not disappear from whole-library scope.",
+          "transformations": [
+            {
+              "id": "renameByRegex",
+              "options": {
+                "regex": "^temporal_evidence(.*)$",
+                "renamePattern": "Library videos$1"
+              }
+            },
+            {
+              "id": "renameByRegex",
+              "options": {
+                "regex": "^joint_diagnostic(.*)$",
+                "renamePattern": "Closed joint videos$1"
+              }
+            },
+            {
+              "id": "renameByRegex",
+              "options": {
+                "regex": "^person_joint(.*)$",
+                "renamePattern": "Joint trial partitions$1"
+              }
+            },
+            {
+              "id": "renameByRegex",
+              "options": {
+                "regex": "^retained_person_partitions(.*)$",
+                "renamePattern": "Retained person partitions$1"
+              }
+            }
+          ]
+        },
+        {
+          "id": 328,
+          "type": "stat",
+          "title": "Whole library \u00b7 exact done and left",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "h": 5,
+            "w": 12,
+            "x": 0,
+            "y": 253
+          },
+          "targets": [
+            {
+              "expr": "(max(knowledge_index_video_eligible{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"})) and on() (max(knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) > time() - 90)",
+              "legendFormat": "Registered videos",
+              "refId": "A",
+              "instant": true,
+              "range": false
+            },
+            {
+              "expr": "(sum by(stage) (max by(stage,state) (knowledge_index_video_items{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",state=~\"complete|reused\"}))) and on() (max(knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) > time() - 90)",
+              "legendFormat": "Saved or reused videos",
+              "refId": "B",
+              "instant": true,
+              "range": false
+            },
+            {
+              "expr": "(sum by(stage) (max by(stage,state) (knowledge_index_video_items{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",state=~\"blocked_source|pending|running\"}))) and on() (max(knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) > time() - 90)",
+              "legendFormat": "Videos left to reach disposition",
+              "refId": "C",
+              "instant": true,
+              "range": false
+            },
+            {
+              "expr": "(sum by(stage) (max by(stage,state) (knowledge_index_video_items{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",state=~\"failed|withheld_metadata\"}))) and on() (max(knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) > time() - 90)",
+              "legendFormat": "Failed or withheld videos",
+              "refId": "D",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "locale",
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  }
+                ]
+              },
+              "color": {
+                "mode": "palette-classic"
+              },
+              "noValue": "Unavailable \u00b7 no current report"
+            },
+            "overrides": []
+          },
+          "options": {
+            "textMode": "value_and_name",
+            "graphMode": "none",
+            "orientation": "vertical",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            }
+          },
+          "description": "Exact native queue counts. Saved/reused plus remaining plus terminal failure/withholding equals registered scope. Evidence-stage completion is not reviewed Cricket highlights or independently verified canonical publication.",
+          "transformations": [
+            {
+              "id": "renameByRegex",
+              "options": {
+                "regex": "^temporal_evidence(.*)$",
+                "renamePattern": "Library videos$1"
+              }
+            },
+            {
+              "id": "renameByRegex",
+              "options": {
+                "regex": "^joint_diagnostic(.*)$",
+                "renamePattern": "Closed joint videos$1"
+              }
+            },
+            {
+              "id": "renameByRegex",
+              "options": {
+                "regex": "^person_joint(.*)$",
+                "renamePattern": "Joint trial partitions$1"
+              }
+            },
+            {
+              "id": "renameByRegex",
+              "options": {
+                "regex": "^retained_person_partitions(.*)$",
+                "renamePattern": "Retained person partitions$1"
+              }
+            }
+          ]
+        },
+        {
+          "id": 329,
+          "type": "stat",
+          "title": "Whole library \u00b7 provisional drain scenario",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "h": 5,
+            "w": 12,
+            "x": 12,
+            "y": 253
+          },
+          "targets": [
+            {
+              "expr": "(max(knowledge_index_video_conditional_seconds_remaining{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\",stratum=\"whole_library\",basis=\"stratum_weighted\",objective=\"terminal_disposition\"})) and on() (max(knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) > time() - 90)",
+              "legendFormat": "Size/runtime-weighted \u00b7 provisional",
+              "refId": "A",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "s",
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  }
+                ]
+              },
+              "color": {
+                "mode": "palette-classic"
+              },
+              "noValue": "Unavailable \u00b7 no current report"
+            },
+            "overrides": []
+          },
+          "options": {
+            "textMode": "value_and_name",
+            "graphMode": "none",
+            "orientation": "vertical",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            }
+          },
+          "description": "Optional producer projection from measured source-byte, decoded-duration and overhead costs over actual remaining inventory. Calibrated on eight closed short serial cycles; original-source bytes weight staging/setup, attempted video seconds weight compute/readback, and per-source overhead plus observed duty gaps are included. Long/large strata remain empirically unqualified: this is a scenario, not measured fleet throughput, a calendar commitment or successful evidence coverage. Missing model inputs/coverage are unavailable; no short-count-only extrapolation is substituted.",
+          "transformations": [
+            {
+              "id": "renameByRegex",
+              "options": {
+                "regex": "^temporal_evidence(.*)$",
+                "renamePattern": "Library videos$1"
+              }
+            },
+            {
+              "id": "renameByRegex",
+              "options": {
+                "regex": "^joint_diagnostic(.*)$",
+                "renamePattern": "Closed joint videos$1"
+              }
+            },
+            {
+              "id": "renameByRegex",
+              "options": {
+                "regex": "^person_joint(.*)$",
+                "renamePattern": "Joint trial partitions$1"
+              }
+            },
+            {
+              "id": "renameByRegex",
+              "options": {
+                "regex": "^retained_person_partitions(.*)$",
+                "renamePattern": "Retained person partitions$1"
+              }
+            }
+          ]
+        },
+        {
+          "id": 330,
+          "type": "text",
+          "title": "Video projection \u00b7 assumptions and next action",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "h": 5,
+            "w": 24,
+            "x": 0,
+            "y": 258
+          },
+          "targets": [],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "none",
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  }
+                ]
+              },
+              "color": {
+                "mode": "palette-classic"
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "mode": "markdown",
+            "content": "**Active time is not a calendar deadline.** The short-cohort estimate assumes the measured source/profile mix and continued source-byte/rate allowance plus compute availability. Administrative idle after expiry is separate from source/model service time.\n\n**Whole-library estimate is a provisional scenario when supplied; otherwise unavailable.** Its size/runtime weighting is separate from the measured short-cohort projection. Longer/larger strata need their own route qualification; a modelled cost is not measured coverage. Terminal drain may include withholding/failure; it does not promise usable evidence for every video.\n\n**Operations:** the Cricket implementation owner owns source access, renewal and worker submission; Knowledge Index coordinates shared demand. Reporting never renews an allowance or starts workers. See current authority/idle evidence before treating any active-time projection as executable."
+          },
+          "transformations": [
+            {
+              "id": "renameByRegex",
+              "options": {
+                "regex": "^temporal_evidence(.*)$",
+                "renamePattern": "Library videos$1"
+              }
+            },
+            {
+              "id": "renameByRegex",
+              "options": {
+                "regex": "^joint_diagnostic(.*)$",
+                "renamePattern": "Closed joint videos$1"
+              }
+            },
+            {
+              "id": "renameByRegex",
+              "options": {
+                "regex": "^person_joint(.*)$",
+                "renamePattern": "Joint trial partitions$1"
+              }
+            },
+            {
+              "id": "renameByRegex",
+              "options": {
+                "regex": "^retained_person_partitions(.*)$",
+                "renamePattern": "Retained person partitions$1"
+              }
+            }
+          ]
+        },
+        {
           "id": 280,
           "type": "row",
           "title": "Basic-caption recovery \u00b7 missing Immich descriptions",
@@ -9630,7 +11254,7 @@ data:
             "h": 1,
             "w": 24,
             "x": 0,
-            "y": 223
+            "y": 263
           },
           "panels": []
         },
@@ -9646,7 +11270,7 @@ data:
             "h": 4,
             "w": 5,
             "x": 0,
-            "y": 224
+            "y": 264
           },
           "targets": [
             {
@@ -9698,7 +11322,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 5,
-            "y": 224
+            "y": 264
           },
           "targets": [
             {
@@ -9750,7 +11374,7 @@ data:
             "h": 4,
             "w": 5,
             "x": 9,
-            "y": 224
+            "y": 264
           },
           "targets": [
             {
@@ -9801,7 +11425,7 @@ data:
             "h": 4,
             "w": 5,
             "x": 14,
-            "y": 224
+            "y": 264
           },
           "targets": [
             {
@@ -9852,7 +11476,7 @@ data:
             "h": 4,
             "w": 5,
             "x": 19,
-            "y": 224
+            "y": 264
           },
           "targets": [
             {
@@ -9907,7 +11531,7 @@ data:
             "h": 7,
             "w": 12,
             "x": 0,
-            "y": 228
+            "y": 268
           },
           "targets": [
             {
@@ -9957,7 +11581,7 @@ data:
             "h": 7,
             "w": 12,
             "x": 12,
-            "y": 228
+            "y": 268
           },
           "targets": [
             {
@@ -10057,7 +11681,7 @@ data:
             "h": 15,
             "w": 24,
             "x": 0,
-            "y": 235
+            "y": 275
           },
           "targets": [],
           "fieldConfig": {
@@ -10095,7 +11719,7 @@ data:
             "h": 4,
             "w": 6,
             "x": 0,
-            "y": 250
+            "y": 290
           },
           "targets": [
             {
@@ -10147,7 +11771,7 @@ data:
             "h": 4,
             "w": 6,
             "x": 6,
-            "y": 250
+            "y": 290
           },
           "targets": [
             {
@@ -10199,7 +11823,7 @@ data:
             "h": 4,
             "w": 6,
             "x": 12,
-            "y": 250
+            "y": 290
           },
           "targets": [
             {
@@ -10255,7 +11879,7 @@ data:
             "h": 4,
             "w": 6,
             "x": 18,
-            "y": 250
+            "y": 290
           },
           "targets": [
             {
@@ -10307,7 +11931,7 @@ data:
             "h": 1,
             "w": 24,
             "x": 0,
-            "y": 254
+            "y": 294
           },
           "panels": []
         },
@@ -10323,7 +11947,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 0,
-            "y": 255
+            "y": 295
           },
           "targets": [
             {
@@ -10385,7 +12009,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 4,
-            "y": 255
+            "y": 295
           },
           "targets": [
             {
@@ -10446,7 +12070,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 8,
-            "y": 255
+            "y": 295
           },
           "targets": [
             {
@@ -10509,7 +12133,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 12,
-            "y": 255
+            "y": 295
           },
           "targets": [
             {
@@ -10570,7 +12194,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 16,
-            "y": 255
+            "y": 295
           },
           "targets": [
             {
@@ -10632,7 +12256,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 20,
-            "y": 255
+            "y": 295
           },
           "targets": [
             {
@@ -10701,7 +12325,7 @@ data:
             "h": 7,
             "w": 12,
             "x": 0,
-            "y": 259
+            "y": 299
           },
           "targets": [
             {
@@ -10777,7 +12401,7 @@ data:
             "h": 7,
             "w": 12,
             "x": 12,
-            "y": 259
+            "y": 299
           },
           "targets": [
             {
@@ -10852,7 +12476,7 @@ data:
             "h": 7,
             "w": 12,
             "x": 0,
-            "y": 266
+            "y": 306
           },
           "targets": [
             {
@@ -10934,7 +12558,7 @@ data:
             "h": 7,
             "w": 12,
             "x": 12,
-            "y": 266
+            "y": 306
           },
           "targets": [
             {
@@ -11016,7 +12640,7 @@ data:
             "h": 6,
             "w": 12,
             "x": 0,
-            "y": 273
+            "y": 313
           },
           "targets": [
             {
@@ -11077,7 +12701,7 @@ data:
             "h": 6,
             "w": 12,
             "x": 12,
-            "y": 273
+            "y": 313
           },
           "targets": [
             {
@@ -11138,7 +12762,7 @@ data:
             "h": 8,
             "w": 24,
             "x": 0,
-            "y": 279
+            "y": 319
           },
           "targets": [],
           "fieldConfig": {
@@ -11176,7 +12800,7 @@ data:
             "h": 7,
             "w": 24,
             "x": 0,
-            "y": 287
+            "y": 327
           },
           "targets": [
             {
@@ -11251,7 +12875,7 @@ data:
             "h": 7,
             "w": 24,
             "x": 0,
-            "y": 294
+            "y": 334
           },
           "targets": [
             {
@@ -11357,7 +12981,7 @@ data:
             "h": 7,
             "w": 24,
             "x": 0,
-            "y": 301
+            "y": 341
           },
           "targets": [
             {
@@ -11463,7 +13087,7 @@ data:
             "h": 7,
             "w": 24,
             "x": 0,
-            "y": 308
+            "y": 348
           },
           "targets": [
             {
@@ -11569,7 +13193,7 @@ data:
             "h": 9,
             "w": 24,
             "x": 0,
-            "y": 315
+            "y": 355
           },
           "targets": [],
           "fieldConfig": {
@@ -11607,7 +13231,7 @@ data:
             "h": 11,
             "w": 24,
             "x": 0,
-            "y": 324
+            "y": 364
           },
           "targets": [],
           "fieldConfig": {
@@ -11645,7 +13269,7 @@ data:
             "h": 11,
             "w": 24,
             "x": 0,
-            "y": 335
+            "y": 375
           },
           "targets": [],
           "fieldConfig": {
@@ -11683,7 +13307,7 @@ data:
             "h": 11,
             "w": 24,
             "x": 0,
-            "y": 346
+            "y": 386
           },
           "targets": [],
           "fieldConfig": {
@@ -11721,7 +13345,7 @@ data:
             "h": 7,
             "w": 12,
             "x": 0,
-            "y": 357
+            "y": 397
           },
           "targets": [
             {
@@ -11779,7 +13403,7 @@ data:
             "h": 7,
             "w": 12,
             "x": 12,
-            "y": 357
+            "y": 397
           },
           "targets": [
             {
@@ -11838,7 +13462,7 @@ data:
             "h": 7,
             "w": 24,
             "x": 0,
-            "y": 364
+            "y": 404
           },
           "targets": [
             {
@@ -11894,7 +13518,7 @@ data:
             "h": 1,
             "w": 24,
             "x": 0,
-            "y": 371
+            "y": 411
           },
           "panels": []
         },
@@ -11910,7 +13534,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 0,
-            "y": 372
+            "y": 412
           },
           "targets": [
             {
@@ -11964,7 +13588,7 @@ data:
             "h": 4,
             "w": 5,
             "x": 4,
-            "y": 372
+            "y": 412
           },
           "targets": [
             {
@@ -12018,7 +13642,7 @@ data:
             "h": 4,
             "w": 5,
             "x": 9,
-            "y": 372
+            "y": 412
           },
           "targets": [
             {
@@ -12083,7 +13707,7 @@ data:
             "h": 4,
             "w": 5,
             "x": 14,
-            "y": 372
+            "y": 412
           },
           "targets": [
             {
@@ -12147,7 +13771,7 @@ data:
             "h": 4,
             "w": 5,
             "x": 19,
-            "y": 372
+            "y": 412
           },
           "targets": [
             {
@@ -12201,7 +13825,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 0,
-            "y": 376
+            "y": 416
           },
           "targets": [
             {
@@ -12254,7 +13878,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 4,
-            "y": 376
+            "y": 416
           },
           "targets": [
             {
@@ -12307,7 +13931,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 8,
-            "y": 376
+            "y": 416
           },
           "targets": [
             {
@@ -12364,7 +13988,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 12,
-            "y": 376
+            "y": 416
           },
           "targets": [
             {
@@ -12417,7 +14041,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 16,
-            "y": 376
+            "y": 416
           },
           "targets": [
             {
@@ -12470,7 +14094,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 20,
-            "y": 376
+            "y": 416
           },
           "targets": [
             {
@@ -12539,7 +14163,7 @@ data:
             "h": 7,
             "w": 12,
             "x": 0,
-            "y": 380
+            "y": 420
           },
           "targets": [
             {
@@ -12607,7 +14231,7 @@ data:
             "h": 7,
             "w": 12,
             "x": 12,
-            "y": 380
+            "y": 420
           },
           "targets": [
             {
@@ -12666,7 +14290,7 @@ data:
             "h": 4,
             "w": 8,
             "x": 0,
-            "y": 387
+            "y": 427
           },
           "targets": [
             {
@@ -12734,7 +14358,7 @@ data:
             "h": 4,
             "w": 8,
             "x": 8,
-            "y": 387
+            "y": 427
           },
           "targets": [
             {
@@ -12788,7 +14412,7 @@ data:
             "h": 4,
             "w": 8,
             "x": 16,
-            "y": 387
+            "y": 427
           },
           "targets": [
             {
@@ -12842,7 +14466,7 @@ data:
             "h": 7,
             "w": 24,
             "x": 0,
-            "y": 391
+            "y": 431
           },
           "targets": [
             {
@@ -12902,7 +14526,7 @@ data:
             "h": 1,
             "w": 24,
             "x": 0,
-            "y": 399
+            "y": 439
           },
           "panels": []
         },
@@ -12918,7 +14542,7 @@ data:
             "h": 4,
             "w": 24,
             "x": 0,
-            "y": 405
+            "y": 445
           },
           "targets": [],
           "fieldConfig": {
@@ -12956,7 +14580,7 @@ data:
             "h": 8,
             "w": 12,
             "x": 0,
-            "y": 409
+            "y": 449
           },
           "targets": [
             {
@@ -13018,7 +14642,7 @@ data:
             "h": 8,
             "w": 12,
             "x": 12,
-            "y": 409
+            "y": 449
           },
           "targets": [
             {
@@ -13080,7 +14704,7 @@ data:
             "h": 4,
             "w": 6,
             "x": 0,
-            "y": 417
+            "y": 457
           },
           "targets": [
             {
@@ -13131,7 +14755,7 @@ data:
             "h": 4,
             "w": 6,
             "x": 6,
-            "y": 417
+            "y": 457
           },
           "targets": [
             {
@@ -13182,7 +14806,7 @@ data:
             "h": 4,
             "w": 6,
             "x": 12,
-            "y": 417
+            "y": 457
           },
           "targets": [
             {
@@ -13233,7 +14857,7 @@ data:
             "h": 4,
             "w": 6,
             "x": 18,
-            "y": 417
+            "y": 457
           },
           "targets": [
             {
@@ -13283,7 +14907,7 @@ data:
             "h": 8,
             "w": 12,
             "x": 0,
-            "y": 421
+            "y": 461
           },
           "targets": [
             {
@@ -13344,7 +14968,7 @@ data:
             "h": 8,
             "w": 12,
             "x": 12,
-            "y": 421
+            "y": 461
           },
           "targets": [
             {
@@ -13400,7 +15024,7 @@ data:
             "h": 4,
             "w": 6,
             "x": 0,
-            "y": 429
+            "y": 469
           },
           "targets": [
             {
@@ -13451,7 +15075,7 @@ data:
             "h": 4,
             "w": 6,
             "x": 6,
-            "y": 429
+            "y": 469
           },
           "targets": [
             {
@@ -13502,7 +15126,7 @@ data:
             "h": 4,
             "w": 6,
             "x": 12,
-            "y": 429
+            "y": 469
           },
           "targets": [
             {
@@ -13553,7 +15177,7 @@ data:
             "h": 4,
             "w": 6,
             "x": 18,
-            "y": 429
+            "y": 469
           },
           "targets": [
             {
@@ -13604,7 +15228,7 @@ data:
             "h": 6,
             "w": 16,
             "x": 0,
-            "y": 434
+            "y": 474
           },
           "targets": [
             {
@@ -13672,7 +15296,7 @@ data:
             "h": 6,
             "w": 8,
             "x": 16,
-            "y": 434
+            "y": 474
           },
           "targets": [
             {
@@ -13723,7 +15347,7 @@ data:
             "h": 5,
             "w": 6,
             "x": 0,
-            "y": 400
+            "y": 440
           },
           "targets": [
             {
@@ -13777,7 +15401,7 @@ data:
             "h": 5,
             "w": 6,
             "x": 6,
-            "y": 400
+            "y": 440
           },
           "targets": [
             {
@@ -13831,7 +15455,7 @@ data:
             "h": 5,
             "w": 6,
             "x": 12,
-            "y": 400
+            "y": 440
           },
           "targets": [
             {
@@ -13885,7 +15509,7 @@ data:
             "h": 5,
             "w": 6,
             "x": 18,
-            "y": 400
+            "y": 440
           },
           "targets": [
             {
@@ -13936,7 +15560,7 @@ data:
             "h": 1,
             "w": 24,
             "x": 0,
-            "y": 441
+            "y": 481
           },
           "panels": []
         },
@@ -13952,7 +15576,7 @@ data:
             "h": 3,
             "w": 24,
             "x": 0,
-            "y": 442
+            "y": 482
           },
           "targets": [],
           "fieldConfig": {
@@ -13990,7 +15614,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 0,
-            "y": 445
+            "y": 485
           },
           "targets": [
             {
@@ -14040,7 +15664,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 4,
-            "y": 445
+            "y": 485
           },
           "targets": [
             {
@@ -14090,7 +15714,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 8,
-            "y": 445
+            "y": 485
           },
           "targets": [
             {
@@ -14140,7 +15764,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 12,
-            "y": 445
+            "y": 485
           },
           "targets": [
             {
@@ -14190,7 +15814,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 16,
-            "y": 445
+            "y": 485
           },
           "targets": [
             {
@@ -14240,7 +15864,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 20,
-            "y": 445
+            "y": 485
           },
           "targets": [
             {
@@ -14290,7 +15914,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 0,
-            "y": 449
+            "y": 489
           },
           "targets": [
             {
@@ -14340,7 +15964,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 4,
-            "y": 449
+            "y": 489
           },
           "targets": [
             {
@@ -14390,7 +16014,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 8,
-            "y": 449
+            "y": 489
           },
           "targets": [
             {
@@ -14440,7 +16064,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 12,
-            "y": 449
+            "y": 489
           },
           "targets": [
             {
@@ -14490,7 +16114,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 16,
-            "y": 449
+            "y": 489
           },
           "targets": [
             {
@@ -14540,7 +16164,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 20,
-            "y": 449
+            "y": 489
           },
           "targets": [
             {
@@ -14590,7 +16214,7 @@ data:
             "h": 8,
             "w": 12,
             "x": 0,
-            "y": 453
+            "y": 493
           },
           "targets": [
             {
@@ -14654,7 +16278,7 @@ data:
             "h": 8,
             "w": 12,
             "x": 12,
-            "y": 453
+            "y": 493
           },
           "targets": [
             {
@@ -14713,7 +16337,7 @@ data:
             "h": 6,
             "w": 12,
             "x": 0,
-            "y": 461
+            "y": 501
           },
           "targets": [
             {
@@ -14780,7 +16404,7 @@ data:
             "h": 6,
             "w": 12,
             "x": 12,
-            "y": 461
+            "y": 501
           },
           "targets": [],
           "fieldConfig": {
@@ -14818,7 +16442,7 @@ data:
             "h": 4,
             "w": 6,
             "x": 0,
-            "y": 467
+            "y": 507
           },
           "targets": [
             {
@@ -14867,7 +16491,7 @@ data:
             "h": 4,
             "w": 6,
             "x": 6,
-            "y": 467
+            "y": 507
           },
           "targets": [
             {
@@ -14916,7 +16540,7 @@ data:
             "h": 4,
             "w": 6,
             "x": 12,
-            "y": 467
+            "y": 507
           },
           "targets": [
             {
@@ -14965,7 +16589,7 @@ data:
             "h": 4,
             "w": 6,
             "x": 18,
-            "y": 467
+            "y": 507
           },
           "targets": [
             {
@@ -15014,7 +16638,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 0,
-            "y": 471
+            "y": 511
           },
           "targets": [
             {
@@ -15064,7 +16688,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 4,
-            "y": 471
+            "y": 511
           },
           "targets": [
             {
@@ -15129,7 +16753,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 8,
-            "y": 471
+            "y": 511
           },
           "targets": [
             {
@@ -15179,7 +16803,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 12,
-            "y": 471
+            "y": 511
           },
           "targets": [
             {
@@ -15229,7 +16853,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 16,
-            "y": 471
+            "y": 511
           },
           "targets": [
             {
@@ -15280,7 +16904,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 20,
-            "y": 471
+            "y": 511
           },
           "targets": [
             {
@@ -15327,7 +16951,7 @@ data:
             "h": 1,
             "w": 24,
             "x": 0,
-            "y": 477
+            "y": 517
           },
           "panels": []
         },
@@ -15343,7 +16967,7 @@ data:
             "h": 4,
             "w": 6,
             "x": 0,
-            "y": 478
+            "y": 518
           },
           "targets": [
             {
@@ -15396,7 +17020,7 @@ data:
             "h": 4,
             "w": 6,
             "x": 6,
-            "y": 478
+            "y": 518
           },
           "targets": [
             {
@@ -15476,7 +17100,7 @@ data:
             "h": 4,
             "w": 5,
             "x": 12,
-            "y": 478
+            "y": 518
           },
           "targets": [
             {
@@ -15530,7 +17154,7 @@ data:
             "h": 4,
             "w": 7,
             "x": 17,
-            "y": 478
+            "y": 518
           },
           "targets": [
             {
@@ -15585,7 +17209,7 @@ data:
             "h": 5,
             "w": 8,
             "x": 0,
-            "y": 482
+            "y": 522
           },
           "targets": [
             {
@@ -15640,7 +17264,7 @@ data:
             "h": 5,
             "w": 8,
             "x": 0,
-            "y": 487
+            "y": 527
           },
           "targets": [
             {
@@ -15695,7 +17319,7 @@ data:
             "h": 5,
             "w": 8,
             "x": 8,
-            "y": 482
+            "y": 522
           },
           "targets": [
             {
@@ -15750,7 +17374,7 @@ data:
             "h": 5,
             "w": 8,
             "x": 8,
-            "y": 487
+            "y": 527
           },
           "targets": [
             {
@@ -15805,7 +17429,7 @@ data:
             "h": 5,
             "w": 8,
             "x": 16,
-            "y": 482
+            "y": 522
           },
           "targets": [
             {
@@ -15860,7 +17484,7 @@ data:
             "h": 5,
             "w": 8,
             "x": 16,
-            "y": 487
+            "y": 527
           },
           "targets": [
             {
@@ -15912,7 +17536,7 @@ data:
             "h": 1,
             "w": 24,
             "x": 0,
-            "y": 492
+            "y": 532
           },
           "panels": []
         },
@@ -15928,7 +17552,7 @@ data:
             "h": 5,
             "w": 6,
             "x": 0,
-            "y": 493
+            "y": 533
           },
           "targets": [
             {
@@ -15978,7 +17602,7 @@ data:
             "h": 5,
             "w": 6,
             "x": 6,
-            "y": 493
+            "y": 533
           },
           "targets": [
             {
@@ -16042,7 +17666,7 @@ data:
             "h": 5,
             "w": 6,
             "x": 12,
-            "y": 493
+            "y": 533
           },
           "targets": [
             {
@@ -16152,7 +17776,7 @@ data:
             "h": 5,
             "w": 6,
             "x": 18,
-            "y": 493
+            "y": 533
           },
           "targets": [
             {
@@ -16209,7 +17833,7 @@ data:
             "h": 4,
             "w": 6,
             "x": 0,
-            "y": 498
+            "y": 538
           },
           "targets": [
             {
@@ -16263,7 +17887,7 @@ data:
             "h": 4,
             "w": 6,
             "x": 6,
-            "y": 498
+            "y": 538
           },
           "targets": [
             {
@@ -16316,7 +17940,7 @@ data:
             "h": 4,
             "w": 6,
             "x": 12,
-            "y": 498
+            "y": 538
           },
           "targets": [
             {
@@ -16369,7 +17993,7 @@ data:
             "h": 4,
             "w": 6,
             "x": 18,
-            "y": 498
+            "y": 538
           },
           "targets": [
             {
@@ -16422,7 +18046,7 @@ data:
             "h": 7,
             "w": 10,
             "x": 0,
-            "y": 502
+            "y": 542
           },
           "targets": [
             {
@@ -16504,7 +18128,7 @@ data:
             "h": 7,
             "w": 14,
             "x": 10,
-            "y": 502
+            "y": 542
           },
           "targets": [
             {
@@ -16627,7 +18251,7 @@ data:
             "h": 4,
             "w": 8,
             "x": 0,
-            "y": 509
+            "y": 549
           },
           "targets": [
             {
@@ -16678,7 +18302,7 @@ data:
             "h": 4,
             "w": 8,
             "x": 8,
-            "y": 509
+            "y": 549
           },
           "targets": [
             {
@@ -16731,7 +18355,7 @@ data:
             "h": 4,
             "w": 8,
             "x": 16,
-            "y": 509
+            "y": 549
           },
           "targets": [
             {
@@ -16784,7 +18408,7 @@ data:
             "h": 6,
             "w": 24,
             "x": 0,
-            "y": 513
+            "y": 553
           },
           "targets": [
             {
@@ -16860,7 +18484,7 @@ data:
             "h": 6,
             "w": 12,
             "x": 0,
-            "y": 519
+            "y": 559
           },
           "targets": [
             {
@@ -16911,7 +18535,7 @@ data:
             "h": 6,
             "w": 12,
             "x": 12,
-            "y": 519
+            "y": 559
           },
           "targets": [
             {
@@ -16962,7 +18586,7 @@ data:
             "h": 6,
             "w": 14,
             "x": 0,
-            "y": 525
+            "y": 565
           },
           "targets": [
             {
@@ -17023,7 +18647,7 @@ data:
             "h": 6,
             "w": 10,
             "x": 14,
-            "y": 525
+            "y": 565
           },
           "targets": [
             {
@@ -17076,7 +18700,7 @@ data:
             "h": 7,
             "w": 8,
             "x": 0,
-            "y": 531
+            "y": 571
           },
           "targets": [
             {
@@ -17130,7 +18754,7 @@ data:
             "h": 7,
             "w": 8,
             "x": 8,
-            "y": 531
+            "y": 571
           },
           "targets": [
             {
@@ -17184,7 +18808,7 @@ data:
             "h": 7,
             "w": 8,
             "x": 16,
-            "y": 531
+            "y": 571
           },
           "targets": [
             {
@@ -17238,7 +18862,7 @@ data:
             "h": 4,
             "w": 5,
             "x": 0,
-            "y": 539
+            "y": 579
           },
           "targets": [
             {
@@ -17290,7 +18914,7 @@ data:
             "h": 4,
             "w": 5,
             "x": 5,
-            "y": 539
+            "y": 579
           },
           "targets": [
             {
@@ -17370,7 +18994,7 @@ data:
             "h": 4,
             "w": 5,
             "x": 10,
-            "y": 539
+            "y": 579
           },
           "targets": [
             {
@@ -17423,7 +19047,7 @@ data:
             "h": 4,
             "w": 5,
             "x": 15,
-            "y": 539
+            "y": 579
           },
           "targets": [
             {
@@ -17476,7 +19100,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 20,
-            "y": 539
+            "y": 579
           },
           "targets": [
             {
@@ -17527,7 +19151,7 @@ data:
             "h": 1,
             "w": 24,
             "x": 0,
-            "y": 543
+            "y": 583
           },
           "panels": []
         },
@@ -17543,7 +19167,7 @@ data:
             "h": 6,
             "w": 8,
             "x": 0,
-            "y": 544
+            "y": 584
           },
           "targets": [
             {
@@ -17627,7 +19251,7 @@ data:
             "h": 6,
             "w": 8,
             "x": 8,
-            "y": 544
+            "y": 584
           },
           "targets": [
             {
@@ -17704,7 +19328,7 @@ data:
             "h": 6,
             "w": 8,
             "x": 16,
-            "y": 544
+            "y": 584
           },
           "targets": [
             {
@@ -17774,7 +19398,7 @@ data:
             "h": 1,
             "w": 24,
             "x": 0,
-            "y": 551
+            "y": 591
           },
           "panels": []
         },
@@ -17790,7 +19414,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 0,
-            "y": 552
+            "y": 592
           },
           "targets": [
             {
@@ -17841,7 +19465,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 4,
-            "y": 552
+            "y": 592
           },
           "targets": [
             {
@@ -17892,7 +19516,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 8,
-            "y": 552
+            "y": 592
           },
           "targets": [
             {
@@ -17943,7 +19567,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 12,
-            "y": 552
+            "y": 592
           },
           "targets": [
             {
@@ -17994,7 +19618,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 16,
-            "y": 552
+            "y": 592
           },
           "targets": [
             {
@@ -18045,7 +19669,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 20,
-            "y": 552
+            "y": 592
           },
           "targets": [
             {
@@ -18096,7 +19720,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 0,
-            "y": 556
+            "y": 596
           },
           "targets": [
             {
@@ -18146,7 +19770,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 4,
-            "y": 556
+            "y": 596
           },
           "targets": [
             {
@@ -18196,7 +19820,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 8,
-            "y": 556
+            "y": 596
           },
           "targets": [
             {
@@ -18246,7 +19870,7 @@ data:
             "h": 4,
             "w": 8,
             "x": 12,
-            "y": 556
+            "y": 596
           },
           "targets": [
             {
@@ -18297,7 +19921,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 20,
-            "y": 556
+            "y": 596
           },
           "targets": [
             {
@@ -18347,7 +19971,7 @@ data:
             "h": 7,
             "w": 12,
             "x": 0,
-            "y": 560
+            "y": 600
           },
           "targets": [
             {
@@ -18402,7 +20026,7 @@ data:
             "h": 7,
             "w": 12,
             "x": 12,
-            "y": 560
+            "y": 600
           },
           "targets": [
             {
@@ -18453,7 +20077,7 @@ data:
             "h": 1,
             "w": 24,
             "x": 0,
-            "y": 567
+            "y": 607
           },
           "panels": []
         },
@@ -18469,7 +20093,7 @@ data:
             "h": 4,
             "w": 6,
             "x": 0,
-            "y": 568
+            "y": 608
           },
           "targets": [
             {
@@ -18572,7 +20196,7 @@ data:
             "h": 4,
             "w": 6,
             "x": 6,
-            "y": 568
+            "y": 608
           },
           "targets": [
             {
@@ -18624,7 +20248,7 @@ data:
             "h": 4,
             "w": 6,
             "x": 12,
-            "y": 568
+            "y": 608
           },
           "targets": [
             {
@@ -18685,7 +20309,7 @@ data:
             "h": 4,
             "w": 6,
             "x": 18,
-            "y": 568
+            "y": 608
           },
           "targets": [
             {
@@ -18738,7 +20362,7 @@ data:
             "h": 10,
             "w": 24,
             "x": 0,
-            "y": 572
+            "y": 612
           },
           "targets": [
             {
@@ -18843,7 +20467,7 @@ data:
             "h": 6,
             "w": 8,
             "x": 0,
-            "y": 582
+            "y": 622
           },
           "targets": [
             {
@@ -18897,7 +20521,7 @@ data:
             "h": 6,
             "w": 16,
             "x": 8,
-            "y": 582
+            "y": 622
           },
           "targets": [
             {
@@ -19008,7 +20632,7 @@ data:
             "h": 7,
             "w": 12,
             "x": 0,
-            "y": 588
+            "y": 628
           },
           "targets": [
             {
@@ -19070,7 +20694,7 @@ data:
             "h": 7,
             "w": 12,
             "x": 12,
-            "y": 588
+            "y": 628
           },
           "targets": [
             {
@@ -19123,7 +20747,7 @@ data:
             "h": 7,
             "w": 12,
             "x": 0,
-            "y": 595
+            "y": 635
           },
           "targets": [
             {
@@ -19185,7 +20809,7 @@ data:
             "h": 7,
             "w": 12,
             "x": 12,
-            "y": 595
+            "y": 635
           },
           "targets": [
             {
@@ -19235,7 +20859,7 @@ data:
             "h": 1,
             "w": 24,
             "x": 0,
-            "y": 602
+            "y": 642
           },
           "panels": []
         },
@@ -19251,7 +20875,7 @@ data:
             "h": 4,
             "w": 6,
             "x": 0,
-            "y": 603
+            "y": 643
           },
           "targets": [
             {
@@ -19344,7 +20968,7 @@ data:
             "h": 4,
             "w": 6,
             "x": 6,
-            "y": 603
+            "y": 643
           },
           "targets": [
             {
@@ -19405,7 +21029,7 @@ data:
             "h": 4,
             "w": 6,
             "x": 12,
-            "y": 603
+            "y": 643
           },
           "targets": [
             {
@@ -19458,7 +21082,7 @@ data:
             "h": 4,
             "w": 6,
             "x": 18,
-            "y": 603
+            "y": 643
           },
           "targets": [
             {
@@ -19511,7 +21135,7 @@ data:
             "h": 7,
             "w": 12,
             "x": 0,
-            "y": 607
+            "y": 647
           },
           "targets": [
             {
@@ -19573,7 +21197,7 @@ data:
             "h": 7,
             "w": 12,
             "x": 12,
-            "y": 607
+            "y": 647
           },
           "targets": [
             {
@@ -19659,7 +21283,7 @@ data:
             "h": 7,
             "w": 12,
             "x": 0,
-            "y": 614
+            "y": 654
           },
           "targets": [
             {
@@ -19714,7 +21338,7 @@ data:
             "h": 7,
             "w": 12,
             "x": 12,
-            "y": 614
+            "y": 654
           },
           "targets": [
             {
@@ -19767,7 +21391,7 @@ data:
             "h": 7,
             "w": 12,
             "x": 0,
-            "y": 621
+            "y": 661
           },
           "targets": [
             {
@@ -19821,7 +21445,7 @@ data:
             "h": 7,
             "w": 6,
             "x": 12,
-            "y": 621
+            "y": 661
           },
           "targets": [
             {
@@ -19874,7 +21498,7 @@ data:
             "h": 7,
             "w": 6,
             "x": 18,
-            "y": 621
+            "y": 661
           },
           "targets": [
             {
@@ -19925,7 +21549,7 @@ data:
             "h": 1,
             "w": 24,
             "x": 0,
-            "y": 647
+            "y": 687
           },
           "panels": []
         },
@@ -19941,7 +21565,7 @@ data:
             "h": 4,
             "w": 6,
             "x": 0,
-            "y": 648
+            "y": 688
           },
           "targets": [
             {
@@ -20010,7 +21634,7 @@ data:
             "h": 4,
             "w": 6,
             "x": 6,
-            "y": 648
+            "y": 688
           },
           "targets": [
             {
@@ -20063,7 +21687,7 @@ data:
             "h": 4,
             "w": 6,
             "x": 12,
-            "y": 648
+            "y": 688
           },
           "targets": [
             {
@@ -20116,7 +21740,7 @@ data:
             "h": 4,
             "w": 6,
             "x": 18,
-            "y": 648
+            "y": 688
           },
           "targets": [
             {
@@ -20170,7 +21794,7 @@ data:
             "h": 7,
             "w": 12,
             "x": 0,
-            "y": 652
+            "y": 692
           },
           "targets": [
             {
@@ -20224,7 +21848,7 @@ data:
             "h": 7,
             "w": 12,
             "x": 12,
-            "y": 652
+            "y": 692
           },
           "targets": [
             {
@@ -20274,7 +21898,7 @@ data:
             "h": 1,
             "w": 24,
             "x": 0,
-            "y": 628
+            "y": 668
           },
           "panels": []
         },
@@ -20290,7 +21914,7 @@ data:
             "h": 7,
             "w": 12,
             "x": 0,
-            "y": 629
+            "y": 669
           },
           "targets": [
             {
@@ -20339,7 +21963,7 @@ data:
             "h": 7,
             "w": 12,
             "x": 12,
-            "y": 629
+            "y": 669
           },
           "targets": [
             {
@@ -20393,7 +22017,7 @@ data:
             "h": 4,
             "w": 6,
             "x": 0,
-            "y": 636
+            "y": 676
           },
           "targets": [
             {
@@ -20457,7 +22081,7 @@ data:
             "h": 4,
             "w": 6,
             "x": 6,
-            "y": 636
+            "y": 676
           },
           "targets": [
             {
@@ -20506,7 +22130,7 @@ data:
             "h": 4,
             "w": 6,
             "x": 12,
-            "y": 636
+            "y": 676
           },
           "targets": [
             {
@@ -20555,7 +22179,7 @@ data:
             "h": 4,
             "w": 6,
             "x": 18,
-            "y": 636
+            "y": 676
           },
           "targets": [
             {
@@ -20612,7 +22236,7 @@ data:
             "h": 7,
             "w": 12,
             "x": 0,
-            "y": 640
+            "y": 680
           },
           "targets": [
             {
@@ -20661,7 +22285,7 @@ data:
             "h": 7,
             "w": 12,
             "x": 12,
-            "y": 640
+            "y": 680
           },
           "targets": [
             {
@@ -20707,7 +22331,7 @@ data:
             "h": 1,
             "w": 24,
             "x": 0,
-            "y": 659
+            "y": 699
           },
           "panels": []
         },
@@ -20723,7 +22347,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 0,
-            "y": 660
+            "y": 700
           },
           "targets": [
             {
@@ -20773,7 +22397,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 4,
-            "y": 660
+            "y": 700
           },
           "targets": [
             {
@@ -20827,7 +22451,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 8,
-            "y": 660
+            "y": 700
           },
           "targets": [
             {
@@ -20876,7 +22500,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 12,
-            "y": 660
+            "y": 700
           },
           "targets": [
             {
@@ -20925,7 +22549,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 16,
-            "y": 660
+            "y": 700
           },
           "targets": [
             {
@@ -20975,7 +22599,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 20,
-            "y": 660
+            "y": 700
           },
           "targets": [
             {
@@ -21024,7 +22648,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 0,
-            "y": 664
+            "y": 704
           },
           "targets": [
             {
@@ -21088,7 +22712,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 4,
-            "y": 664
+            "y": 704
           },
           "targets": [
             {
@@ -21137,7 +22761,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 8,
-            "y": 664
+            "y": 704
           },
           "targets": [
             {
@@ -21187,7 +22811,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 12,
-            "y": 664
+            "y": 704
           },
           "targets": [
             {
@@ -21236,7 +22860,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 16,
-            "y": 664
+            "y": 704
           },
           "targets": [
             {
@@ -21285,7 +22909,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 20,
-            "y": 664
+            "y": 704
           },
           "targets": [
             {
@@ -21338,7 +22962,7 @@ data:
             "h": 7,
             "w": 12,
             "x": 0,
-            "y": 668
+            "y": 708
           },
           "targets": [
             {
@@ -21397,7 +23021,7 @@ data:
             "h": 7,
             "w": 6,
             "x": 12,
-            "y": 668
+            "y": 708
           },
           "targets": [
             {
@@ -21446,7 +23070,7 @@ data:
             "h": 7,
             "w": 6,
             "x": 18,
-            "y": 668
+            "y": 708
           },
           "targets": [
             {
@@ -21493,7 +23117,7 @@ data:
             "h": 1,
             "w": 24,
             "x": 0,
-            "y": 675
+            "y": 715
           },
           "panels": []
         },
@@ -21509,7 +23133,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 0,
-            "y": 676
+            "y": 716
           },
           "targets": [
             {
@@ -21563,7 +23187,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 4,
-            "y": 676
+            "y": 716
           },
           "targets": [
             {
@@ -21613,7 +23237,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 8,
-            "y": 676
+            "y": 716
           },
           "targets": [
             {
@@ -21671,7 +23295,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 12,
-            "y": 676
+            "y": 716
           },
           "targets": [
             {
@@ -21721,7 +23345,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 16,
-            "y": 676
+            "y": 716
           },
           "targets": [
             {
@@ -21779,7 +23403,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 20,
-            "y": 676
+            "y": 716
           },
           "targets": [
             {
@@ -21833,7 +23457,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 0,
-            "y": 680
+            "y": 720
           },
           "targets": [
             {
@@ -21901,7 +23525,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 4,
-            "y": 680
+            "y": 720
           },
           "targets": [
             {
@@ -21951,7 +23575,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 8,
-            "y": 680
+            "y": 720
           },
           "targets": [
             {
@@ -22010,7 +23634,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 12,
-            "y": 680
+            "y": 720
           },
           "targets": [
             {
@@ -22060,7 +23684,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 16,
-            "y": 680
+            "y": 720
           },
           "targets": [
             {
@@ -22109,7 +23733,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 20,
-            "y": 680
+            "y": 720
           },
           "targets": [
             {
@@ -22158,7 +23782,7 @@ data:
             "h": 4,
             "w": 3,
             "x": 0,
-            "y": 684
+            "y": 724
           },
           "targets": [
             {
@@ -22227,7 +23851,7 @@ data:
             "h": 4,
             "w": 3,
             "x": 3,
-            "y": 684
+            "y": 724
           },
           "targets": [
             {
@@ -22295,7 +23919,7 @@ data:
             "h": 4,
             "w": 3,
             "x": 6,
-            "y": 684
+            "y": 724
           },
           "targets": [
             {
@@ -22363,7 +23987,7 @@ data:
             "h": 4,
             "w": 3,
             "x": 9,
-            "y": 684
+            "y": 724
           },
           "targets": [
             {
@@ -22427,7 +24051,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 12,
-            "y": 684
+            "y": 724
           },
           "targets": [
             {
@@ -22478,7 +24102,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 16,
-            "y": 684
+            "y": 724
           },
           "targets": [
             {
@@ -22529,7 +24153,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 20,
-            "y": 684
+            "y": 724
           },
           "targets": [
             {
@@ -22579,7 +24203,7 @@ data:
             "h": 7,
             "w": 12,
             "x": 0,
-            "y": 688
+            "y": 728
           },
           "targets": [
             {
@@ -22628,7 +24252,7 @@ data:
             "h": 7,
             "w": 12,
             "x": 12,
-            "y": 688
+            "y": 728
           },
           "targets": [
             {
@@ -22682,7 +24306,7 @@ data:
             "h": 7,
             "w": 12,
             "x": 0,
-            "y": 695
+            "y": 735
           },
           "targets": [
             {
@@ -22736,7 +24360,7 @@ data:
             "h": 7,
             "w": 12,
             "x": 12,
-            "y": 695
+            "y": 735
           },
           "targets": [
             {
@@ -22782,7 +24406,7 @@ data:
             "h": 1,
             "w": 24,
             "x": 0,
-            "y": 702
+            "y": 742
           },
           "panels": []
         },
@@ -22798,7 +24422,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 0,
-            "y": 703
+            "y": 743
           },
           "targets": [
             {
@@ -22866,7 +24490,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 4,
-            "y": 703
+            "y": 743
           },
           "targets": [
             {
@@ -22923,7 +24547,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 8,
-            "y": 703
+            "y": 743
           },
           "targets": [
             {
@@ -22972,7 +24596,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 12,
-            "y": 703
+            "y": 743
           },
           "targets": [
             {
@@ -23021,7 +24645,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 16,
-            "y": 703
+            "y": 743
           },
           "targets": [
             {
@@ -23070,7 +24694,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 20,
-            "y": 703
+            "y": 743
           },
           "targets": [
             {
@@ -23120,7 +24744,7 @@ data:
             "h": 1,
             "w": 24,
             "x": 0,
-            "y": 707
+            "y": 747
           },
           "panels": []
         },
@@ -23136,7 +24760,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 0,
-            "y": 708
+            "y": 748
           },
           "targets": [
             {
@@ -23186,7 +24810,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 4,
-            "y": 708
+            "y": 748
           },
           "targets": [
             {
@@ -23235,7 +24859,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 8,
-            "y": 708
+            "y": 748
           },
           "targets": [
             {
@@ -23284,7 +24908,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 12,
-            "y": 708
+            "y": 748
           },
           "targets": [
             {
@@ -23337,7 +24961,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 16,
-            "y": 708
+            "y": 748
           },
           "targets": [
             {
@@ -23386,7 +25010,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 20,
-            "y": 708
+            "y": 748
           },
           "targets": [
             {
@@ -23436,7 +25060,7 @@ data:
             "h": 8,
             "w": 12,
             "x": 0,
-            "y": 712
+            "y": 752
           },
           "targets": [
             {
@@ -23486,7 +25110,7 @@ data:
             "h": 8,
             "w": 12,
             "x": 12,
-            "y": 712
+            "y": 752
           },
           "targets": [
             {
@@ -23532,7 +25156,7 @@ data:
             "h": 1,
             "w": 24,
             "x": 0,
-            "y": 720
+            "y": 760
           },
           "panels": []
         },
@@ -23548,7 +25172,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 0,
-            "y": 721
+            "y": 761
           },
           "targets": [
             {
@@ -23597,7 +25221,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 4,
-            "y": 721
+            "y": 761
           },
           "targets": [
             {
@@ -23650,7 +25274,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 8,
-            "y": 721
+            "y": 761
           },
           "targets": [
             {
@@ -23699,7 +25323,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 12,
-            "y": 721
+            "y": 761
           },
           "targets": [
             {
@@ -23749,7 +25373,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 16,
-            "y": 721
+            "y": 761
           },
           "targets": [
             {
@@ -23813,7 +25437,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 20,
-            "y": 721
+            "y": 761
           },
           "targets": [
             {
@@ -23862,7 +25486,7 @@ data:
             "h": 8,
             "w": 24,
             "x": 0,
-            "y": 725
+            "y": 765
           },
           "targets": [
             {
@@ -23997,7 +25621,7 @@ data:
             "h": 8,
             "w": 12,
             "x": 0,
-            "y": 733
+            "y": 773
           },
           "targets": [
             {
@@ -24051,7 +25675,7 @@ data:
             "h": 8,
             "w": 12,
             "x": 12,
-            "y": 733
+            "y": 773
           },
           "targets": [
             {
@@ -24102,7 +25726,7 @@ data:
             "h": 1,
             "w": 24,
             "x": 0,
-            "y": 741
+            "y": 781
           },
           "panels": []
         },
@@ -24118,7 +25742,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 0,
-            "y": 742
+            "y": 782
           },
           "targets": [
             {
@@ -24182,7 +25806,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 4,
-            "y": 742
+            "y": 782
           },
           "targets": [
             {
@@ -24231,7 +25855,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 8,
-            "y": 742
+            "y": 782
           },
           "targets": [
             {
@@ -24299,7 +25923,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 12,
-            "y": 742
+            "y": 782
           },
           "targets": [
             {
@@ -24348,7 +25972,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 16,
-            "y": 742
+            "y": 782
           },
           "targets": [
             {
@@ -24397,7 +26021,7 @@ data:
             "h": 4,
             "w": 4,
             "x": 20,
-            "y": 742
+            "y": 782
           },
           "targets": [
             {
@@ -24447,7 +26071,7 @@ data:
             "h": 6,
             "w": 24,
             "x": 0,
-            "y": 746
+            "y": 786
           },
           "targets": [
             {
@@ -24493,7 +26117,7 @@ data:
             "h": 1,
             "w": 24,
             "x": 0,
-            "y": 752
+            "y": 792
           },
           "panels": []
         },
@@ -24509,7 +26133,7 @@ data:
             "h": 4,
             "w": 6,
             "x": 0,
-            "y": 753
+            "y": 793
           },
           "targets": [
             {
@@ -24577,7 +26201,7 @@ data:
             "h": 4,
             "w": 6,
             "x": 6,
-            "y": 753
+            "y": 793
           },
           "targets": [
             {
@@ -24626,7 +26250,7 @@ data:
             "h": 8,
             "w": 12,
             "x": 12,
-            "y": 753
+            "y": 793
           },
           "targets": [
             {
@@ -24685,7 +26309,7 @@ data:
             "h": 6,
             "w": 12,
             "x": 0,
-            "y": 757
+            "y": 797
           },
           "targets": [
             {
@@ -24734,7 +26358,7 @@ data:
             "h": 6,
             "w": 12,
             "x": 0,
-            "y": 763
+            "y": 803
           },
           "targets": [
             {
@@ -24780,7 +26404,7 @@ data:
             "h": 1,
             "w": 24,
             "x": 0,
-            "y": 769
+            "y": 809
           },
           "panels": []
         },
@@ -24796,7 +26420,7 @@ data:
             "h": 7,
             "w": 12,
             "x": 0,
-            "y": 770
+            "y": 810
           },
           "targets": [
             {
@@ -24851,7 +26475,7 @@ data:
             "h": 4,
             "w": 6,
             "x": 12,
-            "y": 770
+            "y": 810
           },
           "targets": [
             {
@@ -24908,7 +26532,7 @@ data:
             "h": 4,
             "w": 6,
             "x": 18,
-            "y": 770
+            "y": 810
           },
           "targets": [
             {
@@ -24954,7 +26578,7 @@ data:
             "h": 1,
             "w": 24,
             "x": 0,
-            "y": 777
+            "y": 817
           },
           "panels": []
         },
@@ -24970,7 +26594,7 @@ data:
             "h": 4,
             "w": 24,
             "x": 0,
-            "y": 778
+            "y": 818
           },
           "targets": [],
           "fieldConfig": {
@@ -25008,7 +26632,7 @@ data:
             "h": 8,
             "w": 12,
             "x": 0,
-            "y": 782
+            "y": 822
           },
           "targets": [
             {
@@ -25070,7 +26694,7 @@ data:
             "h": 8,
             "w": 12,
             "x": 12,
-            "y": 782
+            "y": 822
           },
           "targets": [
             {
@@ -25125,7 +26749,7 @@ data:
             "h": 4,
             "w": 6,
             "x": 0,
-            "y": 790
+            "y": 830
           },
           "targets": [
             {
@@ -25176,7 +26800,7 @@ data:
             "h": 4,
             "w": 6,
             "x": 6,
-            "y": 790
+            "y": 830
           },
           "targets": [
             {
@@ -25227,7 +26851,7 @@ data:
             "h": 4,
             "w": 6,
             "x": 12,
-            "y": 790
+            "y": 830
           },
           "targets": [
             {
@@ -25277,7 +26901,7 @@ data:
             "h": 4,
             "w": 6,
             "x": 18,
-            "y": 790
+            "y": 830
           },
           "targets": [
             {
@@ -25327,7 +26951,7 @@ data:
             "h": 8,
             "w": 12,
             "x": 0,
-            "y": 794
+            "y": 834
           },
           "targets": [
             {
@@ -25425,7 +27049,7 @@ data:
             "h": 8,
             "w": 12,
             "x": 12,
-            "y": 794
+            "y": 834
           },
           "targets": [
             {
@@ -25512,7 +27136,7 @@ data:
             "h": 7,
             "w": 24,
             "x": 0,
-            "y": 802
+            "y": 842
           },
           "targets": [
             {
@@ -25573,7 +27197,7 @@ data:
             "h": 7,
             "w": 12,
             "x": 0,
-            "y": 809
+            "y": 849
           },
           "targets": [
             {
@@ -25634,7 +27258,7 @@ data:
             "h": 7,
             "w": 12,
             "x": 12,
-            "y": 809
+            "y": 849
           },
           "targets": [
             {
@@ -25695,7 +27319,7 @@ data:
             "h": 7,
             "w": 24,
             "x": 0,
-            "y": 816
+            "y": 856
           },
           "targets": [
             {
@@ -25756,7 +27380,7 @@ data:
             "h": 7,
             "w": 12,
             "x": 0,
-            "y": 823
+            "y": 863
           },
           "targets": [
             {
@@ -25824,7 +27448,7 @@ data:
             "h": 7,
             "w": 12,
             "x": 12,
-            "y": 823
+            "y": 863
           },
           "targets": [
             {
