@@ -98,37 +98,55 @@ def stage(
     )
 
 
+# The collector publishes a single access-scoped inventory and its accepted profile union.
+GEOMETRY_EXPORTER = 'job="proxmox-node-exporter",instance="pumped-piglet"'
+
+
+def geo_metric(name, labels=""):
+    return select("photo_geometry_" + name, ",".join(filter(None, (GEOMETRY_EXPORTER, labels))))
+
+
+def geometry_report_gate():
+    return (
+        f"({geo_metric('scope_fresh')} == 1) and on(job,instance) "
+        f"({fresh(geo_metric('snapshot_timestamp_seconds'), 120)}) and on(job,instance) "
+        f"({fresh(geo_metric('inventory_timestamp_seconds'), 900)})"
+    )
+
+
+def geometry_fleet_gate():
+    return " and on(job,instance) ".join((
+        geometry_report_gate(),
+        f"({geo_metric('remote_status_known')} == 1)",
+        f"({geo_metric('remote_verification_errors')} == 0)",
+        f"({geo_metric('compatibility_registry_known')} == 1)",
+    ))
+
+
+def geometry_base_count(pattern):
+    sources = geo_metric("sources", f'state=~"{pattern}"')
+    return f"sum({sources} and on(job,instance) ({geometry_report_gate()}))"
+
+
 def geometry():
-    """A fresh queue can remain source-bound even when the host CPU is lightly loaded."""
-    geo = "photo_geometry_"
-    stamp = maximum(geo + "snapshot_timestamp_seconds")
-    heartbeat = maximum(geo + "worker_heartbeat_timestamp_seconds")
-    valid = f"({maximum(geo+'scope_fresh')} == 1) and on() ({fresh(heartbeat,120)}) and on() ({fresh(stamp,120)})"
-
-    def kept(expr):
-        return f"({expr}) and on() ({valid})"
-
-    def count(pattern):
-        return kept(states(geo + "sources", "", pattern))
-
-    rate = kept(maximum(geo + "cold_unique_sources_per_second") + " * 60")
-    remaining = count("pending|running")
+    """Fleet coverage and base processing speed have different source scopes."""
+    stamp = f"max({geo_metric('snapshot_timestamp_seconds')})"
+    inventory = geometry_base_count(".*")
+    fleet = f"max({geo_metric('fleet_unique_eligible_source_versions')} and on(job,instance) ({geometry_fleet_gate()}))"
+    done = f"(({fleet}) >= 0) <= ({inventory})"
+    rate = (
+        f"max({geo_metric('cold_unique_sources_per_second')} and on(job,instance) ({geometry_report_gate()})"
+        f" and on(job,instance) ({fresh(geo_metric('worker_heartbeat_timestamp_seconds'), 120)})) * 60"
+    )
+    pending = geometry_base_count("pending|running")
     return Work(
-        "geometry",
-        "Photo body joints",
-        "photos",
-        count("ready"),
-        remaining,
-        count(".*"),
-        count("failed|unknown"),
-        stamp,
-        rate,
-        count("ready"),
-        "Photo geometry · combined workers",
-        HOME + "?viewPanel=9108",
-        "Ready sources have a retained result for the selected profile. The cold-source rate counts distinct photos, including valid empty detections. These are photos processed, independent of pose count or pose accuracy. Counts expire with the worker/scope report.",
-        f"(({remaining}) > 0) * 60 / (({rate}) > 0)",
-        freshness_label="Last observation",
+        "geometry", "Photo body joints", "photos", done, f"({inventory}) - ({done})",
+        inventory, geometry_base_count("failed|unknown"), stamp, rate, geometry_base_count("ready"),
+        "Selected base profile", HOME + "?viewPanel=9148",
+        "Fleet coverage counts each current source/version once across the base and accepted remote profiles. "
+        "The remainder includes every inventory source/version outside that union. Failures, rate and drain estimate use the selected base profile. "
+        "The base-only history predates fleet observation. An absent fleet proof leaves a gap.",
+        f"(({pending}) > 0) * 60 / (({rate}) > 0)", freshness_label="Last observation",
     )
 
 
@@ -337,7 +355,9 @@ def mini(panel, row, series, w, start, y, expanded):
     head = row(f"{w.title} · {w.unit}", y)
     head.update(id=start, collapsed=not expanded)
     opts = []
-    for i, (q, title, unit) in enumerate(zip(indicators(w), STAT_TITLES, STAT_UNITS)):
+    titles = ("Fleet processed", "Fleet remaining", "Fleet completion", "Base failed or unknown",
+              "Base queue drain estimate", "Last observation") if w.key == "geometry" else STAT_TITLES
+    for i, (q, title, unit) in enumerate(zip(indicators(w), titles, STAT_UNITS)):
         title = w.freshness_label if i == 5 else title
         opts.append(
             stat_card(
@@ -359,12 +379,19 @@ def mini(panel, row, series, w, start, y, expanded):
             (w.totals, "Cumulative output", f"suffix: {w.unit}"),
         )
     ):
+        targets = [(metric or EMPTY, w.legend)]
+        if w.key == "geometry":
+            if i == 0:
+                title = "Selected base · newly processed photos per minute"
+            else:
+                title = "Processed photos · fleet and selected base"
+                targets.append((w.done, "Accepted fleet union · unique source/versions"))
         opts.append(
             chart(
                 series,
                 start + 7 + i,
                 title,
-                [(metric or EMPTY, w.legend)],
+                targets,
                 i * 12,
                 y + 6,
                 unit,
@@ -373,6 +400,27 @@ def mini(panel, row, series, w, start, y, expanded):
                 w.link,
             )
         )
+    if w.key == "geometry":
+        remote = geo_metric("remote_verified_outputs")
+        # Preserve the full profile dimension; abbreviate the legend only.
+        outputs = (
+            f'label_replace(({remote} and on(job,instance) ({geometry_report_gate()}) and on(job,instance) '
+            f'({geo_metric("remote_status_known")} == 1) and on(job,instance) ({geo_metric("remote_verification_errors")} == 0)), '
+            '"profile_short","$1","profile","(.{8}).*")'
+        )
+        opts.append(chart(series, start+9, "Verified remote outputs by source node and profile",
+                          [(outputs, "{{backend}} · {{compatibility}} · {{profile_short}}")], 0, y+14,
+                          "suffix: photos", "Each line counts verified source/versions for its node and profile. "
+                          "The same source can occur on more than one line. Fleet coverage uses the deduplicated accepted union.", w.link))
+        opts.append(stat_card(panel, start+10, "Fleet accounting · current inventory",
+                              [(w.scope, "Inventory · source/versions"),
+                               (w.totals, "Selected base · ready"),
+                               (w.done, "Fleet · accepted unique"),
+                               (f"max({geo_metric('fleet_overlapping_source_versions')} and on(job,instance) ({geometry_fleet_gate()}))", "Overlap · source/versions")],
+                              12, y+14, "locale", "Overlap counts source/versions credited by multiple accepted contributors. "
+                              "Unknown remote proof withholds the union and overlap. The base and inventory remain independently observable.",
+                              w.link, width=12))
+        return [head, *opts], 22
     if expanded:
         return [head, *opts], 14
     head["panels"] = opts
@@ -467,6 +515,7 @@ def top(panel, row, series, works):
     first["id"] = 9100
     result = [first]
     leaders = [w for w in works if w.key in ("geometry", "video", "actions")]
+    photo = next(w for w in leaders if w.key == "geometry")
     titles = (
         "Saved or reused",
         "Remaining or blocked",
@@ -481,7 +530,7 @@ def top(panel, row, series, works):
                 indicators(w)[i],
                 {
                     "actions": "Actions",
-                    "geometry": "Photo joints",
+                    "geometry": "Photo joints · " + ("base" if i in (3, 4) else "fleet" if i in (0, 1, 2) else "report"),
                     "video": "Video motion",
                 }[w.key]
                 + ((" · " + w.unit) if i in (0, 1, 3) else ""),
@@ -506,7 +555,8 @@ def top(panel, row, series, works):
             series,
             9107,
             "Progress by workload",
-            [(indicators(w)[2], w.title) for w in leaders if indicators(w)[2]],
+            [(indicators(w)[2], "Photo joints · accepted fleet" if w.key == "geometry" else w.title) for w in leaders if indicators(w)[2]]
+            + [(f"100 * ({photo.totals}) / (({photo.scope}) > 0)", "Photo joints · selected base")],
             0,
             6,
             "percent",
@@ -530,7 +580,6 @@ def top(panel, row, series, works):
     gst = maximum(
         PHOTO + "backend_observed_timestamp_seconds", 'stage="library-group-actions"'
     )
-    vst = maximum(VIDEO + "trial_host_sample_timestamp_seconds", TRIAL)
     usage = [
         (
             maximum(
@@ -547,14 +596,13 @@ def top(panel, row, series, works):
             ("rtx3070", "Photo actions · RTX busy"),
         )
     ]
-    for m, label in (
-        ("desired_workers", "Video · desired"),
-        ("active_workers", "Video · alive"),
-        ("trial_cpu_active_workers", "Video · CPU advancing"),
-    ):
-        usage.append(
-            (maximum(VIDEO + m, TRIAL) + " and on() (" + fresh(vst) + ")", label)
-        )
+    # Current occupancy comes from the household producer's checked process receipt.
+    # Queue registrations, cached trials and absent worker observations give no worker count.
+    household = HOUSE + ',backend="mac-cpu"'
+    observed = maximum(VIDEO + "exporter_timestamp_seconds", HOUSE)
+    state = maximum(VIDEO + "worker_state", HOUSE + ',state=~"active_library_batch|closed_library_batch"')
+    usage.append((f"{maximum(VIDEO+'active_workers', household)} and on() ({state} == 1) and on() ({fresh(observed, 90)})",
+                  "Household video · Mac CPU alive"))
     result.append(
         stat_card(
             panel,
@@ -564,7 +612,7 @@ def top(panel, row, series, works):
             0,
             14,
             "short",
-            "Photo counts are claimed group-action jobs, including request preparation and model waits. Video counts apply only to the cached-partition trial. Compare active workers with the dated capacity policy below.",
+            "Photo counts are claimed group-action jobs, including request preparation and model waits. The household video producer checks open process receipts within 30 seconds or verifies all workers were reaped. The dashboard requires a fresh household export and a recognized batch state. Missing occupancy displays Unavailable.",
             GROUP,
             width=8,
         )

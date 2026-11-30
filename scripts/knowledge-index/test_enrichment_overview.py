@@ -60,7 +60,7 @@ class OverviewTest(unittest.TestCase):
             self.assertIn("enrichment_report_timestamp_seconds", q)
             self.assertNotIn("or vector(0)", q)
         self.assertIn(
-            "photo_geometry_worker_heartbeat_timestamp_seconds",
+            "photo_geometry_fleet_unique_eligible_source_versions",
             self.all[9101]["targets"][0]["expr"],
         )
 

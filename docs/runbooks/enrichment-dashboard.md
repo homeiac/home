@@ -21,3 +21,9 @@ python3 scripts/knowledge-index/read-workload-dashboard.py \
 ```
 
 For each scaling decision, record the panel link, cutoff time, workload, unit, baseline, number of workers actually doing work, useful output count, limiting evidence and the change made. Read the same panels after the change. If a cause has no stage measurement, report it as unknown and instrument the missing stage. A historical worker stop remains a dated event until new measurements show the same condition is current.
+
+### Photo fleet coverage
+
+Read panels 9141–9143 and 9150 at the same cutoff to compare the accepted fleet union with the current inventory, the base profile’s ready count and contributor overlap. Each eligible source/version contributes once. Panel 9149 breaks verified remote outputs down by backend, runtime profile and compatibility. Adding its lines can double-count photos. Panel 9148 preserves both base history and the fleet series beginning when the producer could verify the full union. The rate and drain estimate in 9147 and 9145 apply to the base queue.
+
+Panel 9109 shows household video process occupancy from the last checked batch receipt. The producer checks live worker samples within 30 seconds or confirms the batch was fully reaped. Missing process evidence or an expired exporter observation displays **Unavailable**. The Cricket section retains the separate cached-partition trial.
