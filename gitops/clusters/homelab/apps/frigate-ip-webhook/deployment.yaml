@@ -54,7 +54,7 @@ spec:
         - name: ghcr-creds
       containers:
         - name: webhook
-          image: ghcr.io/homeiac/frigate-ip-webhook:latest
+          image: ghcr.io/homeiac/frigate-ip-webhook@sha256:045a48d30f73beef3cf2ecb53a8eb77e08f1836c8f54a959413d452be3ac8253
           imagePullPolicy: Always
           ports:
             - containerPort: 8080
@@ -70,7 +70,7 @@ spec:
               memory: "32Mi"
               cpu: "10m"
             limits:
-              memory: "64Mi"
+              memory: "256Mi"
               cpu: "100m"
           livenessProbe:
             httpGet:
