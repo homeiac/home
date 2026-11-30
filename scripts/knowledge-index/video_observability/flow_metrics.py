@@ -88,7 +88,10 @@ def load(config: dict, consumer: dict | None, now: float) -> dict:
                         continue
                     if prep.get('all_reaped') and counts.get('active_processes', 0):
                         raise ValueError('reaped_preparation_conflict')
-                    result[(component, 'library')] = _observation(prep, now, 'observed', 'phase', counts)
+                    clock = 'ready_observed' if component == 'ready' else 'observed'
+                    if clock not in prep:
+                        continue
+                    result[(component, 'library')] = _observation(prep, now, clock, 'phase', counts)
                 except (ValueError, KeyError, TypeError):
                     result[(component, 'library')] = {'reason': 'invalid'}
         except (OSError, ValueError, KeyError, TypeError, AttributeError):
