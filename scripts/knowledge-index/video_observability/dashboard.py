@@ -49,9 +49,7 @@ def build(panel: Callable[..., dict[str, Any]], row: Callable[..., dict[str, Any
     age = union(f'time() - max by(stage) ({metric("progress_timestamp_seconds", HOUSE)})',
                 f'time() - max by(stage) ({metric("diagnostic_end_timestamp_seconds", DIAG)})',
                 f'time() - max by(stage) ({metric("trial_last_durable_progress_timestamp_seconds", TRIAL)})')
-    eta = union(f'max by(stage) ({metric("eta_available", HOUSE)})',
-                f'max by(stage) ({metric("diagnostic_end_timestamp_seconds", DIAG)}) * 0 - 2',
-                f'-1 - 2 * max by(stage) ({metric("trial_closed", TRIAL)})')
+    eta = f'max by(stage) ({metric("eta_available", HOUSE)})'
     items = [row("Video processing · Cricket and household temporal evidence", 0)]
     common = "Units are separate: household videos, closed diagnostic videos, and current trial partitions. These are evidence-stage saves, not reviewed highlights or canonical publication."
     cards = [
@@ -70,7 +68,7 @@ def build(panel: Callable[..., dict[str, Any]], row: Callable[..., dict[str, Any
         p["fieldConfig"]["defaults"]["noValue"] = "Unavailable · no current report"
         if title == "Time to drain queue":
             p["fieldConfig"]["defaults"]["mappings"] = [{"type": "value", "options": {
-                "0": {"text": "Unavailable · no sustained rate", "color": "orange"},
+                "0": {"text": "Unavailable", "color": "orange"},
                 "-1": {"text": "Bounded trial · ETA unavailable", "color": "orange"},
                 "-2": {"text": "Closed diagnostic batch", "color": "blue"},
                 "-3": {"text": "Closed trial · ETA unavailable", "color": "blue"},
@@ -108,7 +106,7 @@ def build(panel: Callable[..., dict[str, Any]], row: Callable[..., dict[str, Any
     def maximum(name: str, selector: str = TRIAL) -> str:
         return f'max({metric(name, selector)})'
     items.extend([
-        detail("Video workers · desired / alive / CPU busy", [(maximum("trial_initial_workers"), "Initial requested contexts"), (maximum("desired_workers"), "Retry requested contexts"), (current(maximum("active_workers")), "Alive worker processes"), (current(maximum("trial_cpu_active_workers")), "CPU-advancing workers")], 0, 19,
+        detail("Video workers · desired / alive / CPU busy", [(maximum("trial_initial_workers"), "Initial requested contexts"), (maximum("desired_workers"), "Retry requested contexts"), (current(maximum("active_workers")), "Alive worker processes"), (current(maximum("trial_cpu_active_workers")), "CPU-advancing workers"), (current(maximum("trial_closed")), "Trial state")], 0, 19,
                description="Initial/retry requests are historical settings; alive/CPU advancement require an exporter report within 90 seconds plus producer-side receipt freshness. Stale current occupancy is unavailable, never zero. These are video workers, not physical cores or photo/GPU reservations."),
         detail("Report freshness · exporter / inventory", [(f'time() - {maximum("exporter_timestamp_seconds", HOUSE)}', "Exporter report age"), (f'time() - {maximum("inventory_timestamp_seconds", HOUSE)}', "Inventory snapshot age"), (f'time() - {maximum("trial_progress_timestamp_seconds")}', "Trial process observation age")], 8, 19, unit="s",
                description="Independent timestamps; a fresh exporter can report an old inventory or a closed run. Check these before using any occupancy value."),
@@ -116,10 +114,12 @@ def build(panel: Callable[..., dict[str, Any]], row: Callable[..., dict[str, Any
                description="Partition completion is not additional unique source coverage. Requested interval seconds describe sampled processing, not continuous semantic coverage. Seconds are separate, never added to counts."),
         detail("Stored diagnostic evidence · distinct units", [(f'max by(unit) ({metric("evidence", DIAG)})', "{{unit}}")], 0, 24, width=12,
                description="Frame samples, person occurrences, poses and motion-known/unknown are separately labeled units, not final highlight counts."),
-        detail("Library queue · actual states", [(f'max by(state) ({metric("items", HOUSE)})', "{{state}}")], 12, 24, width=12,
+        detail("Library queue · actual states", [(current(f'max by(state) ({metric("items", HOUSE)})'), "{{state}}")], 12, 24, width=12,
                description="Source blocked, metadata withheld, pending, running, reused, complete and failed remain distinct."),
     ])
     for item in items:
+        if item["title"] == "Video workers · desired / alive / CPU busy":
+            item["fieldConfig"]["overrides"].append({"matcher": {"id": "byName", "options": "Trial state"}, "properties": [{"id": "mappings", "value": [{"type": "value", "options": {"0": {"text": "Open"}, "1": {"text": "Closed"}}}]}]})
         if item["type"] != "row":
             item["transformations"] = [{"id": "renameByRegex", "options": {"regex": "^" + stage + "(.*)$", "renamePattern": label + "$1"}} for stage, label in [("temporal_evidence", "Library videos"), ("joint_diagnostic", "Closed joint videos"), ("person_joint", "Joint trial partitions"), ("retained_person_partitions", "Retained person partitions")]]
     return items

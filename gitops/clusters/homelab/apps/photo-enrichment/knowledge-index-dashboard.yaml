@@ -397,7 +397,7 @@ data:
           },
           "targets": [
             {
-              "expr": "(max by(stage) (knowledge_index_video_eta_available{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"})) or (max by(stage) (knowledge_index_video_diagnostic_end_timestamp_seconds{instance=~\"$instance\",scope=\"five_match_videos\",stage=\"joint_diagnostic\"}) * 0 - 2) or (-1 - 2 * max by(stage) (knowledge_index_video_trial_closed{instance=~\"$instance\",scope=\"cached_partition_trial\",stage=\"person_joint\"}))",
+              "expr": "max by(stage) (knowledge_index_video_eta_available{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"})",
               "legendFormat": "{{stage}}",
               "refId": "A",
               "instant": true,
@@ -426,7 +426,7 @@ data:
                   "type": "value",
                   "options": {
                     "0": {
-                      "text": "Unavailable \u00b7 no sustained rate",
+                      "text": "Unavailable",
                       "color": "orange"
                     },
                     "-1": {
@@ -865,6 +865,13 @@ data:
               "refId": "D",
               "instant": true,
               "range": false
+            },
+            {
+              "expr": "(max(knowledge_index_video_trial_closed{instance=~\"$instance\",scope=\"cached_partition_trial\",stage=\"person_joint\"})) and on() (max(knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) > time() - 90)",
+              "legendFormat": "Trial state",
+              "refId": "E",
+              "instant": true,
+              "range": false
             }
           ],
           "fieldConfig": {
@@ -884,7 +891,32 @@ data:
               },
               "noValue": "Unavailable \u00b7 no current report"
             },
-            "overrides": []
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Trial state"
+                },
+                "properties": [
+                  {
+                    "id": "mappings",
+                    "value": [
+                      {
+                        "type": "value",
+                        "options": {
+                          "0": {
+                            "text": "Open"
+                          },
+                          "1": {
+                            "text": "Closed"
+                          }
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
           },
           "options": {
             "textMode": "value_and_name",
@@ -1224,7 +1256,7 @@ data:
           },
           "targets": [
             {
-              "expr": "max by(state) (knowledge_index_video_items{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"})",
+              "expr": "(max by(state) (knowledge_index_video_items{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"})) and on() (max(knowledge_index_video_exporter_timestamp_seconds{instance=~\"$instance\",scope=\"household_library\",stage=\"temporal_evidence\"}) > time() - 90)",
               "legendFormat": "{{state}}",
               "refId": "A",
               "instant": true,
