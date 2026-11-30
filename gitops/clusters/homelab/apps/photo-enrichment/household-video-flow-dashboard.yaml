@@ -2353,47 +2353,7 @@ data:
                     },
                     "width": 1,
                     "radius": 8
-                  },
-                  "connections": [
-                    {
-                      "targetName": "preparation",
-                      "source": {
-                        "x": 1,
-                        "y": 0
-                      },
-                      "target": {
-                        "x": -1,
-                        "y": 0
-                      },
-                      "path": "straight",
-                      "direction": "forward",
-                      "size": {
-                        "fixed": 2
-                      },
-                      "color": {
-                        "fixed": "#626d7a"
-                      }
-                    },
-                    {
-                      "targetName": "remote-preparation",
-                      "source": {
-                        "x": 1,
-                        "y": 0
-                      },
-                      "target": {
-                        "x": -1,
-                        "y": 0
-                      },
-                      "path": "straight",
-                      "direction": "forward",
-                      "size": {
-                        "fixed": 2
-                      },
-                      "color": {
-                        "fixed": "#626d7a"
-                      }
-                    }
-                  ]
+                  }
                 },
                 {
                   "name": "library-title",
@@ -2551,28 +2511,7 @@ data:
                     },
                     "width": 1,
                     "radius": 8
-                  },
-                  "connections": [
-                    {
-                      "targetName": "ready-buffer",
-                      "source": {
-                        "x": 1,
-                        "y": 0
-                      },
-                      "target": {
-                        "x": -1,
-                        "y": 0
-                      },
-                      "path": "straight",
-                      "direction": "forward",
-                      "size": {
-                        "fixed": 2
-                      },
-                      "color": {
-                        "fixed": "#626d7a"
-                      }
-                    }
-                  ]
+                  }
                 },
                 {
                   "name": "preparation-title",
@@ -2855,28 +2794,7 @@ data:
                     },
                     "width": 1,
                     "radius": 8
-                  },
-                  "connections": [
-                    {
-                      "targetName": "compute-0",
-                      "source": {
-                        "x": 1,
-                        "y": 0
-                      },
-                      "target": {
-                        "x": -1,
-                        "y": 0
-                      },
-                      "path": "straight",
-                      "direction": "forward",
-                      "size": {
-                        "fixed": 2
-                      },
-                      "color": {
-                        "fixed": "#626d7a"
-                      }
-                    }
-                  ]
+                  }
                 },
                 {
                   "name": "ready-buffer-title",
@@ -3160,28 +3078,7 @@ data:
                     },
                     "width": 1,
                     "radius": 8
-                  },
-                  "connections": [
-                    {
-                      "targetName": "remote-cache",
-                      "source": {
-                        "x": 1,
-                        "y": 0
-                      },
-                      "target": {
-                        "x": -1,
-                        "y": 0
-                      },
-                      "path": "straight",
-                      "direction": "forward",
-                      "size": {
-                        "fixed": 2
-                      },
-                      "color": {
-                        "fixed": "#626d7a"
-                      }
-                    }
-                  ]
+                  }
                 },
                 {
                   "name": "remote-preparation-title",
@@ -3338,104 +3235,7 @@ data:
                     },
                     "width": 1,
                     "radius": 8
-                  },
-                  "connections": [
-                    {
-                      "targetName": "compute-1",
-                      "source": {
-                        "x": 1,
-                        "y": 0
-                      },
-                      "target": {
-                        "x": -1,
-                        "y": 0
-                      },
-                      "path": "straight",
-                      "direction": "forward",
-                      "size": {
-                        "fixed": 2
-                      },
-                      "color": {
-                        "fixed": "#626d7a"
-                      }
-                    },
-                    {
-                      "targetName": "compute-2",
-                      "source": {
-                        "x": 1,
-                        "y": 0
-                      },
-                      "target": {
-                        "x": -1,
-                        "y": 0
-                      },
-                      "path": "straight",
-                      "direction": "forward",
-                      "size": {
-                        "fixed": 2
-                      },
-                      "color": {
-                        "fixed": "#626d7a"
-                      }
-                    },
-                    {
-                      "targetName": "compute-3",
-                      "source": {
-                        "x": 1,
-                        "y": 0
-                      },
-                      "target": {
-                        "x": -1,
-                        "y": 0
-                      },
-                      "path": "straight",
-                      "direction": "forward",
-                      "size": {
-                        "fixed": 2
-                      },
-                      "color": {
-                        "fixed": "#626d7a"
-                      }
-                    },
-                    {
-                      "targetName": "compute-4",
-                      "source": {
-                        "x": 1,
-                        "y": 0
-                      },
-                      "target": {
-                        "x": -1,
-                        "y": 0
-                      },
-                      "path": "straight",
-                      "direction": "forward",
-                      "size": {
-                        "fixed": 2
-                      },
-                      "color": {
-                        "fixed": "#626d7a"
-                      }
-                    },
-                    {
-                      "targetName": "compute-5",
-                      "source": {
-                        "x": 1,
-                        "y": 0
-                      },
-                      "target": {
-                        "x": -1,
-                        "y": 0
-                      },
-                      "path": "straight",
-                      "direction": "forward",
-                      "size": {
-                        "fixed": 2
-                      },
-                      "color": {
-                        "fixed": "#626d7a"
-                      }
-                    }
-                  ]
+                  }
                 },
                 {
                   "name": "remote-cache-title",
@@ -3592,28 +3392,7 @@ data:
                     },
                     "width": 1,
                     "radius": 8
-                  },
-                  "connections": [
-                    {
-                      "targetName": "publication",
-                      "source": {
-                        "x": 1,
-                        "y": 0
-                      },
-                      "target": {
-                        "x": -1,
-                        "y": 0
-                      },
-                      "path": "straight",
-                      "direction": "forward",
-                      "size": {
-                        "fixed": 2
-                      },
-                      "color": {
-                        "fixed": "#626d7a"
-                      }
-                    }
-                  ]
+                  }
                 },
                 {
                   "name": "compute-0-title",
@@ -3835,28 +3614,7 @@ data:
                     },
                     "width": 1,
                     "radius": 8
-                  },
-                  "connections": [
-                    {
-                      "targetName": "publication",
-                      "source": {
-                        "x": 1,
-                        "y": 0
-                      },
-                      "target": {
-                        "x": -1,
-                        "y": 0
-                      },
-                      "path": "straight",
-                      "direction": "forward",
-                      "size": {
-                        "fixed": 2
-                      },
-                      "color": {
-                        "fixed": "#626d7a"
-                      }
-                    }
-                  ]
+                  }
                 },
                 {
                   "name": "compute-1-title",
@@ -4078,28 +3836,7 @@ data:
                     },
                     "width": 1,
                     "radius": 8
-                  },
-                  "connections": [
-                    {
-                      "targetName": "publication",
-                      "source": {
-                        "x": 1,
-                        "y": 0
-                      },
-                      "target": {
-                        "x": -1,
-                        "y": 0
-                      },
-                      "path": "straight",
-                      "direction": "forward",
-                      "size": {
-                        "fixed": 2
-                      },
-                      "color": {
-                        "fixed": "#626d7a"
-                      }
-                    }
-                  ]
+                  }
                 },
                 {
                   "name": "compute-2-title",
@@ -4321,28 +4058,7 @@ data:
                     },
                     "width": 1,
                     "radius": 8
-                  },
-                  "connections": [
-                    {
-                      "targetName": "publication",
-                      "source": {
-                        "x": 1,
-                        "y": 0
-                      },
-                      "target": {
-                        "x": -1,
-                        "y": 0
-                      },
-                      "path": "straight",
-                      "direction": "forward",
-                      "size": {
-                        "fixed": 2
-                      },
-                      "color": {
-                        "fixed": "#626d7a"
-                      }
-                    }
-                  ]
+                  }
                 },
                 {
                   "name": "compute-3-title",
@@ -4564,28 +4280,7 @@ data:
                     },
                     "width": 1,
                     "radius": 8
-                  },
-                  "connections": [
-                    {
-                      "targetName": "publication",
-                      "source": {
-                        "x": 1,
-                        "y": 0
-                      },
-                      "target": {
-                        "x": -1,
-                        "y": 0
-                      },
-                      "path": "straight",
-                      "direction": "forward",
-                      "size": {
-                        "fixed": 2
-                      },
-                      "color": {
-                        "fixed": "#626d7a"
-                      }
-                    }
-                  ]
+                  }
                 },
                 {
                   "name": "compute-4-title",
@@ -4807,28 +4502,7 @@ data:
                     },
                     "width": 1,
                     "radius": 8
-                  },
-                  "connections": [
-                    {
-                      "targetName": "publication",
-                      "source": {
-                        "x": 1,
-                        "y": 0
-                      },
-                      "target": {
-                        "x": -1,
-                        "y": 0
-                      },
-                      "path": "straight",
-                      "direction": "forward",
-                      "size": {
-                        "fixed": 2
-                      },
-                      "color": {
-                        "fixed": "#626d7a"
-                      }
-                    }
-                  ]
+                  }
                 },
                 {
                   "name": "compute-5-title",
@@ -5081,28 +4755,7 @@ data:
                     },
                     "width": 1,
                     "radius": 8
-                  },
-                  "connections": [
-                    {
-                      "targetName": "saved",
-                      "source": {
-                        "x": 1,
-                        "y": 0
-                      },
-                      "target": {
-                        "x": -1,
-                        "y": 0
-                      },
-                      "path": "straight",
-                      "direction": "forward",
-                      "size": {
-                        "fixed": 2
-                      },
-                      "color": {
-                        "fixed": "#626d7a"
-                      }
-                    }
-                  ]
+                  }
                 },
                 {
                   "name": "publication-title",
@@ -5796,7 +5449,14 @@ data:
                     }
                   }
                 }
-              ]
+              ],
+              "background": {
+                "size": "fill",
+                "image": {
+                  "mode": "fixed",
+                  "fixed": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNDQwIDY0MCIgcHJlc2VydmVBc3BlY3RSYXRpbz0ibm9uZSI+PGRlZnM+PG1hcmtlciBpZD0iYXJyb3ciIHZpZXdCb3g9IjAgMCAxMCAxMCIgcmVmWD0iMTAiIHJlZlk9IjUiIG1hcmtlcldpZHRoPSI4IiBtYXJrZXJIZWlnaHQ9IjgiIG9yaWVudD0iYXV0byI+PHBhdGggZD0iTTAgMEwxMCA1TDAgMTBaIiBmaWxsPSIjNjI2ZDdhIi8+PC9tYXJrZXI+PC9kZWZzPjxsaW5lIGRhdGEtc291cmNlPSJsaWJyYXJ5IiBkYXRhLXRhcmdldD0icHJlcGFyYXRpb24iIHgxPSIxNzAiIHkxPSIzMDcuNSIgeDI9IjIyNSIgeTI9IjE3Mi41IiBzdHJva2U9IiM2MjZkN2EiIHN0cm9rZS13aWR0aD0iMiIgbWFya2VyLWVuZD0idXJsKCNhcnJvdykiLz48bGluZSBkYXRhLXNvdXJjZT0icHJlcGFyYXRpb24iIGRhdGEtdGFyZ2V0PSJyZWFkeS1idWZmZXIiIHgxPSI0MTUiIHkxPSIxNzIuNSIgeDI9IjQ3NSIgeTI9IjE3Mi41IiBzdHJva2U9IiM2MjZkN2EiIHN0cm9rZS13aWR0aD0iMiIgbWFya2VyLWVuZD0idXJsKCNhcnJvdykiLz48bGluZSBkYXRhLXNvdXJjZT0icmVhZHktYnVmZmVyIiBkYXRhLXRhcmdldD0iY29tcHV0ZS0wIiB4MT0iNjQ1IiB5MT0iMTcyLjUiIHgyPSI3MjUiIHkyPSIxMDQiIHN0cm9rZT0iIzYyNmQ3YSIgc3Ryb2tlLXdpZHRoPSIyIiBtYXJrZXItZW5kPSJ1cmwoI2Fycm93KSIvPjxsaW5lIGRhdGEtc291cmNlPSJsaWJyYXJ5IiBkYXRhLXRhcmdldD0icmVtb3RlLXByZXBhcmF0aW9uIiB4MT0iMTcwIiB5MT0iMzA3LjUiIHgyPSIyMjUiIHkyPSIzOTIuNSIgc3Ryb2tlPSIjNjI2ZDdhIiBzdHJva2Utd2lkdGg9IjIiIG1hcmtlci1lbmQ9InVybCgjYXJyb3cpIi8+PGxpbmUgZGF0YS1zb3VyY2U9InJlbW90ZS1wcmVwYXJhdGlvbiIgZGF0YS10YXJnZXQ9InJlbW90ZS1jYWNoZSIgeDE9IjQxNSIgeTE9IjM5Mi41IiB4Mj0iNDc1IiB5Mj0iMzkyLjUiIHN0cm9rZT0iIzYyNmQ3YSIgc3Ryb2tlLXdpZHRoPSIyIiBtYXJrZXItZW5kPSJ1cmwoI2Fycm93KSIvPjxsaW5lIGRhdGEtc291cmNlPSJyZW1vdGUtY2FjaGUiIGRhdGEtdGFyZ2V0PSJjb21wdXRlLTEiIHgxPSI2NDUiIHkxPSIzOTIuNSIgeDI9IjcyNSIgeTI9IjE4NiIgc3Ryb2tlPSIjNjI2ZDdhIiBzdHJva2Utd2lkdGg9IjIiIG1hcmtlci1lbmQ9InVybCgjYXJyb3cpIi8+PGxpbmUgZGF0YS1zb3VyY2U9InJlbW90ZS1jYWNoZSIgZGF0YS10YXJnZXQ9ImNvbXB1dGUtMiIgeDE9IjY0NSIgeTE9IjM5Mi41IiB4Mj0iNzI1IiB5Mj0iMjY4IiBzdHJva2U9IiM2MjZkN2EiIHN0cm9rZS13aWR0aD0iMiIgbWFya2VyLWVuZD0idXJsKCNhcnJvdykiLz48bGluZSBkYXRhLXNvdXJjZT0icmVtb3RlLWNhY2hlIiBkYXRhLXRhcmdldD0iY29tcHV0ZS0zIiB4MT0iNjQ1IiB5MT0iMzkyLjUiIHgyPSI3MjUiIHkyPSIzNTAiIHN0cm9rZT0iIzYyNmQ3YSIgc3Ryb2tlLXdpZHRoPSIyIiBtYXJrZXItZW5kPSJ1cmwoI2Fycm93KSIvPjxsaW5lIGRhdGEtc291cmNlPSJyZW1vdGUtY2FjaGUiIGRhdGEtdGFyZ2V0PSJjb21wdXRlLTQiIHgxPSI2NDUiIHkxPSIzOTIuNSIgeDI9IjcyNSIgeTI9IjQzMiIgc3Ryb2tlPSIjNjI2ZDdhIiBzdHJva2Utd2lkdGg9IjIiIG1hcmtlci1lbmQ9InVybCgjYXJyb3cpIi8+PGxpbmUgZGF0YS1zb3VyY2U9InJlbW90ZS1jYWNoZSIgZGF0YS10YXJnZXQ9ImNvbXB1dGUtNSIgeDE9IjY0NSIgeTE9IjM5Mi41IiB4Mj0iNzI1IiB5Mj0iNTE0IiBzdHJva2U9IiM2MjZkN2EiIHN0cm9rZS13aWR0aD0iMiIgbWFya2VyLWVuZD0idXJsKCNhcnJvdykiLz48bGluZSBkYXRhLXNvdXJjZT0iY29tcHV0ZS0wIiBkYXRhLXRhcmdldD0icHVibGljYXRpb24iIHgxPSIxMDE1IiB5MT0iMTA0IiB4Mj0iMTA5NSIgeTI9IjMwNy41IiBzdHJva2U9IiM2MjZkN2EiIHN0cm9rZS13aWR0aD0iMiIgbWFya2VyLWVuZD0idXJsKCNhcnJvdykiLz48bGluZSBkYXRhLXNvdXJjZT0iY29tcHV0ZS0xIiBkYXRhLXRhcmdldD0icHVibGljYXRpb24iIHgxPSIxMDE1IiB5MT0iMTg2IiB4Mj0iMTA5NSIgeTI9IjMwNy41IiBzdHJva2U9IiM2MjZkN2EiIHN0cm9rZS13aWR0aD0iMiIgbWFya2VyLWVuZD0idXJsKCNhcnJvdykiLz48bGluZSBkYXRhLXNvdXJjZT0iY29tcHV0ZS0yIiBkYXRhLXRhcmdldD0icHVibGljYXRpb24iIHgxPSIxMDE1IiB5MT0iMjY4IiB4Mj0iMTA5NSIgeTI9IjMwNy41IiBzdHJva2U9IiM2MjZkN2EiIHN0cm9rZS13aWR0aD0iMiIgbWFya2VyLWVuZD0idXJsKCNhcnJvdykiLz48bGluZSBkYXRhLXNvdXJjZT0iY29tcHV0ZS0zIiBkYXRhLXRhcmdldD0icHVibGljYXRpb24iIHgxPSIxMDE1IiB5MT0iMzUwIiB4Mj0iMTA5NSIgeTI9IjMwNy41IiBzdHJva2U9IiM2MjZkN2EiIHN0cm9rZS13aWR0aD0iMiIgbWFya2VyLWVuZD0idXJsKCNhcnJvdykiLz48bGluZSBkYXRhLXNvdXJjZT0iY29tcHV0ZS00IiBkYXRhLXRhcmdldD0icHVibGljYXRpb24iIHgxPSIxMDE1IiB5MT0iNDMyIiB4Mj0iMTA5NSIgeTI9IjMwNy41IiBzdHJva2U9IiM2MjZkN2EiIHN0cm9rZS13aWR0aD0iMiIgbWFya2VyLWVuZD0idXJsKCNhcnJvdykiLz48bGluZSBkYXRhLXNvdXJjZT0iY29tcHV0ZS01IiBkYXRhLXRhcmdldD0icHVibGljYXRpb24iIHgxPSIxMDE1IiB5MT0iNTE0IiB4Mj0iMTA5NSIgeTI9IjMwNy41IiBzdHJva2U9IiM2MjZkN2EiIHN0cm9rZS13aWR0aD0iMiIgbWFya2VyLWVuZD0idXJsKCNhcnJvdykiLz48bGluZSBkYXRhLXNvdXJjZT0icHVibGljYXRpb24iIGRhdGEtdGFyZ2V0PSJzYXZlZCIgeDE9IjEyNjAiIHkxPSIzMDcuNSIgeDI9IjEzMTAiIHkyPSIzMDcuNSIgc3Ryb2tlPSIjNjI2ZDdhIiBzdHJva2Utd2lkdGg9IjIiIG1hcmtlci1lbmQ9InVybCgjYXJyb3cpIi8+PC9zdmc+"
+                }
+              }
             }
           },
           "description": "Native snapshots only. Process counts are not CPU advancement. Runnable chunks and whole-source candidates use different native clocks and units; source candidates exclude held/claimed snapshots and require native dispatch revalidation. Missing source/ready rates or remote activity remain unknown. Arrows show dependencies, never measured packet motion. Saved counts are private evidence, not reviewed highlights or canonical publication.",

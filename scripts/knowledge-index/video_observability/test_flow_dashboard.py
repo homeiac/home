@@ -1,5 +1,7 @@
 """Deterministic native Canvas topology and binding checks; no simulated progress."""
 
+import base64
+import xml.etree.ElementTree as ET
 import json
 import runpy
 from pathlib import Path
@@ -14,7 +16,19 @@ def test_native_canvas_topology_matches_required_flow():
     opts = panel['options']
     assert all(opts[k] is False for k in ('inlineEditing','panZoom','infinitePan','showAdvancedTypes'))
     elements = {e['name']:e for e in opts['root']['elements']}
-    edges = {(e['name'], c['targetName']) for e in elements.values() for c in e.get('connections', [])}
+    background=opts['root']['background']
+    assert background['size']=='fill'
+    svg=ET.fromstring(base64.b64decode(background['image']['fixed'].split(',',1)[1]))
+    assert svg.attrib['preserveAspectRatio']=='none'
+    lines=svg.findall('{http://www.w3.org/2000/svg}line')
+    edges={(line.attrib['data-source'],line.attrib['data-target']) for line in lines}
+    for line in lines:
+        source=elements[line.attrib['data-source']]['placement']
+        target=elements[line.attrib['data-target']]['placement']
+        assert float(line.attrib['x1'])==__import__('pytest').approx((100-source['right'])*14.4)
+        assert float(line.attrib['x2'])==__import__('pytest').approx(target['left']*14.4)
+        assert line.attrib['marker-end']=='url(#arrow)'
+    assert not any(e.get('connections') for e in elements.values())
     required = {('library','preparation'),('preparation','ready-buffer'),('ready-buffer','compute-0'),
                 ('library','remote-preparation'),('remote-preparation','remote-cache'),('publication','saved')}
     required |= {('remote-cache',f'compute-{i}') for i in range(1,len(NODES))}
