@@ -132,12 +132,12 @@ def decode(answer):
     return value
 
 
-def observe(backend, endpoint, pictures, prompt, schema, *, images_first=False):
+def observe(backend, endpoint, pictures, prompt, schema, *, images_first=False, output_tokens=160):
     if backend == "rtx3070":
         extra = {
             "think": False,
             "format": schema,
-            "options": {"temperature": 0.1, "num_ctx": 4096, "num_predict": 160},
+            "options": {"temperature": 0.1, "num_ctx": 4096, "num_predict": output_tokens},
         }
         return decode(
             ask_model(
@@ -157,7 +157,7 @@ def observe(backend, endpoint, pictures, prompt, schema, *, images_first=False):
         .strip()
     )
     extra = {
-        "max_tokens": 160,
+        "max_tokens": output_tokens,
         "temperature": 0.1,
         "response_format": {"type": "json_object"},
         "chat_template_kwargs": {"enable_thinking": False},

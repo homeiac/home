@@ -53,6 +53,14 @@ for (const item of JSON.parse((journey || document.getElementById('scenes')).tex
     const photo = element('img', figure);
     photo.src = item.image;
     photo.alt = 'Album photo from ' + item.date;
+    const fit = () => {
+      if (photo.naturalHeight) {
+        figure.style.width = 'min(100%, ' + (55 * photo.naturalWidth / photo.naturalHeight) + 'vh)';
+        figure.style.margin = '0 auto';
+      }
+    };
+    photo.addEventListener('load', fit);
+    if (photo.complete) fit();
     element('h2', article, 'Recorded date · ' + item.date);
   }
   if (item.journey_date_note) element('small', block, item.journey_date_note);
@@ -71,38 +79,97 @@ for (const item of JSON.parse((journey || document.getElementById('scenes')).tex
   if (item.date_status === 'composite') element('small', block, 'Composite image · component photos may have different capture dates.');
   if (!item.journey_date_note && item.date_status === 'unresolved') element('small', block, 'Age and capture date could not be checked reliably.');
   const section = element('div', block);
-  const claims = [...item.claims, ...item.individual];
-  const solo = claims.length === 1 && item.faces[claims[0].subject];
-  if (!item.library || claims.length || item.scene) element(journey ? 'strong' : 'h3', section, item.library ? 'Face observations' : item.scene && !claims.length ? 'Scene description' :
-    journey && solo ? 'What ' + solo.name + ' is doing' : 'What each person is doing');
-  if (item.scene) {
-    element('p', section, item.scene);
-    element('small', section, 'Original subject action withheld · ' + item.reason);
+  const group = item.group_activity;
+  // Single-person descriptions are already linked in the per-person section.
+  const shared = (group?.sentences || []).filter(s => s.group_context);
+  if (shared.length) {
+    element('h3', section, 'What is happening together');
   }
+  const reused = new Set(group?.reused_rows || []);
+  const originals = [...item.claims, ...item.individual].filter((_, index) => !reused.has(index));
+  const claims = [...(group?.observations || []), ...originals];
+  const solo = claims.length === 1 && item.faces[claims[0].subject];
   const feedback = document.createElement('output');
   feedback.setAttribute('aria-live','polite');
   function select(button, roles, message) {
-    figure.querySelectorAll('.box, .ocr-region').forEach(box => box.remove());
+    figure.querySelectorAll('.box, .ocr-region, .body-joints').forEach(box => box.remove());
     article.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b === button)));
     for (const [role, id] of Object.entries(roles)) {
       const [cx, cy, w, h] = item.faces[id].box;
       const box = element('span', figure);
       box.className = 'box ' + role;
       box.dataset.face = id;
+      const sourceFace = item.faces[id];
+      box.dataset.immichFaceId = sourceFace.immich_face_id || (sourceFace.face_namespace === 'immich' ? sourceFace.face_id : '');
       Object.assign(box.style, {left: (cx-w/2)/item.width*100+'%', top: (cy-h/2)/item.height*100+'%',
                                 width: w/item.width*100+'%', height: h/item.height*100+'%'});
     }
+    const selectedFaces = new Set(Object.values(roles).map(id => {
+      const f = item.faces[id];
+      return f.immich_face_id || (f.face_namespace === 'immich' && f.face_id);
+    }));
+    for (const body of item.geometry?.bodies || []) {
+      if (body.face && selectedFaces.has(body.face)) drawBody(body);
+    }
     feedback.textContent = message;
   }
-  const descriptions = new Map();
-  for (const claim of claims) {
-    const actor = claim.subject;
-    const sentence = claim.spans.map(s => s.text ?? s.verb ?? item.faces[s.face].name).join('');
-    descriptions.set(actor, [...(descriptions.get(actor) || []), sentence]);
+  function drawBody(body) {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.classList.add('body-joints');
+    svg.dataset.observation = body.index;
+    svg.setAttribute('viewBox', '0 0 ' + item.geometry.size.join(' '));
+    svg.setAttribute('aria-hidden', 'true');
+    const edges = [['left_shoulder','right_shoulder'],['left_hip','right_hip']];
+    for (const side of ['left_', 'right_']) {
+      for (const [a,b] of [['shoulder','elbow'], ['elbow','wrist'], ['shoulder','hip'], ['hip','knee'], ['knee','ankle']]) {
+        edges.push([side+a,side+b]);
+      }
+    }
+    for (const [a,b] of edges) {
+      if (!body.points[a] || !body.points[b]) continue;
+      const line = document.createElementNS(svg.namespaceURI,'line');
+      const [x1,y1] = body.points[a], [x2,y2] = body.points[b];
+      for (const [k,v] of Object.entries({x1,y1,x2,y2})) line.setAttribute(k,v);
+      svg.append(line);
+    }
+    for (const [cx,cy] of Object.values(body.points)) {
+      const dot = document.createElementNS(svg.namespaceURI,'circle');
+      dot.setAttribute('cx',cx); dot.setAttribute('cy',cy); dot.setAttribute('r',3);
+      svg.append(dot);
+    }
+    figure.append(svg);
   }
-  for (const claim of claims) {
+  if (item.geometry_detail) {
+    element('a', section, 'View photo and saved joints').href = item.geometry_detail;
+  }
+  if (item.geometry) {
+    const poses = element('details', section);
+    element('summary', poses, 'Saved body joints (' + item.geometry.bodies.length + ')');
+    for (const body of item.geometry.bodies) {
+      const member = Object.entries(item.faces).find(([,f]) => body.face &&
+        (f.immich_face_id || (f.face_namespace === 'immich' && f.face_id)) === body.face);
+      const b = element('button', poses, member ? member[1].name : 'Body ' + (body.index+1));
+      b.type = 'button';
+      b.dataset.bodyIndex = body.index;
+      b.onclick = () => {
+        select(b, member ? {person:member[0]} : {}, member ? 'Reviewed face and body match' : 'Face assignment unverified');
+        if (!member) drawBody(body);
+      };
+    }
+    if (!item.geometry.bodies.length) element('p', poses, 'No usable joints were saved for this photo.');
+  }
+  const descriptions = new Map();
+  function selectPerson(button, id) {
+    const face = item.faces[id];
+    const text = descriptions.get(id)?.join(' ') || face.name;
+    select(button, {person:id}, face.unnamed && button.dataset.immichFaceId ? text + ' · ' + button.title : text);
+  }
+  function renderClaim(claim, groupSentence = false) {
     const p = element('p', section);
-    p.dataset.subject = claim.subject;
+    if (groupSentence) p.dataset.groupSummary = 'true';
+    else p.dataset.subject = claim.subject;
+    if (group?.observations.includes(claim)) p.dataset.groupPerson = 'true';
+    if (claim.includes_review) p.dataset.includesReview = 'true';
     if (item.individual.includes(claim)) p.className = 'individual';
     for (const span of claim.spans) {
       if ('text' in span) { p.append(span.text); continue; }
@@ -115,12 +182,10 @@ for (const item of JSON.parse((journey || document.getElementById('scenes')).tex
         b.dataset.immichFaceId = face.immich_face_id || (face.face_namespace === 'immich' ? face.face_id : '');
         if (face.person_id) b.dataset.immichPersonId = face.person_id;
         b.title = b.dataset.immichFaceId ? 'Immich face ID · ' + b.dataset.immichFaceId : face.face_namespace + ' face ID · ' + face.face_id;
-        b.onclick = () => {
-          const text = descriptions.get(span.face)?.join(' ') || face.name;
-          select(b, {person:span.face}, face.unnamed && b.dataset.immichFaceId ? text + ' · ' + b.title : text);
-        };
+        b.onclick = () => selectPerson(b, span.face);
       } else {
         b.dataset.action = span.id;
+        b.dataset.actionCode = span.code;
         b.dataset.savedVerb = span.verb;
         const labels = Object.entries(span.roles).map(([role,id]) =>
           ({actor:'Actor', held_person:'Held person', recipient:'Recipient'}[role] || role) + ' · ' + item.faces[id].name);
@@ -130,13 +195,46 @@ for (const item of JSON.parse((journey || document.getElementById('scenes')).tex
           roles[ref.role + '-' + i] = ref.face;
           labels.push(ref.role + ' · ' + item.faces[ref.face].name);
         }
+        b.dataset.immichFaceIds = JSON.stringify(Object.values(roles).map(id =>
+          item.faces[id].immich_face_id || (item.faces[id].face_namespace === 'immich' ? item.faces[id].face_id : '')).filter(Boolean));
+        b.title = span.code + ' · ' + labels.join(' / ');
         b.onclick = () => select(b, roles, [span.verb, span.code, ...labels].join(' / '));
       }
     }
+    if (claim.unresolved_participants?.length) {
+      const note = element('small', section, 'Other participant references are not yet verified: ' + claim.unresolved_participants.join(', ') + '.');
+      note.className = 'participant-gap';
+    }
   }
+  const ages = Object.entries(item.faces).filter(([, face]) => face.age_tag);
+  if (item.library && ages.length) {
+    element('h3', section, 'Life stages');
+    for (const [id, face] of ages) {
+      const tag = face.age_tag;
+      const stage = tag.effective_stage?.replaceAll('_', ' ');
+      const age = tag.reviewed_age ?? tag.age_turned;
+      let label = stage || (tag.status === 'composite' ? 'pictured date unknown' : 'age unknown');
+      if (tag.status === 'visual_only') label += ' (visual estimate)';
+      if (tag.reviewed_age != null) label += ' · confirmed age ' + age;
+      else if (age != null && tag.provenance.capture?.capture_year) {
+        label += ' · turned ' + age + ' in ' + tag.provenance.capture.capture_year;
+      }
+      if (tag.visual_disagreement) label += ' · visual estimate disagrees';
+      if (tag.recorded_date_conflict || tag.other_age_evidence_conflict || tag.capture_evidence_conflict || tag.status === 'conflict') label += ' · age/date conflict';
+      if (tag.provenance.camera_sequence_conflict) label += ' · camera date conflicts with reviewed photos in this sequence';
+      renderClaim({subject:id, spans:[{face:id},{text:' · ' + label}]});
+    }
+  }
+  for (const claim of shared) renderClaim(claim, true);
+  if (!item.library || claims.length || item.scene) element(journey ? 'strong' : 'h3', section, item.library ? 'What each person is doing' : item.scene && !claims.length ? 'Scene description' :
+    journey && solo ? 'What ' + solo.name + ' is doing' : 'What each person is doing');
+  if (item.scene) {
+    element('p', section, item.scene);
+    element('small', section, 'Original subject action withheld · ' + item.reason);
+  }
+  for (const claim of claims) renderClaim(claim);
   // Locate every phrase before inserting buttons so offsets refer to the saved captions.
-  for (const p of section.querySelectorAll('p')) {
-    if (p.classList.contains('individual')) continue;
+  for (const p of section.querySelectorAll('p:not([data-group-summary]):not([data-group-person]), p[data-includes-review]')) {
     const sentence = p.textContent;
     p.dataset.savedCaption = sentence;
     let offset = 0;
@@ -151,6 +249,12 @@ for (const item of JSON.parse((journey || document.getElementById('scenes')).tex
       const end = sentence.indexOf(mention.words) + mention.words.length;
       const start = end - mention.words.length;
       const covered = nodes.filter(n => n.start < end && n.end > start);
+      // The reviewed action button already selects all of these participants.
+      if (p.hasAttribute('data-includes-review') && !mention.reason && covered.some(({node}) => {
+        if (!node.dataset?.action) return false;
+        const linked = JSON.parse(node.dataset.immichFaceIds);
+        return mention.faces.every(id => linked.includes(item.faces[id].immich_face_id || item.faces[id].face_id));
+      })) continue;
       let anchor = covered.at(-1)?.node;
       if (!anchor) throw Error('Missing caption anchor');
       // Keep a verb button intact when its text also refers to a participant.
@@ -167,7 +271,7 @@ for (const item of JSON.parse((journey || document.getElementById('scenes')).tex
         if (f.person_id) b.dataset.immichPersonId = f.person_id;
         b.title = 'Immich face ID · ' + f.face_id;
         b.setAttribute('aria-pressed','false');
-        b.onclick = () => select(b, {person:id}, label + ' · Immich face ' + f.face_id);
+        b.onclick = () => selectPerson(b, id);
       }
       const individual = mention.faces.length === 1 && !mention.reason;
       // Split at the saved offsets, even when the noun starts inside a verb button.
@@ -200,7 +304,6 @@ for (const item of JSON.parse((journey || document.getElementById('scenes')).tex
       if (mention.reason) element('small', links, mention.reason);
     }
   }
-  descriptions.clear();
   for (const p of section.querySelectorAll('p[data-subject]')) {
     const copy = p.cloneNode(true);
     copy.querySelectorAll('.mention:not([data-replaced])').forEach(el=>el.remove());
@@ -298,4 +401,18 @@ for (const item of JSON.parse((journey || document.getElementById('scenes')).tex
     }
   }
   if (!journey) element('a', article, 'Open original in Immich').href = item.original;
+  if (item.library) {
+    const link = element('a', article, 'Link to this enriched photo');
+    link.href = '/?asset=' + encodeURIComponent(item.asset);
+    link.style.display = 'block';
+  }
+}
+// Deep links select only an existing native detection, never a guessed identity.
+if (!journey && location.protocol !== 'file:') {
+  const native = new URLSearchParams(location.search).get('face');
+  if (native) {
+    const button = [...document.querySelectorAll('button[data-immich-face-id]')]
+      .find(b => b.dataset.immichFaceId === native);
+    if (button) button.click();
+  }
 }

@@ -158,3 +158,46 @@ A separate bounded read-only peer check found 32 unique assets with decode error
 ## Queryable CPU throughput, finish time and bottleneck evidence
 
 The [science journal](science-journal.md) now records baseline/during rates and projected time for the same remaining face-job snapshot, with a runnable DuckDB query over the existing timing evidence JSON. The shared completion-objective engine's exact HOLD decision/reasons and input fingerprint are displayed alongside diagnostic checkpoint projections. CPU prompt/generation timings identify the measured slow stage; CPU-versus-memory causation stays explicitly unestablished. GPU/backend counts, replay counts, private receipts and publication gaps stay distinct. Grafana panels 299–300 use these recorded shared-engine results. The generic qualification engine remains owned by the coordinated chat; no independent promotion gate or live trial is added here.
+
+### Age enrichment acceptance
+
+- [x] Inspect the original worker and native stores, bind birth years by native
+  group ID, include unsettled/missing jobs, and preserve raw visual readings.
+- [x] Exercise stale identity, disputed dates, depicted people, reviewed ages,
+  a changed same-age reference, missing evidence and same-input replay.
+- [x] Verify the private reader's face links and visible conflict labels on the
+  originally reported two-person card using its actual browser renderer.
+- [x] Verify the complete first-pass receipt against the published SQL table,
+  the live metrics datasource and a repeat of the finished input set.
+  On 2026-11-29 UTC, 18,743 of 82,808 categories changed. The repeat had
+  zero changes and reproduced the full face-tag digest. The [science journal](science-journal.md#first-completed-library-age-pass-2026-11-29-utc)
+  records the source, consumer and live dashboard checks.
+
+### Whole-photo face/action linking on the shared GPUs
+
+- [x] Freeze the initial 28,589-photo queue by asset and input version.
+  Preserve the split of 13,310 multi-face and 15,279 single-face photos.
+- [x] Trace the two independent ways a healthy lane can disappear. Reproduce
+  the blocked peer-observer case and a ten-minute boundary with a 31-face
+  source still running. Exercise source change, crash recovery and live
+  claims during inventory refresh in SQLite.
+- [x] Expose actual Mac and RTX group claims, reporter freshness and verified
+  before/after outcomes in Grafana. Keep the participant lane separate.
+- [x] Record the operator's reduction of production workers as a baseline
+  protection violation. Restore and verify the full 3/3 group allocation.
+  Keep reduced-worker diagnostics out of eligible production selections.
+- [x] Confirm all 61 post-fix samples at the full 3 Mac / 3 RTX group
+  allocation. Verify 41 positive photos, eight withheld decisions and three
+  terminal errors, with 171 supported actions delivered to the reader.
+- [x] Compare identical remaining-work scope, both backend rates and terminal
+  versus useful-output projections. Preserve peer camera pressure and source-mix
+  differences alongside the result. See the [closed windows and limitations](science-journal.md#restored-full-duty-worker-results).
+
+### Reusing evidence before action inference, November 29
+
+- [x] Project existing Immich face occurrences and saved descriptions into the authorized reader inventory. Capture indexed file time and byte size and distinguish path-derived checksums from content evidence.
+- [x] Exercise an inference-free native-face route through the production queue, independently read saved files and click the resulting action controls in the served reader.
+- [x] Measure the remaining missing actor and directed-predicate batches using the same planner that stages fallback work. Preserve ambiguous references and reviewed withholds.
+- [ ] Read back the protected supervisor's natural handoff to the residual-only fallback release and measure its actual completed work per hour.
+- [ ] Establish separate ten-worker results on genuine photo geometry and video tracking partitions. Verify useful outputs, resource effects and peer duty before reporting a fleet completion estimate.
+- [ ] Verify native publication independently for the new action claims and measure completion against the user's full workload.

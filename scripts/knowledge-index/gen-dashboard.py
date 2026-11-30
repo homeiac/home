@@ -600,7 +600,30 @@ def panels():
                  + shift(audio, RECONCILIATION_HEIGHT + VIDEO_TUNING_HEIGHT)
                  + shift(all_panels, RECONCILIATION_HEIGHT + VIDEO_TUNING_HEIGHT + AUDIO_STORY_HEIGHT))
     recovery_height = max(p['gridPos']['y'] + p['gridPos']['h'] for p in recovery)
-    return recovery + shift(processing + shift(remaining, processing_height), recovery_height)
+    layout = recovery + shift(processing + shift(remaining, processing_height), recovery_height)
+    bottom = max(panel["gridPos"]["y"] + panel["gridPos"]["h"] for panel in layout)
+    for x, scope, title, measures, description in (
+        (0, "backfill", "Age tags changed in the initial library repair",
+         [("scanned_faces", "Face records scanned"), ("changed_categories", "Changed categories"),
+          ("categories_added", "New category"), ("categories_reclassified", "Different category"),
+          ("categories_withheld", "Previous category withheld"), ("unchanged_categories", "Same category")],
+         "One face is one unit. The three change types sum to changed categories. The first committed repair remains visible after later refreshes."),
+        (12, "latest", "Age evidence at the latest completed refresh",
+         [("derived", "From confirmed facts"), ("visual_only", "Visual estimate only"),
+          ("evidence_unknown", "Insufficient evidence"), ("flagged_conflicts", "Flagged for conflict"),
+          ("changed_categories", "Changed this refresh")],
+         "Conflict flags can overlap other counts. The values come from the most recent completed age-tag pass."),
+    ):
+        queries = [(f'max(knowledge_index_photo_age_tag_faces{{instance=~"$instance",scope="{scope}",measure="{field}"}})', label)
+                   for field, label in measures]
+        panel = _panel("stat", title, queries, x, bottom, 12, 7, unit="locale", decimals=0,
+                       description=description, extra={"options": {"textMode": "value_and_name",
+                       "graphMode": "none", "reduceOptions": {"calcs": ["lastNotNull"]}}})
+        for target in panel["targets"]:
+            target.update(instant=True, range=False)
+        panel["fieldConfig"]["defaults"]["noValue"] = "Awaiting age-tag receipt"
+        layout.append(panel)
+    return layout
 
 
 def caption_recovery_panels():

@@ -130,7 +130,9 @@ including any lost supported actions, and how to correct them. Input: """ +
 
 
 def observe(
-    image: Image.Image, refs: list, captions: list, phrases: list, call, offset: int
+    image: Image.Image, refs: list, captions: list, phrases: list, call, offset: int,
+    subject_face_id: str | None = None,
+    prompt: str = PROMPT,
 ) -> dict:
     """Translate per-pass image labels back to native face IDs before comparison."""
     marked = image.copy()
@@ -143,9 +145,9 @@ def observe(
         draw.rectangle((x, top, x + 24, top + 12), fill="black")
         draw.text((x, top), str(label), fill="yellow")
         lookup[label] = ref["face_id"]
-    answer = call(
-        marked, PROMPT + json.dumps({"captions": captions, "target_phrases": phrases})
-    )
+    subject = next((label for label, fid in lookup.items() if fid == subject_face_id), None)
+    answer = call(marked, prompt + json.dumps({"captions": captions, "target_phrases": phrases,
+        "caption_subject_box": subject, "scope": "Each caption describes this numbered subject; resolve other people relative to this subject."}))
     found = {}
     for m in answer["mentions"]:
         words = m["words"]
@@ -171,6 +173,17 @@ CONTACT = re.compile(
 )
 
 
+def contact_reference(caption: str, words: str) -> bool:
+    """Test the mention's clause, not unrelated object handling in another clause."""
+    start = caption.find(words)
+    if start < 0:
+        return False
+    left = max((caption.rfind(mark, 0, start) for mark in ',;.!'), default=-1) + 1
+    ends = [pos for mark in ',;.!' if (pos := caption.find(mark, start + len(words))) >= 0]
+    right = min(ends) if ends else len(caption)
+    return bool(CONTACT.search(caption[left:right]))
+
+
 def infer(job: dict, call) -> dict:
     """Only link a phrase when both label orders identify the same native detections."""
     refs = sorted(
@@ -183,8 +196,8 @@ def infer(job: dict, call) -> dict:
     with Image.open(job["image"]) as original:
         image = ImageOps.exif_transpose(original).convert("RGB")
     image.thumbnail((960, 960))
-    first = observe(image, refs, job["captions"], phrases, call, 1)
-    second = observe(image, refs[::-1], job["captions"], phrases, call, len(refs) + 1)
+    first = observe(image, refs, job["captions"], phrases, call, 1, job.get('subject_face_id'))
+    second = observe(image, refs[::-1], job["captions"], phrases, call, len(refs) + 1, job.get('subject_face_id'))
     decisions = []
     for words in phrases:
         matches = first.get(words)
@@ -194,7 +207,7 @@ def infer(job: dict, call) -> dict:
         ):
             verified = False
         reason = "Face match unverified."
-        if verified and any(words in c and CONTACT.search(c) for c in job["captions"]):
+        if verified and any(contact_reference(c, words) for c in job['captions']):
             # The same model can consistently choose a visible bystander while the true
             # participant is outside the frame. Require independently grounded roles.
             evidence = set(job.get("verified_roles", {}).get(words, []))

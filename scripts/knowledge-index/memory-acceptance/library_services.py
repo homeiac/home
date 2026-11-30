@@ -3,12 +3,14 @@
 import argparse
 from contextlib import closing
 import importlib
+import json
 import os
 from pathlib import Path
 import plistlib
 import subprocess
 import sys
 
+from age_metrics import render as render_age_metrics
 from library_backfill import HERE, connect
 from review_openlabel import atomic_page
 
@@ -21,6 +23,34 @@ def report(root, host):
         text = metrics.render(
             root / "library.sqlite3", progress, "library-face-observations"
         )
+        audit = root / "reader-links-audit.json"
+        if audit.is_file():
+            values = json.loads(audit.read_text())
+            for key, field in [
+                ("native_faces", "faces"),
+                ("action_spans", "action_spans"),
+                (
+                    "unresolved_participant_observations",
+                    "unverified_participant_observations",
+                ),
+                ("observed", "updated_timestamp_seconds"),
+            ]:
+                name = "knowledge_index_library_reader_" + field
+                text += f"# TYPE {name} gauge\n{name} {float(values[key])}\n"
+        linking = root / "participant-progress.json"
+        if linking.is_file():
+            values = json.loads(linking.read_text())
+            for field in (
+                "photos_scanned",
+                "total_photos",
+                "linked_mentions",
+                "unresolved_mentions",
+                "failed_photos",
+                "vision_calls",
+                "updated",
+            ):
+                name = "knowledge_index_library_participant_" + field
+                text += f"# TYPE {name} gauge\n{name} {float(values.get(field, 0))}\n"
         metrics.publish_textfile(text, host, "library-face-observations")
     with closing(connect(root)) as db:
         count, pending = db.execute(
@@ -34,7 +64,9 @@ def report(root, host):
                 (
                     pending
                     if state == "pending"
-                    else count - pending if state == "reused" else 0
+                    else count - pending
+                    if state == "reused"
+                    else 0
                 ),
             )
             for state in metrics.STATES
@@ -50,7 +82,7 @@ def report(root, host):
         lines.extend(
             f'{name}{{stage="{stage}"{label}}} {value}' for label, value in values
         )
-    metrics.publish_textfile("\n".join(lines) + "\n", host, stage)
+    metrics.publish_textfile("\n".join(lines) + "\n" + render_age_metrics(root), host, stage)
 
 
 def install(root, rtx, host):

@@ -15,3 +15,6 @@ button[data-short-face-id]::after{content:" · face " attr(data-short-face-id);f
 .ocr-tags summary strong{background:#e5f1eb;border-radius:.25rem;padding:.1em .35em}
 .ocr-tags button{display:block;margin:.2em 0;text-align:left;overflow-wrap:anywhere;max-width:100%}
 .ocr-region{position:absolute;inset:0;pointer-events:none;background:rgba(255,205,40,.55)}
+
+.body-joints{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;fill:#7cff78;stroke:#007d85;stroke-width:1}
+.body-joints line{stroke:#00e8eb;stroke-width:3}
