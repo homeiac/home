@@ -9,6 +9,7 @@ import subprocess
 import time
 from pathlib import Path
 from typing import Any
+from xml.parsers.expat import ExpatError
 
 METRIC_NAMES = tuple("knowledge_index_video_" + name for name in (
     "source_policy_observation_available", "source_policy_observed_timestamp_seconds",
@@ -136,7 +137,7 @@ def load(config: dict[str, Any], now: float | None = None, runner: Any = subproc
         value = (collect(config, runner) if config.get("source_policy_launch_agent")
                  else json.loads(Path(config["source_policy_observation"]).read_bytes()))
         return validate(value, time.time() if now is None else now)
-    except (OSError, ValueError, KeyError, TypeError, IndexError, OverflowError, subprocess.SubprocessError):
+    except (OSError, ValueError, KeyError, TypeError, IndexError, OverflowError, ExpatError, subprocess.SubprocessError):
         return {"reason": "constraint_unavailable"}
 
 

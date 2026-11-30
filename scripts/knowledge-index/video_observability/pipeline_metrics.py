@@ -13,6 +13,7 @@ METRIC_NAMES = tuple("knowledge_index_video_" + name for name in (
     "pipeline_cpu_evidence_available", "pipeline_overlap_peak_slots", "pipeline_new_outputs",
     "pipeline_current_observation_available", "pipeline_current_timestamp_seconds",
     "pipeline_current_items", "pipeline_current_state",
+    "pipeline_current_cpu_observation_available",
 ))
 
 STATES = frozenset(("reading_extent", "input_wait", "running", "stopped", "complete",
@@ -124,6 +125,8 @@ def render(observation: dict[str, Any], gauge: Callable[..., None], base: dict[s
 
 def render_live(observations: dict[str, Any], gauge: Callable[..., None], base: dict[str, str]) -> None:
     """Omit stale occupancy/readiness instead of publishing an invented zero."""
+    gauge("pipeline_current_cpu_observation_available", "Native progress contract has no on-host CPU-advancement observation; active workers are distinct.",
+          [({**base, "reason": "not_provided"}, 0)])
     for component in ("feeder", "consumer"):
         value = observations.get(component, {"reason": "missing"})
         labels = {**base, "component": component}

@@ -103,3 +103,22 @@ def test_owned_control_config_and_handoff_fence(tmp_path: Path) -> None:
         current.write_bytes(current.read_bytes() + b" ")
         return reader(args, **kwargs)
     assert load({"source_policy_launch_agent": str(plist)}, now=110, runner=racing_reader)["reason"] == "constraint_unavailable"
+
+
+def test_incomplete_plist_cannot_take_down_queue_and_eta(tmp_path: Path) -> None:
+    from .report import render as render_report
+    from .test_report import ReporterTests
+    path = tmp_path / "incomplete.plist"
+    path.write_text('<?xml version="1.0"?><plist><dict>')
+    observation = load({"source_policy_launch_agent": str(path)})
+    assert observation == {"reason": "constraint_unavailable"}
+    data = ReporterTests().sample(tmp_path)
+    data.update(source_policy=observation,
+        strata={"remaining": {"short_bounded": 20}, "excluded": {}, "asof": 400},
+        cycle_measurement={"start": 100, "end": 300, "cycles": 1,
+            "phases": {"staging_setup": 50, "compute_readback": 40, "adoption": 10, "end_to_end": 100},
+            "outputs": {"new": 7, "withheld": 2, "failed": 1, "reused": 0}})
+    text = render_report(data)
+    assert 'knowledge_index_video_items{' in text
+    assert 'knowledge_index_video_conditional_seconds_remaining{' in text
+    assert 'reason="constraint_unavailable"' in text

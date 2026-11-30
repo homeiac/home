@@ -27,21 +27,22 @@ def build(detail: Callable[..., dict[str, Any]], panel: Callable[..., dict[str, 
         detail("Pipeline now · ready candidates and active workers", [
             (current(maximum("pipeline_current_items", ',kind="source_checkpoint_ready_candidates"')), "Source-checkpoint-ready candidates"),
             (current(maximum("pipeline_current_items", ',kind="active_consumer_workers"')), "Active consumer workers"),
-        ], 0, 74, width=8, unit="locale", description="Native feeder ready_sources and consumer active_workers, each requiring its own observation within30 seconds. Ready candidates are current-version source checkpoints, not SQL pending jobs; access/reuse is revalidated before compute. Stale/missing is unavailable; a measured zero stays zero."),
+        ], 0, 74, width=12, unit="locale", description="Native feeder ready_sources and consumer active_workers, each requiring its own observation within30 seconds. Ready candidates are current-version source checkpoints, not SQL pending jobs; access/reuse is revalidated before compute. Stale/missing is unavailable; a measured zero stays zero."),
         detail("Pipeline observation availability", [
             (current(f'max by(component,reason) ({metric("pipeline_current_observation_available", HOUSE)})'), "{{component}} · {{reason}}"),
             (maximum("pipeline_observation_available"), "Saved reconstructed overlap"),
             (maximum("pipeline_cpu_evidence_available"), "Original CPU sample evidence"),
-        ], 8, 74, width=8, description="Current feeder/consumer availability expires after90 seconds without an exporter report and after30 seconds without native observations. Saved overlap is a separately pinned historical snapshot, not an always-live sampler."),
+            (current(maximum("pipeline_current_cpu_observation_available")), "Current CPU progress · not provided"),
+        ], 0, 79, width=24, description="Current feeder/consumer availability expires after90 seconds without an exporter report and after30 seconds without native observations. Saved overlap is a separately pinned historical snapshot, not an always-live sampler."),
         detail("Pipeline now · coordinator states", [
             (current(f'max by(component,state) ({metric("pipeline_current_state", HOUSE)})'), "{{component}} · {{state}}"),
-        ], 16, 74, width=8, description="Reported native phases. Consumer input_wait is a coordinator state, not a count of waiting workers. A feeder stop for a profile change is not proof of a health outage; an old generation's stop reason is not assigned to its successor."),
+        ], 12, 74, width=12, description="Reported native phases. Consumer input_wait is a coordinator state, not a count of waiting workers. A feeder stop for a profile change is not proof of a health outage; an old generation's stop reason is not assigned to its successor."),
         detail("Pipeline evidence · actual observation times", [
             (maximum("pipeline_observation_start_timestamp_seconds") + " * 1000", "Saved overlap · baseline"),
             (maximum("pipeline_observation_timestamp_seconds") + " * 1000", "Saved overlap · cutoff"),
             (f'max by(component) ({metric("pipeline_current_timestamp_seconds", HOUSE)}) * 1000', "{{component}} · native observation"),
-        ], 0, 79, width=24, unit="dateTimeAsIso", description="Independent timestamps remain visible even when old. Reporter refresh never refreshes the saved overlap cutoff or native feeder/consumer observation times."),
-        panel("text", "Pipeline measurement scope and ETA baseline", [], 0, 84, 24, 4,
+        ], 0, 84, width=24, unit="dateTimeAsIso", description="Independent timestamps remain visible even when old. Reporter refresh never refreshes the saved overlap cutoff or native feeder/consumer observation times."),
+        panel("text", "Pipeline measurement scope and ETA baseline", [], 0, 89, 24, 4,
               extra={"options": {"mode": "markdown", "content":
                   "**The existing ETA and phase-cost panels use eight earlier serial cycles.** The concurrent pipeline observation proves bounded overlap, not a newly calibrated finish time or an optimal worker setting.\n\n"
                   "**No double credit:** feeder adoptions and prior-buffer adoptions are split and already counted in library totals. Transfer/slot unions are nonadditive; slot lifetime is not pure CPU time. Current ready/active/state observations have their own freshness and can be unavailable while the saved observation remains visible.\n\n"
