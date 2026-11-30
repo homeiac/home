@@ -3,6 +3,8 @@
 from dataclasses import dataclass
 from copy import deepcopy
 
+from video_observability.dashboard import accepted_rate
+
 HOME = "/d/knowledge-index/knowledge-index"
 GROUP = "/d/group-action-tuning/photo-group-action-tuning"
 PHOTO = "knowledge_index_photo_stage_"
@@ -214,11 +216,7 @@ def workloads():
         maximum(VIDEO + "eligible", HOUSE),
         states(VIDEO + "items", HOUSE, "failed|withheld_metadata"),
         video_stamp,
-        paced(
-            select(VIDEO + "completed_by_backend", HOUSE),
-            maximum(VIDEO + "exporter_timestamp_seconds", HOUSE),
-            "backend",
-        ),
+        accepted_rate(HOUSE),
         "max by(backend) (" + select(VIDEO + "completed_by_backend", HOUSE) + ")",
         "{{backend}}",
         HOME + "?viewPanel=9107",

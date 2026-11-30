@@ -93,7 +93,7 @@ def test_useful_outputs_keep_provenance_and_native_units(works):
     ((video, vlabel),) = outputs("video")
     assert all(
         word in video
-        for word in ["household_library", "completed_by_backend", "changes(", "resets("]
+        for word in ["household_library", "saved_outputs_per_second", "accepted_window", "saved_output_rate_available"]
     )
     assert (
         "cached_partition_trial" not in video
@@ -136,6 +136,8 @@ def test_known_owners_and_service_bindings_survive_missing_observations(table):
         "private-photo-action-consumer",
     ):
         assert service in query
+    assert "Observed local consumer processes" in query
+    assert "provenance-verified remote CPU" in query
     assert "3 Mac + 3 RTX" in query
     assert (
         '"owner","Household video extraction"' in query
@@ -327,3 +329,15 @@ for (const t of transforms.values()) g.standardTransformersRegistry.register({id
         env={**os.environ, "NODE_PATH": modules},
         timeout=30,
     )
+
+
+def test_household_and_executive_share_original_acceptance_rate_not_reattribution():
+    works = workloads() + other_workloads()
+    household = next(w for w in works if w.key == 'video')
+    executive = next(q for q, label in operator.executive_targets(works, cumulative=False)
+                     if label.startswith(operator.OPERATORS['video'].title + ' · '))
+    assert household.rates in executive
+    assert 'saved_outputs_per_second' in executive and 'saved_output_rate_available' in executive
+    assert 'accepted_window' in executive and 'window_seconds="900"' in executive
+    assert 'deriv(' not in executive and 'completed_by_backend' not in executive
+    assert 'max by(stage,backend)' in executive and 'time() - 90' in executive
