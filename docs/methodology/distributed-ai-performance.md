@@ -67,6 +67,11 @@ full-scope workload and remaining-work estimate, storage/query contract, compute
 service route, owner and earliest authorized start. Measure progress in unique usable
 evidence with explicit gaps, not merely attempted files. Keep per-stage tracing,
 checkpoints, current reservations and bounded controls in the first implementation.
+When the user authorizes a library-wide evidence producer, a motivating application
+or album must not silently narrow eligibility. Register the full authorized scope
+and separate consumer subsets, sampled development cohorts and long/large-source
+backlogs. Library frame/pose/tracking production remains reusable across applications;
+application-specific interpretations do not define its extraction queue.
 Independent stages can run concurrently when budgets permit. Start downstream
 experiments as usable partitions arrive; neither wait for the entire library nor
 turn production into repeated one-off manual-review exercises.

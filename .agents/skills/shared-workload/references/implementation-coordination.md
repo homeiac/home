@@ -72,6 +72,21 @@ playbook/skill; do not turn one task's preferred technique into a universal stag
 
 ## Build diagnosis and tuning into the selected slice
 
+When implementation exposes a bottleneck, the manager identifies independent fixes
+that can proceed concurrently instead of leaving all work behind the main owner.
+Within the user's delegation authorization, assign bounded implementation packages
+with distinct files/interfaces, acceptance tests and an integration owner: for
+example input readiness, long-source partitioning, runtime/consumer compatibility,
+receipt adapters or dashboard presentation. Reuse already assigned agents rather
+than creating competing implementations. Keep one actuator per resource/workload;
+support agents implement and test without launching duplicate producers.
+
+Maintain the work-package inventory and blockers, collect tested changes, reconcile
+interfaces and get the implementation owner to adopt them. Do not call spawning
+agents or receiving reports a delivered fix. Recheck the actual bottleneck and
+useful output after integration. Keep qualified production running while independent
+fixes are developed, and propagate demonstrated lessons into shared checks.
+
 Before implementing a new execution stage, include its observability and operating
 controls in the design and acceptance record. A telemetry module elsewhere in the
 repository is not evidence that this execution path is instrumented.

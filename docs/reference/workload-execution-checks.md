@@ -102,8 +102,25 @@ cannot certify these other acceptance claims.
 
 ## Regression checks
 
+The [video receipt adapter](../../scripts/perf/video_execution_adapter.py) maps the
+existing library video coordinator, latest attempt, report-config binding, process
+and cleanup receipts into the execution check. Supply explicit current queue,
+floor, policy, backlog and runtime-pin observations; missing dependencies return
+`unknown`, not invented success. It reads supplied JSON only and creates a new
+private receipt directory. The module header documents its CLI and schema. Its
+single-member output can be included in the manager's complete swarm observation
+manifest; it does not replace that complete-member check.
+
+The [source-wait report](../../scripts/perf/source_wait_report.py) partitions
+explicit timing intervals without double-counting overlapping workers or nested
+stages. It preserves unknown lock/admission/transfer timings, separates unplaced
+durations and worker-seconds from wall time, and rejects conflicting replay IDs.
+It never collects data, starts workers or calculates an ETA. Feed the existing
+projection tools measured costs only after their clocks and scope are established.
+
 ```bash
-pytest scripts/perf/tests/test_execution_contract.py scripts/perf/tests/test_dashboard_layout.py
+pytest scripts/perf/tests/test_execution_contract.py scripts/perf/tests/test_dashboard_layout.py \
+  scripts/perf/tests/test_video_execution_adapter.py scripts/perf/tests/test_source_wait_report.py
 ```
 
 Cases include stopped work posing as running, missing child receipts, stale/incorrect

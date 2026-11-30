@@ -56,6 +56,10 @@ arrange continuation or handoff without waiting for another human message. Enfor
 actual bounds; distinguish administrative idle from resource failure. The manager
 checks live process/progress and durable output, resolves idle-work barriers and
 reports verified results rather than forwarding preparation updates.
+When a bottleneck appears, split independent fixes into user-authorized agent work
+packages with distinct ownership/tests and an integration owner; reuse existing
+agents, preserve one actuator, and verify adoption rather than counting delegation
+as completion. Keep useful production moving while those fixes proceed.
 
 Before content-dependent decisions, derive the
 [minimum interpretable evidence and dependency order](../../../docs/methodology/distributed-ai-performance.md#establish-interpretable-evidence-before-dependent-decisions).
