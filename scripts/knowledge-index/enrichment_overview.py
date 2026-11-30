@@ -637,7 +637,7 @@ def top(panel, row, series, works):
             "options": {
                 "mode": "markdown",
                 "content": "| Node / hardware | What the evidence supports |\n|---|---|\n"
-                "| Mac CPU · photo joints | Measured source-read share and window duration are shown alongside. This includes source I/O wait, without a disk saturation claim. |\n"
+                "| Mac CPU · photo joints | The panel alongside shows the share of measured worker time spent reading inputs. This includes source I/O wait, without a disk saturation claim. |\n"
                 "| Mac CPU · video | Blocked-source count and last guard stop above identify the runtime and time of the observation. A past stop does not explain today’s idle cores. |\n"
                 "| Mac Metal / piglet RTX | Active action jobs can wait inside a configured lane. Remaining unused device time has no current measured per-caller cause. |\n"
                 "| Other physical nodes | CPU utilization is observed. Shared-load attribution and allocatable headroom remain unknown. Missing or offline devices have no utilization sample. |",
@@ -647,29 +647,32 @@ def top(panel, row, series, works):
     limits["id"] = 9112
     gs = maximum("photo_geometry_snapshot_timestamp_seconds")
     gw = maximum("photo_geometry_worker_heartbeat_timestamp_seconds")
-    qualified = (
-        " and on() ("
-        + fresh(gs, 120)
-        + ") and on() ("
-        + fresh(gw, 120)
-        + ") and on() (max(photo_geometry_scope_fresh) == 1)"
-    )
+    scoped = " and on() (" + fresh(gs, 120) + ") and on() (max(photo_geometry_scope_fresh) == 1)"
+    qualified = scoped + " and on() (" + fresh(gw, 120) + ")"
     geo_queries = [
         (
             maximum("photo_geometry_source_read_fraction") + " * 100" + qualified,
-            "Source read · % window",
+            "Reading inputs · % of measured worker time",
         ),
         (
             maximum("photo_geometry_source_read_window_seconds") + qualified,
-            "Source read window · s",
+            "Input read · summed worker s",
+        ),
+        (
+            maximum("photo_geometry_rate_window_seconds") + scoped,
+            "Observation window · s",
+        ),
+        (
+            maximum("photo_geometry_worker_status_unknown") + scoped,
+            "Workers with unknown status",
         ),
         (
             maximum("photo_geometry_baseline_active_workers") + qualified,
-            "Baseline workers",
+            "Verified active baseline workers",
         ),
         (
             maximum("photo_geometry_increment_active_workers") + qualified,
-            "Additional workers",
+            "Verified active additional workers",
         ),
         ("time() - " + gs, "Observation age · s"),
     ]
@@ -681,7 +684,7 @@ def top(panel, row, series, works):
         12,
         19,
         "none",
-        "Producer window measurements, physical host CPU/GPU and current claim counts answer different questions. Source-read share is a measured time fraction; full cause attribution is unknown.",
+        "For attempts that finished in the observation window, input-read time is summed across workers and divided by their summed job time. Concurrent workers can accumulate more seconds than the observation window. The worker-status count includes missing, invalid or stale process evidence. Active counts require a current heartbeat; stale scope or telemetry displays Unavailable. Disk saturation requires independent device evidence.",
         HOME + "?viewPanel=9108",
         width=12,
     )
