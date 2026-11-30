@@ -75,6 +75,15 @@ arrange continuation or handoff without waiting for another human message. Enfor
 actual bounds; distinguish administrative idle from resource failure. The manager
 checks live process/progress and durable output, resolves idle-work barriers and
 reports verified results rather than forwarding preparation updates.
+Require [agent-independent production](../../../docs/methodology/distributed-ai-performance.md#run-production-without-an-active-codex-session):
+native service supervision, persistent runtime/queue/checkpoints and bounded runtime
+recovery must survive a closed Codex chat or spend-cap interruption. Normal approved
+batches must not depend on agent heartbeats or repeated short-window renewal. Preserve
+explicit resource/access limits; a continuing operating policy is not an expired-grant
+override. Run `workload.py check-persistent-worker` against actual service-bound
+disconnect and restart receipts, alongside the live execution check. Missing evidence
+fails; `nohup`, configuration assertions and synthetic tests alone do not qualify a
+deployed worker. Keep useful work independent of reporting and documentation tasks.
 When a bottleneck appears, split independent fixes into user-authorized agent work
 packages with distinct ownership/tests and an integration owner; reuse existing
 agents, preserve one actuator, and verify adoption rather than counting delegation
