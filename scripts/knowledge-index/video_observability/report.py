@@ -198,8 +198,11 @@ def snapshot(config):
     if config.get('household_progress'):
         progress_path=Path(config['household_progress'])
         progress=json.loads(progress_path.read_text()) if progress_path.exists() else None
-        active=household_activity(progress,observed)
-        worker_state=household_state(progress,active)
+        try:
+            active=household_activity(progress,observed)
+            worker_state=household_state(progress,active)
+        except (KeyError,TypeError,ValueError):
+            active=None
     legacy_constraints,constraint_status=optional_constraints(config)
     return {'execution_attribution':execution,'source_policy':source_policy_metrics.load(config),'constraint_status':constraint_status,'pipeline_observation':pipeline_metrics.load(config),'pipeline_live':pipeline_metrics.live(config,progress,observed),'whole_projection':whole,'strata':strata,'cycle_measurement':cycle_measurement(config),'constraint_measurement':legacy_constraints,'household_new':counts.get('complete',0),'trial_verified_seconds':extent,'ten':ten,'previous_trial':previous,'ten_root':str(Path(config['ten_progress']).parent) if ten else None,'observed':observed,'inventory_observed':meta['inventory_observed'],'queue_updated':meta['registered'],
             'counts':counts,'eligible':n,'source_seconds':duration,'worker_state':worker_state,
@@ -222,12 +225,10 @@ def household_state(progress,active):
 def household_activity(progress, observed):
     """Closed owned processes are zero; missing/stale observations are unknown."""
     if progress is None:return None
-    workers=progress['workers']
-    if progress.get('all_reaped'):
-        if any(w['alive'] for w in workers):raise ValueError('reaped_worker_conflict')
-        return 0
+    count=pipeline_metrics.observed_local_workers(progress)
+    if progress.get('all_reaped'):return 0
     if not 0<=observed-progress['observed']<=30:return None
-    return sum(bool(w['alive']) for w in workers)
+    return count
 
 
 def render(data):
@@ -267,8 +268,8 @@ def render(data):
     attribution=data.get('execution_attribution',{'counts':{'unknown':data.get('household_new',0)},'reason':'authority_unavailable'})
     gauge('completed_by_backend','Durable new results; excludes reuse, units remain stage-specific.',[(diag,data['diagnostic_new'])]+[({**base,'backend':backend},count) for backend,count in sorted(attribution['counts'].items())])
     gauge('execution_attribution','Accepted output executor binding availability; unknown remains in complete totals.',[({**base,'reason':attribution['reason']},int(attribution['reason'] in ('verified','empty_scope')))])
-    gauge('saved_output_rate_available','Native acceptance window has no unattributed recent or unknown-time outputs.',[(base,int(attribution.get('rate_available',False)))])
-    gauge('saved_outputs_per_second','Verified current outputs accepted in the original native 15-minute window; attribution backfill is not new work.',[({**base,'backend':backend,'basis':'accepted_window','window_seconds':str(attribution['window_seconds'])},count/attribution['window_seconds']) for backend,count in sorted(attribution.get('recent',{}).items())])
+    gauge('saved_output_rate_available','Native acceptance times are valid for the complete scope; unknown executors retain their own component.',[(base,int(attribution.get('rate_available',False)))])
+    gauge('saved_outputs_per_second','Current complete outputs in the original native 15-minute acceptance window; unknown executor separate, no attribution-backfill credit.',[({**base,'backend':backend,'basis':'accepted_window','window_seconds':str(attribution['window_seconds'])},count/attribution['window_seconds']) for backend,count in sorted(attribution.get('recent',{}).items())])
     gauge('diagnostic_wall_seconds','Closed diagnostic observed elapsed time.',[(diag,data['diagnostic_wall'])])
     gauge('diagnostic_cpu_seconds','Aggregate supervisor and descendants CPU time.',[(diag,data['diagnostic_cpu'])])
     gauge('diagnostic_peak_rss_bytes','Maximum sampled aggregate RSS.',[(diag,data['diagnostic_peak_rss'])])

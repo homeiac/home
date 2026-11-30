@@ -89,6 +89,7 @@ def read_counts(db: sqlite3.Connection, total: int, cache_path: Path | None = No
 
     Rates count original native acceptance times in a fixed 15-minute window,
     never changes caused by legacy attribution migration or verification order.
+    Unattributed executors retain an unknown-backend component when time is known.
     """
     started = time.monotonic()
     now = time.time() if observed is None else observed
@@ -133,16 +134,16 @@ def read_counts(db: sqlite3.Connection, total: int, cache_path: Path | None = No
                         or not 0 < row[9] <= now or row[9] != native_accepted):
                     raise ValueError("execution_time")
                 backend = verify_provenance(row, budget, old_cache, cache, stats)
-                recent.setdefault(backend, 0)
-                if now - WINDOW_SECONDS < row[9] <= now:
-                    recent[backend] += 1
             except (OSError, ValueError, TypeError, KeyError):
                 pass
         counts[backend] += 1
-        if backend == "unknown" and (type(native_accepted) not in (int, float)
-                or not math.isfinite(native_accepted) or native_accepted <= 0 or native_accepted > now
-                or native_accepted > now - WINDOW_SECONDS):
+        if (type(native_accepted) not in (int, float) or not math.isfinite(native_accepted)
+                or not 0 < native_accepted <= now):
             rate_available = False
+        else:
+            recent.setdefault(backend, 0)
+            if now - WINDOW_SECONDS < native_accepted <= now:
+                recent[backend] += 1
     return result(dict(counts), "partial" if counts["unknown"] else "verified",
                   recent if rate_available else {}, rate_available)
 

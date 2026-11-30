@@ -63,8 +63,9 @@ Historical reattribution is not fresh useful output. The new
 `knowledge_index_video_saved_outputs_per_second` measures accepted outputs in a
 fixed 900-second window using original `accepted_at`, which must equal the
 current native job's `access_observed`. It does not differentiate changing backend
-totals. An unknown recent output or unknown acceptance time withholds this rate;
-unknown historical outputs outside the window retain their unknown totals.
+totals. A known native acceptance time contributes even when its executor is unknown;
+that output remains in an explicitly unknown-backend component. Invalid/missing
+acceptance times withhold the complete window rather than inventing a time.
 `knowledge_index_video_saved_output_rate_available` makes that boundary explicit.
 The UI must consume this same window in the household and executive charts.
 This implementation does not qualify a remote speedup or a new allocation.
@@ -132,9 +133,33 @@ availability was zero and its rate vector absent, as required while recent legac
 work remains unattributed. Compatible reuse remains separate. This independently
 confirms remote credit without inferring it from a VM test or a running process.
 
-Final combined local checks after rebasing PR #332: **109 tests and 18 subtests
+Final combined local checks after rebasing PR #332: **111 tests and 18 subtests
 passed; one existing Grafana frontend-package test was skipped** because its
 optional pinned Node dependency was not supplied here. PR #332's actual rendered
 frontend acceptance is separately owned by Knowledge Index. Both executive and
 household generated reference layouts pass the shared checker. No deployment or
 readability pass is inferred from these structural checks.
+
+## Local occupancy refinement
+
+The producer reported that its aggregate `active_workers` can include returned
+children awaiting bookkeeping. Both current local-worker projections now count
+strict boolean `workers[].alive` observations instead. Missing/invalid worker
+observations are unavailable; returned children are excluded. The original
+30-second native timestamp fence stays in place even when synchronous adoption
+makes the coordinator report late. No PID sampling or inference of remote
+occupancy was added. A future independent process observer needs its own current
+generation, PID/start-time and zombie-state binding.
+
+## Preserve useful work while executor attribution is incomplete
+
+The first installed checkpoint conservatively withheld a window containing
+unattributed recent outputs; its unavailable-rate observations above remain
+historical facts. Independent review then required preserving all-executor useful
+progress whenever the native completion timestamps support it. The final reader
+therefore places such events in an explicit `unknown` executor component instead
+of hiding them. The table sums those disjoint components; the chart does not add
+an overlapping all-executor total. A regression migrates an output from unknown
+to Mac proof and verifies that the original-window aggregate remains exactly one.
+Missing/invalid native acceptance times still make the complete rate unavailable.
+This refinement does not infer an executor or turn proof migration into new work.

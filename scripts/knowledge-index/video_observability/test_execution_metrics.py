@@ -125,8 +125,8 @@ def test_warm_cache_reads_no_historical_proofs_and_invalidates_modified_file(que
     assert warm['recent'] == {'mac-cpu': 1} and warm['rate_available']
     path.write_text('tampered')
     changed = read_counts(queue, 1, cache, observed=152)
-    assert changed['counts'] == {'unknown': 1} and not changed['rate_available']
-    assert changed['recent'] == {}
+    assert changed['counts'] == {'unknown': 1} and changed['rate_available']
+    assert changed['recent'] == {'unknown': 1}
 
 
 def test_new_output_does_not_rehash_existing_proof(queue, tmp_path):
@@ -149,10 +149,10 @@ def test_backfill_cannot_invent_accepted_window_rate(queue, tmp_path):
     assert read_counts(queue, 1, observed=1100)['counts'] == {'unknown': 1}
     queue.execute('DELETE FROM temporal_execution')
     assert read_counts(queue, 1, observed=1100)['rate_available']
-    # Unknown recent execution blocks rate credit while leaving complete counts.
+    # Known native acceptance time preserves unknown-executor useful output.
     queue.execute('UPDATE jobs SET access_observed=1090')
     recent = read_counts(queue, 1, observed=1100)
-    assert not recent['rate_available'] and recent['recent'] == {}
+    assert recent['rate_available'] and recent['recent'] == {'unknown': 1}
 
 
 @pytest.mark.parametrize('cache_bytes', (b'{', b'[]', b'{"schema":"wrong"}'))
@@ -171,7 +171,7 @@ def test_read_budget_order_is_stable_and_incremental(queue, tmp_path, monkeypatc
     monkeypatch.setattr(execution_metrics, 'MAX_SNAPSHOT_BYTES', len(a.read_bytes()) + 1)
     cold = read_counts(queue, 2, cache, observed=150)
     assert cold['counts'] == {'mac-cpu': 1, 'unknown': 1}
-    assert not cold['rate_available']
+    assert cold['rate_available'] and sum(cold['recent'].values()) == 2
     warm = read_counts(queue, 2, cache, observed=151)
     # Increase only to fit the next backend's slightly longer native ID.
     monkeypatch.setattr(execution_metrics, 'MAX_SNAPSHOT_BYTES', len(path.read_bytes()) + 1)
@@ -196,3 +196,15 @@ def test_unknown_or_future_native_acceptance_time_blocks_rate(queue, tmp_path, s
     queue.execute('UPDATE jobs SET access_observed=?', (stamp,))
     value = read_counts(queue, 1, observed=1100)
     assert not value['rate_available'] and value['counts'] == {'unknown': 1}
+
+
+def test_backend_migration_preserves_whole_workload_acceptance_rate(queue, tmp_path):
+    accepted(queue, tmp_path)
+    proof_row = queue.execute('SELECT * FROM temporal_execution').fetchone()
+    queue.execute('DELETE FROM temporal_execution')
+    before = read_counts(queue, 1, observed=150)
+    queue.execute('INSERT INTO temporal_execution VALUES(?,?,?,?,?,?,?,?,?,?)', proof_row)
+    after = read_counts(queue, 1, observed=151)
+    assert before['recent'] == {'unknown': 1} and after['recent'] == {'mac-cpu': 1}
+    assert sum(before['recent'].values()) == sum(after['recent'].values()) == 1
+    assert before['rate_available'] and after['rate_available']

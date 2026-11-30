@@ -70,7 +70,7 @@ def test_tamper_and_missing_are_not_zero_overlap(tmp_path: Path) -> None:
 def test_native_ready_zero_vs_stale_and_missing(tmp_path: Path) -> None:
     feeder = tmp_path / "feeder.json"
     feeder.write_text(json.dumps({"observed": 100, "phase": "reading_extent", "ready_sources": 0}))
-    consumer = {"observed": 100, "phase": "input_wait", "active_workers": 0}
+    consumer = {"observed": 100, "phase": "input_wait", "active_workers": 0, "workers": []}
     config = {"pipeline_feeder_progress": str(feeder)}
     current = live(config, consumer, 110)
     assert current["feeder"]["count"] == current["consumer"]["count"] == 0
@@ -93,3 +93,16 @@ def test_closed_stop_is_a_phase_not_an_outage(tmp_path: Path) -> None:
     assert current["feeder"]["count"] == 2
     assert live({"pipeline_feeder_progress": str(feeder)}, None, 131)["feeder"]["reason"] == "stale"
     assert live({}, {"observed": 100, "phase": "closed", "active_workers": 1, "all_reaped": True}, 101)["consumer"]["reason"] == "invalid"
+
+
+def test_local_occupancy_uses_observed_alive_not_unhandled_slots():
+    p = {"observed": 100, "phase": "running", "active_workers": 2,
+         "workers": [{"alive": False}, {"alive": True}]}
+    assert live({}, p, 110)['consumer']['count'] == 1
+    assert live({}, p, 131)['consumer']['reason'] == 'stale'
+    p['workers'] = []
+    assert live({}, p, 110)['consumer']['count'] == 0
+    del p['workers']
+    assert live({}, p, 110)['consumer']['reason'] == 'invalid'
+    p['workers'] = [{'alive': 'false'}]
+    assert live({}, p, 110)['consumer']['reason'] == 'invalid'

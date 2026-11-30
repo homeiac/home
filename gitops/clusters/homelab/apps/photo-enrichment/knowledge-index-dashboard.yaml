@@ -9428,7 +9428,7 @@ data:
               "mode": "multi"
             }
           },
-          "description": "Household new saves use original native acceptance times in a fixed 15-minute window and withhold rates if a recent output is unattributed. Attribution migration is not new work. Other-scope rolling slopes need two observed advances; closed diagnostic and elapsed trial averages are explicitly named reference series, not live rolling rates or a fleet ETA. Compatible reuse and model-call counts are excluded.",
+          "description": "Household new saves use original native acceptance times in a fixed 15-minute window and preserve unknown-executor contributions when native acceptance time is known; missing/invalid times withhold the complete window. Attribution migration is not new work. Other-scope rolling slopes need two observed advances; closed diagnostic and elapsed trial averages are explicitly named reference series, not live rolling rates or a fleet ETA. Compatible reuse and model-call counts are excluded.",
           "transformations": [
             {
               "id": "renameByRegex",
