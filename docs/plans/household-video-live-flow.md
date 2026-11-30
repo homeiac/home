@@ -63,8 +63,11 @@ No private source identity, media or credential is to enter Grafana labels or Gi
 - [x] Register outcomes and coordinate producer/presentation/reviewer ownership.
 - [x] Choose built-in Canvas after official-source research and independent
   manager challenge; fixed percentage geometry and static route arrows.
-- [ ] Bind actual producer metrics and deterministic counterexamples.
-- [ ] Review/merge/deploy and verify actual served flow against reference.
+- [x] Bind available native producer metrics and deterministic counterexamples;
+  absent providers remain explicit owned gaps below.
+- [x] Review/merge/deploy and verify actual served flow against reference.
+- [ ] Qualify currently absent native rate/remote activity providers and real
+  Tempo delivery; these are producer follow-ups, not a reporting completion claim.
 
 ## Research and bounded decision record
 
@@ -147,3 +150,18 @@ requires its own `ready_observed` clock; producer heartbeat cannot refresh an ol
 readiness snapshot. V installed that read-only correction separately, without
 changing source/consumer services. Before publication, 136 tests and 18 subtests
 passed; all nine real Promtool cases passed. Final rendered acceptance is pending.
+
+
+## Live presentation acceptance
+
+PRs #340–#344 are merged. Final Grafana version 5 matches merge `5098f778`
+and source `f46309b6`; 15-second refresh, exact counts, persistent labels,
+actual phases, all six node groups and static routes were verified in Chrome.
+Sidebar and viewport roundtrips keep the route endpoints aligned. The initial
+SVG background failure in version 4 is preserved with the other failed renders.
+The 1366px viewport with an open sidebar wraps some fixed labels; full narrow-screen
+readability is not claimed. The default 1512px desktop view is readable.
+
+See the [science journal](../experiments/household-video-live-flow-20261130.md)
+for exact validation attribution, evidence manifest and open provider boundaries.
+The original six-card/two-chart workload section remains separate and unchanged.
