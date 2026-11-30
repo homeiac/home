@@ -6,8 +6,11 @@ import os
 from pathlib import Path
 import subprocess
 
+# PromQL label_replace uses numeric capture groups; only names identify Grafana variables.
+TEMPLATE_VARIABLE = r'\$\{([A-Za-z_]\w*)(?::\w+)?\}|\$([A-Za-z_]\w*)'
+
 # The sidecar already connects to Grafana. Keep its authentication inside the pod.
-READ = r"""
+READ = "TEMPLATE_VARIABLE = " + repr(TEMPLATE_VARIABLE) + "\n" + r"""
 import base64,json,os,re,sys,urllib.parse,urllib.request
 uid, ids, overrides, cutoff = json.load(sys.stdin)
 base = 'http://localhost:3000'
@@ -45,7 +48,7 @@ for panel in walk(dashboard['panels']):
         if not t.get('expr') or t.get('hide'): continue
         ds=t.get('datasource') or panel.get('datasource')
         if not isinstance(ds,dict) or ds.get('type')!='prometheus': continue
-        expr=re.sub(r'\$\{(\w+)(?::\w+)?\}|\$(\w+)',expand,t['expr'])
+        expr=re.sub(TEMPLATE_VARIABLE,expand,t['expr'])
         params={'query':expr,'time':cutoff}
         route='/api/datasources/proxy/uid/'+urllib.parse.quote(ds['uid'],safe='')+'/api/v1/query?'
         raw=get(route+urllib.parse.urlencode(params))
