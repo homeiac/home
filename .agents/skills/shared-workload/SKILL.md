@@ -9,6 +9,26 @@ owns execution, semantic quality and canonical data; shared scripts review evide
 For execution, start `scripts/perf/workload.py` with the actual
 workload/run/stage/resource IDs.
 
+For every workload, deliver a discoverable dashboard section alongside execution,
+not only at tuning closure. Follow the playbook's
+[required dashboard contract](../../../docs/methodology/distributed-ai-performance.md#required-workload-dashboard):
+scope/mode/units, completed versus reused, queued/running/blocked, failed/withheld,
+completion denominator/coverage, useful rate and totals by backend, drain/finish
+objective, freshness and allocations. Use service SLOs instead of invented backfill
+percentages/ETA; show unavailable/not-applicable reasons and owned gaps. Keep
+protected configured/reserved floors and request duty separate from momentary busy
+occupancy. Distinguish finite closed batches, synthetic/evaluation work and live
+production. Frames, joints,
+proposals and verified publications must not share a fabricated completion counter.
+Reuse native state/receipt adapters and existing Grafana generators. Check accounting
+and queries, publish through the authorized GitOps path, then independently verify
+served revision/datasource values and the rendered section. Record timestamped
+source/deployment/query/value/freshness evidence and provide the direct dashboard
+link in progress updates. Local OTel or an old trial panel is not current dashboard
+acceptance; keep implementation, deployment and live verification separate. Do not
+claim workload/tuning completion with an undisclosed dashboard gap or start extra
+work merely to make panels move. This requirement expands no execution authority.
+
 For implementation across chats, read
 [implementation coordination](references/implementation-coordination.md). Name one
 manager, implementation owner, historical/domain mentors, an architecture/design owner and
