@@ -30,13 +30,47 @@ def snapshot(stamp: Any, now: CaptureClock, items: dict) -> dict:
     return {'observed':stamp,'captured':now,'reason':'verified_snapshot','state':'other','items':{k:number(v) for k,v in items.items()}}
 
 
+
+def initial_child(row: dict, cfg: dict, root: Path, now: CaptureClock) -> dict:
+    """Bound child lifecycle, never a byte counter or a claim of process activity."""
+    token=row['token']
+    if not isinstance(token,str) or not token or cfg.get('supervisor_attempt')!=token:
+        raise ValueError('initial_config_attempt')
+    path=Path(row['root'])/'progress.json'
+    if path.exists():
+        value,_=read(path,root)
+        if value.get('supervisor_attempt')!=token:raise ValueError('initial_progress_attempt')
+        states={'reading_extent':'initial_reading','waiting_for_native_metadata':'initial_metadata_wait'}
+        if value.get('phase') not in states:raise ValueError('initial_phase')
+        stamp=value['observed'];phase=states[value['phase']]
+    else:stamp=row['started'];phase='initial_dispatched'
+    captured=now() if callable(now) else now
+    if type(stamp) not in (int,float) or not math.isfinite(stamp) or not 0<=stamp<=captured:
+        raise ValueError('initial_clock')
+    return {'observed':stamp,'phase':phase}
+
+
+def initial_group(records: list[dict], total: int, sources: int, observed_sources: int) -> dict:
+    """All uncheckpointed sources need an explained, independently timed state."""
+    if not records:return {'reason':'not_provided'}
+    if any('reason' in row for row in records):return {'reason':'invalid'}
+    phases={row['phase'] for row in records}
+    phase=next(iter(phases)) if len(phases)==1 else 'initial_mixed'
+    return {'observed':min(row['observed'] for row in records),'phase':phase,
+        'counts':{'initial_sources':len(records),'scope_sources':sources,'planned_target_bytes':total,
+                  'observed_range_sources':observed_sources,
+                  'first_extent_sources':sum(row['phase']=='initial_reading' for row in records),
+                  'metadata_wait_sources':sum(row['phase']=='initial_metadata_wait' for row in records),
+                  'awaiting_progress_sources':sum(row['phase']=='initial_dispatched' for row in records)}}
+
+
 def mac(runtime: Path, now: CaptureClock) -> dict:
     """Active-job prefix snapshots; their min clock never borrows pool heartbeat."""
     root=runtime/'stage-feeder';pool,raw=read(root/'preparation-pool.json',root,4<<20)
     jobs=pool['jobs'];active=[row for row in jobs.values() if row['state']=='running']
     if len(active)>64:raise ValueError('route_job_bound')
     if not active:return {'reason':'not_provided'}  # Empty pool is not a measured byte snapshot.
-    prefix=total=0;clocks=[];pending=0;observed_sources=0;starting=0;missing=0
+    prefix=total=0;clocks=[];pending=0;observed_sources=0;starting=0;missing=0;initial=[]
     for row in active:
         job=Path(row['root']);cfg,_=read(job/'config.json',root)
         version=json.loads(row['version'])
@@ -45,6 +79,8 @@ def mac(runtime: Path, now: CaptureClock) -> dict:
         total+=number(version[2])
         folder=root/'sources'/hashlib.sha256((row['asset']+row['version']).encode()).hexdigest()
         if not (folder/'ranges.json').exists():
+            try:initial.append(initial_child(row,cfg,root,now))
+            except (OSError,ValueError,KeyError,TypeError,AttributeError):initial.append({'reason':'invalid'})
             if 0<=(now() if callable(now) else now)-row['started']<=30:starting+=1
             else:missing+=1
             continue
@@ -69,10 +105,12 @@ def mac(runtime: Path, now: CaptureClock) -> dict:
         if len(rows)>64:raise ValueError('route_job_bound')
         return sorted((row['asset'],row['version'],row['root'],row.get('token','')) for row in rows)
     if bindings(current)!=bindings(pool):raise ValueError('route_pool_changed')
-    if not clocks:return {'reason':'not_provided'}
+    lifecycle=initial_group(initial,total,len(active),observed_sources)
+    if not clocks:return {'reason':'not_provided','_initial':lifecycle}
     result=snapshot(min(clocks),now,{'retained_staged_prefix_bytes':prefix,'target_bytes':total,
                                     'sources':len(active),'observed_sources':observed_sources,'post_access_pending_sources':pending,'starting_sources':starting,'missing_snapshot_sources':missing})
     if not pending and observed_sources==len(active):result['items']['verified_prefix_bytes']=prefix
+    result['_initial']=lifecycle
     return result
 
 
