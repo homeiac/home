@@ -45,7 +45,12 @@ def test_native_canvas_topology_matches_required_flow():
         return all(inner[k]>=outer[k] for k in ('left','right','top','bottom'))
     for name in ('preparation','remote-preparation'):
         assert inside(elements[name]['placement'],group)
-    assert 'by backend' in elements['prepare-backend-heading']['config']['text']['fixed']
+    assert elements['prepare-backend-heading']['config']['text']['fixed']=='Prepare & copy'
+    assert elements['prepare-backend-subheading']['config']['text']['fixed']=='by backend'
+    for above,below in [('prepare-backend-heading','prepare-backend-subheading'),
+                        ('prepare-backend-subheading','prepare-original-source'),
+                        ('prepare-original-source','preparation')]:
+        assert 100-elements[above]['placement']['bottom'] <= elements[below]['placement']['top']
     assert elements['preparation-title']['config']['text']['fixed']=='Mac → Mac cache'
     assert elements['remote-preparation-title']['config']['text']['fixed']=='Still-fawn host'
     assert elements['remote-preparation-title']['config']['size']==14

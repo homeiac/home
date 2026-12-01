@@ -4326,16 +4326,47 @@ data:
                     "left": 14.027777777777779,
                     "right": 67.5,
                     "top": 10.9375,
-                    "bottom": 82.5
+                    "bottom": 85.3125
                   },
                   "config": {
                     "text": {
-                      "fixed": "Prepare & copy\nby backend",
+                      "fixed": "Prepare & copy",
                       "mode": "fixed"
                     },
                     "align": "center",
                     "valign": "middle",
-                    "size": 17,
+                    "size": 16,
+                    "color": {
+                      "fixed": "#b3d7ff"
+                    }
+                  },
+                  "background": {
+                    "color": {
+                      "fixed": "transparent"
+                    }
+                  }
+                },
+                {
+                  "name": "prepare-backend-subheading",
+                  "type": "text",
+                  "constraint": {
+                    "horizontal": "scale",
+                    "vertical": "scale"
+                  },
+                  "placement": {
+                    "left": 14.027777777777779,
+                    "right": 67.5,
+                    "top": 14.84375,
+                    "bottom": 81.71875
+                  },
+                  "config": {
+                    "text": {
+                      "fixed": "by backend",
+                      "mode": "fixed"
+                    },
+                    "align": "center",
+                    "valign": "middle",
+                    "size": 14,
                     "color": {
                       "fixed": "#b3d7ff"
                     }
@@ -4356,8 +4387,8 @@ data:
                   "placement": {
                     "left": 14.027777777777779,
                     "right": 67.5,
-                    "top": 17.8125,
-                    "bottom": 79.375
+                    "top": 18.59375,
+                    "bottom": 79.21875
                   },
                   "config": {
                     "text": {
@@ -4366,7 +4397,7 @@ data:
                     },
                     "align": "center",
                     "valign": "middle",
-                    "size": 10,
+                    "size": 9,
                     "color": {
                       "fixed": "#9ba3ae"
                     }

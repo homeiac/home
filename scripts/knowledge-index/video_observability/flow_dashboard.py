@@ -224,8 +224,9 @@ def build() -> dict:
     value('Unfinished sources',pending,20,339,145,28,'suffix: left',0,size=17)
 
     element('prepare-backend-group','rectangle',195,65,280,450,{'text':{'fixed':'','mode':'fixed'}},border='#5794f2')['border']['width']=2
-    text('prepare-backend-heading','Prepare & copy\nby backend',202,70,266,42,17,'#b3d7ff')
-    text('prepare-original-source','From Pumped-piglet originals',202,114,266,18,10,'#9ba3ae')
+    text('prepare-backend-heading','Prepare & copy',202,70,266,24,16,'#b3d7ff')
+    text('prepare-backend-subheading','by backend',202,95,266,22,14,'#b3d7ff')
+    text('prepare-original-source','From Pumped-piglet originals',202,119,266,14,9,'#9ba3ae')
     phase_map = [{'type':'value','options':{**{str(code):{'text':label} for code,(label,_) in PHASES.items()},'29':{'text':'Bytes complete'}}}]
     prep = box('preparation',' → '.join(PREPARATION_LANES['mac-cpu']),215,140,230,150)
     elements[-1]['config']['size']=14
