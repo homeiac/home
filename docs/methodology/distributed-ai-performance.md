@@ -435,6 +435,107 @@ retention, invalidation and consumer reuse. The
 [recordings retrospective](../reviews/recordings-evidence-dependency-20261129.md)
 records the failure that exposed this missing dependency check.
 
+### Make independent work independently schedulable
+
+Before accepting a parallel pipeline design, identify its smallest useful,
+retryable work unit and the actual dependencies between those units. Require a
+work/dependency and ownership map, not just a list of machines or thread counts.
+For video extraction, the normal unit is a source-version-bound time chunk;
+different chunks of the same video must be eligible for different qualified
+workers and physical backends. A video-level claim may coordinate the plan and
+join, but must not implicitly reserve all its computation to one machine.
+
+For each stage, record the unit identity, inputs, durable output, claim authority,
+eligible executors, retry/invalidation rules, data location and join dependency.
+Explain any serial stage with a real data or semantic dependency. Treat a global
+lock, whole-video remote assignment or fixed worker cap as a design decision that
+needs evidence, not an inherited constraint to optimize around. Challenge the
+decomposition before tuning the same serialized implementation.
+
+The design and implementation review must establish these properties:
+
+1. **Independent execution and retry.** A chunk identity binds source and version,
+   interval and original timestamp basis, extraction/model profile and boundary
+   policy. Attempts have separate ownership and fencing. A stopped, slow or failed
+   chunk cannot drain healthy siblings or unrelated videos. A late or duplicate
+   result cannot replace a newer accepted attempt. Completed compatible chunks
+   survive process, coordinator and host recovery without another model run.
+2. **Fleet scheduling.** Use the existing canonical queue and resource owners.
+   Admit ready chunks dynamically on currently available, compatible workers,
+   including independent CPU pools; do not wait for the rest of a batch or pin a
+   whole video's chunks to its first executor. Refill a freed worker as soon as
+   eligible work and its resource/source checks permit. Use measured resource,
+   storage and transfer backpressure, not arbitrary per-video count ceilings or
+   elapsed evaluation windows as production limits. Retain explicit reasons for
+   idle, held, incompatible or unobserved backends.
+3. **Portable data and correct boundaries.** Reuse verified node-local caches or
+   transfer only the inputs needed by the selected chunk. Account for decode,
+   seek, transfer and startup costs. Preserve original PTS, frame ownership,
+   transforms and source version. Stateful methods must declare required overlap,
+   context or state transfer, and the deterministic trimming/merge rule; never
+   assume arbitrary cuts preserve tracking, audio or temporal-model semantics.
+   Different backend profiles retain their actual provenance and must satisfy
+   the declared compatibility/quality contract before their outputs are joined.
+4. **Local completion, local join.** Persist and validate each chunk's immutable
+   result independently. Only that video's assembly waits for its complete
+   required interval coverage. Deduplicate overlap and prove no missing or repeated
+   frames/events; finalization failure retries the join, not completed extraction.
+   Another video's failure or incomplete coverage cannot block this result.
+5. **Short shared commits.** Per-chunk computation, transfer, verification and
+   result storage must not hold a library-wide publication lock. Separate durable
+   accepted evidence from derived search projection using the existing native
+   authority and a recoverable handoff. Give shared projection one explicit owner
+   or a transactional/version-checked update path; apply independent results
+   incrementally without rebuilding all prior evidence for each one. Preserve
+   coherent reader revisions, current access enforcement and crash replay. Do not
+   simply build concurrent full snapshots and rename them: that loses another
+   publisher's update. A short atomic shared transaction is legitimate; long
+   video-local work inside it is not justified by avoiding duplicate video jobs.
+
+These requirements are an architecture acceptance gate. A locally parallel runner,
+more busy processes, faster hashing or a fairer global lock does not establish
+independent fleet execution. Do not require artificial partitioning where the
+algorithm has a demonstrated indivisible dependency; state that exception and
+keep other independent work runnable.
+
+#### Execute the independence counterexamples
+
+Exercise the actual queue, runner, result writer and join through separate worker
+processes before rollout. Keep synthetic mechanics proof separate from live
+backend/quality qualification. The acceptance record must include:
+
+- One source with chunks completing out of order on at least two distinct backend
+  adapters; another source completes while one chunk of the first is stalled.
+- A killed chunk retries under a new attempt while completed sibling digests and
+  model-call counts remain unchanged; a stale worker's completion is rejected.
+- Coordinator restart, duplicate delivery, access/version change and a crash
+  between result persistence and acceptance recover without lost or double credit.
+- Boundary overlap and short/last-chunk fixtures match the declared serial
+  reference's PTS/coverage and semantic tolerances; incompatible profiles fail.
+- A deliberately stalled shared index does not stop independent chunk computation
+  or durable result acceptance; recovery exposes every accepted result exactly
+  once and preserves a coherent reader revision.
+
+#### Prove useful gain while preserving the baseline
+
+Keep incumbent production claims and workers running. Qualify and add the chunk
+path on available workers, allowing existing whole-video jobs to finish. Never
+claim capacity merely from a PID, queue depth or an empty endpoint. Freeze before
+and after windows, input/profile/mix definitions, source availability, peer budgets
+and the gain target before the changed path is activated. Include copy, decode,
+assembly and indexing in end-to-end measurements; preserve handoff and outage time.
+
+Report unique newly processed source seconds and verified whole-video outputs per
+wall minute, plus unique chunk progress, boundary overhead, queue age and per-backend
+contribution. Deduplicate overlapping intervals and retries. Separate fresh model
+work, carried-in partial work, cached reuse and delayed publication of old results.
+Do not relabel a backlog flush as new compute throughput. Use complete repeated
+windows with comparable input mix and protected-peer outcomes; an improvement
+claim requires independently verified useful gain, not only a passing safety test.
+If supply, peer conditions or source mix prevent a comparison, retain the measured
+result and continue resolving the owned gap without declaring success or stopping
+the baseline. The existing completion objective remains the whole-job criterion.
+
 ### Research agent and independent challenger
 
 For a new workload or a material change of approach, use two distinct agents:
