@@ -68,6 +68,22 @@ identity, correction, resource-lease and live-admission contracts remain mandato
 User authorization for a task does not make every proposed artifact technically
 accepted, and technical approval does not grant new external-action permission.
 
+### Parallel-work design gate
+
+For a pipeline expected to use multiple workers or machines, G3 and G4 must apply
+the [independent work contract](distributed-ai-performance.md#make-independent-work-independently-schedulable).
+Submit the work-unit/dependency/ownership map, fleet dispatch and data-locality
+rules, durable retry boundaries, per-result assembly and shared commit scope.
+Reject unjustified whole-source executor affinity, batch barriers and global locks
+around independent work before optimizing their implementation. Algorithmic
+dependencies need explicit boundary/context semantics and evidence.
+
+G5 includes actual multi-process out-of-order, stale-attempt, sibling-failure and
+restart tests with the real queue/runner/writer/join. G7 additionally needs live
+cross-backend completion, preserved baseline work and comparable repeated useful
+throughput/peer measurements. Synthetic concurrency, deployment, cached completion
+or a backlog publication burst cannot substitute for that live outcome.
+
 ## Manager record and revision handling
 
 Maintain a linked checkpoint ledger with these fields:

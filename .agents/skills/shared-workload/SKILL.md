@@ -179,6 +179,18 @@ to discover what the system was asked to find. Use targeted research/challenge t
 support execution; reuse approved designs and avoid restarting broad planning.
 Human review should validate useful candidates, while uncertainty remains explicit.
 
+Before implementing or tuning a parallel pipeline, require the playbook's
+[independent work contract](../../../docs/methodology/distributed-ai-performance.md#make-independent-work-independently-schedulable).
+Identify retryable work units, ownership and real dependencies. Video chunks must
+be independently claimable across qualified backends, persist their own results
+and survive sibling failure without repeating completed work. Require explicit
+timestamp/overlap/profile semantics and a per-video join. Keep video-local work
+outside library-wide publication locks; shared indexing needs one incremental
+owner or short transactional updates, not competing full-index replacements.
+Run actual queue/runner crash and concurrency counterexamples, then prove fresh
+useful throughput with protected baseline workers still running. Local parallelism,
+busy processes and publication of old results do not close this gate.
+
 Before scaling, expand stage-by-physical-pool coverage with `plan-compute-trials.py
 POLICY --inventory`. Include CPUs without endpoints and deduplicate hosts/guests.
 Each unmeasured candidate needs readiness/timing/quality evidence, demonstrated
