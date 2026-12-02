@@ -69,6 +69,9 @@ def retained_cache_arguments(previous, current):
     old=json.loads(json.dumps(previous['runtime']));new=json.loads(json.dumps(current['runtime']))
     old.pop('module_root',None);new.pop('module_root',None)
     for value in (old,new):
+        # Requalification produces a new receipt for the same cache-independent
+        # decoder change; the registered copy keeps its original receipt too.
+        value.pop('qualification_sha256',None)
         value['execution_profile']['code_sha256'].pop('cricket.display_geometry',None)
     if old!=new:raise ValueError('cache_runtime_change_requires_requalification')
     return {**current,'runtime':previous['runtime']}
@@ -140,7 +143,7 @@ def main():
         for parent in provider.scheduler.state['parents']:
             for backend,cache in parent.get('caches',{}).items():
                 if backend in cfg.get('disabled_backends',[]):continue
-                if cache.get('hold') and cache.get('error')=='ValueError:operation_arguments_changed':
+                if cache.get('hold') and cache.get('error') in ('ValueError:operation_arguments_changed','ValueError:cache_runtime_change_requires_requalification'):
                     cache['prior_geometry_hold']={'observed':time.time(),'error':cache['error']}
                     cache.pop('hold');cache['retry_at']=0
         provider.scheduler._save()

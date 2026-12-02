@@ -5,9 +5,10 @@ from controller import retained_cache_arguments
 
 class CacheGeometryTests(unittest.TestCase):
     def test_geometry_only_change_keeps_registered_copy(self):
-        old={'operation':'cache','runtime':{'backend':'pve','target':'vm107','python':'/python','module_root':'/old',
+        old={'operation':'cache','runtime':{'backend':'pve','target':'vm107','python':'/python','module_root':'/old','qualification_sha256':'old-receipt',
             'execution_profile':{'code_sha256':{'cricket.display_geometry':'old','other':'same'},'models':['same']}}}
         new=copy.deepcopy(old);new['runtime']['module_root']='/new';new['runtime']['execution_profile']['code_sha256']['cricket.display_geometry']='new'
+        new['runtime']['qualification_sha256']='new-receipt'
         self.assertEqual(retained_cache_arguments(old,new),old)
         self.assertEqual(new['runtime']['module_root'],'/new')
         for field,value in [('target','other'),('python','other'),('backend','other')]:
