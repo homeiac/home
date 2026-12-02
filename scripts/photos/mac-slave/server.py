@@ -251,6 +251,7 @@ def main():
     parser.add_argument('--root', type=Path, required=True)
     parser.add_argument('--poll', action='store_true')
     parser.add_argument('--fetch')
+    parser.add_argument('--source-access')
     parser.add_argument('--check', action='store_true')
     args = parser.parse_args()
     cfg = read(args.root / 'config.json')
@@ -267,8 +268,8 @@ def main():
         finally:
             owner.close()
         return
-    if args.fetch:
-        identifier = identity(args.fetch)
+    if args.fetch or args.source_access:
+        identifier = identity(args.fetch or args.source_access)
         state = read(args.root / 'schedule' / 'scheduler.json')
         matches = [p['enrollment'] for p in state['parents']
                    if p['enrollment_id'] == identifier and p.get('state') == 'active']
@@ -278,6 +279,16 @@ def main():
         owner = Owner(cfg['owner'])
         try:
             enrollment = matches[0]
+            if args.source_access:
+                for line in sys.stdin:
+                    if json.loads(line) != {'plan_sha256':enrollment['plan_sha256']}:
+                        raise ValueError('source_access_plan_changed')
+                    owner.source_authority(enrollment)
+                    print(encoded({'enrollment_id':identifier,'plan_sha256':enrollment['plan_sha256'],
+                                   'source_sha256':enrollment['plan']['source_sha256'],
+                                   'source_bytes':enrollment['plan']['source_bytes'],
+                                   'authorized':True}).decode(),flush=True)
+                return
             owner.source_authority(enrollment)
             with Path(enrollment['source']).open('rb') as stream:
                 for block in iter(lambda: stream.read(8 * 1024 * 1024), b''):

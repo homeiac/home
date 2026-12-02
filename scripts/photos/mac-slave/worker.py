@@ -13,6 +13,68 @@ import signal
 import subprocess
 import sys
 import time
+import tempfile
+
+
+DIRECT_SOURCE = r'''
+import json,os,pathlib,stat,subprocess,sys
+packet=json.loads(sys.stdin.buffer.readline());logical=pathlib.PurePosixPath(json.loads(packet['source_version'])[0]);relative=logical.relative_to('/external/gphotos')
+if not relative.parts or '..' in relative.parts:raise ValueError('source_path_scope')
+pid=int(subprocess.check_output(['systemctl','show','photo-enrichment-gui.service','--property=MainPID','--value']))
+argv=pathlib.Path('/proc',str(pid),'cmdline').read_bytes().split(b'\0');roots=[]
+for i,v in enumerate(argv):
+ if v==b'--library' and i+1<len(argv):roots.append(os.fsdecode(argv[i+1]))
+ elif v.startswith(b'--library='):roots.append(os.fsdecode(v.split(b'=',1)[1]))
+if len(roots)!=1:raise ValueError('source_library_binding')
+root=pathlib.Path(roots[0]).resolve(strict=True);path=(root/relative).resolve(strict=True);path.relative_to(root)
+fd=os.open(path,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK)
+stamp=lambda s:(s.st_dev,s.st_ino,s.st_size,s.st_mtime_ns,s.st_ctime_ns)
+with os.fdopen(fd,'rb',buffering=0) as stream:
+ before=os.fstat(fd);pathlib.Path('/proc/self/fd',str(fd)).resolve(strict=True).relative_to(root)
+ if not stat.S_ISREG(before.st_mode) or before.st_size!=packet['source_bytes'] or stamp(path.stat())!=stamp(before):raise ValueError('source_identity')
+ offset=0
+ for line in sys.stdin.buffer:
+  request=json.loads(line);n=request['bytes']
+  if request['offset']!=offset or type(n) is not int or not 0<n<=8*1024*1024 or offset+n>before.st_size:raise ValueError('source_range')
+  if stamp(os.fstat(fd))!=stamp(before) or stamp(path.stat())!=stamp(before):raise ValueError('source_changed')
+  data=stream.read(n)
+  if len(data)!=n:raise ValueError('source_truncated')
+  sys.stdout.buffer.write(data);sys.stdout.buffer.flush();offset+=n
+ if offset!=before.st_size or stamp(os.fstat(fd))!=stamp(before) or stamp(path.stat())!=stamp(before):raise ValueError('source_incomplete_or_changed')
+'''
+
+
+def direct_copy(worker, task, output):
+    """Piglet sends media directly; the persistent owner channel only authorizes."""
+    plan=task['plan'];processes=[]
+    with tempfile.TemporaryFile() as errors:
+        try:
+            access=subprocess.Popen(worker.command('--source-access',task['enrollment_id']),stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=errors)
+            processes.append(access)
+            source=subprocess.Popen(worker.cfg['source_ssh']+[shlex.join(['/usr/bin/python3','-c',DIRECT_SOURCE])],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=errors)
+            processes.append(source)
+            source.stdin.write(encoded({'source_version':plan['source_version'],'source_bytes':plan['source_bytes']})+b'\n');source.stdin.flush()
+            def authorize():
+                access.stdin.write(encoded({'plan_sha256':task['plan_sha256']})+b'\n');access.stdin.flush()
+                answer=json.loads(access.stdout.readline())
+                expected={'authorized':True,'enrollment_id':task['enrollment_id'],'plan_sha256':task['plan_sha256'],'source_sha256':plan['source_sha256'],'source_bytes':plan['source_bytes']}
+                if answer!=expected:raise ValueError('direct_source_authority')
+            offset=0
+            while offset<plan['source_bytes']:
+                authorize();size=min(8*1024*1024,plan['source_bytes']-offset)
+                source.stdin.write(encoded({'offset':offset,'bytes':size})+b'\n');source.stdin.flush()
+                block=source.stdout.read(size)
+                if len(block)!=size:raise ValueError('direct_source_truncated')
+                output.write(block);offset+=size
+            source.stdin.close()
+            if source.wait()!=0:raise ValueError('direct_source_changed')
+            authorize();access.stdin.close()
+            if access.wait()!=0:raise ValueError('source_authority_cleanup')
+        finally:
+            for child in processes:
+                if child.stdin and not child.stdin.closed:child.stdin.close()
+                # EOF lets the native owner close its metadata children itself.
+                child.wait()
 
 
 def encoded(value):
@@ -104,8 +166,11 @@ class Worker:
         if not path.exists():
             temp = path.with_suffix('.partial')
             with temp.open('wb') as stream:
-                subprocess.run(self.command('--fetch', task['enrollment_id']), stdout=stream,
-                               check=True)
+                if self.cfg.get('source_ssh'):
+                    direct_copy(self,task,stream)
+                else:
+                    subprocess.run(self.command('--fetch', task['enrollment_id']), stdout=stream,
+                                   check=True)
             if temp.stat().st_size != task['plan']['source_bytes'] or digest(temp) != task['plan']['source_sha256']:
                 raise ValueError('source_content_changed')
             temp.replace(path)
