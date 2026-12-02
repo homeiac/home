@@ -113,3 +113,29 @@ unchanged retry selected successfully. Selection alone is not PVE work credit.
 `check_real_chunks.py --backend BACKEND` prioritizes outstanding attempts over
 historical completions. `check_remaining.py` reports current queue and holds
 without treating `no_interval` or pending records as live workers.
+
+## Historical evidence and index recovery
+
+`check_archive.py` reads the canonical held descriptors on Piglet, then inventories
+their pinned dependencies on the Mac. This includes actual sampled frame JPEGs,
+not just manifests. `copy_archive.py` performs a finite, non-overwriting transfer
+of those immutable files to Piglet and starts server-owned verification. It does
+not copy a live queue or grant new source access.
+
+`restore_archive.py` verifies the inventory digest, every file digest and path,
+then requeues only the matching `FileNotFoundError` index holds in short native
+transactions. The existing index owner still performs its normal fresh source
+checks. Accepted timestamps, jobs and claims remain unchanged; this is recovery
+of historical indexing, not new video completion. The Mac can disconnect after
+the file transfer finishes. `check_archive_copy.py` reports transfer and verifier
+state. `start_archive_restore.py` can run a corrected immutable verifier only
+after the original verifier has exited.
+
+`check_host_pressure.py` reads native CPU, memory, disk, network and pressure
+counters. `deprioritize_archive.py` changes I/O priority only for the exact
+PID/start-bound archival rsync receivers. It does not throttle model workers.
+
+An in-flight cache keeps its originally registered runtime when a decoder-only
+upgrade changes geometry code, module placement and its qualification receipt.
+Other runtime changes remain rejected. New model requests always use the selected
+decoder profile. `test_cache_geometry.py` exercises both continuation and rejection.
