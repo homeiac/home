@@ -58,11 +58,12 @@ class Boundaries(unittest.TestCase):
             w.save(root.parent/'provider-config.json',{'policy':{'retry_seconds':10},'backends':{'gpu':{'offered_increment':2}}})
             w.save(root.parent/'status.json',{'phase':'running','observed':100,'snapshot':{'occupied_or_unknown':{'gpu':0}}})
             if paused:(root/'DRAIN').write_text('upgrade')
-            offers=[];scheduler=SimpleNamespace(state={'admission_retry_at':0},snapshot=lambda:{'occupied_or_unknown':{'mac/cpu':0}},advance=lambda free:offers.append(free) or {})
+            offers=[];reconciled=[];scheduler=SimpleNamespace(_process_parent=lambda p:reconciled.append(p),_save=lambda:None,state={'admission_retry_at':0,'parents':[{'owned':True}]},snapshot=lambda:{'occupied_or_unknown':{'mac/cpu':0}},advance=lambda free:offers.append(free) or {})
             provider=SimpleNamespace(scheduler=scheduler,owner=SimpleNamespace(context={'policy_check':lambda:None}),close=lambda:None)
             with patch.object(s.sys,'argv',['server','--root',str(root)]),patch.object(s,'provider_type',return_value=lambda cfg:provider),patch.object(s,'save',side_effect=w.save),patch.object(s.signal,'signal'),patch.object(s.time,'time',return_value=100),patch.object(s.time,'sleep',side_effect=KeyboardInterrupt),self.assertRaises(KeyboardInterrupt):
                 s.main()
-            self.assertEqual(offers,[{'mac/cpu':0 if paused else 18}])
+            self.assertEqual(offers,[] if paused else [{'mac/cpu':18}])
+            self.assertEqual(reconciled,[{'owned':True}] if paused else [])
             self.assertEqual(scheduler.dispatch_disabled,['mac/cpu'] if paused else [])
             self.assertEqual(scheduler.state['admission_retry_at'],0)
     def test_server_free_slots_do_not_suppress_fresh_mac_offer(self):

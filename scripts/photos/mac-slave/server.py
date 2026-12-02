@@ -317,7 +317,15 @@ def main():
                 provider.owner.context['policy_check']()
                 # A fresh Mac offer is additional capacity. Idle or preparing
                 # server slots must not suppress it. Claims remain server-owned.
-                result = provider.scheduler.advance({cfg['backend']: free})
+                if paused:
+                    # Older installed schedulers lack dispatch_disabled. Their
+                    # existing parent reconciliation is safe without admission.
+                    for parent in list(provider.scheduler.state['parents']):
+                        provider.scheduler._process_parent(parent)
+                    provider.scheduler._save()
+                    result = provider.scheduler.snapshot()
+                else:
+                    result = provider.scheduler.advance({cfg['backend']: free})
                 save(args.root / 'progress.json', {'observed': time.time(), 'last_worker_contact': worker.get('received'),
                      'offered_free': free, 'scheduler': result})
             except Exception as exc:
