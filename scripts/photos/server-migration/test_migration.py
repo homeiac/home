@@ -50,10 +50,9 @@ class MigrationTests(unittest.TestCase):
 
     def test_reclaimed_still_slot_cannot_refill(self):
         # Execute the real installed scheduler method; callbacks expose attempted refill.
-        path=Path('/private/tmp/video-piglet-runtime/native/photo_geometry/chunk_schedule.py')
+        path=Path(__file__).parent/'fixtures/scheduler_advance.py.txt'
         raw=path.read_text();tree=ast.parse(activate.dispatch_source(raw))
-        klass=next(n for n in tree.body if isinstance(n,ast.ClassDef) and n.name=='Scheduler')
-        method=next(n for n in klass.body if isinstance(n,ast.FunctionDef) and n.name=='advance')
+        method=next(n for n in tree.body if isinstance(n,ast.FunctionDef) and n.name=='advance')
         env={'detached':lambda x:x,'uuid':types.SimpleNamespace(uuid4=lambda:types.SimpleNamespace(hex='new'))}
         exec(compile(ast.Module(body=[method],type_ignores=[]),str(path),'exec'),env)
         calls=[];backend='still-fawn-host/cpu'
