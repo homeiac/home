@@ -19,6 +19,8 @@ metadata:
 data:
   known_hosts: 'still-fawn.maas ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICkg+xrpW/zXCZ3EVfvvoSdZ3bv//BDjmstjx2rjaLas
 
+    pumped-piglet.maas ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINAp3urpMrKgyP5q4lWFLPq52O3cT1z/qIcGE5uBEINB
+
     '
 ---
 apiVersion: apps/v1

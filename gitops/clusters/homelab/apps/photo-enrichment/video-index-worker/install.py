@@ -9,6 +9,8 @@ selection = Path('/bundle/selection_patch.py').read_bytes()
 pin = hashlib.sha256(source).hexdigest()
 packet = json.dumps({'source': source.decode(), 'sha256': pin, 'selection': selection.decode(), 'selection_sha256': hashlib.sha256(selection).hexdigest()})
 remote = r'''import hashlib,json,pathlib,shutil,subprocess,sys
+if not pathlib.Path('/var/lib/household-video/coordinator-v1/RELOCATED_ACTIVE').exists():
+ print(json.dumps({'state':'waiting_for_coordinator_handoff','services_changed':False}));sys.exit(0)
 if pathlib.Path('/etc/household-video/disk-writers-paused').exists():
  print(json.dumps({'state':'paused','reason':'degraded_host_disk','services_changed':False}));sys.exit(0)
 p=json.load(sys.stdin);data=p['source'].encode();assert hashlib.sha256(data).hexdigest()==p['sha256']
@@ -56,4 +58,4 @@ import base64
 command = "python3 -c " + __import__('shlex').quote(remote)
 subprocess.run(['ssh', '-i', '/work/id_ed25519', '-o', 'BatchMode=yes',
                 '-o', 'StrictHostKeyChecking=yes', '-o', 'UserKnownHostsFile=/hostkeys/known_hosts',
-                'root@still-fawn.maas', command], input=packet, text=True, check=True)
+                'root@pumped-piglet.maas', command], input=packet, text=True, check=True)

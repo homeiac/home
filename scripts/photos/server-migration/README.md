@@ -1,0 +1,69 @@
+# Household video coordinator relocation
+
+The coordinator, canonical queue, preparation cache, returned evidence and index
+run on `pumped-piglet.maas`, on dedicated `local-2TB-zfs` NVMe datasets. The Mac is
+an optional executor. Its original-media connection and coordinator connection
+both go directly to Piglet. Still-fawn is not a media relay or a new-work target.
+
+Inventory addresses come from `proxmox/inventory.txt`. Existing verified public
+host keys are retained for both hostname and inventory-IP lookups. No private
+keys, authentication contents or live job evidence belong in Git.
+
+## Operator commands
+
+Run these scripts from this checkout using `mise exec python@3.11.15 -- python`:
+
+1. `check_migration.py` verifies source selections and destination storage.
+2. `start_stage.py` starts a Piglet-owned systemd copy. It does not copy the live
+   canonical SQLite database or activate another writer.
+3. `start_handoff.py` installs pinned scripts, pauses an idle optional Mac poller,
+   and starts the Piglet-owned handoff. It waits for staging, gracefully closes
+   source controllers, verifies old operation exits and process-group absence,
+   creates a checked SQLite backup, copies the closed delta, then activates.
+4. `resume_mac.py` reconnects the preserved executor only after Piglet activation.
+5. `check_live.py`, `check_transports.py` and `status.py` provide bounded readback.
+
+Do not rerun activation against an active destination. `resume_activation.py` is
+for a preserved, failed preflight with a verified old-host stop fence. It rejects
+unrelated configuration drift and active destination writers.
+
+The source `/etc/household-video/coordinator-relocated` condition prevents its
+services from restarting after transfer. Source model processes are never sent
+signals. Existing claims and completed chunks transfer unchanged. The destination
+`RELOCATED_ACTIVE` marker gates the GitOps index and source-recovery installers.
+
+Still-fawn's new dispatch is disabled separately from the scheduler's original
+claim policy. Reclaimed slots cannot accidentally refill that backend. Existing
+children remain observable. Piglet uses local Proxmox control for VM105, avoiding
+a self-SSH observer being mistaken for an old writer. Remote backends still use
+their inventory-bound SSH paths and existing execution profiles.
+
+## Preserved recovery evidence
+
+The December 2 transfer preserved 3,979 completed videos, 5 reused, 68 running
+and 431 withheld at the queue handoff. These are dispositions, not concurrent
+worker counts. They do not establish that the previously requested remaining
+videos or all indexing are finished.
+
+The first activation failed on a cross-filesystem archive rename, before starting
+destination services. A later preflight rejected a changed scheduler policy
+binding; dispatch disablement was moved outside that policy. Both failed releases
+and logs remain under `/root/household-video-relocation` on Piglet.
+
+Three old Piglet cache attempts had failed at Target construction before remote
+initialization. Their exact exit receipts and original folders were archived;
+only their derived cache holds were removed. Other failed jobs remain held.
+
+`select_local_transport.py` supports the later same-host route correction. It
+uses a normal dispatcher stop, exact local exit and remote writer proof, and
+requires the failed cache to remain registered and remotely uninitialized.
+`recover_cache_initialization.py` is a separate, guarded completion of an
+interrupted empty initialization. Neither operation resets canonical claims or
+starts a model. Receipts distinguish zero-action runs from actual recovery.
+
+## Verification
+
+The focused unittest suite covers missing/mismatched exit receipts, live groups,
+reclaimed-slot disablement, scoped failure retirement, and the exact privileged
+physical-host local-route predicate. Native checks and actual jobs remain the
+deployment acceptance evidence. Index `held` entries are not reported as indexed.

@@ -1,7 +1,7 @@
 apiVersion: batch/v1
 kind: Job
 metadata:
-  name: video-index-dc20a15bd610-iohold
+  name: video-index-dc20a15bd610-piglet
   namespace: claudecodeui
 spec:
   backoffLimit: 2
