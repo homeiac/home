@@ -139,3 +139,26 @@ An in-flight cache keeps its originally registered runtime when a decoder-only
 upgrade changes geometry code, module placement and its qualification receipt.
 Other runtime changes remain rejected. New model requests always use the selected
 decoder profile. `test_cache_geometry.py` exercises both continuation and rejection.
+
+December 2 archive verification completed for 288,731 files (17,216,041,521
+bytes), and requeued 2,734 exact missing-file holds. `check_index_restore.py`
+verifies the current immutable revision, its exposed alias, a restored partition,
+and an actual digest-bound frame. The transfer is finished; ongoing indexing
+uses Piglet-local files.
+
+`recover_legacy_claims.py` checks only migrated Chief attempts with positive
+failed-runtime evidence, fresh source authority, no returned output, no live
+remote group and no competing source writer. Its short native transaction
+rechecks exact claim/version/generation and preserves accepted work and other
+claims. `start_legacy_recovery.py` runs this as a finite Piglet-owned job;
+`--apply` enables only those proven releases. The first application released
+16 old failed claims and retained four insufficiently evidenced cases.
+
+The optional Mac dispatcher accepts fresh capacity independently of server free
+slots. Its `DRAIN` suppresses both new offers and recycled slots while existing
+results reconcile. `mac-slave/prepare_geometry.py` qualifies only the geometry
+module; `select_geometry.py` requires fresh idle observations, positive process
+cleanup and reconciled results before changing the execution profile. All old
+requests and accepted chunks retain their original profiles. A failed handoff
+leaves DRAIN in place, never dispatching mismatched profiles. `check_upgrade.py`
+reports the exact remaining drain records.

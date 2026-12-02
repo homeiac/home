@@ -39,10 +39,10 @@ def identity(value):
     return value
 
 
-def free_slots(cfg, worker, occupied, consumed_poll):
+def free_slots(cfg, worker, occupied, consumed_poll, paused=False):
     requested = (worker.get('worker') == cfg['worker'] and worker.get('poll_id')
                  and worker['poll_id'] != consumed_poll)
-    return max(0, cfg['slots'] - occupied) if requested else 0
+    return max(0, cfg['slots'] - occupied) if requested and not paused else 0
 
 
 def revoked(exc):
@@ -50,15 +50,6 @@ def revoked(exc):
             or isinstance(exc, ValueError) and str(exc) in {
                 'current_source_access_version', 'current_access', 'authenticated_owner',
                 'chunk_not_live', 'parent_attempt_changed', 'chunk_fence'})
-
-
-def server_capacity_available(config, status, now):
-    """Prefer current server capacity for new sources; never stop owned Mac work."""
-    if status.get('phase') != 'running' or not 0 <= now-status.get('observed',0) <= config['policy']['retry_seconds']:
-        return False
-    occupied=status.get('snapshot',{}).get('occupied_or_unknown',{})
-    return any(type(occupied.get(name)) is int and 0 <= occupied[name] < spec['offered_increment']
-               for name,spec in config['backends'].items())
 
 
 def linux_group_absent(pgid):
@@ -316,17 +307,25 @@ def main():
                 occupied = provider.scheduler.snapshot()['occupied_or_unknown'][cfg['backend']]
                 offer_path = args.root / 'consumed-offer.json'
                 consumed = read(offer_path).get('poll_id') if offer_path.exists() else None
-                free = free_slots(cfg, worker, occupied, consumed)
+                paused = (args.root / 'DRAIN').exists()
+                # Disable recycled slots too: advance() normally refills slots
+                # freed by successful/failed child reconciliation this tick.
+                provider.scheduler.dispatch_disabled = [cfg['backend']] if paused else []
+                free = free_slots(cfg, worker, occupied, consumed, paused)
                 if worker.get('poll_id'):
                     save(offer_path, {'poll_id': worker['poll_id']})
                 provider.owner.context['policy_check']()
-                fleet_config=args.root.parent/'provider-config.json'
-                fleet_status=args.root.parent/'status.json'
-                if fleet_config.exists() and fleet_status.exists() and server_capacity_available(read(fleet_config),read(fleet_status),time.time()):
-                    # Existing parents/children still advance and renew normally.
-                    # The native scheduler's admission timer gates only NEW parents.
-                    provider.scheduler.state['admission_retry_at']=time.time()+cfg['policy']['retry_seconds']
-                result = provider.scheduler.advance({cfg['backend']: free})
+                # A fresh Mac offer is additional capacity. Idle or preparing
+                # server slots must not suppress it. Claims remain server-owned.
+                if paused:
+                    # Older installed schedulers lack dispatch_disabled. Their
+                    # existing parent reconciliation is safe without admission.
+                    for parent in list(provider.scheduler.state['parents']):
+                        provider.scheduler._process_parent(parent)
+                    provider.scheduler._save()
+                    result = provider.scheduler.snapshot()
+                else:
+                    result = provider.scheduler.advance({cfg['backend']: free})
                 save(args.root / 'progress.json', {'observed': time.time(), 'last_worker_contact': worker.get('received'),
                      'offered_free': free, 'scheduler': result})
             except Exception as exc:
