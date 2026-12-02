@@ -45,8 +45,8 @@ sandbox_mode = "workspace-write"
   CODEX_HOME=/state/$role/.codex /state/bin/codex login status
   if [ ! -d /state/$role/home/.git ]; then
     git clone --depth 1 git@github.com:homeiac/home.git /state/$role/home
+    cp -R /state/inputs/scripts/photos /state/$role/home/scripts/
   fi
-  cp -R /state/inputs/scripts/photos /state/$role/home/scripts/
 done
 
 # Reproducible tool manager; no latest URL and no credential material in artifacts.
