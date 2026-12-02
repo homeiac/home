@@ -93,7 +93,7 @@ def test_useful_outputs_keep_provenance_and_native_units(works):
     ((video, vlabel),) = outputs("video")
     assert all(
         word in video
-        for word in ["household_library", "saved_outputs_per_second", "accepted_window", "saved_output_rate_available"]
+        for word in ["household_video_accepted_outputs_per_second", "pumped-piglet", "window_seconds=\"900\"", "household_video_queue_available"]
     )
     assert (
         "cached_partition_trial" not in video
@@ -131,13 +131,13 @@ def test_known_owners_and_service_bindings_survive_missing_observations(table):
     for key in ("geometry", "video", "actions", "semantic", "audio", "ocr", "immich"):
         assert query.count('"workload","' + operator.OPERATORS[key].title + '"') == 1
     for service in (
-        "household-video-consumer",
+        "household-video-chunks",
         "photo-geometry-fleet",
         "private-photo-action-consumer",
     ):
         assert service in query
-    assert "Observed local consumer processes" in query
-    assert "provenance-verified remote CPU" in query
+    assert "Owned chunk claims (not processes)" in query
+    assert "Piglet GPU + remote CPU + optional Mac" in query
     assert "3 Mac + 3 RTX" in query
     assert (
         '"owner","Household video extraction"' in query
@@ -187,21 +187,9 @@ def test_lifecycle_preserves_zero_missing_stale_and_closed_cases(works):
         return worker, operator._state(key, stamp, left, worker)
 
     worker, video = native("video")
-    assert all(
-        x in worker
-        for x in (
-            'component="consumer"',
-            'kind="active_consumer_workers"',
-            'reason="fresh"',
-            "- 30",
-            "- 90",
-        )
-    )
-    assert (
-        'state="input_wait"' in video
-        and "blocked_source" not in video
-        and "cached_partition_trial" not in video
-    )
+    assert all(x in worker for x in ("household_video_active_chunk_claims", "pumped-piglet", "queue_available", "- 90"))
+    assert 'input_wait' not in video and 'pipeline_current' not in video
+    assert '+ 17' in video
     geometry_worker, geo = native("geometry")
     assert (
         "worker_heartbeat" in geometry_worker
@@ -337,7 +325,7 @@ def test_household_and_executive_share_original_acceptance_rate_not_reattributio
     executive = next(q for q, label in operator.executive_targets(works, cumulative=False)
                      if label.startswith(operator.OPERATORS['video'].title + ' · '))
     assert household.rates in executive
-    assert 'saved_outputs_per_second' in executive and 'saved_output_rate_available' in executive
-    assert 'accepted_window' in executive and 'window_seconds="900"' in executive
+    assert 'household_video_accepted_outputs_per_second' in executive and 'household_video_queue_available' in executive
+    assert 'pumped-piglet' in executive and 'window_seconds="900"' in executive
     assert 'deriv(' not in executive and 'completed_by_backend' not in executive
-    assert 'max by(stage,backend)' in executive and 'time() - 90' in executive
+    assert 'max by(backend)' in executive and 'time() - 90' in executive

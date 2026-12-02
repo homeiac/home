@@ -162,3 +162,20 @@ cleanup and reconciled results before changing the execution profile. All old
 requests and accepted chunks retain their original profiles. A failed handoff
 leaves DRAIN in place, never dispatching mismatched profiles. `check_upgrade.py`
 reports the exact remaining drain records.
+
+## Knowledge Index executive summary
+
+`executive_metrics.py` reads the relocated canonical queue in read-only SQL and
+existing dispatcher journals. `install_executive_metrics.py` installs its
+immutable release and 30-second oneshot timer on Piglet, writing into the existing
+node-exporter textfile directory. It performs no worker/network probes, media
+reads or claim mutations, and changes no processing service. SQL failures publish
+availability zero without replacing missing counts with zero.
+
+The executive dashboard pins these metrics to Piglet and expires counts after
+90 seconds. Completed/reused videos, unfinished claims, withheld metadata and
+index outbox states are distinct. Index outbox counts exclude pre-existing
+baseline partitions. Backend dispatch status comes from each coordinator's own
+clock and is explicitly not model-process occupancy. Original native acceptance
+timestamps determine the 15-minute video rate; restored index entries never add
+video throughput. The old Mac-era collector remains untouched for other views.
