@@ -14,13 +14,24 @@ root=pathlib.Path('/var/lib/household-video/coordinator-v1');target=root/'index-
 if target.exists():assert target.read_bytes()==data
 else:target.write_bytes(data);target.chmod(0o600)
 patch=p['selection'].encode();assert hashlib.sha256(patch).hexdigest()==p['selection_sha256']
-original=root/'adopter-library';manifest=(original/'files.json').read_bytes();pins=json.loads(manifest)
+original=root/'adopter-library';pins=json.loads((original/'files.json').read_bytes());sources={name:original/name for name in pins}
 for name,expected in pins.items():
  if hashlib.sha256((original/name).read_bytes()).hexdigest()!=expected:raise ValueError('original_library_changed:'+name)
+control=json.loads((root/'provider-config.json').read_bytes());ref=control['owner'];owner_raw=pathlib.Path(ref['path']).read_bytes()
+if hashlib.sha256(owner_raw).hexdigest()!=ref['sha256']:raise ValueError('native_owner_descriptor_changed')
+descriptor=json.loads(owner_raw);owner_root=pathlib.Path(descriptor['release']);prefix='scripts/knowledge-index/'
+for name,expected in descriptor['files'].items():
+ if name.startswith(prefix+'cricket/'):
+  source=owner_root/name
+  if hashlib.sha256(source.read_bytes()).hexdigest()!=expected:raise ValueError('native_owner_module_changed:'+name)
+  relative=name[len(prefix):];sources[relative]=source;pins[relative]=expected
+manifest=json.dumps(pins,sort_keys=True).encode()
 library=root/'index-libraries'/hashlib.sha256(manifest+patch).hexdigest()
 scope={};exec(compile(patch,'selection_patch.py','exec'),scope)
 if not library.exists():
- temp=library.with_name(library.name+'.preparing');shutil.copytree(original,temp)
+ temp=library.with_name(library.name+'.preparing');temp.mkdir(parents=True)
+ for name,source in sources.items():
+  destination=temp/name;destination.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(source,destination)
  module=temp/'cricket/acceptance_index.py';module.write_text(scope['patch'](module.read_text()))
  pins['cricket/acceptance_index.py']=hashlib.sha256(module.read_bytes()).hexdigest()
  (temp/'files.json').write_text(json.dumps(pins,sort_keys=True));temp.rename(library)

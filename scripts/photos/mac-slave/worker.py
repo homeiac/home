@@ -39,7 +39,8 @@ def digest(path):
 def authorized(task, now):
     authority = task['authority']
     if (authority['request_sha256'] != task['request_sha256']
-            or not 0 <= now - authority['observed'] <= 30
+            or authority.get('authorized') is not True
+            or now < authority['observed']
             or now >= authority['deadline']):
         raise InterruptedError('server_authority_not_fresh')
 
@@ -73,6 +74,7 @@ def execute(cfg, folder):
     result = run_request(folder / 'request.json', task['request_sha256'],
                          request['cache']['path'], folder / 'output', Path(cfg['session']),
                          parameters, authority=check,
+                         renewal_path=folder / 'renewal.json',
                          progress=lambda phase, **fields: save(folder / 'progress.json',
                              {'observed': time.time(), 'phase': phase, **fields}))
     save(folder / 'returned.json', result)
@@ -102,7 +104,7 @@ class Worker:
             temp = path.with_suffix('.partial')
             with temp.open('wb') as stream:
                 subprocess.run(self.command('--fetch', task['enrollment_id']), stdout=stream,
-                               check=True, timeout=self.cfg['transfer_timeout'])
+                               check=True)
             if temp.stat().st_size != task['plan']['source_bytes'] or digest(temp) != task['plan']['source_sha256']:
                 raise ValueError('source_content_changed')
             temp.replace(path)
@@ -142,8 +144,7 @@ class Worker:
         shell = shlex.join(self.ssh[:-1])
         target = self.ssh[-1] + ':' + shlex.quote(destination + '/')
         subprocess.run(['rsync', '-a', '--safe-links', '-e', shell,
-                        str(folder / 'output'), str(returned), target], check=True,
-                       timeout=self.cfg['transfer_timeout'])
+                        str(folder / 'output'), str(returned), target], check=True)
         save(folder / 'completed.json', result)
         return result
 
@@ -191,6 +192,10 @@ class Worker:
                     if previous.exists() and read(previous)['request_sha256'] != task['request_sha256']:
                         raise ValueError('immutable_task_changed')
                     save(previous, task)
+                    authority = task['authority']
+                    if authority.get('authorized') is True:
+                        renewal = {k: authority[k] for k in ('request_sha256', 'chunk_id', 'attempt', 'generation', 'deadline')}
+                        save(folder / 'renewal.json', renewal)
                 for task in tasks:
                     if task['kind'] != 'chunk': continue
                     folder = self.jobs / task['operation_id']

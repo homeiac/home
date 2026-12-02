@@ -11,6 +11,7 @@ import json
 from pathlib import Path
 import re
 import signal
+import subprocess
 import sys
 import time
 
@@ -38,13 +39,39 @@ def identity(value):
     return value
 
 
-def free_slots(cfg, worker, occupied, now):
-    fresh = (worker.get('worker') == cfg['worker']
-             and 0 <= now - worker.get('observed', 0) <= 30)
-    return max(0, cfg['slots'] - occupied) if fresh else 0
+def free_slots(cfg, worker, occupied, consumed_poll):
+    requested = (worker.get('worker') == cfg['worker'] and worker.get('poll_id')
+                 and worker['poll_id'] != consumed_poll)
+    return max(0, cfg['slots'] - occupied) if requested else 0
+
+
+def revoked(exc):
+    return (isinstance(exc, PermissionError) or type(exc).__name__ == 'PolicyHold'
+            or isinstance(exc, ValueError) and str(exc) in {
+                'current_source_access_version', 'current_access', 'authenticated_owner',
+                'chunk_not_live', 'parent_attempt_changed', 'chunk_fence'})
+
+
+def linux_group_absent(pgid):
+    """Kernel processes may have group zero; malformed inventories prove nothing."""
+    if type(pgid) is not int or pgid <= 0:
+        raise ValueError('process_group_identity')
+    try:
+        result = subprocess.run(['/bin/ps', '-axo', 'pid=,pgid='],
+                                capture_output=True, text=True, timeout=5)
+        if result.returncode or result.stderr.strip() or not result.stdout.strip():
+            return False
+        rows = [tuple(map(int, line.split())) for line in result.stdout.splitlines()]
+        if any(len(row) != 2 or row[0] <= 0 or row[1] < 0 for row in rows):
+            return False
+        return all(group != pgid for _, group in rows)
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return False
 
 
 def provider_type():
+    from photo_geometry import chunk_native_provider
+    chunk_native_provider.group_absent = linux_group_absent
     from photo_geometry.chunk_native_provider import Provider
 
     class MacProvider(Provider):
@@ -55,7 +82,13 @@ def provider_type():
             self.mail.mkdir(mode=0o700, exist_ok=True)
 
         def owner_action(self, action, args):
-            result = super().owner_action(action, args)
+            try:
+                result = super().owner_action(action, args)
+            except Exception as exc:
+                if revoked(exc):
+                    request = args.get('request')
+                    self.cancel(str(exc), pin(request) if request else None)
+                raise
             if action == 'authorize' and result.get('authorized') is True:
                 self.authorizations[result['request_sha256']] = result
             elif action == 'renew':
@@ -64,6 +97,15 @@ def provider_type():
                 if sha in self.authorizations and result.get('deadline'):
                     self.authorizations[sha] = {**self.authorizations[sha], 'deadline': result['deadline']}
             return result
+
+        def cancel(self, reason, request_sha=None):
+            for path in self.mail.glob('*/task.json'):
+                task = read(path)
+                if task['kind'] != 'chunk' or request_sha and task['request_sha256'] != request_sha:
+                    continue
+                save(path.parent / 'authority.json', {'authorized': False,
+                     'request_sha256': task['request_sha256'], 'observed': time.time(),
+                     'reason': reason, 'deadline': task['request']['chunk_claim']['deadline']})
 
         def cache(self, enrollment, backend):
             self.owner.source_authority(enrollment)
@@ -150,8 +192,8 @@ def poll(root, message):
     if set(message) != {'worker', 'observed', 'running', 'completions', 'caches'}:
         raise ValueError('worker_packet')
     cfg = read(root / 'config.json')
-    if message['worker'] != cfg['worker'] or abs(time.time() - message['observed']) > 30:
-        raise ValueError('worker_identity_or_clock')
+    if message['worker'] != cfg['worker']:
+        raise ValueError('worker_identity')
     mail = root / 'mail'
     for item in message['caches']:
         folder = mail / ('cache-' + identity(item['enrollment_id']))
@@ -178,7 +220,7 @@ def poll(root, message):
         if not (folder / 'returned.json').is_file() or not (folder / 'output').is_dir():
             raise ValueError('return_not_uploaded')
         save(folder / 'completed.json', item)
-    save(root / 'worker.json', message)
+    save(root / 'worker.json', {**message, 'received': time.time(), 'poll_id': pin(message)})
     tasks = []
     for path in sorted(mail.glob('*/task.json')):
         folder = path.parent
@@ -252,12 +294,17 @@ def main():
                 worker_path = args.root / 'worker.json'
                 worker = read(worker_path) if worker_path.exists() else {}
                 occupied = provider.scheduler.snapshot()['occupied_or_unknown'][cfg['backend']]
-                fresh = worker.get('worker') == cfg['worker'] and 0 <= time.time() - worker.get('observed', 0) <= 30
-                free = free_slots(cfg, worker, occupied, time.time())
+                offer_path = args.root / 'consumed-offer.json'
+                consumed = read(offer_path).get('poll_id') if offer_path.exists() else None
+                free = free_slots(cfg, worker, occupied, consumed)
+                if worker.get('poll_id'):
+                    save(offer_path, {'poll_id': worker['poll_id']})
+                provider.owner.context['policy_check']()
                 result = provider.scheduler.advance({cfg['backend']: free})
-                save(args.root / 'progress.json', {'observed': time.time(), 'worker_online': fresh,
+                save(args.root / 'progress.json', {'observed': time.time(), 'last_worker_contact': worker.get('received'),
                      'offered_free': free, 'scheduler': result})
             except Exception as exc:
+                if revoked(exc): provider.cancel(str(exc))
                 save(args.root / 'error.json', {'observed': time.time(), 'error': type(exc).__name__ + ':' + str(exc)})
             time.sleep(2)
     finally:

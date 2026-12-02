@@ -21,17 +21,18 @@ w = module('worker'); s = module('server')
 class Boundaries(unittest.TestCase):
     def test_offline_worker_offers_no_new_slots_and_owned_slots_stay_counted(self):
         cfg = {'worker': 'mac-one', 'slots': 18}
-        worker = {'worker': 'mac-one', 'observed': 100}
-        self.assertEqual(s.free_slots(cfg, worker, 7, 110), 11)
-        self.assertEqual(s.free_slots(cfg, worker, 7, 131), 0)
-        self.assertEqual(s.free_slots(cfg, worker, 7, 99), 0)
+        worker = {'worker': 'mac-one', 'poll_id': 'poll-one'}
+        self.assertEqual(s.free_slots(cfg, worker, 7, None), 11)
+        self.assertEqual(s.free_slots(cfg, worker, 7, 'poll-one'), 0)
+        self.assertEqual(s.free_slots(cfg, {'worker': 'other', 'poll_id': 'new'}, 7, None), 0)
         self.assertEqual(s.free_slots(cfg, {}, 7, 110), 0)
         self.assertEqual(s.free_slots(cfg, worker, 20, 110), 0)
     def test_authority_rejects_expiry_future_and_cross_request(self):
         task = {'request_sha256': 'a', 'request': {'chunk_claim': {'deadline': 150}},
-                'authority': {'request_sha256': 'a', 'observed': 100, 'deadline': 140}}
+                'authority': {'authorized': True, 'request_sha256': 'a', 'observed': 100, 'deadline': 140}}
         w.authorized(task, 110)
-        for now in (99, 131, 140, 151):
+        w.authorized(task, 131)
+        for now in (99, 140, 151):
             with self.subTest(now=now), self.assertRaises(InterruptedError): w.authorized(task, now)
         task['authority']['request_sha256'] = 'b'
         with self.assertRaises(InterruptedError): w.authorized(task, 110)
@@ -50,8 +51,17 @@ class Boundaries(unittest.TestCase):
 
     def test_renewed_deadline_is_not_clamped_to_original_request(self):
         task = {'request_sha256': 'a', 'request': {'chunk_claim': {'deadline': 100}},
-                'authority': {'request_sha256': 'a', 'observed': 120, 'deadline': 200}}
+                'authority': {'authorized': True, 'request_sha256': 'a', 'observed': 120, 'deadline': 200}}
         w.authorized(task, 130)
+        task['authority']['authorized'] = False
+        with self.assertRaises(InterruptedError): w.authorized(task, 130)
+
+    def test_linux_kernel_group_zero_does_not_block_positive_reap(self):
+        from subprocess import CompletedProcess
+        for output, absent in [('1 1\n2 0\n', True), ('1 1\n2 0\n105 100\n', False),
+                               ('', False), ('1 -1\n', False), ('invalid\n', False)]:
+            with self.subTest(output=output), patch.object(s.subprocess, 'run', return_value=CompletedProcess([], 0, output, '')):
+                self.assertEqual(s.linux_group_absent(100), absent)
 
     def test_lost_pid_ack_never_claims_cleanup(self):
         with tempfile.TemporaryDirectory() as name:
