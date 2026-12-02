@@ -14,7 +14,9 @@ for name in ('RELOCATED_ACTIVE','relocation/activated.json'):
  p=s/name
  if p.exists():out[name]=json.loads(p.read_bytes())
 p=s/'relocation/controller-preflight.log'
-if p.exists():out['preflight_tail']=p.read_text()[-5000:]
+if p.exists():
+ try:out['preflight']={'check':json.loads(p.read_bytes()).get('check')}
+ except ValueError:out['preflight_tail']=p.read_text()[-2500:]
 out['activation_log']=subprocess.run(['journalctl','-u','household-video-relocate-activate-f3279304190d','-n','22','--no-pager'],capture_output=True,text=True).stdout
 for name,args in {'stage_unit':['systemctl','show','household-video-relocate-stage','-p','ActiveState','-p','MainPID','-p','ExecMainStatus'],'handoff_unit':['systemctl','show','household-video-relocate-handoff','-p','ActiveState','-p','MainPID','-p','ExecMainStatus'],'handoff_log':['journalctl','-u','household-video-relocate-handoff','-n','3','--no-pager'],'copy_bytes':['zfs','list','-Hp','-o','name,used','local-2TB-zfs/household-video-control','local-2TB-zfs/household-video-runtime'],'python':['python3','--version']}.items():
  r=subprocess.run(args,capture_output=True,text=True,timeout=10);out[name]=r.stdout
