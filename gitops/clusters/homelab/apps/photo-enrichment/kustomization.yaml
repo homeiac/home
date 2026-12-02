@@ -20,6 +20,7 @@ resources:
   - whisper.yaml
   - audio-worker
   - video-codex-agent
+  - video-index-worker
 configMapGenerator:
   - name: grafana-dashboard-group-actions
     namespace: monitoring
