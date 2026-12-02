@@ -29,7 +29,7 @@ from .ledger import Conflict, Ledger, encoded
 from .prepare import save_private
 from .reconcile import reconcile
 from .tracking import advance, reviewed_reference, with_anchor
-from .trial import analyze_one
+from .trial import INTERPRETATION_VERSION, analyze_one, interpret
 
 
 def available_memory() -> int | None:
@@ -176,15 +176,61 @@ def _process(
             }
         ).encode()
     ).hexdigest()
+    interpretation_scope = {
+        "version": INTERPRETATION_VERSION,
+        "owner": job["owner"],
+        "album": album["id"],
+        "default_batter": album["default_batter"],
+        "rule_revision": album.get("rule_revision", 1),
+    }
+    interpretation_hash = hashlib.sha256(
+        encoded(interpretation_scope).encode()
+    ).hexdigest()
     track_anchor = None
+    # Determine the original subject before filling ANY partial-cache gap.
+    # Otherwise a changed rule could write a new first window into an old chain.
+    subjects = set()
+    for index in range(len(prepared["windows"])):
+        cached = state / "answers" / job["asset"] / config_hash / f"{index}.json"
+        if cached.exists():
+            saved = json.loads(cached.read_text())
+            if (
+                not saved.get("model_subject")
+                and interpretation_scope["rule_revision"] != 1
+            ):
+                raise ValueError(
+                    "Legacy model subject missing after a rule change; explicit evidence recovery required"
+                )
+            subjects.add(saved.get("model_subject", album["default_batter"]))
+    if len(subjects) > 1:
+        raise ValueError("Inconsistent model subjects in retained window chain")
+    model_subject = next(iter(subjects)) if subjects else album["default_batter"]
     for index, window in enumerate(prepared["windows"]):
         window = with_anchor(window, track_anchor or manual_reference, job)
         window["kit_context"] = kit_context
         window["immich_faces"] = for_window(face_registry, window)
         target = state / "answers" / job["asset"] / config_hash / f"{index}.json"
+        window_digest = hashlib.sha256(encoded(window).encode()).hexdigest()
         if target.exists():
             answer = json.loads(target.read_text())
+            if answer.get("model_window_digest", window_digest) != window_digest:
+                raise ValueError(
+                    "Cached model window differs; explicit evidence recovery required"
+                )
+            if (
+                not answer.get("model_subject")
+                and interpretation_scope["rule_revision"] != 1
+            ):
+                raise ValueError(
+                    "Legacy model subject missing after a rule change; explicit evidence recovery required"
+                )
+            original_subject = answer.get("model_subject", album["default_batter"])
+            if model_subject is not None and original_subject != model_subject:
+                raise ValueError("Inconsistent model subjects in retained window chain")
+            model_subject = original_subject
         else:
+            if model_subject is None:
+                model_subject = album["default_batter"]
             with (
                 telemetry.stage(
                     "classify",
@@ -205,15 +251,50 @@ def _process(
                 answer = analyze_one(
                     {"asset": job, "window": window},
                     backend,
-                    album["default_batter"],
+                    model_subject,
                     portrait,
                     **({"caller_headers": telemetry.headers()} if telemetry else {}),
                 )
+            answer["interpretation_version"] = INTERPRETATION_VERSION
+            answer["model_subject"] = model_subject
+            answer["model_window_digest"] = window_digest
+            answer["interpretation_scope"] = (
+                interpretation_scope
+                if model_subject == album["default_batter"]
+                else None
+            )
             save_private(target, answer)
+        anchor_proposals = answer["proposals"]
+        if answer.get("interpretation_scope") != interpretation_scope:
+            # Original model inputs and their subject/anchor chain remain fixed;
+            # app-rule edits create separate deterministic interpretations.
+            interpreted = (
+                state
+                / "interpretations"
+                / job["asset"]
+                / config_hash
+                / interpretation_hash
+                / f"{index}.json"
+            )
+            if interpreted.exists():
+                answer = json.loads(interpreted.read_text())
+            else:
+                if not isinstance(answer.get("raw"), str):
+                    raise ValueError(
+                        "Retained model response missing; explicit evidence recovery required"
+                    )
+                answer = interpret(
+                    answer["raw"],
+                    {"asset": job, "window": window},
+                    album["default_batter"],
+                    reference=bool(portrait),
+                    model_subject=model_subject,
+                )
+                answer["model_response_reused"] = True
+                answer["interpretation_scope"] = interpretation_scope
+                save_private(interpreted, answer)
         items.extend(answer["proposals"])
-        track_anchor = advance(
-            answer["proposals"], job, window, album["default_batter"]
-        )
+        track_anchor = advance(anchor_proposals, job, window, model_subject)
         heartbeat(ledger, job, index + 1)
     with (
         telemetry.stage("reconcile", backend["resource"])
@@ -229,7 +310,14 @@ def _process(
             items,
             model=backend["model"],
             version=job["version"],
-            run=config_hash,
+            run=hashlib.sha256(
+                encoded(
+                    {
+                        "model_inputs": config_hash,
+                        "interpretation": interpretation_hash,
+                    }
+                ).encode()
+            ).hexdigest(),
             lease=job["lease"],
         )
 

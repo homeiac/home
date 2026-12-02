@@ -20,6 +20,57 @@ from .models import infer
 from .prepare import save_private
 from .reactions import supplement
 
+INTERPRETATION_VERSION = "cricket-interpretation-v2"
+
+
+def interpret(
+    raw: str,
+    row: dict,
+    default_batter: str,
+    *,
+    reference: bool,
+    model_subject: str | None = None,
+) -> dict:
+    """Reapply deterministic proposal rules to a retained response without inference."""
+    window = row["window"]
+    subject = model_subject or default_batter
+    events = parse_reply(raw)
+    proposals = []
+    errors = []
+    for event in events:
+        try:
+            proposals.append(
+                proposal(event, row["asset"], window, subject, reference=reference)
+            )
+        except (TypeError, ValueError) as error:
+            errors.append(type(error).__name__)
+    if events and not proposals:
+        raise ValueError("All model events failed validation")
+    proposals = [
+        apply_hint(p, window.get("context_summary", ""), default_batter)
+        for p in proposals
+    ]
+    for item in proposals:
+        if item["evidence"]["identity_basis"] == "user_album_rule" or (
+            item["evidence"]["identity_basis"] == "video_track_suggestion"
+            and item["evidence"].get("tracking", {}).get("anchor_basis")
+            == "user_album_rule"
+        ):
+            item["data"]["actor"] = default_batter
+    useful = [
+        p
+        for p in proposals
+        if p["data"]["role"] in {"batting", "bowling"}
+        or p["data"]["outcome"] not in {"unknown", "other"}
+    ]
+    return {
+        "raw": raw,
+        "proposals": supplement(useful, row["asset"], window, default_batter),
+        "invalid_events": errors,
+        "interpretation_version": INTERPRETATION_VERSION,
+        "model_subject": subject,
+    }
+
 
 def sample(ledger: Ledger, evidence: Path, count: int) -> list[dict]:
     """Freeze a deterministic matched set of source windows and their content hashes."""
@@ -70,40 +121,8 @@ def analyze_one(
         frames,
         caller_headers=caller_headers,
     )
-    events = parse_reply(raw)
-    proposals = []
-    errors = []
-    for event in events:
-        try:
-            proposals.append(
-                proposal(
-                    event,
-                    row["asset"],
-                    window,
-                    default_batter,
-                    reference=bool(portrait),
-                )
-            )
-        except (TypeError, ValueError) as error:
-            errors.append(type(error).__name__)
-    if events and not proposals:
-        raise ValueError("All model events failed validation")
-    # Neutral descriptions of scenery are useful evidence, but are not cricket cards.
-    proposals = [
-        apply_hint(p, window.get("context_summary", ""), default_batter)
-        for p in proposals
-    ]
-    useful = [
-        p
-        for p in proposals
-        if p["data"]["role"] in {"batting", "bowling"}
-        or p["data"]["outcome"] not in {"unknown", "other"}
-    ]
-    useful = supplement(useful, row["asset"], window, default_batter)
     return {
-        "raw": raw,
-        "proposals": useful,
-        "invalid_events": errors,
+        **interpret(raw, row, default_batter, reference=bool(portrait)),
         "seconds": time.monotonic() - start,
     }
 

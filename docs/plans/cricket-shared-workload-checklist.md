@@ -816,6 +816,98 @@ from these completed finite measurements and makes no new live-capacity claim.
 
 ## Updating evidence
 
+### E27 — Discovery reuse slice and independent review, 2026-11-28
+
+Worktree/branch: `codex/cricket-highlight-discovery`, based on current fetched
+master `c927165adc9705b6abc17b885ad878730bc5d6a5` (PR #299). This is a narrow local
+compatibility slice toward V01/V04/P07, not completion of those milestones.
+The [research/challenge record](../experiments/cricket-discovery-research-20261128.md)
+records distinct agents, alternatives, accepted challenges and the still-open
+held-out temporal comparison. No new winning model or production accuracy is claimed.
+
+Fresh read-only Immich inventory confirms **1,500 originals: 633 videos and 867
+photos**, zero duplicate entries. The authoritative cricket ledger has 1,500
+completed `cricket-v1` jobs, 326 suggested events, four corrected events and four
+correction revisions. GUI release `dashboard-1795836747906611473` does not contain
+`cricket/openlabel.py`. These legacy completions are not canonical scene readbacks.
+Receipts: `/private/tmp/cricket-discovery-album-20261128.json` and
+`/private/tmp/cricket-discovery-state-20261128.json`. The existing inventory helper
+was run read-only from the preserved `codex/cricket-openlabel` worktree.
+
+Implemented behavior:
+
+- Pixel reuse binds owner, source asset/version, media geometry inputs and the
+  existing extraction profile. Source versions are legacy size/mtime fingerprints,
+  **not cryptographic hashes of originals**. Exact legacy base keys are required
+  before adoption; no-op migration retains the downstream answer-cache key.
+- Transcript/caption changes or removal refresh the complete window context and
+  invalidate interpretations while keeping frame bytes and native checkpoints.
+  Caption-first migration and idempotent age attachment retain their base lineage.
+- Reaction identity requires one supported observed delivery interval, never
+  padded playback bounds or the first same-role player. Missing or conflicting
+  timing and explicit cuts leave identity unresolved; reaction results remain
+  suggestions. Duplicate cues do not create additional candidates within a window.
+- Deterministic interpretations are versioned separately from retained raw model
+  answers, and keyed by owner/album/default-batter/rule revision. Original answers
+  and their anchor chain remain intact. The original model subject is separate
+  from a changed batter assumption; missing legacy subject provenance after a rule
+  change requires explicit recovery. This does not schedule any reanalysis.
+  The mentor found a partial-cache edge case: changing the rule subject could
+  drop the original anchor. Preflight now freezes the original subject across all
+  retained windows, including gaps, and per-window digests fence changed inputs.
+  A two-window geometry regression covers complete and partial caches.
+
+The bounded offline pilot reused fourteen duration-stratified videos and two photos.
+**16/16** legacy inputs verified; changed/removed context retained identical pixel
+manifests and changed dependent keys. **Zero decode calls, zero model calls and zero
+new production completions**. Elapsed replay time was 0.687 seconds; this is not an
+inference speedup comparison. Accepted/missed moments, wrong attribution, usable
+bounds and review seconds remain explicitly null. The sample does not establish
+semantic representativeness or replace the proposed held-out video review.
+
+Durable private archive:
+`~/Library/Application Support/photo-memory-acceptance/cricket-discovery/2026-11-28/reuse-pilot`.
+Input-manifest SHA-256:
+`3b079bc7b53b7b091d58bc94aec282fa0c63f605e38e985431bd1c505cf47139`.
+The manifest/cases/payloads have private file permissions; no media or IDs are in Git.
+
+Pilot command, from `scripts/knowledge-index`:
+
+```sh
+python -m cricket.discovery_replay --ledger PRIVATE_LEDGER --evidence PRIVATE_EVIDENCE \
+  --runtime PRIVATE_RUNTIME --output NEW_PRIVATE_DIRECTORY
+```
+
+The challenger caught and the owner fixed: loss of downstream answer-cache
+reachability during migration, caption-first legacy provenance, and duplicate
+sampling on small cohorts. The integrated preparation-to-worker regression forbids
+both decoding and inference while reinterpreting a historical raw answer. Knowledge
+Index independently passed 31 scoped tests and 19 subtests before final follow-ups;
+the mentor independently passed 21 tests and 21 subtests after the anchor fix.
+The pre-anchor full-suite run passed **384 tests and 59 subtests in 26.37 seconds**
+with zero skips. Final reviewed code passed **385 tests and 61 subtests in 27.27
+seconds**, zero skips, in `/private/tmp/cricket-discovery-reviewed-tests-20261128.log`.
+Command: `PYTHON=/private/path/python
+ASAM_OPENLABEL_1_0_SCHEMA=/private/path/openlabel-1.0.0.json
+bash scripts/perf/verify-cricket-publication.sh`. Log:
+`/private/tmp/cricket-discovery-final-tests-20261128.log`. Scoped Ruff and
+`git diff --check` pass. The implementation PR binds these results to its commit.
+Retained answers remain immutable. An explicit future raw-answer recovery path
+must bind derived interpretations to the recovered response digest before permitting
+replacement; this slice does not provide a raw-answer replacement operation.
+
+The first full verification attempt passed 368 tests/59 subtests but had eleven
+PostgreSQL setup errors because the sandbox denied shared memory. Outside-sandbox
+disposable PostgreSQL subsequently passed 381 tests/59 subtests before final cache
+follow-ups. Retain both results; neither is a production DB test. OpenMemory's
+local helper was unavailable (localhost:8080 refused connection). No prior memory
+solution, Entire review pass, deployment, new capacity or canonical live completion
+is claimed. Protected allocation remains four Metal / three RTX / zero CPU.
+
+Remaining: representative semantic comparison and rejected-window audits, measured
+review effort, live canonical publication/projection integration and independent
+production readback. V00 selection and V01–V07 global gates remain unchecked.
+
 For each new receipt record date/time, task ID, source/PR, environment, exact
 command or run identifier, expected outcome, observed outcome, pass/fail/skips,
 aggregate metrics, private evidence location and remaining criterion. Keep personal

@@ -6,12 +6,33 @@ import unittest
 
 from PIL import Image
 
+from cricket.age_context import attach
 from cricket.analyze import proposal
 from cricket.contact_sheet import sheet
-from cricket.context import apply_hint, role_hint
+from cricket.context import apply_hint, attach_summary, role_hint
 
 
 class ContextTests(unittest.TestCase):
+    def test_caption_refresh_invalidates_analysis_and_preserves_age_and_pixels(
+        self,
+    ) -> None:
+        value = {
+            "cache_key": "base",
+            "extraction_key": "pixels",
+            "windows": [{"frames": ["same bytes"], "context_summary": "before"}],
+        }
+        attach(value, {"status": "known", "age_years": 10})
+        before = value["cache_key"]
+        attach_summary(value, "after")
+        after = value["cache_key"]
+        self.assertNotEqual(before, after)
+        self.assertEqual(attach_summary(value, "after")["cache_key"], after)
+        self.assertEqual(attach(value, value["identity_context"])["cache_key"], after)
+        attach_summary(value, "")
+        self.assertNotEqual(value["cache_key"], after)
+        self.assertEqual(value["windows"][0]["frames"], ["same bytes"])
+        self.assertEqual(value["extraction_key"], "pixels")
+
     def test_caption_hints_and_identity_provenance(self) -> None:
         self.assertEqual(
             role_hint(

@@ -39,52 +39,97 @@ def save_preview(folder: Path, asset: dict, prepared: dict) -> None:
 def prepare(asset: dict, *, host: str, folder: Path, audio: dict | None) -> dict:
     """Reuse an exact preparation or extract it through an inventory-approved host."""
     key = fingerprint({"asset": asset, "audio": audio})
+    # App policy, album membership, captions and identity are not pixel inputs.
+    # Legacy stat fingerprints remain explicitly version evidence, not byte hashes.
+    extraction = {
+        "owner": asset["owner"],
+        "asset": asset["id"],
+        "source_version": asset["fingerprint"],
+        "kind": asset["kind"],
+        "duration": asset["duration"],
+        "profile": VERSION,
+    }
+    extraction_key = fingerprint(extraction)
     target = folder / (asset["id"] + ".json")
+    result = None
     if target.exists():
         old = json.loads(target.read_text())
-        if (
-            old.get("age_base_cache_key", old.get("cache_key")) == key
-            and old.get("version") == VERSION
-        ):
-            save_preview(folder, asset, old)
-            return {
-                "asset": asset["id"],
-                "state": "reused",
-                "windows": len(old["windows"]),
-            }
+        exact = old.get("extraction_key") == extraction_key
+        # Adopt legacy pixels only when their original full input key verifies.
+        # A changed transcript cannot retroactively prove an unknown source key.
+        legacy = (
+            "extraction_key" not in old
+            and old.get(
+                "text_base_cache_key",
+                old.get("age_base_cache_key", old.get("cache_key")),
+            )
+            == key
+        )
+        if old.get("version") == VERSION and (exact or legacy):
+            result = old
+    reused = result is not None
     packet = {**asset, "library": "/local-3TB-backup/gphotos/library"}
     source = Path(__file__).with_name("evidence.py").read_text()
     started = time.monotonic()
-    response = subprocess.run(
-        [
-            "ssh",
-            "-o",
-            "BatchMode=yes",
-            "-o",
-            "ConnectTimeout=10",
-            host,
-            "python3 -c " + shlex.quote(source),
-        ],
-        input=json.dumps(packet),
-        text=True,
-        capture_output=True,
-        timeout=1800,
-        check=False,
+    response = (
+        None
+        if reused
+        else subprocess.run(
+            [
+                "ssh",
+                "-o",
+                "BatchMode=yes",
+                "-o",
+                "ConnectTimeout=10",
+                host,
+                "python3 -c " + shlex.quote(source),
+            ],
+            input=json.dumps(packet),
+            text=True,
+            capture_output=True,
+            timeout=1800,
+            check=False,
+        )
     )
-    if response.returncode:
+    if response is not None and response.returncode:
         raise RuntimeError(
             "Source extraction failed; private source identity retained for retry"
         )
-    result = json.loads(response.stdout)
+    if response is not None:
+        result = json.loads(response.stdout)
+    assert result is not None
+    unchanged = reused and all(
+        window.get("audio") == audio_evidence(audio, window["start"], window["end"])
+        and window.get("context_summary", "")
+        == ((audio or {}).get("visual_summary") or "")
+        for window in result["windows"]
+    )
     for window in result["windows"]:
         window["audio"] = audio_evidence(audio, window["start"], window["end"])
         window["context_summary"] = (audio or {}).get("visual_summary") or ""
-    result.update(asset=asset["id"], cache_key=key, seconds=time.monotonic() - started)
+    result.update(
+        asset=asset["id"],
+        extraction=extraction,
+        extraction_key=extraction_key,
+    )
+    if not reused:
+        result["seconds"] = time.monotonic() - started
+    if not unchanged:
+        result["cache_key"] = fingerprint(
+            {"extraction": extraction_key, "audio": audio}
+        )
+        # Retain separately attached identity context, but rebind it to current text.
+        result.pop("age_base_cache_key", None)
+        result.pop("text_base_cache_key", None)
+        if "identity_context" in result:
+            from .age_context import attach
+
+            attach(result, result["identity_context"])
     save_private(target, result)
     save_preview(folder, asset, result)
     return {
         "asset": asset["id"],
-        "state": "prepared",
+        "state": "reused" if reused else "prepared",
         "windows": len(result["windows"]),
     }
 
