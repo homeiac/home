@@ -93,7 +93,8 @@ class Worker:
         self.uploads = {}; self.fetching = None
 
     def command(self, *args):
-        return self.ssh + [shlex.join([self.cfg['server_python'], self.cfg['server_script'],
+        environment=['/usr/bin/env',*[key+'='+value for key,value in self.cfg['server_environment'].items()]]
+        return self.ssh + [shlex.join([*environment,self.cfg['server_python'], self.cfg['server_script'],
                                       '--root', self.cfg['server_root'], *args])]
 
     def fetch(self, task):
