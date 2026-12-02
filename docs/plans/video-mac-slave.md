@@ -35,3 +35,11 @@ enrollment exited without a claim before changing its service selection.
 Eleven adapter boundary tests pass. Generated model qualification remains
 separate from household work; the first post-fix check still had zero Mac
 model jobs because no unclaimed prepared source was available.
+
+The optional Mac admission loop now yields new whole-source claims while the
+server dispatcher has fresh observed free capacity. Existing Mac parents keep
+running, renewing and publishing. This avoids the faster Mac polling loop taking
+every newly prepared source before Piglet can use it. Missing/stale server status
+does not suppress the optional worker; the existing native retry interval defines
+that observation budget. `upgrade_server.py` changes only the assignment-loop
+service selection, preserving its config, journal, worker endpoints and model PIDs.
