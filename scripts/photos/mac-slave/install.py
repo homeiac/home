@@ -82,6 +82,7 @@ def main():
     p.add_argument('--qualification',type=Path,required=True)
     p.add_argument('--activate',action='store_true')
     p.add_argument('--upgrade-idle',action='store_true')
+    p.add_argument('--worker-only',action='store_true')
     a=p.parse_args();here=Path(__file__).resolve().parent
     repository=here.parents[2]
     inventory=(repository/'proxmox/inventory.txt').read_text()
@@ -122,17 +123,24 @@ def main():
         subprocess.run(['launchctl','bootout','gui/'+str(os.getuid()),str(existing_agent)],check=True)
         paused=True
     try:
-        result=subprocess.run(ssh+[shlex.join(['/usr/bin/python3','-c',REMOTE])],input=json.dumps(payload),
-                              capture_output=True,text=True,check=True)
+        if a.worker_only:
+            if not paused:raise ValueError('worker_only_requires_idle_existing_worker')
+            server={'root':previous_cfg['server_root'],'script':previous_cfg['server_script'],
+                    'session':json.loads(Path(previous_cfg['session']).read_bytes())}
+        else:
+            result=subprocess.run(ssh+[shlex.join(['/usr/bin/python3','-c',REMOTE])],input=json.dumps(payload),
+                                  capture_output=True,text=True)
+            if result.returncode:raise RuntimeError(result.stderr)
+            server=json.loads(result.stdout)
     except BaseException:
         if paused:subprocess.run(['launchctl','bootstrap','gui/'+str(os.getuid()),str(existing_agent)],check=True)
         raise
-    server=json.loads(result.stdout)
     (release/'session.json').write_text(json.dumps(server['session'],sort_keys=True,allow_nan=False))
     cfg={**runtime,'module_paths':[str(release/'library'),str(release/'perf')],
          'root':str(base/'worker'),'cache':str(cache),'session':str(release/'session.json'),
          'ssh':ssh,'worker':payload['worker'],'slots':slots,
-         'server_root':server['root'],'server_script':server['script'],'server_python':'/usr/bin/python3'}
+         'server_root':server['root'],'server_script':server['script'],'server_python':'/usr/bin/python3',
+         'server_environment':{'PYTHONDONTWRITEBYTECODE':'1','PYTHONPATH':'/var/tmp/photo-geometry-20261129-v1/bundle/site'}}
     config=release/'config.json';config.write_text(json.dumps(cfg,sort_keys=True))
     logs=base/'logs';logs.mkdir(exist_ok=True)
     agent={'Label':'com.panderosystems.household-video-slave','ProgramArguments':[runtime['python'],str(release/'worker.py'),'--config',str(config)],

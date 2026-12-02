@@ -19,6 +19,14 @@ w = module('worker'); s = module('server')
 
 
 class Boundaries(unittest.TestCase):
+    def test_fetch_cli_has_same_dependencies_as_server_service(self):
+        import shlex
+        worker=object.__new__(w.Worker);worker.ssh=['ssh','host']
+        worker.cfg={'server_python':'/usr/bin/python3','server_script':'/bundle/server.py',
+                    'server_root':'/state','server_environment':{'PYTHONPATH':'/qualified/site'}}
+        argv=shlex.split(worker.command('--fetch','a'*32)[-1])
+        self.assertEqual(argv[:3],['/usr/bin/env','PYTHONPATH=/qualified/site','/usr/bin/python3'])
+        self.assertEqual(argv[-2:],['--fetch','a'*32])
     def test_offline_worker_offers_no_new_slots_and_owned_slots_stay_counted(self):
         cfg = {'worker': 'mac-one', 'slots': 18}
         worker = {'worker': 'mac-one', 'poll_id': 'poll-one'}

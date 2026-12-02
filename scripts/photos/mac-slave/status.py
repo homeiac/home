@@ -51,4 +51,7 @@ print(json.dumps(o))
 result=subprocess.run(cfg['ssh']+[shlex.join(['/usr/bin/python3','-c',code])],capture_output=True,text=True,check=True,timeout=30)
 out['server']=json.loads(result.stdout)
 target=Path('/private/tmp/video-mac-slave-status.json');target.write_text(json.dumps(out,indent=2))
-print(json.dumps(out))
+print(json.dumps({'observed':out['observed'],'slots':out['configured_slots'],
+ 'processes':[{'task':p['task'],'native':p['native'].split(' /')[0], 'progress':p['progress']} for p in out['processes']],
+ 'worker':out['mac'],'claims':out['server']['mac_chunks'],'queue':out['server']['queue'],
+ 'server_phase':out['server'].get('progress',{}).get('scheduler',{}).get('occupied_or_unknown')}))
