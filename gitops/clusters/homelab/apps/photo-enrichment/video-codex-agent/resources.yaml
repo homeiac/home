@@ -39,6 +39,8 @@ spec:
         app: video-codex-agent
     spec:
       automountServiceAccountToken: false
+      imagePullSecrets:
+      - name: ghcr-credentials
       terminationGracePeriodSeconds: 60
       nodeSelector:
         kubernetes.io/hostname: k3s-vm-pumped-piglet-gpu
