@@ -19,6 +19,15 @@ w = module('worker'); s = module('server')
 
 
 class Boundaries(unittest.TestCase):
+    def test_new_source_priority_requires_current_free_server_capacity(self):
+        cfg={'policy':{'retry_seconds':10},'backends':{'gpu':{'offered_increment':2}}}
+        status={'phase':'running','observed':100,'snapshot':{'occupied_or_unknown':{'gpu':1}}}
+        self.assertTrue(s.server_capacity_available(cfg,status,105))
+        for now in (99,111):self.assertFalse(s.server_capacity_available(cfg,status,now))
+        status['snapshot']['occupied_or_unknown']['gpu']=2
+        self.assertFalse(s.server_capacity_available(cfg,status,105))
+        status['snapshot']['occupied_or_unknown']={}
+        self.assertFalse(s.server_capacity_available(cfg,status,105))
     def test_fetch_cli_has_same_dependencies_as_server_service(self):
         import shlex
         worker=object.__new__(w.Worker);worker.ssh=['ssh','host']

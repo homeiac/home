@@ -52,6 +52,15 @@ def revoked(exc):
                 'chunk_not_live', 'parent_attempt_changed', 'chunk_fence'})
 
 
+def server_capacity_available(config, status, now):
+    """Prefer current server capacity for new sources; never stop owned Mac work."""
+    if status.get('phase') != 'running' or not 0 <= now-status.get('observed',0) <= config['policy']['retry_seconds']:
+        return False
+    occupied=status.get('snapshot',{}).get('occupied_or_unknown',{})
+    return any(type(occupied.get(name)) is int and 0 <= occupied[name] < spec['offered_increment']
+               for name,spec in config['backends'].items())
+
+
 def linux_group_absent(pgid):
     """Kernel processes may have group zero; malformed inventories prove nothing."""
     if type(pgid) is not int or pgid <= 0:
@@ -300,6 +309,12 @@ def main():
                 if worker.get('poll_id'):
                     save(offer_path, {'poll_id': worker['poll_id']})
                 provider.owner.context['policy_check']()
+                fleet_config=args.root.parent/'provider-config.json'
+                fleet_status=args.root.parent/'status.json'
+                if fleet_config.exists() and fleet_status.exists() and server_capacity_available(read(fleet_config),read(fleet_status),time.time()):
+                    # Existing parents/children still advance and renew normally.
+                    # The native scheduler's admission timer gates only NEW parents.
+                    provider.scheduler.state['admission_retry_at']=time.time()+cfg['policy']['retry_seconds']
                 result = provider.scheduler.advance({cfg['backend']: free})
                 save(args.root / 'progress.json', {'observed': time.time(), 'last_worker_contact': worker.get('received'),
                      'offered_free': free, 'scheduler': result})
