@@ -19,6 +19,36 @@ w = module('worker'); s = module('server')
 
 
 class Boundaries(unittest.TestCase):
+    def test_direct_copy_sends_media_only_over_source_connection(self):
+        import io
+        payload=b'piglet bytes';plan={'source_version':'["/external/gphotos/video.mp4"]','source_bytes':len(payload),'source_sha256':w.hashlib.sha256(payload).hexdigest()}
+        task={'enrollment_id':'a'*32,'plan_sha256':'b'*64,'plan':plan}
+        answer={'authorized':True,'enrollment_id':task['enrollment_id'],'plan_sha256':task['plan_sha256'],'source_sha256':plan['source_sha256'],'source_bytes':len(payload)}
+        class Child:
+            def __init__(self,data):self.stdin=io.BytesIO();self.stdout=io.BytesIO(data)
+            def wait(self):return 0
+        access=Child((w.encoded(answer)+b'\n')*2);source=Child(payload)
+        worker=object.__new__(w.Worker);worker.cfg={'source_ssh':['ssh','piglet']};worker.command=lambda *a:['ssh','coordinator',*a]
+        output=io.BytesIO()
+        with patch.object(w.subprocess,'Popen',side_effect=[access,source]) as launch:
+            w.direct_copy(worker,task,output)
+        self.assertEqual(output.getvalue(),payload)
+        self.assertEqual(launch.call_args_list[1].args[0][:2],['ssh','piglet'])
+        self.assertIn('--source-access',launch.call_args_list[0].args[0])
+        self.assertNotIn('--fetch',str(launch.call_args_list))
+
+    def test_direct_copy_rejects_wrong_authority_before_reading_media(self):
+        import io
+        class Child:
+            def __init__(self,data):self.stdin=io.BytesIO();self.stdout=io.BytesIO(data)
+            def wait(self):return 0
+        task={'enrollment_id':'a'*32,'plan_sha256':'b'*64,'plan':{'source_version':'[]','source_bytes':1,'source_sha256':'c'*64}}
+        worker=object.__new__(w.Worker);worker.cfg={'source_ssh':['ssh','piglet']};worker.command=lambda *a:['ssh','coordinator',*a]
+        output=io.BytesIO()
+        with patch.object(w.subprocess,'Popen',side_effect=[Child(b'{"authorized":false}\n'),Child(b'x')]),self.assertRaisesRegex(ValueError,'direct_source_authority'):
+            w.direct_copy(worker,task,output)
+        self.assertEqual(output.getvalue(),b'')
+
     def test_new_source_priority_requires_current_free_server_capacity(self):
         cfg={'policy':{'retry_seconds':10},'backends':{'gpu':{'offered_increment':2}}}
         status={'phase':'running','observed':100,'snapshot':{'occupied_or_unknown':{'gpu':1}}}

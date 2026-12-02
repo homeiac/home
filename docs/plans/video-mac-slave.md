@@ -43,3 +43,26 @@ every newly prepared source before Piglet can use it. Missing/stale server statu
 does not suppress the optional worker; the existing native retry interval defines
 that observation budget. `upgrade_server.py` changes only the assignment-loop
 service selection, preserving its config, journal, worker endpoints and model PIDs.
+# Direct original transfer
+
+`enable_direct_source.py` switches only a positively idle Mac executor. Its media
+connection goes directly to the inventory-bound Pumped-piglet host and discovers
+the source library from the existing native service. Still-fawn supplies only a
+persistent authorization channel. Each range is authorized against the current
+parent and plan; the source file identity is checked before and after transfer,
+and the Mac verifies the whole content hash before promoting its local cache.
+Existing completed chunk receipts and model/runtime profiles are preserved.
+
+This removes Still-fawn from the Mac's original-video byte path. It does **not**
+move the canonical queue, index, result uploads, or preparation authority off
+Still-fawn. Those remain an explicit migration dependency after the degraded
+ZFS mirror was observed on 2026-12-02. Do not call the entire system independent
+of Still-fawn storage based on this worker change.
+
+`server-dispatch/pause_disk_writers.py` records the degraded-host hold in
+`/etc/household-video/disk-writers-paused` and installs systemd start conditions
+for source preparation, its recovery timer/service, and indexing. It requests
+their normal graceful stop; it never signals remote model units. The index
+installer respects this hold before scanning its libraries. Removing the hold
+is not a repair for the failed SSD; migrate storage or repair it first.
+
