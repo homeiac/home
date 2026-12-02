@@ -1,0 +1,11 @@
+# Codex is linked from the existing checksum-verified server installation.
+[tools]
+codex = "0.169.0"
+
+[tasks.verify]
+description = "Verify the pinned agent CLI without an inference call"
+run = "codex --version"
+
+[tasks.status]
+description = "Read deterministic agent status without an inference call"
+run = "python3 /config/status.py"

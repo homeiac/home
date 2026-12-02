@@ -2,6 +2,8 @@
 import hashlib, json, os, pathlib, subprocess, time
 role=os.environ['AGENT_ROLE']; base=pathlib.Path('/state')
 state=base/role; os.environ['CODEX_HOME']=str(state/'.codex')
+os.environ['MISE_DATA_DIR']='/state/mise'
+os.environ['MISE_CONFIG_FILE']='/config/mise.toml'
 os.environ['HOME']='/state/home'; os.environ['PATH']='/state/bin:'+os.environ['PATH']
 os.environ['GH_TOKEN']=pathlib.Path('/github/gh_token').read_text().strip()
 os.chdir(state/'home')
@@ -19,8 +21,9 @@ while True:
     if (base/'control/VERIFIED_COMPLETE.json').exists() or (base/'control/STOP').exists():
         time.sleep(30); continue
     before=input_revision()
-    prompt=mission+'\n\n'+instruction+'\nContinue the authorized work now. Preserve production, work efficiently, and leave a concise durable progress receipt.'
-    command=['/state/bin/codex','exec','--approve-for-me','--add-dir','/state/control','--add-dir','/state/logs','--json','--skip-git-repo-check','-o',str(base/'logs'/f'{role}-last.md')]
+    operator_note=(base/'control/operator-note.md').read_text() if (base/'control/operator-note.md').exists() else ''
+    prompt=mission+'\n'+operator_note+'\n\n'+instruction+'\nContinue the authorized work now. Preserve production, work efficiently, and leave a concise durable progress receipt.'
+    command=['/state/bin/mise','exec','--','codex','exec','--approve-for-me','--add-dir','/state/control','--add-dir','/state/logs','--json','--skip-git-repo-check','-o',str(base/'logs'/f'{role}-last.md')]
     if (state/'session-started').exists(): command+=['resume','--last']
     command+=['-']
     with (base/'logs'/f'{role}.jsonl').open('a') as log:

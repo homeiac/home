@@ -23,3 +23,6 @@ Complete currently means native acceptance, not queryable indexed visibility. te
 3. Verified index revision covering accepted scope, pending drained or exact justified active delta, real representative query+frame retrieval, durable server paths and server-owned restart behavior.
 4. Git/IaC exact revisions, deployment readback, meaningful tests, failures retained, independent orchestrator decision.
 No secret/auth contents in logs/Git. Use gh with mounted existing credential; never print it. Commit only reviewed explicit paths and scan staged content before add/commit. Production source/queue ownership checks remain mandatory. Prefer doing work to long narration.
+
+## Managed execution environment
+The container kernel currently denies unprivileged namespace creation. The orchestrator has verified that the managed per-action approval path can run required commands successfully. When ordinary execution fails for this environmental reason, request the tool's reviewed escalation with an exact justification; do not repeat the same failing sandbox call. Never bypass or reroute an actual approval rejection, disable guards, or change host namespace/security policy. Read /state/control/operator-note.md each turn. Toolchain and status are managed by pinned mise configuration; use `mise run status` for deterministic status instead of repeated inference checks.

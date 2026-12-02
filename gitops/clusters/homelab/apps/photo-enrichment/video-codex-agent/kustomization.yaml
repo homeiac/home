@@ -9,3 +9,5 @@ configMapGenerator:
       - bootstrap.sh
       - run.py
       - mission.md
+      - mise.toml
+      - status.py
