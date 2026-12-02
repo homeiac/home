@@ -13,10 +13,10 @@ def digest(value):return hashlib.sha256(json.dumps(value,sort_keys=True,allow_na
 def binding(config):
     return digest({'backends':{name:{'execution_profile':json.loads(Path(spec['runtime']['path']).read_bytes())['execution_profile'],'session_sha256':spec['session']['sha256']} for name,spec in config['backends'].items()},'processing_contract':config['processing_contract'],'policy':config['policy']})
 
-def validate_delta(old,new,geometry_sha):
+def validate_delta(old,new,geometry_sha,backend=BACKEND):
     """Permit one backend's qualified geometry implementation; preserve policy."""
     left=json.loads(json.dumps(old));right=json.loads(json.dumps(new))
-    a=left['backends'][BACKEND];b=right['backends'][BACKEND]
+    a=left['backends'][backend];b=right['backends'][backend]
     oldrt=json.loads(Path(a['runtime']['path']).read_bytes());newrt=json.loads(Path(b['runtime']['path']).read_bytes())
     expected=json.loads(json.dumps(oldrt['execution_profile']));expected['code_sha256']['cricket.display_geometry']=geometry_sha
     if newrt['execution_profile']!=expected:raise ValueError('profile_delta')
@@ -32,8 +32,19 @@ def validate_failure(unit,log,proof):
 def main(release):
     s=Path('/var/lib/household-video/coordinator-v1');path=s/'provider-config.json'
     old=json.loads((release/'before-config.json').read_bytes());new=json.loads((release/'prepared-config.json').read_bytes());q=json.loads((release/'qualified.json').read_bytes())
-    validate_delta(old,new,q['geometry_sha256'])
+    backend=q.get('backend',BACKEND)
+    validate_delta(old,new,q['geometry_sha256'],backend)
     current=json.loads(path.read_bytes())
+    effective=release/'effective-configs.json'
+    if effective.exists():
+        saved=json.loads(effective.read_bytes());old,new=saved['old'],saved['new']
+    else:
+        # Other backend upgrades can finish after this candidate was prepared.
+        # Preserve their selections; require this backend and all policy unchanged.
+        if current['backends'][backend]!=old['backends'][backend]:raise ValueError('backend_selection_changed')
+        if {k:v for k,v in current.items() if k!='backends'}!={k:v for k,v in old.items() if k!='backends'}:raise ValueError('policy_or_owner_changed')
+        prepared=new['backends'][backend];old=current;new=json.loads(json.dumps(current));new['backends'][backend]=prepared
+    if backend in current.get('disabled_backends',[]):raise ValueError('backend_disabled')
     if current==new and (release/'selected.json').exists():return
     if current not in (old,new):raise ValueError('selected_configuration_changed')
     sys.path.insert(0,current['dispatch_release']['path'])
@@ -49,12 +60,16 @@ def main(release):
     entry=re.search(r'(/var/lib/household-video/coordinator-v1/controller-releases/[a-f0-9]+/controller.py)',execstart).group(1)
     spec=importlib.util.spec_from_file_location('selected_controller',entry);module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
     native.group_absent=module.linux_group_absent
+    migration_raw=(s/'migration.json').read_bytes()
+    if json.loads((s/'ACTIVE').read_bytes())['migration_sha256']!=hashlib.sha256(migration_raw).hexdigest():raise ValueError('migration_activation_pin')
+    migration=json.loads(migration_raw)
     props=subprocess.check_output(['systemctl','show','household-video-chunks','-p','KillMode','-p','TimeoutStopUSec'],text=True)
     if 'KillMode=process' not in props or 'TimeoutStopUSec=infinity' not in props:raise ValueError('controller_stop_contract')
     subprocess.run(['systemctl','stop','household-video-chunks'],check=True)
     provider=None
     try:
         if json.loads(path.read_bytes())!=current:raise ValueError('configuration_raced')
+        if not effective.exists():save(effective,{'old':old,'new':new})
         journal=Path(current['root'])/'schedule/scheduler.json'
         state=json.loads(journal.read_bytes())
         if current==old and state['binding']==binding(new):
@@ -69,14 +84,16 @@ def main(release):
         if not (release/'schedule-before.json').exists():save(release/'schedule-before.json',state)
         for parent in state['parents']:
             for child in parent['children']:
-                if child['backend']!=BACKEND or child['state'] in ('released','no_interval','retained_native') or child.get('accepted'):continue
+                if child['backend']!=backend or child['state'] in ('released','no_interval','retained_native') or child.get('accepted'):continue
                 if child.get('return_reference'):raise ValueError('retained_return_requires_acceptance')
                 request=child['request'];opid=child['operation_id']
                 # Only original-profile application failures qualify for this migration.
-                if request['execution_profile']!=json.loads(Path(old['backends'][BACKEND]['runtime']['path']).read_bytes())['execution_profile']:raise ValueError('child_profile_changed')
-                result=provider.operation('chunk:'+opid,{},start=False)
+                if request['execution_profile']!=json.loads(Path(old['backends'][backend]['runtime']['path']).read_bytes())['execution_profile']:raise ValueError('child_profile_changed')
+                result=module.migrated_operation(migration,'chunk:'+opid,{},start=False)
+                if result is None:result=provider.operation('chunk:'+opid,{},start=False)
                 if result['state']!='reaped_failed':raise ValueError('local_controller_not_reaped')
-                t=Transport(Target.PUMPED_PIGLET,Path(current['inventory']),run_id=opid)
+                rt=json.loads(Path(old['backends'][backend]['runtime']['path']).read_bytes())
+                t=Transport(Target(rt['target']),Path(current['inventory']),run_id=opid)
                 unit=t.status()
                 if unit.get('ActiveState')!='failed' or unit.get('Result')!='exit-code' or unit.get('ExecMainStatus')!='1':raise ValueError('not_application_failure')
                 _,log=t.execute(['journalctl','--no-pager','-n','50','-o','cat','-u','evidence-job-'+opid])

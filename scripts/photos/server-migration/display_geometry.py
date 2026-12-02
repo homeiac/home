@@ -11,8 +11,9 @@ def geometry(stream: dict, maximum_side: int) -> tuple:
     """
     rotation=next((s['rotation'] for s in stream.get('side_data_list',[]) if 'rotation' in s),0)
     if rotation not in (0,90,-90,180,-180,270):raise ValueError('unsupported_display_rotation')
+    encoded_mjpeg='sample_aspect_ratio' not in stream and stream.get('codec_name')=='mjpeg'
     try:
-        sar=Fraction(str(stream['sample_aspect_ratio']).replace(':','/'))
+        sar=Fraction(1) if encoded_mjpeg else Fraction(str(stream['sample_aspect_ratio']).replace(':','/'))
     except (KeyError,ValueError,ZeroDivisionError):
         raise ValueError('unknown_sample_aspect_ratio') from None
     if sar<=0:raise ValueError('invalid_sample_aspect_ratio')
@@ -36,4 +37,6 @@ def geometry(stream: dict, maximum_side: int) -> tuple:
     result={'source':[w,h],'output':[ow,oh],'rotation':rotation,'rotation_convention':'counterclockwise display degrees','source_to_output':matrix.tolist(),'output_to_source':np.linalg.inv(matrix).tolist(),'coordinate_convention':'continuous image-edge pixels','sample_aspect_ratio':'1:1','oriented_extent':list(oriented),'fit_rounding':'nearest even dimension; explicit independent x/y scales'}
     if sar!=1:
         result.update(source_sample_aspect_ratio=f'{sar.numerator}:{sar.denominator}',display_extent=[str(n) for n in display])
+    if encoded_mjpeg:
+        result.update(source_sample_aspect_ratio=None,aspect_ratio_basis='encoded_pixel_grid_unspecified_mjpeg')
     return transform,ow,oh,result

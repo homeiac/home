@@ -76,8 +76,8 @@ the positive rational source ratio (720×480 becomes 640×480) and preserves the
 invertible encoded-pixel coordinate mapping. Unknown ratios and unsupported
 reflection/shear remain errors; existing square-pixel output stays identical.
 
-`prepare_geometry.py` stages an immutable worker module tree on VM105, runs five
-tests there including a generated MPEG decode, and verifies that the execution
+`prepare_geometry.py BACKEND` stages an immutable worker module tree on the
+selected backend, runs six tests there including a generated MPEG decode, and verifies that the execution
 profile changes only the geometry module hash. It does not select the runtime.
 `select_geometry.py` uses a Piglet-owned systemd operation to stop only the
 dispatcher gracefully, verify exact failed local and remote operations, retain
@@ -98,3 +98,18 @@ has its original request and return digest in the Piglet-local canonical queue.
 This is chunk completion, not whole-video or backlog completion. Still-fawn's
 media-writing services remained inactive, and the other four Piglet services
 retained their PIDs during the decoder correction.
+
+The follow-up CPU qualification covers Chief, Fun CT112 and PVE VM107. An MJPEG
+stream with no pixel-aspect field uses its encoded pixel grid and records that
+basis explicitly; it does not invent a reported source ratio. Missing H264
+ratios and unsupported display transforms still fail. Each backend's selected
+model profile changes only the geometry hash. Other backend selections and the
+disabled Still-fawn route are preserved during sequential handoffs.
+
+Chief subsequently completed a previously blocked household video, and Fun ran
+two real person-detection chunks. The first PVE selection encountered a fresh
+metadata startup timeout, restored dispatch and retained the failure; an
+unchanged retry selected successfully. Selection alone is not PVE work credit.
+`check_real_chunks.py --backend BACKEND` prioritizes outstanding attempts over
+historical completions. `check_remaining.py` reports current queue and holds
+without treating `no_interval` or pending records as live workers.
