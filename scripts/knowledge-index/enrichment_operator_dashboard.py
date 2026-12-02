@@ -15,6 +15,7 @@ from enrichment_overview import (
     geometry_exhausted,
     geometry_report_gate,
     maximum,
+    native_video_query,
     paced,
     result_targets,
     select,
@@ -41,8 +42,8 @@ OPERATORS = {
     ),
     "video": Operator(
         "Household video joints and tracks",
-        "com.panderosystems.household-video-source / household-video-consumer",
-        "Mac + provenance-verified remote CPU",
+        "household-video-source / household-video-chunks / household-video-index",
+        "Piglet GPU + remote CPU + optional Mac",
         "videos",
         "New evidence · original acceptance window",
     ),
@@ -237,21 +238,10 @@ def _provider(workloads, key):
     worker_unit = "Unknown"
     ttl = 180
     if key == "video":
-        stamp = maximum(VIDEO + "exporter_timestamp_seconds", HOUSE)
-        comp = HOUSE + ',component="consumer"'
-        item = maximum(
-            VIDEO + "pipeline_current_items", comp + ',kind="active_consumer_workers"'
-        )
-        measured = maximum(
-            VIDEO + "pipeline_current_observation_available", comp + ',reason="fresh"'
-        )
-        worker = _current(
-            f"({item}) and on() ({measured} == 1)",
-            maximum(VIDEO + "pipeline_current_timestamp_seconds", comp),
-            30,
-        )
+        # Canonical claims are deliberately not called running model workers.
+        worker = "sum(" + native_video_query("active_chunk_claims", by="backend") + ")"
         ttl = 90
-        worker_unit = "Observed local consumer processes"
+        worker_unit = "Owned chunk claims (not processes)"
     elif key == "geometry":
         worker = f"({geo_metric('baseline_active_workers')} + {geo_metric('increment_active_workers')}) and on(job,instance) ({geo_metric('worker_status_unknown')} == 0) and on(job,instance) ({geometry_report_gate()}) and on(job,instance) ({fresh(geo_metric('worker_heartbeat_timestamp_seconds'),120)})"
         ttl = 120
@@ -412,6 +402,8 @@ STATE = {
     14: "Fleet scope covered",
     15: "Dispatch eligibility unknown",
     16: "No exact caption gaps",
+    17: "No outstanding chunk claims",
+    18: "Outstanding claims · not process occupancy",
 }
 
 
@@ -429,29 +421,11 @@ def _state(key, stamp, remaining, worker):
         return ""
     ttl = {"geometry": 120, "video": 90, "library-captions": 900}.get(key, 180)
     current = []
-    if key == "video":
-        comp = HOUSE + ',component="consumer"'
-        observed = maximum(VIDEO + "pipeline_current_timestamp_seconds", comp)
-        waiting = maximum(
-            VIDEO + "pipeline_current_state", comp + ',state="input_wait"'
-        )
-        available = maximum(
-            VIDEO + "pipeline_current_observation_available", comp + ',reason="fresh"'
-        )
-        current.append(
-            _current(
-                _current(
-                    f"(({waiting} == 1)*0+9) and on() ({available} == 1)", observed, 30
-                ),
-                stamp,
-                90,
-            )
-        )
     if key == "geometry":
         # Queue disposition remains provable when the exhausted worker stops heartbeating.
         current.append(f"max({geometry_exhausted()})*0+14")
     if worker:
-        base = {"actions": 2, "summary": 4}.get(key, 0)
+        base = {"actions": 2, "summary": 4, "video": 17}.get(key, 0)
         current.append(f"sgn(max(({worker}) >= 0)) + {base}")
     elif key == "semantic":
         measured = "max(knowledge_index_action_backfill_verified_throughput_measured)"

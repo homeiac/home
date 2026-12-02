@@ -128,6 +128,19 @@ class OverviewTest(unittest.TestCase):
         self.assertEqual(table["y"], max(c["gridPos"]["y"] + c["gridPos"]["h"] for c in charts))
         self.assertGreaterEqual(self.all[9107]["gridPos"]["y"], table["y"] + table["h"])
 
+    def test_video_exec_uses_piglet_queue_and_separate_index(self):
+        for ident in (9101,9102,9103,9104):
+            query=self.all[ident]['targets'][2]['expr']
+            self.assertIn('household_video_jobs',query)
+            self.assertIn('instance="pumped-piglet"',query)
+            self.assertIn('queue_available',query)
+            self.assertIn('time() - 90',query)
+            self.assertNotIn('knowledge_index_video_items',query)
+        for ident,state in ((9114,'indexed'),(9115,'pending'),(9116,'held')):
+            self.assertIn('state="'+state+'"',self.all[ident]['targets'][0]['expr'])
+        self.assertIn('not process occupancy',self.all[9117]['title'])
+        self.assertNotIn('video_active_workers',str(self.all[9109]))
+
     def test_dashboard_fits_kubernetes_configmap_limit(self):
         # Kubernetes accounts for the bytes of the ConfigMap's decoded values.
         path = pathlib.Path(__file__).resolve().parents[2] / "gitops/clusters/homelab/apps/photo-enrichment/knowledge-index-dashboard.yaml"

@@ -35,6 +35,25 @@ def fresh(stamp, ttl=180):
     return f"(({stamp}) > time() - {ttl}) and (({stamp}) <= time() + 5)"
 
 
+PIGLET_VIDEO = 'job="proxmox-node-exporter",instance="pumped-piglet"'
+
+
+def native_video_metric(name, labels=""):
+    return select("household_video_" + name, ",".join(filter(None, (PIGLET_VIDEO, labels))))
+
+
+def native_video_query(name, labels="", by=""):
+    group = " by(" + by + ")" if by else ""
+    stamp = "max(" + native_video_metric("observed_timestamp_seconds") + ")"
+    return ("max" + group + "(" + native_video_metric(name, labels) + ")"
+            + " and on() (max(" + native_video_metric("queue_available") + ") == 1)"
+            + " and on() (" + fresh(stamp, 90) + ")")
+
+
+def native_video_states(pattern):
+    return "sum(" + native_video_query("jobs", 'state=~"' + pattern + '"', "state") + ")"
+
+
 def paced(counter, stamp, by="", ttl=180):
     """A gauge slope needs repeated source advances and a current producer report."""
     group = f" by({by})" if by else ""
@@ -202,28 +221,20 @@ def workloads():
     ocr = stage(
         "ocr", "OCR tags", "photos", "library-ocr-tags", HOME + "?viewPanel=254"
     )
-    video_stamp = maximum(VIDEO + "progress_timestamp_seconds", HOUSE)
-    whole_video_scenario = maximum(
-        VIDEO + "conditional_seconds_remaining",
-        HOUSE + ',stratum="whole_library",basis="stratum_weighted",objective="terminal_disposition"',
-    )
+    video_stamp = "max(" + native_video_metric("observed_timestamp_seconds") + ")"
     video = Work(
-        "video",
-        "Video joints and tracks",
-        "videos",
-        states(VIDEO + "items", HOUSE, "complete|reused"),
-        states(VIDEO + "items", HOUSE, "pending|running|blocked_source"),
-        maximum(VIDEO + "eligible", HOUSE),
-        states(VIDEO + "items", HOUSE, "failed|withheld_metadata"),
+        "video", "Video joints and tracks", "videos",
+        native_video_states("complete|reused"),
+        native_video_states("pending|running|blocked_source"),
+        native_video_states(".*"), native_video_states("failed|withheld_metadata"),
         video_stamp,
-        accepted_rate(HOUSE),
-        "max by(backend) (" + select(VIDEO + "completed_by_backend", HOUSE) + ")",
-        "{{backend}}",
-        HOME + "?viewPanel=9107",
-        "Household video inventory. Blocked sources remain in the remainder. Diagnostic and cached trial partitions do not count as household video coverage.",
-        eta=(f"({whole_video_scenario} >= 0) and on() "
-             f"({fresh(maximum(VIDEO + 'exporter_timestamp_seconds', HOUSE), 90)})"),
-        unavailable="Awaiting source and rate",
+        "(" + native_video_query("accepted_outputs_per_second", 'window_seconds="900"', "backend") + ") * 60",
+        native_video_query("accepted_outputs", by="backend"), "{{backend}}",
+        HOME + "?viewPanel=9114",
+        "Piglet canonical queue. Running means claimed, not a live process. "
+        "Durable video acceptance and shared-index publication are separate. "
+        "The 15-minute rate uses original native acceptance times; restored indexing adds no video credit.",
+        eta="", unavailable="No measured video ETA",
     )
     part = "knowledge_index_participant_"
     ps = maximum(part + "updated_timestamp_seconds")
@@ -663,7 +674,7 @@ def top(panel, row, series, works, template):
                 {
                     "actions": "Actions",
                     "geometry": "Photo joints · " + ("base" if i in (3, 4) else "fleet" if i in (0, 1, 2) else "report"),
-                    "video": "Video · provisional serial scenario" if i == 4 else "Video motion",
+                    "video": "Video · no measured ETA" if i == 4 else "Video evidence",
                 }[w.key]
                 + ((" · " + w.unit) if i in (0, 1, 3) else ""),
             )
@@ -678,8 +689,7 @@ def top(panel, row, series, works, template):
                 4 * i,
                 1,
                 STAT_UNITS[i],
-                ("Video models the whole-library time to a terminal disposition, including withheld outcomes. "
-                 "The serial scenario uses size and duration assumptions for unqualified strata. "
+                ("Video has no current measured drain estimate. Canonical running rows are claims, not active models. "
                  "Photo reads the base queue rate, or reports zero after verified fleet completion."
                  if i == 4 else "One value per workload in its native unit. Completion uses that workload’s own eligible scope. Expand its row for the exact accounting and evidence."),
                 HOME + "?viewPanel=9100",
@@ -733,33 +743,25 @@ def top(panel, row, series, works, template):
             ("rtx3070", "Photo actions · RTX busy"),
         )
     ]
-    # Current occupancy comes from the household producer's checked process receipt.
-    # Queue registrations, cached trials and absent worker observations give no worker count.
-    household = HOUSE + ',backend="mac-cpu"'
-    observed = maximum(VIDEO + "exporter_timestamp_seconds", HOUSE)
-    state = maximum(VIDEO + "worker_state", HOUSE + ',state=~"active_library_batch|closed_library_batch"')
-    usage.append((f"{maximum(VIDEO+'active_workers', household)} and on() ({state} == 1) and on() ({fresh(observed, 90)})",
-                  "Household video · Mac CPU alive"))
+    # Video's old Mac batch telemetry is not current process occupancy.
+    # Its canonical assignment state is shown separately below.
     result.append(
         stat_card(
             panel,
             9109,
-            "Workers in use",
+            "Photo worker observations",
             usage,
             0,
             14,
             "short",
-            "Photo counts are claimed group-action jobs, including request preparation and model waits. The household video producer checks open process receipts within 30 seconds or verifies all workers were reaped. The dashboard requires a fresh household export and a recognized batch state. Missing occupancy displays Unavailable.",
+            "Photo counts are claimed group-action jobs, including preparation and model waits. Video dispatch states below are separate from process occupancy.",
             GROUP,
             width=8,
         )
     )
     reasons = [
         (
-            maximum(VIDEO + "items", HOUSE + ',state="blocked_source"')
-            + " and on() ("
-            + fresh(maximum(VIDEO + "exporter_timestamp_seconds", HOUSE), 300)
-            + ")",
+            native_video_states("blocked_source"),
             "Videos · blocked on source",
         ),
         (
@@ -823,7 +825,7 @@ def top(panel, row, series, works, template):
                 "mode": "markdown",
                 "content": "| Node / hardware | What the evidence supports |\n|---|---|\n"
                 "| Mac CPU · photo joints | The panel alongside shows the share of measured worker time spent reading inputs. This includes source I/O wait, without a disk saturation claim. |\n"
-                "| Mac CPU · video | Blocked-source count and last guard stop above identify the runtime and time of the observation. A past stop does not explain today’s idle cores. |\n"
+                "| Household video | Piglet owns the queue, storage and index. Mac is an optional worker; Still-fawn dispatch is disabled. Outstanding claims and held chunks do not prove live model processes. |\n"
                 "| Mac Metal / piglet RTX | Active action jobs can wait inside a configured lane. Remaining unused device time has no current measured per-caller cause. |\n"
                 "| Other physical nodes | CPU utilization is observed. Shared-load attribution and allocatable headroom remain unknown. Missing or offline devices have no utilization sample. |",
             }
@@ -873,9 +875,29 @@ def top(panel, row, series, works, template):
         HOME + "?viewPanel=9108",
         width=12,
     )
+    video_extra = []
+    for ident, title, state, x in ((9114,"Video index queue · indexed","indexed",0),
+                                  (9115,"Video index queue · pending","pending",8),
+                                  (9116,"Video index queue · held","held",16)):
+        video_extra.append(stat_card(panel, ident, title,
+            [(native_video_query("index_entries", 'state="'+state+'"'), "Entries")],
+            x,25,"locale","Piglet canonical index outbox. Counts exclude baseline partitions already present before this outbox. Video acceptance does not mean index publication. Fresh read-only counts; unavailable on failed or stale collection.",HOME+"?viewPanel=9114",width=8))
+    state_expr = (native_video_metric("dispatch_state") + " and on(job,instance,backend) ("
+                  + fresh(native_video_metric("dispatch_observed_timestamp_seconds"),90) + ")")
+    dispatch = stat_card(panel,9117,"Video dispatch by backend · not process occupancy",
+        [(state_expr,"{{backend}}")],0,30,"none",
+        "Existing coordinator assignment journals only. No outstanding chunks is not a host CPU measurement; assigned/held work may have no live model. Still-fawn is disabled. Missing or stale coordinator observations remain unavailable.",
+        HOME+"?viewPanel=9117",width=24)
+    dispatch['gridPos']['h']=6
+    dispatch['fieldConfig']['defaults']['mappings'][0]['options'].update({
+        "0":{"text":"No outstanding chunks","color":"blue"},
+        "1":{"text":"Assigned · process unverified","color":"yellow"},
+        "2":{"text":"Held work","color":"orange"},
+        "3":{"text":"Disabled","color":"text"}})
+    video_extra.append(dispatch)
     table_y = max(p["gridPos"]["y"] + p["gridPos"]["h"] for p in result[:9])
     operators = operator_table(panel, works, y=table_y)
-    extra = result[9:] + [info, limits, share]
+    extra = result[9:] + [info, limits, share] + video_extra
     for item in extra:
         item["gridPos"]["y"] += 6 + operators["gridPos"]["h"]
     return result[:9] + [operators] + extra
