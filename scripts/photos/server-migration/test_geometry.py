@@ -48,6 +48,15 @@ class GeometryTests(unittest.TestCase):
         stream={'width':720,'height':480,'sample_aspect_ratio':'8:9','side_data_list':[{'side_data_type':'Display Matrix','displaymatrix':'0: 1 2 3'}]}
         with self.assertRaisesRegex(ValueError,'reflection_shear'):new(stream,960)
 
+    def test_mjpeg_without_ratio_keeps_encoded_grid_explicit(self):
+        stream={'codec_name':'mjpeg','width':640,'height':480}
+        with self.assertRaisesRegex(ValueError,'non_square'):old(stream,960)
+        _,w,h,proof=new(stream,960)
+        self.assertEqual((640,480),(w,h))
+        self.assertIsNone(proof['source_sample_aspect_ratio'])
+        self.assertEqual('encoded_pixel_grid_unspecified_mjpeg',proof['aspect_ratio_basis'])
+        with self.assertRaises(ValueError):new({**stream,'codec_name':'h264'},960)
+
     def test_generated_native_decode_dimensions(self):
         with tempfile.TemporaryDirectory(prefix='geometry-qualification-') as folder:
             source=Path(folder)/'fixture.mpg'
@@ -59,4 +68,6 @@ class GeometryTests(unittest.TestCase):
 
 if __name__=='__main__':
     old,new=map(load,sys.argv[1:3]);ffmpeg,ffprobe=sys.argv[3:5]
-    unittest.main(argv=[sys.argv[0]])
+    result=unittest.main(argv=[sys.argv[0]],exit=False).result
+    print(json.dumps({'tests_run':result.testsRun,'successful':result.wasSuccessful()}))
+    sys.exit(0 if result.wasSuccessful() else 1)

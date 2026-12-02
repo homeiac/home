@@ -18,8 +18,14 @@ _,module=t.execute(['/bin/cat',rt['module_root']+'/cricket/display_geometry.py']
 print(json.dumps({'metadata':json.loads(metadata),'module':module.decode() if isinstance(module,bytes) else module,'runtime':rt,'pins':spec['runtime_pins'],'parent':parent['enrollment_id']}))
 '''
 if __name__=='__main__':
+    if '--selection' in sys.argv:
+        code="import json,pathlib; s=pathlib.Path('/var/lib/household-video/coordinator-v1/geometry-releases'); print(json.dumps({str(p):p.read_text()[-4500:] for p in s.glob('*/*/selection.log')}))"
+        print(json.dumps(remote('pumped-piglet',code,{})));sys.exit(0)
+    if '--unit' in sys.argv:
+        code="import json,subprocess,sys;p=json.load(sys.stdin);print(json.dumps({'log':subprocess.check_output(['journalctl','--no-pager','-n','24','-o','cat','-u',p['unit']],text=True,timeout=10)}))"
+        print(json.dumps(remote('pumped-piglet',code,{'unit':sys.argv[-1]})));sys.exit(0)
     if '--qualification' in sys.argv:
-        code="import json,pathlib,subprocess; s=pathlib.Path('/var/lib/household-video/coordinator-v1/geometry-releases'); print(json.dumps({'receipts':{str(p):json.loads(p.read_bytes()) for p in s.glob('*/*ed.json')},'test_logs':{str(p):p.read_text() for p in s.glob('*/*.log')},'units':subprocess.check_output(['systemctl','list-units','household-video-geometry-*','--no-pager'],text=True)}))"
+        code="import json,pathlib,subprocess; s=pathlib.Path('/var/lib/household-video/coordinator-v1/geometry-releases'); print(json.dumps({'receipts':{str(p):json.loads(p.read_bytes()) for p in s.rglob('*ed.json')},'test_logs':{str(p):p.read_text() for p in s.rglob('tests.log')},'units':subprocess.check_output(['systemctl','list-units','household-video-geometry-*','--no-pager'],text=True)}))"
         print(json.dumps(remote('pumped-piglet',code,{})));sys.exit(0)
     result=remote('pumped-piglet',CODE,{})
     Path('/private/tmp/video-piglet-geometry.json').write_text(json.dumps(result,indent=2))
