@@ -39,8 +39,8 @@ for role in implementer orchestrator; do
 model_reasoning_effort = "low"
 forced_login_method = "chatgpt"
 cli_auth_credentials_store = "file"
-approval_policy = "never"
-sandbox_mode = "danger-full-access"
+approval_policy = "on-request"
+sandbox_mode = "workspace-write"
 ' > /state/$role/.codex/config.toml
   CODEX_HOME=/state/$role/.codex /state/bin/codex login status
   if [ ! -d /state/$role/home/.git ]; then
