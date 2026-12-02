@@ -45,6 +45,25 @@ sandbox_mode = "workspace-write"
   CODEX_HOME=/state/$role/.codex /state/bin/codex login status
   if [ ! -d /state/$role/home/.git ]; then
     git clone --depth 1 git@github.com:homeiac/home.git /state/$role/home
+    cp -R /state/inputs/scripts/photos /state/$role/home/scripts/
   fi
-  cp -R /state/inputs/scripts/photos /state/$role/home/scripts/
 done
+
+# Reproducible tool manager; no latest URL and no credential material in artifacts.
+if ! echo '3822b45c6ac4dae866fcda0f1f3ab605261a76f9d36e9b5905c411d429a59fee  /state/bin/mise' | sha256sum -c - >/dev/null 2>&1; then
+  curl -fsSL --retry 2 -o /state/bin/mise.tmp https://github.com/jdx/mise/releases/download/v2026.12.1/mise-v2026.12.1-linux-x64-musl
+  echo '3822b45c6ac4dae866fcda0f1f3ab605261a76f9d36e9b5905c411d429a59fee  /state/bin/mise.tmp' | sha256sum -c -
+  chmod 700 /state/bin/mise.tmp
+  mv /state/bin/mise.tmp /state/bin/mise
+fi
+export MISE_DATA_DIR=/state/mise
+/state/bin/mise link codex@0.169.0 /state/bin
+/state/bin/mise trust /config/mise.toml
+MISE_CONFIG_FILE=/config/mise.toml /state/bin/mise exec -- codex --version
+# Supply the sandbox executable; kernel namespace policy is never relaxed here.
+if [ ! -x /state/bin/bwrap ]; then
+  curl -fsSL --retry 2 -o /state/bubblewrap.deb https://deb.debian.org/debian/pool/main/b/bubblewrap/bubblewrap_0.8.0-2+deb12u1_amd64.deb
+  echo '3cc9134a3286ad01a323dcd924ba123eb634cefaeec82d774257e06308aeaadb  /state/bubblewrap.deb' | sha256sum -c -
+  dpkg-deb -x /state/bubblewrap.deb /state/bubblewrap
+  cp /state/bubblewrap/usr/bin/bwrap /state/bin/bwrap
+fi
