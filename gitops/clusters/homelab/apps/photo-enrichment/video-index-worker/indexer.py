@@ -28,7 +28,7 @@ def load_owner():
     cfg = json.loads((ROOT / 'provider-config.json').read_bytes())
     sys.path.insert(0, cfg['native_release']['path'])
     from photo_geometry.chunk_owner_client import Owner
-    library = ROOT / 'adopter-library'
+    library = Path(os.environ.get('VIDEO_INDEX_LIBRARY', str(ROOT / 'adopter-library')))
     for name, expected in json.loads((library / 'files.json').read_bytes()).items():
         if hashlib.sha256((library / name).read_bytes()).hexdigest() != expected:
             raise ValueError('index_dependency_changed:' + name)
@@ -36,6 +36,8 @@ def load_owner():
     import cricket
     cricket.__path__.append(str(library / 'cricket'))
     from cricket import acceptance_index as index
+    if Path(index.__file__).resolve() != (library / 'cricket/acceptance_index.py').resolve():
+        raise ValueError('index_library_import_origin')
     return owner, index
 
 

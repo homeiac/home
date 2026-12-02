@@ -5,16 +5,29 @@ from pathlib import Path
 import subprocess
 
 source = Path('/bundle/indexer.py').read_bytes()
+selection = Path('/bundle/selection_patch.py').read_bytes()
 pin = hashlib.sha256(source).hexdigest()
-packet = json.dumps({'source': source.decode(), 'sha256': pin})
-remote = r'''import hashlib,json,pathlib,subprocess,sys
+packet = json.dumps({'source': source.decode(), 'sha256': pin, 'selection': selection.decode(), 'selection_sha256': hashlib.sha256(selection).hexdigest()})
+remote = r'''import hashlib,json,pathlib,shutil,subprocess,sys
 p=json.load(sys.stdin);data=p['source'].encode();assert hashlib.sha256(data).hexdigest()==p['sha256']
 root=pathlib.Path('/var/lib/household-video/coordinator-v1');target=root/'index-releases'/p['sha256']/'indexer.py';target.parent.mkdir(parents=True,exist_ok=True,mode=0o700)
 if target.exists():assert target.read_bytes()==data
 else:target.write_bytes(data);target.chmod(0o600)
+patch=p['selection'].encode();assert hashlib.sha256(patch).hexdigest()==p['selection_sha256']
+original=root/'adopter-library';manifest=(original/'files.json').read_bytes();pins=json.loads(manifest)
+for name,expected in pins.items():
+ if hashlib.sha256((original/name).read_bytes()).hexdigest()!=expected:raise ValueError('original_library_changed:'+name)
+library=root/'index-libraries'/hashlib.sha256(manifest+patch).hexdigest()
+scope={};exec(compile(patch,'selection_patch.py','exec'),scope)
+if not library.exists():
+ temp=library.with_name(library.name+'.preparing');shutil.copytree(original,temp)
+ module=temp/'cricket/acceptance_index.py';module.write_text(scope['patch'](module.read_text()))
+ pins['cricket/acceptance_index.py']=hashlib.sha256(module.read_bytes()).hexdigest()
+ (temp/'files.json').write_text(json.dumps(pins,sort_keys=True));temp.rename(library)
 env='/var/tmp/photo-geometry-20261129-v1/bundle/site'
-subprocess.run(['/usr/bin/env','PYTHONDONTWRITEBYTECODE=1','PYTHONPATH='+env,'/usr/bin/python3',str(target),'--check'],check=True)
+subprocess.run(['/usr/bin/env','PYTHONDONTWRITEBYTECODE=1','PYTHONPATH='+env,'VIDEO_INDEX_LIBRARY='+str(library),'/usr/bin/python3',str(target),'--check'],check=True)
 unit='[Unit]\nDescription=Native household video accepted-partition index\nAfter=network-online.target\nWants=network-online.target\nStartLimitIntervalSec=0\n[Service]\nType=simple\nUser=root\nUMask=0077\nRestart=on-failure\nRestartSec=5\nTimeoutStopSec=infinity\nKillMode=process\nEnvironment="PYTHONDONTWRITEBYTECODE=1"\nEnvironment="PYTHONPATH='+env+'"\nExecStart=/usr/bin/python3 '+str(target)+'\n[Install]\nWantedBy=multi-user.target\n'
+unit=unit.replace('ExecStart=', 'Environment="VIDEO_INDEX_LIBRARY='+str(library)+'"\nExecStart=')
 path=pathlib.Path('/etc/systemd/system/household-video-index.service');changed=not path.exists() or path.read_text()!=unit
 if changed:
  if path.exists(): (root/('index-unit-before-'+p['sha256'])).write_bytes(path.read_bytes())
