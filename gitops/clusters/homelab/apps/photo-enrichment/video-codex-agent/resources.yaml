@@ -1,0 +1,145 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: video-codex-agent
+  namespace: claudecodeui
+spec:
+  accessModes:
+  - ReadWriteOnce
+  storageClassName: local-path
+  resources:
+    requests:
+      storage: 20Gi
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: video-codex-hostkeys
+  namespace: claudecodeui
+data:
+  known_hosts: 'still-fawn.maas ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICkg+xrpW/zXCZ3EVfvvoSdZ3bv//BDjmstjx2rjaLas
+
+    '
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: video-codex-agent
+  namespace: claudecodeui
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: video-codex-agent
+  template:
+    metadata:
+      labels:
+        app: video-codex-agent
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 60
+      nodeSelector:
+        kubernetes.io/hostname: k3s-vm-pumped-piglet-gpu
+      securityContext:
+        runAsUser: 1001
+        runAsGroup: 1001
+        fsGroup: 1001
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+      - name: clone-codex
+        image: ghcr.io/homeiac/claudecodeui:main@sha256:bb88846b4f2be7a046271c012330f6b9d72b0a48e0f3527e93ae8241896bd8e9
+        command:
+        - sh
+        - /config/bootstrap.sh
+        volumeMounts:
+        - &id001
+          name: state
+          mountPath: /state
+        - &id002
+          name: config
+          mountPath: /config
+          readOnly: true
+        - &id003
+          name: github
+          mountPath: /github
+          readOnly: true
+        - name: proxmox
+          mountPath: /proxmox
+          readOnly: true
+        - name: hostkeys
+          mountPath: /hostkeys
+          readOnly: true
+        - name: github-hostkeys
+          mountPath: /github-hostkeys
+          readOnly: true
+        securityContext: &id004
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+      containers:
+      - name: implementer
+        image: ghcr.io/homeiac/claudecodeui:main@sha256:bb88846b4f2be7a046271c012330f6b9d72b0a48e0f3527e93ae8241896bd8e9
+        command:
+        - python3
+        - /config/run.py
+        env:
+        - name: AGENT_ROLE
+          value: implementer
+        - name: GIT_SSH_COMMAND
+          value: /state/bin/ssh
+        volumeMounts: &id005
+        - *id001
+        - *id002
+        - *id003
+        securityContext: *id004
+        resources:
+          requests:
+            cpu: 100m
+            memory: 512Mi
+          limits:
+            memory: 4Gi
+        workingDir: /state
+      - name: orchestrator
+        image: ghcr.io/homeiac/claudecodeui:main@sha256:bb88846b4f2be7a046271c012330f6b9d72b0a48e0f3527e93ae8241896bd8e9
+        command:
+        - python3
+        - /config/run.py
+        env:
+        - name: AGENT_ROLE
+          value: orchestrator
+        - name: GIT_SSH_COMMAND
+          value: /state/bin/ssh
+        volumeMounts: *id005
+        securityContext: *id004
+        resources:
+          requests:
+            cpu: 100m
+            memory: 512Mi
+          limits:
+            memory: 4Gi
+        workingDir: /state
+      volumes:
+      - name: state
+        persistentVolumeClaim:
+          claimName: video-codex-agent
+      - name: config
+        configMap:
+          name: video-codex-agent-config
+      - name: proxmox
+        secret:
+          secretName: proxmox-ssh-key
+          defaultMode: 288
+      - name: github
+        secret:
+          secretName: github-ssh-key
+          defaultMode: 288
+      - name: hostkeys
+        configMap:
+          name: video-codex-hostkeys
+      - name: github-hostkeys
+        configMap:
+          name: github-known-hosts
