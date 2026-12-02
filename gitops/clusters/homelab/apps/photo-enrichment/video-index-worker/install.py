@@ -9,6 +9,8 @@ selection = Path('/bundle/selection_patch.py').read_bytes()
 pin = hashlib.sha256(source).hexdigest()
 packet = json.dumps({'source': source.decode(), 'sha256': pin, 'selection': selection.decode(), 'selection_sha256': hashlib.sha256(selection).hexdigest()})
 remote = r'''import hashlib,json,pathlib,shutil,subprocess,sys
+if pathlib.Path('/etc/household-video/disk-writers-paused').exists():
+ print(json.dumps({'state':'paused','reason':'degraded_host_disk','services_changed':False}));sys.exit(0)
 p=json.load(sys.stdin);data=p['source'].encode();assert hashlib.sha256(data).hexdigest()==p['sha256']
 root=pathlib.Path('/var/lib/household-video/coordinator-v1');target=root/'index-releases'/p['sha256']/'indexer.py';target.parent.mkdir(parents=True,exist_ok=True,mode=0o700)
 if target.exists():assert target.read_bytes()==data

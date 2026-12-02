@@ -3,6 +3,8 @@ import base64,hashlib,json,shlex,subprocess
 from pathlib import Path
 raw=Path('/bundle/recover.py').read_bytes();pin=hashlib.sha256(raw).hexdigest()
 remote=r'''import hashlib,json,pathlib,subprocess,sys
+if pathlib.Path('/etc/household-video/disk-writers-paused').exists():
+ print(json.dumps({'state':'paused','reason':'degraded_host_disk','services_changed':False}));sys.exit(0)
 x=json.load(sys.stdin);data=x['source'].encode();assert hashlib.sha256(data).hexdigest()==x['pin']
 s=pathlib.Path('/var/lib/household-video/coordinator-v1');p=s/'recovery-releases'/x['pin']/'recover.py';p.parent.mkdir(parents=True,exist_ok=True,mode=0o700)
 if p.exists():assert p.read_bytes()==data

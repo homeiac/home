@@ -59,3 +59,10 @@ Still-fawn. Those remain an explicit migration dependency after the degraded
 ZFS mirror was observed on 2026-12-02. Do not call the entire system independent
 of Still-fawn storage based on this worker change.
 
+`server-dispatch/pause_disk_writers.py` records the degraded-host hold in
+`/etc/household-video/disk-writers-paused` and installs systemd start conditions
+for source preparation, its recovery timer/service, and indexing. It requests
+their normal graceful stop; it never signals remote model units. The index
+installer respects this hold before scanning its libraries. Removing the hold
+is not a repair for the failed SSD; migrate storage or repair it first.
+

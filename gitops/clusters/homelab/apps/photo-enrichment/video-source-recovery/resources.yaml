@@ -1,7 +1,7 @@
 apiVersion: batch/v1
 kind: Job
 metadata:
-  name: video-source-recovery-ea75ce22acc8
+  name: video-source-recovery-ea75ce22acc8-iohold
   namespace: claudecodeui
 spec:
   backoffLimit: 2
