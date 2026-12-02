@@ -89,3 +89,12 @@ New attempts receive the new profile; old requests are never rewritten.
 Use `check_geometry.py --qualification` for qualification/selection receipts and
 `check_real_chunks.py` for request-bound native units and phase progress. A
 successful installation is not proof of completed household work.
+
+`check_real_chunks.py --canonical-only` reads request-bound acceptance and local
+return extents without querying VM105 during an active guest-agent transfer.
+The December 2 correction produced two newly accepted household chunks, then
+the native coordinator issued the next two automatically. Each accepted chunk
+has its original request and return digest in the Piglet-local canonical queue.
+This is chunk completion, not whole-video or backlog completion. Still-fawn's
+media-writing services remained inactive, and the other four Piglet services
+retained their PIDs during the decoder correction.

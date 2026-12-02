@@ -2,6 +2,7 @@
 import json
 from pathlib import Path
 import subprocess
+import sys
 from start_handoff import ssh
 
 GUEST=r'''import json,pathlib,subprocess,sys,time
@@ -16,7 +17,7 @@ if out['unit'].get('ActiveState')=='failed':
  out['failure_log']=subprocess.run(['journalctl','-u',unit,'-n','35','--no-pager','-o','cat'],capture_output=True,text=True,check=True).stdout
 print(json.dumps(out))
 '''
-CODE=r'''import json,pathlib,sys
+CODE=r'''import hashlib,json,pathlib,sqlite3,sys,time
 p=json.load(sys.stdin);s=pathlib.Path('/var/lib/household-video/coordinator-v1');cfg=json.loads((s/'provider-config.json').read_bytes());sys.path.insert(0,cfg['dispatch_release']['path'])
 from photo_geometry.remote_transport import Target,Transport
 from photo_geometry.local_transport import configure
@@ -25,11 +26,22 @@ state=json.loads((pathlib.Path(cfg['root'])/'schedule/scheduler.json').read_byte
 children=[c for parent in state['parents'] for c in parent['children'] if c['backend']=='pumped-piglet-vm105/cuda' and c['state']!='released']
 for c in children[-4:]:
  run=c['operation_id'];t=Transport(Target.PUMPED_PIGLET,pathlib.Path(cfg['inventory']),run_id=run)
- code,raw=t.execute(['/usr/bin/python3','-c',p['guest'],run],timeout=20)
- out.append({'chunk_id':c.get('request',{}).get('chunk_id'),'owner_state':c['state'],'accepted':c.get('accepted'),**json.loads(raw)})
+ if p.get('canonical_only'):raw='{}'
+ else:code,raw=t.execute(['/usr/bin/python3','-c',p['guest'],run],timeout=20)
+ row={'chunk_id':c.get('request',{}).get('chunk_id'),'owner_state':c['state'],'accepted':c.get('accepted'),**json.loads(raw)}
+ base=pathlib.Path(cfg['root'])/'operations'/hashlib.sha256(('chunk:'+run).encode()).hexdigest()/'returned'
+ row['collection']={name:(base/name).stat().st_size for name in ('return.json','payload.tar','inventory.json','return-binding.json') if (base/name).exists()}
+ runtime=pathlib.Path(json.loads((s/'relocation/source-closed.json').read_bytes())['runtime'])
+ with sqlite3.connect((runtime/'queue.sqlite3').as_uri()+'?mode=ro',uri=True) as db:
+  native=db.execute('SELECT request,state,result FROM temporal_chunk_attempts WHERE attempt=?',(c['request']['chunk_claim']['attempt'],)).fetchone()
+  if native is not None:
+   if hashlib.sha256(native[0].encode()).hexdigest()!=c['request_sha256']:raise ValueError('native_request_binding')
+   result=json.loads(native[2]) if native[2] else None
+   row['canonical']={'state':native[1],'request_sha256':c['request_sha256'],'return_sha256':result.get('return_sha256') if result else None,'whole_source_credit':0}
+ row['queue_observed']=time.time();out.append(row)
 print(json.dumps(out))
 '''
 import shlex
-r=subprocess.run(ssh('pumped-piglet')+[shlex.join(['/usr/bin/python3','-c',CODE])],input=json.dumps({'guest':GUEST}),text=True,capture_output=True,timeout=100)
+r=subprocess.run(ssh('pumped-piglet')+[shlex.join(['/usr/bin/python3','-c',CODE])],input=json.dumps({'guest':GUEST,'canonical_only':'--canonical-only' in sys.argv}),text=True,capture_output=True,timeout=100)
 if r.returncode:raise RuntimeError(r.stderr)
 Path('/private/tmp/video-piglet-real-chunks.json').write_text(r.stdout);print(r.stdout)
