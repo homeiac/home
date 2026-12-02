@@ -1,0 +1,68 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: video-source-recovery-ea75ce22acc8
+  namespace: claudecodeui
+spec:
+  backoffLimit: 2
+  template:
+    metadata:
+      labels:
+        app: video-source-recovery-installer
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      imagePullSecrets:
+      - name: ghcr-credentials
+      securityContext:
+        runAsUser: 1001
+        runAsGroup: 1001
+        fsGroup: 1001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+      - name: install
+        image: ghcr.io/homeiac/claudecodeui:main@sha256:bb88846b4f2be7a046271c012330f6b9d72b0a48e0f3527e93ae8241896bd8e9
+        command:
+        - sh
+        - -ec
+        - cp /credentials/id_ed25519 /work/id_ed25519; chmod 600 /work/id_ed25519;
+          exec python3 /bundle/install.py
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+        resources:
+          requests:
+            cpu: 10m
+            memory: 64Mi
+          limits:
+            memory: 256Mi
+        volumeMounts:
+        - name: bundle
+          mountPath: /bundle
+          readOnly: true
+        - name: credentials
+          mountPath: /credentials
+          readOnly: true
+        - name: hostkeys
+          mountPath: /hostkeys
+          readOnly: true
+        - name: work
+          mountPath: /work
+      volumes:
+      - name: bundle
+        configMap:
+          name: video-source-recovery
+      - name: credentials
+        secret:
+          secretName: proxmox-ssh-key
+          defaultMode: 288
+      - name: hostkeys
+        configMap:
+          name: video-codex-hostkeys
+      - name: work
+        emptyDir:
+          medium: Memory
+          sizeLimit: 1Mi
