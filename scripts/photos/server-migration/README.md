@@ -67,3 +67,25 @@ The focused unittest suite covers missing/mismatched exit receipts, live groups,
 reclaimed-slot disablement, scoped failure retirement, and the exact privileged
 physical-host local-route predicate. Native checks and actual jobs remain the
 deployment acceptance evidence. Index `held` entries are not reported as indexed.
+
+## MPEG pixel-aspect correction
+
+The first real Piglet chunks exposed a decoder rejection of valid MPEG-2 8:9
+sample aspect ratio. `display_geometry.py` calculates square-pixel output from
+the positive rational source ratio (720×480 becomes 640×480) and preserves the
+invertible encoded-pixel coordinate mapping. Unknown ratios and unsupported
+reflection/shear remain errors; existing square-pixel output stays identical.
+
+`prepare_geometry.py` stages an immutable worker module tree on VM105, runs five
+tests there including a generated MPEG decode, and verifies that the execution
+profile changes only the geometry module hash. It does not select the runtime.
+`select_geometry.py` uses a Piglet-owned systemd operation to stop only the
+dispatcher gracefully, verify exact failed local and remote operations, retain
+failure receipts, and invoke the existing owner CAS to retire those attempts.
+Only the proved geometry failures with no return are eligible. The original
+cache, other backend work, parent claims, access policy and model files remain.
+New attempts receive the new profile; old requests are never rewritten.
+
+Use `check_geometry.py --qualification` for qualification/selection receipts and
+`check_real_chunks.py` for request-bound native units and phase progress. A
+successful installation is not proof of completed household work.
