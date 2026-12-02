@@ -8,3 +8,4 @@ configMapGenerator:
     files:
       - indexer.py
       - install.py
+      - selection_patch.py
