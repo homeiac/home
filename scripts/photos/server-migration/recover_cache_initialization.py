@@ -1,4 +1,4 @@
-"""Finish only an interrupted, empty Piglet cache initialization under native fences.
+"""Finish only an interrupted, empty selected cache initialization under native fences.
 
 No claim reset, media transfer, model launch, or live release patch. The ordinary
 controller resumes the same cache operation after its exact directory exists.
@@ -14,18 +14,21 @@ import time
 
 S=Path('/var/lib/household-video/coordinator-v1')
 
-def main():
+def main(backend='pumped-piglet-vm105/cuda'):
     cfg=json.loads((S/'provider-config.json').read_bytes());release=cfg['dispatch_release']
+    if backend not in cfg['backends'] or backend in cfg.get('disabled_backends',[]):raise ValueError('cache_backend_disabled_or_unknown')
     for name,pin in release['files'].items():
         if hashlib.sha256((Path(release['path'])/name).read_bytes()).hexdigest()!=pin:raise ValueError('release_changed')
     sys.path.insert(0,release['path'])
     from photo_geometry.chunk_owner_client import Owner
     from photo_geometry.remote_transport import Transport,Target
+    from photo_geometry.local_transport import configure
+    configure(Transport,Target)
     from photo_geometry import chunk_cache,chunk_cache_rpc
     repaired=[]
     for path in (Path(cfg['root'])/'operations').glob('*/operation.json'):
         state=json.loads(path.read_bytes());op=state['operation'];control=path.parent/'cache-control'
-        if op.get('operation')!='cache' or op.get('runtime',{}).get('backend')!='pumped-piglet-vm105/cuda':continue
+        if op.get('operation')!='cache' or op.get('runtime',{}).get('backend')!=backend:continue
         if not (control/'state.json').exists():continue
         if json.loads((control/'state.json').read_bytes())['phase']!='initialization_intent':continue
         lock=(path.parent/'fleet-control/child-owner.lock').open('r+b')
@@ -64,8 +67,8 @@ def main():
                     closed=owner.close()
                     if closed.get('all_reaped') is not True:raise ValueError('metadata_cleanup_unknown')
         finally:lock.close()
-    receipt={'observed':time.time(),'initialized':repaired,'model_launches':0,'claim_changes':0}
-    (S/'relocation/cache-initialization-recovery.json').write_text(json.dumps(receipt,sort_keys=True))
+    receipt={'observed':time.time(),'backend':backend,'initialized':repaired,'model_launches':0,'claim_changes':0}
+    (S/'relocation'/('cache-initialization-'+backend.replace('/','-')+'-'+str(time.time_ns())+'.json')).write_text(json.dumps(receipt,sort_keys=True))
     print(json.dumps({'initialized':len(repaired),'model_launches':0,'claim_changes':0}))
 
-if __name__=='__main__':main()
+if __name__=='__main__':main(sys.argv[1] if len(sys.argv)>1 else 'pumped-piglet-vm105/cuda')

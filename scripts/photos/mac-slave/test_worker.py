@@ -49,15 +49,28 @@ class Boundaries(unittest.TestCase):
             w.direct_copy(worker,task,output)
         self.assertEqual(output.getvalue(),b'')
 
-    def test_new_source_priority_requires_current_free_server_capacity(self):
-        cfg={'policy':{'retry_seconds':10},'backends':{'gpu':{'offered_increment':2}}}
-        status={'phase':'running','observed':100,'snapshot':{'occupied_or_unknown':{'gpu':1}}}
-        self.assertTrue(s.server_capacity_available(cfg,status,105))
-        for now in (99,111):self.assertFalse(s.server_capacity_available(cfg,status,now))
-        status['snapshot']['occupied_or_unknown']['gpu']=2
-        self.assertFalse(s.server_capacity_available(cfg,status,105))
-        status['snapshot']['occupied_or_unknown']={}
-        self.assertFalse(s.server_capacity_available(cfg,status,105))
+    def _server_offer(self, paused):
+        from types import SimpleNamespace
+        with tempfile.TemporaryDirectory() as name:
+            root=Path(name)/'mac-slave';root.mkdir()
+            w.save(root/'config.json',{'native_release':{'path':name},'worker':'mac','backend':'mac/cpu','slots':18,'policy':{'retry_seconds':10}})
+            w.save(root/'worker.json',{'worker':'mac','poll_id':'fresh','received':100})
+            w.save(root.parent/'provider-config.json',{'policy':{'retry_seconds':10},'backends':{'gpu':{'offered_increment':2}}})
+            w.save(root.parent/'status.json',{'phase':'running','observed':100,'snapshot':{'occupied_or_unknown':{'gpu':0}}})
+            if paused:(root/'DRAIN').write_text('upgrade')
+            offers=[];scheduler=SimpleNamespace(state={'admission_retry_at':0},snapshot=lambda:{'occupied_or_unknown':{'mac/cpu':0}},advance=lambda free:offers.append(free) or {})
+            provider=SimpleNamespace(scheduler=scheduler,owner=SimpleNamespace(context={'policy_check':lambda:None}),close=lambda:None)
+            with patch.object(s.sys,'argv',['server','--root',str(root)]),patch.object(s,'provider_type',return_value=lambda cfg:provider),patch.object(s,'save',side_effect=w.save),patch.object(s.signal,'signal'),patch.object(s.time,'time',return_value=100),patch.object(s.time,'sleep',side_effect=KeyboardInterrupt),self.assertRaises(KeyboardInterrupt):
+                s.main()
+            self.assertEqual(offers,[{'mac/cpu':0 if paused else 18}])
+            self.assertEqual(scheduler.dispatch_disabled,['mac/cpu'] if paused else [])
+            self.assertEqual(scheduler.state['admission_retry_at'],0)
+    def test_server_free_slots_do_not_suppress_fresh_mac_offer(self):
+        self._server_offer(False)
+
+    def test_drain_disables_recycled_slots_while_reconciling_children(self):
+        self._server_offer(True)
+
     def test_fetch_cli_has_same_dependencies_as_server_service(self):
         import shlex
         worker=object.__new__(w.Worker);worker.ssh=['ssh','host']
@@ -70,6 +83,7 @@ class Boundaries(unittest.TestCase):
         cfg = {'worker': 'mac-one', 'slots': 18}
         worker = {'worker': 'mac-one', 'poll_id': 'poll-one'}
         self.assertEqual(s.free_slots(cfg, worker, 7, None), 11)
+        self.assertEqual(s.free_slots(cfg, worker, 7, None, paused=True), 0)
         self.assertEqual(s.free_slots(cfg, worker, 7, 'poll-one'), 0)
         self.assertEqual(s.free_slots(cfg, {'worker': 'other', 'poll_id': 'new'}, 7, None), 0)
         self.assertEqual(s.free_slots(cfg, {}, 7, 110), 0)
