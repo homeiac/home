@@ -58,6 +58,22 @@ def migrated_operation(migration, key, arguments, start=True):
     raise ValueError('native_operation_held:prior_host_failure')
 
 
+def retained_cache_arguments(previous, current):
+    """A decoder upgrade must not rewrite an already registered source copy.
+
+    Reuse its original runtime only when geometry code and module-root placement
+    are the sole differences. Native operation binding still verifies the source,
+    target, cache helper, parent and run; model dispatch always uses the new profile.
+    """
+    if current.get('operation')!='cache' or previous.get('operation')!='cache':return current
+    old=json.loads(json.dumps(previous['runtime']));new=json.loads(json.dumps(current['runtime']))
+    old.pop('module_root',None);new.pop('module_root',None)
+    for value in (old,new):
+        value['execution_profile']['code_sha256'].pop('cricket.display_geometry',None)
+    if old!=new:raise ValueError('cache_runtime_change_requires_requalification')
+    return {**current,'runtime':previous['runtime']}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--config', type=Path, required=True)
@@ -89,6 +105,14 @@ def main():
 
     class MigratedProvider(Provider):
         def operation(self, key, arguments, *, start=True):
+            if arguments.get('operation')=='cache':
+                identifier=hashlib.sha256(key.encode()).hexdigest()
+                record=migration['operations'].get(identifier)
+                path=self.root/'operations'/identifier/'operation.json'
+                if record is None and path.exists():record=json.loads(path.read_bytes())
+                if record is not None:
+                    if record['key']!=key:raise ValueError('cache_operation_identity')
+                    arguments=retained_cache_arguments(record['operation'],arguments)
             previous = migrated_operation(migration, key, arguments, start)
             if previous is None:
                 return super().operation(key, arguments, start=start)
@@ -111,6 +135,15 @@ def main():
         active = json.loads((root / 'ACTIVE').read_bytes())
         if active['migration_sha256'] != hashlib.sha256(migration_path.read_bytes()).hexdigest():
             raise ValueError('migration_activation_pin')
+        # Retry only the derived hold caused by decoder selection; all source
+        # authority, immutable operation arguments and process checks still run.
+        for parent in provider.scheduler.state['parents']:
+            for backend,cache in parent.get('caches',{}).items():
+                if backend in cfg.get('disabled_backends',[]):continue
+                if cache.get('hold') and cache.get('error')=='ValueError:operation_arguments_changed':
+                    cache['prior_geometry_hold']={'observed':time.time(),'error':cache['error']}
+                    cache.pop('hold');cache['retry_at']=0
+        provider.scheduler._save()
         while not stopped:
             try:
                 before = provider.snapshot()

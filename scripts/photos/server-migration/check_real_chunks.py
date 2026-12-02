@@ -25,6 +25,8 @@ configure(Transport,Target)
 state=json.loads((pathlib.Path(cfg['root'])/'schedule/scheduler.json').read_bytes());out=[]
 children=[c for parent in state['parents'] for c in parent['children'] if c['backend']==p['backend'] and c['state'] not in ('released','no_interval')]
 spec=cfg['backends'][p['backend']];runtime_spec=json.loads(pathlib.Path(spec['runtime']['path']).read_bytes())
+if p.get('selected_profile'):
+ children=[c for c in children if c.get('request',{}).get('execution_profile')==runtime_spec['execution_profile']]
 active=[c for c in children if not c.get('accepted')]
 for c in (active if active else children[-4:]):
  run=c['operation_id'];t=Transport(Target(runtime_spec['target']),pathlib.Path(cfg['inventory']),run_id=run)
@@ -45,6 +47,6 @@ print(json.dumps(out))
 '''
 import shlex
 backend=sys.argv[sys.argv.index('--backend')+1] if '--backend' in sys.argv else 'pumped-piglet-vm105/cuda'
-r=subprocess.run(ssh('pumped-piglet')+[shlex.join(['/usr/bin/python3','-c',CODE])],input=json.dumps({'guest':GUEST,'canonical_only':'--canonical-only' in sys.argv,'backend':backend}),text=True,capture_output=True,timeout=100)
+r=subprocess.run(ssh('pumped-piglet')+[shlex.join(['/usr/bin/python3','-c',CODE])],input=json.dumps({'guest':GUEST,'canonical_only':'--canonical-only' in sys.argv,'selected_profile':'--selected-profile' in sys.argv,'backend':backend}),text=True,capture_output=True,timeout=100)
 if r.returncode:raise RuntimeError(r.stderr)
 Path('/private/tmp/video-'+backend.replace('/','-')+'-real-chunks.json').write_text(r.stdout);print(r.stdout)
