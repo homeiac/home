@@ -3,6 +3,8 @@ import base64,hashlib,json,shlex,subprocess
 from pathlib import Path
 raw=Path('/bundle/recover.py').read_bytes();pin=hashlib.sha256(raw).hexdigest()
 remote=r'''import hashlib,json,pathlib,subprocess,sys
+if not pathlib.Path('/var/lib/household-video/coordinator-v1/RELOCATED_ACTIVE').exists():
+ print(json.dumps({'state':'waiting_for_coordinator_handoff','services_changed':False}));sys.exit(0)
 if pathlib.Path('/etc/household-video/disk-writers-paused').exists():
  print(json.dumps({'state':'paused','reason':'degraded_host_disk','services_changed':False}));sys.exit(0)
 x=json.load(sys.stdin);data=x['source'].encode();assert hashlib.sha256(data).hexdigest()==x['pin']
@@ -22,4 +24,4 @@ subprocess.run(['systemctl','enable','--now','household-video-source-recovery.ti
 subprocess.run(['systemctl','start','--no-block','household-video-source-recovery.service'],check=True)
 print(json.dumps({'installed':x['pin'],'timer_enabled':True}))
 '''
-subprocess.run(['ssh','-i','/work/id_ed25519','-o','BatchMode=yes','-o','StrictHostKeyChecking=yes','-o','UserKnownHostsFile=/hostkeys/known_hosts','root@still-fawn.maas','python3 -c '+shlex.quote(remote)],input=json.dumps({'source':raw.decode(),'pin':pin}),text=True,check=True)
+subprocess.run(['ssh','-i','/work/id_ed25519','-o','BatchMode=yes','-o','StrictHostKeyChecking=yes','-o','UserKnownHostsFile=/hostkeys/known_hosts','root@pumped-piglet.maas','python3 -c '+shlex.quote(remote)],input=json.dumps({'source':raw.decode(),'pin':pin}),text=True,check=True)

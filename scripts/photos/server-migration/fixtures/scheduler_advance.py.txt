@@ -1,0 +1,40 @@
+# Native scheduler source SHA256: 72d61fc445b601bf7d39c0172650cfef6ea94198540eada2278debc0b1891e6b
+def advance(self, free: dict[str, int]) -> dict:
+        if self.closed: raise RuntimeError('scheduler_closed')
+        if set(free) != set(self.backends) or any(type(v) is not int or v < 0 for v in free.values()):
+            raise ValueError('scheduler_free_offer')
+        before = self.snapshot()['occupied_or_unknown']
+        for parent in list(self.state['parents']): self._process_parent(parent)
+        after = self.snapshot()['occupied_or_unknown']
+        budget = {b: free[b] + max(0, before[b] - after[b]) for b in free}
+        open_parents = [p for p in self.state['parents'] if p['state'] not in ('complete', 'no_claim')]
+        limit = self.policy.get('max_open_parents', sum(before.values()) + sum(free.values()))
+        if sum(budget.values()) and len(open_parents) < limit and self.state['admission_retry_at'] <= self.clock():
+            identifier = uuid.uuid4().hex
+            parent = {'enrollment_id': identifier, 'state': 'enrolling', 'children': [], 'caches': {},
+                      'arguments': {'enrollment_id': identifier, 'claim_seconds': self.policy['claim_seconds'],
+                                    'processing_contract': self.processing_contract}}
+            self.state['parents'].append(parent); self._save(); self._process_parent(parent)
+        for backend in self.backends:
+            for parent in self.state['parents']:
+                if budget[backend] <= 0: break
+                if parent['state'] != 'active' or parent.get('hold') or parent.get('renewal') or parent.get('recovery'): continue
+                if len({c['request']['chunk_id'] for c in parent['children'] if 'request' in c and c['state'] != 'released'}) >= len(parent['enrollment']['plan']['intervals']): continue
+                cache = parent['caches'].setdefault(backend, {})
+                if not cache.get('ready'):
+                    result = self._attempt(cache, lambda: self.cache(detached(parent['enrollment']), backend))
+                    if result and result.get('state') == 'ready': cache['ready'] = result['cache']; self._save()
+                    elif result: cache['retry_at'] = self.clock() + self.policy['retry_seconds']; self._save()
+                if not cache.get('ready'): continue
+                while budget[backend] > 0:
+                    identifier = uuid.uuid4().hex
+                    child = {'operation_id': identifier, 'backend': backend, 'state': 'issuing', 'compute_reaped': False,
+                        'arguments': {'issue_id': identifier, 'parent_claim': detached(parent['enrollment']['parent_claim']),
+                            'plan': parent['enrollment']['plan'], 'backend': backend,
+                            **self.backends[backend], 'cache': detached(cache['ready']),
+                            'deadline': min(self.clock() + self.policy['child_seconds'], parent['enrollment']['parent_claim']['deadline'])}}
+                    parent['children'].append(child); self._save(); budget[backend] -= 1
+                    self._child(parent, child)
+                    if child['state'] == 'no_interval': budget[backend] += 1; break
+        self._save()
+        return self.snapshot()
