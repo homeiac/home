@@ -12,6 +12,8 @@ p=root/'progress.json'
 if p.exists():
  if p.stat().st_size>1048576:raise ValueError('observation_extent')
  out['progress']=json.loads(p.read_bytes())
+if out['unit'].get('ActiveState')=='failed':
+ out['failure_log']=subprocess.run(['journalctl','-u',unit,'-n','35','--no-pager','-o','cat'],capture_output=True,text=True,check=True).stdout
 print(json.dumps(out))
 '''
 CODE=r'''import json,pathlib,sys
@@ -20,7 +22,7 @@ from photo_geometry.remote_transport import Target,Transport
 from photo_geometry.local_transport import configure
 configure(Transport,Target)
 state=json.loads((pathlib.Path(cfg['root'])/'schedule/scheduler.json').read_bytes());out=[]
-children=[c for parent in state['parents'] for c in parent['children'] if c['backend']=='pumped-piglet-vm105/cuda']
+children=[c for parent in state['parents'] for c in parent['children'] if c['backend']=='pumped-piglet-vm105/cuda' and c['state']!='released']
 for c in children[-4:]:
  run=c['operation_id'];t=Transport(Target.PUMPED_PIGLET,pathlib.Path(cfg['inventory']),run_id=run)
  code,raw=t.execute(['/usr/bin/python3','-c',p['guest'],run],timeout=20)

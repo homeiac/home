@@ -1,0 +1,105 @@
+"""Select the qualified decoder and retire only proven failed geometry attempts."""
+import hashlib
+import json
+from pathlib import Path
+import subprocess
+import sys
+import time
+
+BACKEND='pumped-piglet-vm105/cuda'
+
+def digest(value):return hashlib.sha256(json.dumps(value,sort_keys=True,allow_nan=False).encode()).hexdigest()
+
+def binding(config):
+    return digest({'backends':{name:{'execution_profile':json.loads(Path(spec['runtime']['path']).read_bytes())['execution_profile'],'session_sha256':spec['session']['sha256']} for name,spec in config['backends'].items()},'processing_contract':config['processing_contract'],'policy':config['policy']})
+
+def validate_delta(old,new,geometry_sha):
+    """Permit one backend's qualified geometry implementation; preserve policy."""
+    left=json.loads(json.dumps(old));right=json.loads(json.dumps(new))
+    a=left['backends'][BACKEND];b=right['backends'][BACKEND]
+    oldrt=json.loads(Path(a['runtime']['path']).read_bytes());newrt=json.loads(Path(b['runtime']['path']).read_bytes())
+    expected=json.loads(json.dumps(oldrt['execution_profile']));expected['code_sha256']['cricket.display_geometry']=geometry_sha
+    if newrt['execution_profile']!=expected:raise ValueError('profile_delta')
+    a.pop('runtime');b.pop('runtime');a.pop('runtime_pins');b.pop('runtime_pins')
+    if left!=right:raise ValueError('unrelated_config_change')
+
+def validate_failure(unit,log,proof):
+    if unit.get('ActiveState')!='failed' or unit.get('Result')!='exit-code' or unit.get('ExecMainStatus')!='1':raise ValueError('not_application_failure')
+    if 'ValueError: unknown_or_non_square_pixels' not in log or 'cricket/display_geometry.py' not in log:raise ValueError('not_geometry_failure')
+    cleanup=proof.get('cleanup',{})
+    if proof.get('compute_reaped') is not True or cleanup.get('native_proof',{}).get('return_absent') is not True:raise ValueError('positive_cleanup_or_absence_missing')
+
+def main(release):
+    s=Path('/var/lib/household-video/coordinator-v1');path=s/'provider-config.json'
+    old=json.loads((release/'before-config.json').read_bytes());new=json.loads((release/'prepared-config.json').read_bytes());q=json.loads((release/'qualified.json').read_bytes())
+    validate_delta(old,new,q['geometry_sha256'])
+    current=json.loads(path.read_bytes())
+    if current==new and (release/'selected.json').exists():return
+    if current not in (old,new):raise ValueError('selected_configuration_changed')
+    sys.path.insert(0,current['dispatch_release']['path'])
+    from photo_geometry.chunk_guard import save
+    from photo_geometry import chunk_native_provider as native,chunk_reconcile
+    from photo_geometry.local_transport import configure
+    from photo_geometry.remote_transport import Transport,Target
+    configure(Transport,Target)
+    # Reuse the selected controller's Linux process-group predicate.
+    import importlib.util
+    execstart=subprocess.check_output(['systemctl','show','household-video-chunks','-p','ExecStart','--value'],text=True)
+    import re
+    entry=re.search(r'(/var/lib/household-video/coordinator-v1/controller-releases/[a-f0-9]+/controller.py)',execstart).group(1)
+    spec=importlib.util.spec_from_file_location('selected_controller',entry);module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
+    native.group_absent=module.linux_group_absent
+    props=subprocess.check_output(['systemctl','show','household-video-chunks','-p','KillMode','-p','TimeoutStopUSec'],text=True)
+    if 'KillMode=process' not in props or 'TimeoutStopUSec=infinity' not in props:raise ValueError('controller_stop_contract')
+    subprocess.run(['systemctl','stop','household-video-chunks'],check=True)
+    provider=None
+    try:
+        if json.loads(path.read_bytes())!=current:raise ValueError('configuration_raced')
+        journal=Path(current['root'])/'schedule/scheduler.json'
+        state=json.loads(journal.read_bytes())
+        if current==old and state['binding']==binding(new):
+            import fcntl
+            with (journal.parent/'scheduler.lock').open('a') as lock:
+                fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+                intent=json.loads((release/'selection-intent.json').read_bytes())
+                if intent['new_binding']!=binding(new) or intent['old_binding']!=binding(old) or intent['selected_state_sha256']!=digest(state):raise ValueError('selection_replay_changed')
+                save(path,new);current=new
+        provider=native.Provider(current,{})
+        state=provider.scheduler.state
+        if not (release/'schedule-before.json').exists():save(release/'schedule-before.json',state)
+        for parent in state['parents']:
+            for child in parent['children']:
+                if child['backend']!=BACKEND or child['state'] in ('released','no_interval','retained_native') or child.get('accepted'):continue
+                if child.get('return_reference'):raise ValueError('retained_return_requires_acceptance')
+                request=child['request'];opid=child['operation_id']
+                # Only original-profile application failures qualify for this migration.
+                if request['execution_profile']!=json.loads(Path(old['backends'][BACKEND]['runtime']['path']).read_bytes())['execution_profile']:raise ValueError('child_profile_changed')
+                result=provider.operation('chunk:'+opid,{},start=False)
+                if result['state']!='reaped_failed':raise ValueError('local_controller_not_reaped')
+                t=Transport(Target.PUMPED_PIGLET,Path(current['inventory']),run_id=opid)
+                unit=t.status()
+                if unit.get('ActiveState')!='failed' or unit.get('Result')!='exit-code' or unit.get('ExecMainStatus')!='1':raise ValueError('not_application_failure')
+                _,log=t.execute(['journalctl','--no-pager','-n','50','-o','cat','-u','evidence-job-'+opid])
+                log=log.decode() if isinstance(log,bytes) else log
+                if 'ValueError: unknown_or_non_square_pixels' not in log or 'cricket/display_geometry.py' not in log:raise ValueError('not_geometry_failure')
+                proof=chunk_reconcile.observe(t,request,child['request_sha256'],launch_intent=True,local_reaped=True,authority=lambda:provider.owner.observation_authority(parent['enrollment'],request))
+                cleanup=proof.get('cleanup',{})
+                validate_failure(unit,log,proof)
+                receipt={'observed':time.time(),'operation_id':opid,'request_sha256':child['request_sha256'],'failure_log_sha256':hashlib.sha256(log.encode()).hexdigest(),'cleanup':cleanup,'qualified_geometry':q}
+                save(release/(opid+'-proof.json'),receipt)
+                # Exact owner CAS is replayable across a lost response. No direct SQL edits.
+                retired=provider.owner('recover',{'request':request,'cleanup':cleanup})
+                if retired.get('state') not in ('released','already_released') or retired.get('whole_source_credit')!=0:raise ValueError('recovery_not_released')
+                child.update(state='released',compute_reaped=True,cleanup=cleanup,geometry_upgrade={'receipt':str(release/(opid+'-proof.json')),'native_receipt':retired})
+                provider.scheduler._save()
+        state['binding']=binding(new)
+        save(release/'selection-intent.json',{'old_binding':binding(old),'new_binding':binding(new),'selected_state_sha256':digest(state),'observed':time.time()})
+        provider.scheduler._save();save(path,new)
+        save(release/'selected.json',{'observed':time.time(),'geometry_sha256':q['geometry_sha256'],'model_signals':0,'source_copy_bytes':0,'other_service_changes':0})
+    finally:
+        if provider is not None:provider.close()
+        selected=json.loads(path.read_bytes());journal=json.loads((Path(selected['root'])/'schedule/scheduler.json').read_bytes())
+        if journal['binding']==binding(selected):subprocess.run(['systemctl','start','household-video-chunks'],check=True)
+    print(json.dumps({'selected':str(release),'model_signals':0}),flush=True)
+
+if __name__=='__main__':main(Path(sys.argv[1]))
