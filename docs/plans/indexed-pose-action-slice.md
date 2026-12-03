@@ -61,3 +61,33 @@ true semantic accuracy unestablished until independent reference labels exist.
 The original implementation sequence above records the intended research; actual
 selection and runtime qualification are in the framework record and model-impact
 addendum. Native accepted action tables and the existing index are unchanged.
+
+## User refinement: actor windows use the existing OpenLABEL actions
+
+The next slice uses the existing shared OpenLABEL action concepts and stable
+occurrence/actor relations, rather than the prototype's four cricket-only output
+strings. Reuse the existing `openlabel_album` validator/revision writer and
+versioned vocabulary contracts. General actions and domain extensions share this
+contract. Existing cricket code already adapts into that shared writer.
+
+Each actor window is a source-version/track/time/evidence package. Its reference
+annotations and candidate predictions link to existing action concept codes and
+vocabulary releases. Preserve separate action occurrence IDs, participant roles,
+source-time intervals, evidence references and review status. Allow multiple,
+overlapping actions; do not force one exclusive class per window. Confirmed face
+identity is an optional actor attribution, not a prerequisite for anonymous motion
+classification. Unknown identity, uncertain action and missing time bounds remain
+explicit and independent.
+
+Reuse reviewed annotations only at their supported source/actor/time scope.
+Untimed photo or whole-video annotations do not become precise per-track window
+truth by association. Keep reference annotation revisions separate from model
+predictions so training and evaluation remain reproducible. Existing concept
+meanings must stay intact: `CRK.ACT.001` describes playing as the batter; it does
+not itself assert a bat swing or ball contact. Missing concepts go through the
+existing vocabulary extension/version process rather than a private classifier
+label list or recycled code.
+
+This refinement requires no reindexing or renewed face/pose extraction. The
+existing draft remains a failed baseline experiment; this section specifies the
+next adapter/input work, not a claim of implemented general action recognition.
