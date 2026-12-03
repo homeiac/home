@@ -1,0 +1,52 @@
+"""Read the selected Flux release and actual Daft pod/job execution evidence."""
+from concurrent.futures import ThreadPoolExecutor
+import json
+import os
+from pathlib import Path
+import subprocess
+import time
+
+
+def main() -> None:
+    """Retain compact live observations; pod presence alone is not completion."""
+    env = {**os.environ, "KUBECONFIG": str(Path.home() / "kubeconfig")}
+    def call(argv: list[str]) -> dict:
+        result = subprocess.run(["kubectl", "--request-timeout=20s", *argv], env=env,
+                                capture_output=True, text=True, timeout=30)
+        return {"exit": result.returncode, "stdout": result.stdout, "stderr": result.stderr}
+    queries = {
+        "release": ["-n", "claudecodeui", "get", "helmrelease", "household-video-daft", "-o", "json"],
+        "pods": ["-n", "claudecodeui", "get", "pods", "-l", "app.kubernetes.io/instance=household-video-daft", "-o", "json"],
+        "job": ["-n", "claudecodeui", "logs", "job/household-video-daft-job", "-c", "main", "--tail=25"],
+        "gpu_allocations": ["get", "pods", "-A", "-o", "json"],
+        "events": ["-n", "claudecodeui", "get", "events", "-o", "json"],
+    }
+    with ThreadPoolExecutor(max_workers=len(queries)) as pool:
+        result = dict(zip(queries, pool.map(call, queries.values())))
+    for name in ("release", "pods", "gpu_allocations", "events"):
+        if result[name]["exit"] == 0:
+            result[name]["data"] = json.loads(result[name].pop("stdout"))
+    if "data" in result["events"]:
+        result["events"]["data"] = [{"object": event["involvedObject"]["name"], "reason": event["reason"], "message": event["message"]}
+            for event in result["events"]["data"]["items"] if event["involvedObject"]["name"].startswith("household-video-daft")]
+    if "data" in result["gpu_allocations"]:
+        result["gpu_allocations"]["data"] = [
+            {"namespace": pod["metadata"]["namespace"], "pod": pod["metadata"]["name"],
+             "node": pod["spec"].get("nodeName"), "phase": pod["status"].get("phase"),
+             "gpus": [(container["name"], container.get("resources", {}).get("limits", {}).get("nvidia.com/gpu"))
+                      for container in pod["spec"]["containers"]]}
+            for pod in result["gpu_allocations"]["data"]["items"]
+            if any("nvidia.com/gpu" in container.get("resources", {}).get("limits", {}) for container in pod["spec"]["containers"])]
+    folder = Path(__file__).resolve().parent / "private"
+    (folder / "kubernetes-run.json").write_text(json.dumps({"observed": time.time(), **result}, indent=2))
+    if "data" in result["pods"]:
+        result["pods"]["data"] = [{"name": pod["metadata"]["name"], "node": pod["spec"].get("nodeName"),
+            "phase": pod["status"].get("phase"), "containers": [{"name": container["name"], "state": container["state"], "restarts": container["restartCount"]}
+                for container in pod["status"].get("containerStatuses", [])]} for pod in result["pods"]["data"]["items"]]
+    if "data" in result["release"]:
+        result["release"]["data"] = result["release"]["data"].get("status", {})
+    print(json.dumps(result))
+
+
+if __name__ == "__main__":
+    main()
