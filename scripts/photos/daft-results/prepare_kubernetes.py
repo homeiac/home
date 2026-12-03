@@ -2,6 +2,8 @@
 from pathlib import Path
 import hashlib
 import shutil
+import json
+import re
 
 import yaml
 
@@ -13,12 +15,18 @@ DEST = ROOT / "gitops/clusters/homelab/apps/photo-enrichment/daft"
 def main() -> None:
     """Produce reviewable chart configuration and its source-bound job bundle."""
     DEST.mkdir(exist_ok=True)
-    files = ["kubernetes_job.py", "kubernetes_bootstrap.sh", "enrich.py", "gpu_metrics.py"]
+    images=json.loads((HERE/'image-pins.json').read_text())
+    for accelerator in ('cpu','cuda'):
+        if not re.fullmatch(r'ghcr\.io/homeiac/household-video-daft-'+accelerator+r'@sha256:[0-9a-f]{64}',images[accelerator]):
+            raise ValueError('immutable_worker_image_required')
+    files = ["video_job.py", "kubernetes_bootstrap.sh", "gpu_video.py", "display_geometry.py", "video_inputs.py", "pg_results.py"]
     pin = hashlib.sha256(b"".join((HERE / name).read_bytes() for name in files)).hexdigest()[:12]
     bundle = "household-video-daft-" + pin
     for name in files:
         shutil.copyfile(HERE / name, DEST / name)
     env = [
+        {"name":"NODE_NAME","valueFrom":{"fieldRef":{"fieldPath":"spec.nodeName"}}},
+        {"name":"OTEL_RESOURCE_ATTRIBUTES","value":"host.name=$(NODE_NAME),workload.backend=$(NODE_NAME)/cpu"},
         {"name": "OTEL_EXPORTER_OTLP_METRICS_ENDPOINT", "value": "http://photo-otel.monitoring.svc.cluster.local:4318/v1/metrics"},
         {"name": "OTEL_EXPORTER_OTLP_PROTOCOL", "value": "http/protobuf"},
         {"name": "OTEL_SERVICE_NAME", "value": "household-video-daft"},
@@ -29,7 +37,7 @@ def main() -> None:
     ]
     values = {
         "fullnameOverride": "household-video-daft", "distributed": True,
-        "image": "rayproject/ray:2.59.2-py311-cpu@sha256:dea01ee40be0702ad202b8e244e2005190bbde994081cc2fdbe13e4c33425272",
+        "image": images['cpu'],
         "monitoring": {"enabled": False},
         "head": {"nodeSelector": {"kubernetes.io/hostname": "k3s-vm-pve"}, "env": env,
                  "resources": {"requests": {"cpu": "250m", "memory": "1Gi"}, "limits": {"memory": "3Gi"}}},
@@ -47,9 +55,21 @@ def main() -> None:
         {"name": "credentials", "secret": {"secretName": "proxmox-ssh-key", "defaultMode": 292}},
         {"name": "hostkeys", "configMap": {"name": "video-codex-hostkeys"}},
     ]
+    values['job']['env']=env+[
+        {'name':'PGHOST','value':'postgres-postgresql.database.svc.cluster.local'},
+        {'name':'PGDATABASE','value':'photo_enrichment'},
+        {'name':'PGUSER','value':'postgres'},
+        {'name':'PGPASSWORD','valueFrom':{'secretKeyRef':{'name':'postgres-credentials','key':'postgres-password'}}},
+    ]
+    driver_env=values['job']['env']+[
+        {'name':'RAY_ADDRESS','value':'ray://household-video-daft-head.claudecodeui.svc.cluster.local:10001'}]
+    values['job']['command']=['python','-c','import av,daft,psycopg,ray; print(daft.__version__,av.__version__,ray.__version__)']
+    values['job']['env']=env
+    values['job']['volumeMounts']=[]
     # Jobs have immutable pod templates. A bundle-specific name lets Helm
     # create the corrected job and retire the prior evaluation cleanly.
     patch = [{"op": "replace", "path": "/metadata/name", "value": "household-video-daft-job-" + pin}]
+    patch.append({'op':'add','path':'/spec/template/spec/imagePullSecrets','value':[{'name':'ghcr-credentials'}]})
     patch += [{"op": "add", "path": "/spec/template/spec/volumes/-", "value": value} for value in volumes]
     resources = [
         {"apiVersion": "source.toolkit.fluxcd.io/v1", "kind": "OCIRepository",
@@ -64,7 +84,10 @@ def main() -> None:
                   "upgrade": {"disableWaitForJobs": True, "force": False},
                   "values": values, "postRenderers": [{"kustomize": {"patches": [{
                       "target": {"kind": "Job", "name": "household-video-daft-job"},
-                      "patch": yaml.safe_dump(patch, sort_keys=False)}]}}]}},
+                      "patch": yaml.safe_dump(patch, sort_keys=False)}, {
+                      'target':{'kind':'Deployment'},'patch':yaml.safe_dump([
+                          {'op':'add','path':'/spec/template/spec/imagePullSecrets','value':[{'name':'ghcr-credentials'}]}
+                      ],sort_keys=False)}]}}]}},
         {"apiVersion": "networking.k8s.io/v1", "kind": "NetworkPolicy",
          "metadata": {"name": "household-video-daft", "namespace": "claudecodeui"},
          "spec": {"podSelector": {"matchLabels": {"app.kubernetes.io/instance": "household-video-daft"}},
@@ -76,40 +99,42 @@ def main() -> None:
     # worker Deployment for the distinct NVIDIA resource; Kubernetes selects
     # its node. CPU work has no GPU request and remains eligible for CPU workers.
     labels = {"app.kubernetes.io/instance": "household-video-daft", "app.kubernetes.io/component": "gpu-worker"}
-    gpu_image = "rayproject/ray:2.59.2-py311-gpu@sha256:677cb80ace262e8a5281ac8eee4bfda0044fd491c45fa286aff8294f8e14c22d"
+    gpu_image = images['cuda']
+    gpu_env=[{**entry,'value':'host.name=$(NODE_NAME),workload.backend=$(NODE_NAME)/cuda'}
+             if entry['name']=='OTEL_RESOURCE_ATTRIBUTES' else entry for entry in env]
     resources.append({"apiVersion": "apps/v1", "kind": "Deployment",
         "metadata": {"name": "household-video-daft-gpu-worker", "namespace": "claudecodeui", "labels": labels},
         "spec": {"replicas": 1, "strategy": {"type": "Recreate"}, "selector": {"matchLabels": labels},
                  "template": {"metadata": {"labels": labels}, "spec": {
+                     'imagePullSecrets':[{'name':'ghcr-credentials'}],
                      "runtimeClassName": "nvidia", "automountServiceAccountToken": False,
                      "initContainers": [{"name": "wait-for-head", "image": values["image"],
                          "command": ["/bin/bash", "-ec", "until ray health-check --address household-video-daft-head.claudecodeui.svc.cluster.local:6379; do sleep 2; done"],
                          "resources": {"requests": {"cpu": "100m", "memory": "256Mi"}, "limits": {"memory": "512Mi"}}}],
                      "containers": [{"name": "ray-worker", "image": gpu_image,
                          "command": ["/bin/bash", "-ec", "exec ray start --block --disable-usage-stats --address=household-video-daft-head.claudecodeui.svc.cluster.local:6379 --num-cpus=1 --num-gpus=1 --memory=2147483648 --object-store-memory=268435456 --metrics-export-port=8080"],
-                         "env": env + [{"name": "RAY_ADDRESS", "value": "household-video-daft-head.claudecodeui.svc.cluster.local:6379"},
+                         "env": gpu_env + [{"name": "RAY_ADDRESS", "value": "household-video-daft-head.claudecodeui.svc.cluster.local:6379"},
                                        {"name": "NVIDIA_DRIVER_CAPABILITIES", "value": "compute,utility,video"}],
                          "resources": {"requests": {"cpu": "500m", "memory": "2Gi", "nvidia.com/gpu": 1},
                                        "limits": {"memory": "4Gi", "nvidia.com/gpu": 1}},
-                         "volumeMounts": [{"name": "shm", "mountPath": "/dev/shm"}],
+                         "volumeMounts": [{"name": "shm", "mountPath": "/dev/shm"},
+                                          {'name':'originals','mountPath':'/external/gphotos','readOnly':True}],
                          "readinessProbe": {"exec": {"command": ["ray", "health-check"]}, "periodSeconds": 10, "timeoutSeconds": 5}}],
-                     "volumes": [{"name": "shm", "emptyDir": {"medium": "Memory", "sizeLimit": "256Mi"}}]}}}})
-    # A separate Job can wait for a GPU while the chart's CPU job completes.
-    # Neither the CPU dataflow nor its Helm readiness depends on this Job.
-    gpu_job_labels = {"app.kubernetes.io/instance": "household-video-daft", "app.kubernetes.io/component": "gpu-qualification"}
-    resources.append({"apiVersion": "batch/v1", "kind": "Job",
-        "metadata": {"name": "household-video-daft-gpu-" + pin, "namespace": "claudecodeui"},
-        "spec": {"backoffLimit": 6, "template": {"metadata": {"labels": gpu_job_labels}, "spec": {
-            "restartPolicy": "OnFailure", "automountServiceAccountToken": False,
-            "serviceAccountName": "household-video-daft",
-            "initContainers": [{"name": "wait-for-head", "image": values["image"],
-                "command": ["/bin/bash", "-ec", "until ray health-check --address household-video-daft-head.claudecodeui.svc.cluster.local:6379; do sleep 2; done"],
-                "resources": {"requests": {"cpu": "100m", "memory": "256Mi"}, "limits": {"memory": "512Mi"}}}],
-            "containers": [{"name": "main", "image": values["image"],
-                "command": ["/bin/bash", "/bundle/kubernetes_bootstrap.sh", "--gpu"],
-                "env": values["job"]["env"] + [{"name": "RAY_ADDRESS", "value": "ray://household-video-daft-head.claudecodeui.svc.cluster.local:10001"}], "volumeMounts": values["job"]["volumeMounts"],
-                "resources": {"requests": {"cpu": "100m", "memory": "1Gi"}, "limits": {"memory": "3Gi"}}}],
-            "volumes": volumes}}}})
+                     "volumes": [{"name": "shm", "emptyDir": {"medium": "Memory", "sizeLimit": "256Mi"}},
+                                 {'name':'originals','hostPath':{'path':'/mnt/gphotos/library','type':'Directory'}}]}}}})
+    # A Deployment restarts the server-side driver indefinitely. Durable
+    # custody/PG identities resume work after crashes without changing claims.
+    driver_labels={'app.kubernetes.io/instance':'household-video-daft','app.kubernetes.io/component':'video-driver'}
+    resources.append({'apiVersion':'apps/v1','kind':'Deployment',
+        'metadata':{'name':'household-video-daft-video-driver','namespace':'claudecodeui'},
+        'spec':{'replicas':1,'strategy':{'type':'Recreate'},'selector':{'matchLabels':driver_labels},
+            'template':{'metadata':{'labels':driver_labels},'spec':{
+                'automountServiceAccountToken':False,'imagePullSecrets':[{'name':'ghcr-credentials'}],
+                'containers':[{'name':'driver','image':images['cpu'],
+                    'command':['/bin/bash','/bundle/kubernetes_bootstrap.sh'],'env':driver_env,
+                    'resources':{'requests':{'cpu':'250m','memory':'1Gi'},'limits':{'memory':'4Gi'}},
+                    'volumeMounts':[{'name':name,'mountPath':'/'+name,'readOnly':True} for name in ('bundle','credentials','hostkeys')]}],
+                'volumes':volumes}}}})
     (DEST / "resources.yaml").write_text(yaml.safe_dump_all(resources, sort_keys=False))
     (DEST / "kustomization.yaml").write_text(yaml.safe_dump({
         "apiVersion": "kustomize.config.k8s.io/v1beta1", "kind": "Kustomization",

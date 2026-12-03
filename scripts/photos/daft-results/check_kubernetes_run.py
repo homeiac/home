@@ -19,6 +19,7 @@ def main() -> None:
         "release": ["-n", "claudecodeui", "get", "helmrelease", "household-video-daft", "-o", "json"],
         "pods": ["-n", "claudecodeui", "get", "pods", "-l", "app.kubernetes.io/instance=household-video-daft", "-o", "json"],
         "job": ["-n", "claudecodeui", "logs", "-l", "app.kubernetes.io/instance=household-video-daft,app.kubernetes.io/component=job", "-c", "main", "--tail=25"],
+        'video_driver':['-n','claudecodeui','logs','deployment/household-video-daft-video-driver','-c','driver','--tail=15'],
         "gpu_allocations": ["get", "pods", "-A", "-o", "json"],
         "events": ["-n", "claudecodeui", "get", "events", "-o", "json"],
         "gpu_node": ["get", "node", "k3s-vm-pumped-piglet-gpu", "-o", "json"],
@@ -53,7 +54,8 @@ def main() -> None:
     (folder / "kubernetes-run.json").write_text(json.dumps({"observed": time.time(), **result}, indent=2))
     if "data" in result["pods"]:
         result["pods"]["data"] = [{"name": pod["metadata"]["name"], "node": pod["spec"].get("nodeName"),
-            "phase": pod["status"].get("phase"), "containers": [{"name": container["name"], "state": container["state"], "restarts": container["restartCount"]}
+            "phase": pod["status"].get("phase"), "containers": [{"name": container["name"], "state": container["state"], "restarts": container["restartCount"],
+                'ready':container.get('ready'),'image':container.get('image'),'image_id':container.get('imageID')}
                 for container in pod["status"].get("containerStatuses", [])]} for pod in result["pods"]["data"]["items"]]
     if "data" in result["release"]:
         result["release"]["data"] = result["release"]["data"].get("status", {})
