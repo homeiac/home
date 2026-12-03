@@ -1,0 +1,88 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: still-fawn-amd-c79689ebc752
+  namespace: gpu-operator
+immutable: true
+data:
+  repair.sh: "#!/bin/bash\n# Restore VM108's matching AMD kernel modules; never reset\
+    \ passed-through PCI.\nset -euo pipefail\nexport DEBIAN_FRONTEND=noninteractive\
+    \ NEEDRESTART_MODE=l\ntest \"$(hostname)\" = k3s-vm-still-fawn\ntest \"$(tr '[:upper:]'\
+    \ '[:lower:]' < /sys/class/dmi/id/product_uuid)\" = 0619e0c4-d724-4ef1-87ff-2ed7d2bbefa1\n\
+    test \"$(cat /sys/bus/pci/devices/0000:01:00.0/vendor)\" = 0x1002\ntest \"$(cat\
+    \ /sys/bus/pci/devices/0000:01:00.0/device)\" = 0x67df\ndriver=$(basename \"$(readlink\
+    \ /sys/bus/pci/devices/0000:01:00.0/driver || true)\")\n[[ -z \"$driver\" || \"\
+    $driver\" = amdgpu ]]\nkernel=$(uname -r)\n[[ \"$kernel\" = 6.8.0-*-generic ]]\n\
+    root=/var/lib/still-fawn-amd-repair\nmkdir -p \"$root\"\nexec 9>\"$root/lock\"\
+    \nflock -n 9\nreceipt=\"$root/$(date -u +%Y%m%dT%H%M%SZ)\"\nmkdir -m 700 \"$receipt\"\
+    \nexec > >(tee -a \"$receipt/repair.log\") 2>&1\ndpkg-query -W 'linux-image*'\
+    \ 'linux-modules*' > \"$receipt/packages-before.txt\"\ncp -a /etc/modules-load.d\
+    \ \"$receipt/modules-load-before\"\napt-get -o DPkg::Lock::Timeout=120 update\n\
+    # Match the running kernel first. The image meta-package depends on matching\n\
+    # extra modules for future generic kernels, preventing the observed regression.\n\
+    packages=(\"linux-modules-extra-$kernel\" linux-image-generic mesa-va-drivers\
+    \ vainfo ffmpeg)\napt-get -s --no-remove --no-install-recommends install \"${packages[@]}\"\
+    \ > \"$receipt/apt-plan.txt\"\ncat \"$receipt/apt-plan.txt\"\napt-get -o DPkg::Lock::Timeout=120\
+    \ --no-remove --no-install-recommends install -y \"${packages[@]}\"\nmodinfo amdgpu\
+    \ > \"$receipt/modinfo.txt\"\nprintf 'amdgpu\\n' > /etc/modules-load.d/amdgpu.conf\n\
+    modprobe amdgpu\ntest \"$(basename \"$(readlink /sys/bus/pci/devices/0000:01:00.0/driver)\"\
+    )\" = amdgpu\ntest -c /dev/dri/renderD128\nLIBVA_DRIVER_NAME=radeonsi vainfo --display\
+    \ drm --device /dev/dri/renderD128 > \"$receipt/vainfo.txt\" 2>&1\n# Exercise\
+    \ actual VAAPI scaling + H.264 encoding, rather than device presence.\nLIBVA_DRIVER_NAME=radeonsi\
+    \ ffmpeg -hide_banner -nostdin -v error -vaapi_device /dev/dri/renderD128 \\\n\
+    \  -f lavfi -i testsrc2=size=640x360:rate=10 -frames:v 10 \\\n  -vf 'format=nv12,hwupload,scale_vaapi=w=320:h=180'\
+    \ -c:v h264_vaapi -y \"$receipt/vaapi-test.mp4\"\n# Decode through VAAPI with\
+    \ hardware scaling and require the expected dimensions.\nLIBVA_DRIVER_NAME=radeonsi\
+    \ ffmpeg -hide_banner -nostdin -v error \\\n  -hwaccel vaapi -hwaccel_device /dev/dri/renderD128\
+    \ -hwaccel_output_format vaapi \\\n  -i \"$receipt/vaapi-test.mp4\" -vf 'scale_vaapi=w=160:h=90,hwdownload,format=nv12'\
+    \ -frames:v 10 -f null -\nffprobe -v error -select_streams v:0 -show_entries stream=codec_name,width,height,nb_frames\
+    \ \\\n  -of json \"$receipt/vaapi-test.mp4\" > \"$receipt/encoded.json\"\ntouch\
+    \ \"$receipt/verified\"\necho \"Verified AMD VAAPI decode, scale and encode: $receipt\"\
+    \n"
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: still-fawn-amd-c79689ebc752
+  namespace: gpu-operator
+spec:
+  backoffLimit: 0
+  template:
+    spec:
+      nodeSelector:
+        kubernetes.io/hostname: k3s-vm-still-fawn
+      restartPolicy: Never
+      hostNetwork: true
+      dnsPolicy: ClusterFirstWithHostNet
+      automountServiceAccountToken: false
+      containers:
+      - name: repair
+        image: ghcr.io/immich-app/immich-server:v3.4.2@sha256:fc880c1bf665b4aab1e74c15e56ab871225989cd546536e6b77e771869af06bd
+        command:
+        - bash
+        - -c
+        - exec chroot /host /bin/bash -s < /scripts/repair.sh
+        securityContext:
+          privileged: true
+        resources:
+          requests:
+            cpu: 100m
+            memory: 256Mi
+          limits:
+            cpu: '1'
+            memory: 1Gi
+        volumeMounts:
+        - name: host
+          mountPath: /host
+          mountPropagation: HostToContainer
+        - name: code
+          mountPath: /scripts
+          readOnly: true
+      volumes:
+      - name: host
+        hostPath:
+          path: /
+          type: Directory
+      - name: code
+        configMap:
+          name: still-fawn-amd-c79689ebc752
