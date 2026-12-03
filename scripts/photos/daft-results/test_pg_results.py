@@ -8,7 +8,7 @@ import unittest
 from unittest.mock import patch
 
 import psycopg
-from pg_results import configure_from_server, connection, native_frames, prepare, publish
+from pg_results import connection, native_frames, prepare, publish
 
 PG=Path(os.environ.get('POSTGRES_BIN','/opt/homebrew/opt/postgresql@16/bin'))
 
@@ -33,15 +33,7 @@ class PostgresFrames(unittest.TestCase):
         cls.folder.cleanup()
 
     def test_real_connector_replay_and_read_only_native_views(self):
-        supplied=os.urandom(16).hex()+':\\'
-        (self.root/'pg_service.conf').write_text('[photo_pipeline]\nhost=127.0.0.1\nport='+str(self.port)+'\ndbname=postgres\nuser=postgres\n')
-        escaped=supplied.replace('\\','\\\\').replace(':','\\:')
-        (self.root/'pgpass').write_text('*:*:*:*:'+escaped+'\n')
-        class Files:
-            def open(inner,path,mode):return (self.root/Path(path).name).open(mode)
-        configure_from_server(Files())
-        self.assertEqual(os.environ['PGPASSWORD'],supplied)
-        self.assertNotIn('PGSERVICEFILE',os.environ)
+        with psycopg.connect(connection()) as db:db.execute('CREATE SCHEMA household_video_daft')
         prepare()
         receipt={'asset':'test-asset','source_version':'version-1','profile':'profile-1','backend':'cuda-nvdec',
             'executor':'test-fixture','geometry':{},'source_sha256':'source','code_sha256':{},'hardware_decode':True,
@@ -56,8 +48,20 @@ class PostgresFrames(unittest.TestCase):
             db.execute('CREATE SCHEMA household_video_index')
             db.execute("CREATE VIEW household_video_index.partitions AS SELECT 'test-asset'::text asset, 'version-1'::text source_version")
             db.execute("CREATE VIEW household_video_index.frames AS SELECT 'test-asset'::text asset,'sample'::text sample,20::bigint pts,'1/600'::text time_base,'/accepted/20.jpg'::text frame_path,'accepted-digest'::text frame_digest")
+            db.execute('CREATE VIEW household_video_index.observations AS SELECT 1 AS observation')
+            db.execute('CREATE TABLE household_video_index.private_data (value text)')
+        supplied=os.urandom(16).hex()
+        subprocess.run(['/bin/bash',str(Path(__file__).with_name('bootstrap_pg.sh'))],check=True,
+            env={**os.environ,'PATH':str(PG)+':'+os.environ['PATH'],'DAFT_PASSWORD':supplied},stdout=subprocess.DEVNULL)
+        os.environ.update(PGUSER='household_video_daft',PGPASSWORD=supplied)
+        prepare()
         self.assertEqual(native_frames('test-asset','version-1')[0]['frame_digest'],'accepted-digest')
         self.assertEqual(native_frames('test-asset','other-version'),[])
+        receipt['frames'][0]['sha256']='frame-digest'
+        self.assertEqual(publish(receipt,{'sha256':'role-receipt','committed':'/test-custody/receipt.json'})['verified_frames'],1)
+        with psycopg.connect(connection()) as db:
+            with self.assertRaises(psycopg.errors.InsufficientPrivilege):
+                db.execute('SELECT * FROM household_video_index.private_data')
         with psycopg.connect(connection(True)) as db:
             with self.assertRaises(psycopg.errors.ReadOnlySqlTransaction):
                 db.execute('DELETE FROM household_video_daft.frames')

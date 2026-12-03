@@ -32,7 +32,7 @@ def main() -> None:
             "resources": ["chart.yaml"], "namespace": "claudecodeui",
             "patches": release["spec"]["postRenderers"][0]["kustomize"]["patches"]}))
         rendered = subprocess.check_output(["kubectl", "kustomize", str(directory)], text=True)
-    resources = list(yaml.safe_load_all(rendered)) + [doc for doc in documents if doc["kind"] == "Deployment"]
+    resources = list(yaml.safe_load_all(rendered)) + [doc for doc in documents if doc["kind"] in ('Deployment','Job')]
     job = next(doc for doc in resources if doc["kind"] == "Job")
     assert job['metadata']['name'].startswith('household-video-daft-job-'), 'immutable_job_requires_revision_name'
     job_env = {item['name']: item.get('value') for item in job['spec']['template']['spec']['containers'][0]['env']}
@@ -48,11 +48,25 @@ def main() -> None:
             assert {mount["name"] for mount in container.get("volumeMounts", [])} <= volumes
         if resource["kind"] == "Deployment" and resource['metadata']['name']!='household-video-daft-video-driver':
             assert "credentials" not in volumes, "worker_received_host_credentials"
-        assert pod.get('imagePullSecrets')==[{'name':'ghcr-credentials'}], 'registry_pull_auth_missing'
+        if any(c['image'].startswith('ghcr.io/') for c in pod['containers']):
+            assert pod.get('imagePullSecrets')==[{'name':'ghcr-credentials'}], 'registry_pull_auth_missing'
     target = HERE / "private/kubernetes-rendered.yaml"
     target.write_text(rendered)
     if args.server:
         env = {**os.environ, "KUBECONFIG": str(Path.home() / "kubeconfig")}
+        command=['kubectl']+(['--server',args.api_server] if args.api_server else [])
+        inventory=subprocess.check_output(command+['--request-timeout=15s','get','secrets','-A','--no-headers',
+            '-o','custom-columns=NS:.metadata.namespace,NAME:.metadata.name'],env=env,text=True,timeout=20)
+        secrets={tuple(line.split()) for line in inventory.splitlines()}
+        for path in DEST.glob('pg-*.sops.yaml'):
+            secret=yaml.safe_load(path.read_text());secrets.add((secret['metadata']['namespace'],secret['metadata']['name']))
+        for resource in resources:
+            if resource['kind'] not in ('Deployment','Job'):continue
+            namespace=resource['metadata']['namespace'];pod=resource['spec']['template']['spec']
+            for container in pod['containers']:
+                for entry in container.get('env',[]):
+                    name=entry.get('valueFrom',{}).get('secretKeyRef',{}).get('name')
+                    if name:assert (namespace,name) in secrets, 'secret_not_in_workload_namespace:'+namespace+'/'+name
         # Revision-named Jobs are created only when their bundle changes.
         # This creation dry-run checks schema, not live Helm upgrade behavior.
         validation = list(yaml.safe_load_all(rendered))
@@ -61,8 +75,8 @@ def main() -> None:
             document["metadata"]["name"] += "-validation"
         check = HERE / "private/kubernetes-validation.yaml"
         check.write_text(yaml.safe_dump_all(validation, sort_keys=False))
-        subprocess.run(["kubectl"]+(['--server',args.api_server] if args.api_server else [])+["--request-timeout=20s", "create", "--dry-run=server",
-                        "-n", "claudecodeui", "-f", str(check)], check=True, env=env, timeout=60)
+        subprocess.run(command+["--request-timeout=20s", "create", "--dry-run=server",
+                        "-f", str(check)], check=True, env=env, timeout=60)
     print(f"Validated {len(resources)} rendered resources: {target}")
 
 

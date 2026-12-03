@@ -58,7 +58,8 @@ def main() -> None:
     values['job']['env']=env+[
         {'name':'PGHOST','value':'postgres-postgresql.database.svc.cluster.local'},
         {'name':'PGDATABASE','value':'photo_enrichment'},
-        {'name':'PGUSER','value':'postgres'},
+        {'name':'PGUSER','value':'household_video_daft'},
+        {'name':'PGPASSWORD','valueFrom':{'secretKeyRef':{'name':'household-video-daft-pg','key':'password'}}},
     ]
     driver_env=values['job']['env']+[
         {'name':'RAY_ADDRESS','value':'ray://household-video-daft-head.claudecodeui.svc.cluster.local:10001'}]
@@ -134,11 +135,30 @@ def main() -> None:
                     'resources':{'requests':{'cpu':'250m','memory':'1Gi'},'limits':{'memory':'4Gi'}},
                     'volumeMounts':[{'name':name,'mountPath':'/'+name,'readOnly':True} for name in ('bundle','credentials','hostkeys')]}],
                 'volumes':volumes}}}})
+    bootstrap=(HERE/'bootstrap_pg.sh').read_bytes()
+    shutil.copyfile(HERE/'bootstrap_pg.sh',DEST/'bootstrap_pg.sh')
+    pg_pin=hashlib.sha256(bootstrap+(DEST/'pg-database.sops.yaml').read_bytes()+
+                         (DEST/'pg-claudecodeui.sops.yaml').read_bytes()).hexdigest()[:12]
+    pg_bundle='household-video-daft-pg-'+pg_pin
+    resources.append({'apiVersion':'batch/v1','kind':'Job',
+        'metadata':{'name':pg_bundle,'namespace':'database'},
+        'spec':{'backoffLimit':6,'template':{'spec':{'restartPolicy':'OnFailure','automountServiceAccountToken':False,
+            'nodeSelector':{'kubernetes.io/hostname':'k3s-vm-pumped-piglet-gpu'},
+            'containers':[{'name':'bootstrap','image':'docker.io/timescale/timescaledb-ha@sha256:6a6dad769b4a37e251648eecfd3c7b3b762d130f987402e09604e6e3107617a1',
+                'command':['/bin/bash','/bundle/bootstrap_pg.sh'],
+                'env':[{'name':'PGHOST','value':'postgres-postgresql.database.svc.cluster.local'},
+                       {'name':'PGDATABASE','value':'photo_enrichment'},{'name':'PGUSER','value':'postgres'},
+                       {'name':'PGPASSWORD','valueFrom':{'secretKeyRef':{'name':'postgres-credentials','key':'postgres-password'}}},
+                       {'name':'DAFT_PASSWORD','valueFrom':{'secretKeyRef':{'name':'household-video-daft-pg','key':'password'}}}],
+                'resources':{'requests':{'cpu':'10m','memory':'64Mi'},'limits':{'cpu':'250m','memory':'256Mi'}},
+                'volumeMounts':[{'name':'bundle','mountPath':'/bundle','readOnly':True}]}],
+            'volumes':[{'name':'bundle','configMap':{'name':pg_bundle}}]}}}})
     (DEST / "resources.yaml").write_text(yaml.safe_dump_all(resources, sort_keys=False))
     (DEST / "kustomization.yaml").write_text(yaml.safe_dump({
         "apiVersion": "kustomize.config.k8s.io/v1beta1", "kind": "Kustomization",
-        "resources": ["resources.yaml"], "configMapGenerator": [{"name": bundle,
-        "namespace": "claudecodeui", "files": files, "options": {"disableNameSuffixHash": True}}]}, sort_keys=False))
+        "resources": ["resources.yaml",'pg-database.sops.yaml','pg-claudecodeui.sops.yaml'], "configMapGenerator": [{"name": bundle,
+        "namespace": "claudecodeui", "files": files, "options": {"disableNameSuffixHash": True}},
+        {'name':pg_bundle,'namespace':'database','files':['bootstrap_pg.sh'],'options':{'disableNameSuffixHash':True}}]}, sort_keys=False))
     private = HERE / "private"
     (private / "kubernetes-values.yaml").write_text(yaml.safe_dump(values, sort_keys=False))
     print(DEST)
