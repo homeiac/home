@@ -32,6 +32,8 @@ spec:
     monitoring:
       enabled: false
     head:
+      nodeSelector:
+        kubernetes.io/hostname: k3s-vm-pve
       env: &id001
       - name: OTEL_EXPORTER_OTLP_METRICS_ENDPOINT
         value: http://photo-otel.monitoring.svc.cluster.local:4318/v1/metrics
