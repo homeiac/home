@@ -916,10 +916,21 @@ def top(panel, row, series, works, template):
     for trend in trends:
         trend['fieldConfig']['defaults']['custom'].update(drawStyle='line',lineWidth=2,fillOpacity=8,showPoints='never')
         for target in trend['targets']:target.update(instant=False,range=True)
-    operators = operator_table(panel, works, y=table_y+16)
+    phase_scope='{job="proxmox-node-exporter",instance="pumped-piglet"}'
+    phase_current=fresh('max(household_video_index_phase_observed_timestamp_seconds'+phase_scope+')',90)
+    phase_rate='sum by(phase)(rate(household_video_index_phase_seconds_total'+phase_scope+'[5m]))'
+    phase_count='sum(rate(household_video_index_attempts_total'+phase_scope+'[5m]))'
+    phase_chart=chart(series,9126,"Indexing bottleneck · seconds per entry",
+        [(phase_rate+' / scalar('+phase_count+') and on() ('+phase_count+' > 0) and on() ('+phase_current+')','{{phase}}')],
+        0,table_y+16,'s','Exclusive measured Piglet index phases per successfully indexed entry over five minutes. Includes hashing, revision verification, delta append, query and source access. Timers are native; absent observations remain gaps.',HOME+'?viewPanel=9126')
+    phase_chart['gridPos']['w']=24
+    phase_chart['fieldConfig']['defaults']['custom'].update(drawStyle='line',lineWidth=2,showPoints='never')
+    for target in phase_chart['targets']:target.update(instant=False,range=True)
+    trends.append(phase_chart)
+    operators = operator_table(panel, works, y=table_y+24)
     extra = result[9:] + [info, limits, share] + video_extra
     for item in extra:
-        item["gridPos"]["y"] += 22 + operators["gridPos"]["h"]
+        item["gridPos"]["y"] += 30 + operators["gridPos"]["h"]
     return result[:9] + trends + [operators] + extra
 
 

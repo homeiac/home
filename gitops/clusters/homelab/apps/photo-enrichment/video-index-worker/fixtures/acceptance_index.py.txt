@@ -1,0 +1,344 @@
+"""One native incremental index owner over independently accepted source outbox.
+
+The queue's revision head is authoritative. Immutable revision directories and an
+atomic current-directory symlink expose coherent SQLite files. Multi-file readers
+must call resolve_revision once; four independent legacy opens are not a snapshot.
+Normal work rehashes the derived DB, not every historical evidence manifest. An
+explicit audit or failed custody/scope check rebuilds from the full receipt.
+"""
+from contextlib import contextmanager, closing
+from pathlib import Path
+import argparse
+import fcntl
+import hashlib
+import json
+import os
+import signal
+import sqlite3
+import subprocess
+import time
+import uuid
+from .source_acceptance import encoded, digest, schema, validate_descriptor
+from .frame_producer import atomic
+from .projection_cache import checked_file, unchanged, copy_database, prepare
+from .temporal_queue import Queue
+from .temporal_index import build, query
+
+FILES=('temporal.sqlite3','indexed-receipt.json','query.json','projection-proof.json')
+
+
+def install(db):
+    schema(db)
+    db.execute('CREATE TABLE IF NOT EXISTS temporal_index_revisions(revision TEXT PRIMARY KEY, parent TEXT, directory TEXT NOT NULL, manifest_sha256 TEXT NOT NULL, event TEXT, created REAL NOT NULL)')
+    db.execute('CREATE TABLE IF NOT EXISTS temporal_index_retries(event TEXT PRIMARY KEY, attempts INTEGER NOT NULL, next_try REAL NOT NULL, reason TEXT NOT NULL)')
+    db.execute('CREATE TABLE IF NOT EXISTS temporal_index_holds(event TEXT PRIMARY KEY, reason TEXT NOT NULL, observed REAL NOT NULL)')
+    db.execute('CREATE TABLE IF NOT EXISTS temporal_index_head(singleton INTEGER PRIMARY KEY CHECK(singleton=1), revision TEXT NOT NULL)')
+
+
+def head(db):
+    row=db.execute('SELECT revision FROM temporal_index_head WHERE singleton=1').fetchone()
+    return row[0] if row else None
+
+
+@contextmanager
+def owner(root):
+    with (Path(root)/'index-owner.lock').open('a') as lock:
+        fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+        yield
+
+
+def resolve_revision(root):
+    """Resolve once, then open all needed files under this immutable directory."""
+    root=Path(root)
+    with closing(sqlite3.connect((root/'queue.sqlite3').as_uri()+'?mode=ro',uri=True)) as db:
+        row=db.execute('SELECT r.directory,r.manifest_sha256 FROM temporal_index_head h JOIN temporal_index_revisions r ON r.revision=h.revision WHERE h.singleton=1').fetchone()
+    if not row:raise ValueError('index_head_missing')
+    directory=Path(row[0])
+    if digest(directory/'revision.json')!=row[1]:raise ValueError('revision_manifest_custody')
+    return directory
+
+
+def expose(root,directory,*,bootstrap=False):
+    """Pointer switch is atomic; accepted native head is recoverable after crash."""
+    root=Path(root);directory=Path(directory)
+    link=root/('.projection-current-'+uuid.uuid4().hex)
+    link.symlink_to(directory,target_is_directory=True)
+    os.replace(link,root/'projection-current')
+    for name in FILES:
+        alias=root/name
+        expected='projection-current/'+name
+        if alias.is_symlink() and os.readlink(alias)==expected:continue
+        if not bootstrap:raise ValueError('legacy_writer_or_alias_changed')
+        # Bootstrap requires old writers drained. Existing old/new file bytes are
+        # equal at conversion; new generations only switch projection-current.
+        temp=root/('.'+name+'-alias-'+uuid.uuid4().hex)
+        temp.symlink_to(expected);os.replace(temp,alias)
+
+
+def verify_revision(root,revision):
+    with closing(sqlite3.connect((Path(root)/'queue.sqlite3').as_uri()+'?mode=ro',uri=True)) as db:
+        row=db.execute('SELECT directory,manifest_sha256 FROM temporal_index_revisions WHERE revision=?',(revision,)).fetchone()
+    if not row:raise ValueError('revision_unknown')
+    directory=Path(row[0]);pin,raw=checked_file(directory/'revision.json',raw=True)
+    if pin['sha256']!=row[1]:raise ValueError('revision_manifest_custody')
+    manifest=json.loads(raw);checks={str(directory/'revision.json'):pin}
+    if manifest['revision']!=revision:raise ValueError('revision_identity')
+    for name,sha in manifest['files'].items():
+        value,_=checked_file(directory/name)
+        if value['sha256']!=sha:raise ValueError('revision_file_custody')
+        checks[str(directory/name)]=value
+    proof=json.loads((directory/'projection-proof.json').read_bytes())
+    receipt=json.loads((directory/'indexed-receipt.json').read_bytes())
+    if proof['builder_sha256']!=digest(Path(__file__).with_name('temporal_index.py')):raise ValueError('index_builder_changed')
+    assets={x['asset'] for x in receipt['completed']}
+    if len(assets)!=len(receipt['completed']) or set(proof['entries'])!=assets:raise ValueError('revision_receipt_scope')
+    for suffix in ('-wal','-journal'):
+        sidecar=directory/('temporal.sqlite3'+suffix)
+        if sidecar.exists() and sidecar.stat().st_size:raise ValueError('revision_database_uncheckpointed')
+    with closing(sqlite3.connect((directory/'temporal.sqlite3').as_uri()+'?mode=ro',uri=True)) as db:
+        if {r[0] for r in db.execute('SELECT asset FROM partitions')}!=assets:raise ValueError('revision_database_scope')
+        if db.execute('PRAGMA quick_check').fetchone()!=('ok',):raise ValueError('revision_database_integrity')
+    return directory,receipt,proof,checks
+
+
+def seal(directory,revision,parent,event):
+    manifest={'schema':'native-index-revision-v1','revision':revision,'parent':parent,'event':event,
+              'files':{name:digest(directory/name) for name in FILES}}
+    atomic(directory/'revision.json',encoded(manifest))
+    # Files and directory entries must be durable before the native head commits.
+    for path in directory.iterdir():
+        if path.is_file():
+            with path.open('rb') as stream:os.fsync(stream.fileno())
+    fd=os.open(directory,os.O_RDONLY)
+    try:os.fsync(fd)
+    finally:os.close(fd)
+    return digest(directory/'revision.json')
+
+
+def bootstrap(root,*,builder=build,querier=query):
+    """Explicit initial migration: caller has drained every old index writer."""
+    root=Path(root);q=Queue(root/'queue.sqlite3')
+    with owner(root), (root/'publication.lock').open('a') as fence:
+        fcntl.flock(fence,fcntl.LOCK_EX|fcntl.LOCK_NB)
+        with q.transaction() as db:
+            install(db);existing=head(db)
+        if existing:
+            directory,_,_,_=verify_revision(root,existing);expose(root,directory,bootstrap=True);return existing
+        revision=uuid.uuid4().hex;directory=root/'index-revisions'/revision;directory.mkdir(parents=True,mode=0o700)
+        receipt=root/'indexed-receipt.json'
+        # Retain baseline scope, fully verify historical evidence once at migration.
+        value=json.loads(receipt.read_bytes()) if receipt.exists() else {'completed':[]}
+        def native_bindings(db):
+            bindings={}
+            for item in value['completed']:
+                bindings[item['asset']]=db.execute("SELECT j.source_version,j.evidence_manifest,s.profile,s.digest FROM jobs j JOIN temporal_stages s ON s.asset=j.asset AND s.source_version=j.source_version AND s.stage='joints' AND s.reference=j.evidence_manifest WHERE j.asset=? AND j.state='complete' AND j.evidence_manifest=? ORDER BY s.profile",(item['asset'],str(Path(item['manifest']).resolve()))).fetchall()
+            return bindings
+        # Reading native bindings does not hold the queue's writer lock. Content
+        # hashing and projection preparation happen after this snapshot closes.
+        with closing(sqlite3.connect(q.path.as_uri()+'?mode=ro',uri=True)) as db:
+            db.execute('BEGIN');initial_bindings=native_bindings(db)
+        atomic(directory/'indexed-receipt.json',encoded(value))
+        prepared=prepare(directory/'indexed-receipt.json',directory/'temporal.sqlite3',root,builder)
+        for item in value['completed']:
+            expected=prepared['proof']['entries'][item['asset']]['manifest_sha256']
+            if not any(row[3]==expected for row in initial_bindings[item['asset']]):raise ValueError('bootstrap_native_scope')
+        atomic(directory/'projection-proof.json',encoded(prepared['proof']))
+        atomic(directory/'query.json',encoded(querier(directory/'temporal.sqlite3',1.5)))
+        sha=seal(directory,revision,None,None)
+        with q.transaction() as db:
+            if head(db) is not None:raise ValueError('bootstrap_head_race')
+            if native_bindings(db)!=initial_bindings:raise ValueError('bootstrap_native_changed')
+            db.execute('INSERT INTO temporal_index_revisions VALUES(?,?,?,?,?,?)',(revision,None,str(directory),sha,None,time.time()))
+            db.execute('INSERT INTO temporal_index_head VALUES(1,?)',(revision,))
+        expose(root,directory,bootstrap=True)
+        return revision
+
+
+def native_event(db,event):
+    row=db.execute('''SELECT o.asset,o.source_version,o.profile,o.attempt,o.output_sha256,o.descriptor,o.descriptor_sha256,o.accepted_at,
+        j.state,j.source_version,j.evidence_manifest,c.attempt,c.state,a.state,a.cleanup_json,s.reference,s.digest
+        FROM temporal_index_outbox o JOIN jobs j ON j.asset=o.asset
+        JOIN temporal_claims c ON c.asset=o.asset JOIN temporal_attempts a ON a.attempt=o.attempt
+        JOIN temporal_stages s ON s.asset=o.asset AND s.source_version=o.source_version AND s.stage='joints' AND s.profile=o.profile
+        WHERE o.event=?''',(event,)).fetchone()
+    if not row:raise ValueError('index_native_event_missing')
+    asset,version,profile,attempt,sha,path,pin,accepted= row[:8]
+    if row[8:14] != ('complete',version,row[10],attempt,'completed','released') or row[10]!=row[15] or sha!=row[16]:raise ValueError('index_native_event_fence')
+    cleanup=json.loads(row[14] or '{}')
+    if cleanup.get('all_reaped') is not True or cleanup.get('remaining_pids')!=[]:raise ValueError('index_cleanup_unverified')
+    return row[:8]
+
+
+def audit_historical(root,receipt,proof):
+    """Explicit revalidation preserves the accepted historical content identity."""
+    entries=proof['entries'];checks={}
+    if {x['asset'] for x in receipt['completed']}!=set(entries):raise ValueError('audit_scope')
+    q=Queue(Path(root)/'queue.sqlite3')
+    for item in receipt['completed']:
+        row=entries[item['asset']]
+        if row['item']!=item:raise ValueError('audit_item_binding')
+        for key in ('manifest','actions'):
+            value,_=checked_file(item[key])
+            if value['sha256']!=row[key+'_sha256']:raise ValueError('historical_content_changed')
+            checks[item[key]]=value
+        with q.transaction() as db:
+            native=db.execute("SELECT s.digest FROM jobs j JOIN temporal_stages s ON s.asset=j.asset AND s.source_version=j.source_version AND s.stage='joints' AND s.reference=j.evidence_manifest WHERE j.asset=? AND j.state='complete' AND j.evidence_manifest=?",(item['asset'],str(Path(item['manifest']).resolve()))).fetchall()
+        if (row['manifest_sha256'],) not in native:raise ValueError('historical_native_binding')
+    return checks
+
+
+def append_delta(previous,target,delta,asset):
+    copy_database(previous,target)
+    with closing(sqlite3.connect(target)) as db:
+        db.execute('ATTACH DATABASE ? AS incoming',(str(delta),))
+        for table in ('partitions','provenance','observations'):
+            columns=[r[1] for r in db.execute('PRAGMA main.table_info('+table+')')]
+            if columns!=[r[1] for r in db.execute('PRAGMA incoming.table_info('+table+')')]:raise ValueError('delta_schema_mismatch')
+            if {r[0] for r in db.execute('SELECT DISTINCT asset FROM incoming.'+table)}- {asset}:raise ValueError('delta_scope')
+            if db.execute('SELECT 1 FROM main.'+table+' WHERE asset=?',(asset,)).fetchone():raise ValueError('index_partition_conflict')
+            names=','.join('"'+c+'"' for c in columns)
+            db.execute('INSERT INTO main.'+table+'('+names+') SELECT '+names+' FROM incoming.'+table)
+        db.commit()
+
+
+def apply_one(root,current_version,*,builder=build,querier=query,after_head=lambda:None,audit=False,check=lambda:None):
+    """Caller holds sole owner lock. Consume an available released event immediately."""
+    root=Path(root);q=Queue(root/'queue.sqlite3')
+    with closing(sqlite3.connect(q.path.as_uri()+'?mode=ro',uri=True)) as db:
+        parent=head(db)
+        rows=db.execute("SELECT o.event FROM temporal_index_outbox o LEFT JOIN temporal_index_retries r ON r.event=o.event WHERE o.state='pending' AND (r.next_try IS NULL OR r.next_try<=?) ORDER BY o.accepted_at,o.event",(time.time(),)).fetchall()
+        work=None
+        for (event,) in rows:
+            try:work=(event,native_event(db,event));break
+            except ValueError:continue  # unreaped/obsolete sources do not block unrelated work
+    if parent is None:raise ValueError('explicit_bootstrap_required')
+    # Repair commit-before-pointer crashes even when there is no new work.
+    directory=resolve_revision(root);expose(root,directory)
+    if work is None:return None
+    event,row=work;asset,version,profile,attempt,output,path,pin,accepted=row
+    phase='source'
+    try:
+        d,actual,checks=validate_descriptor(path)
+        if actual!=pin or d['event']!=event or d['files'][str(Path(d['item']['manifest']).resolve())]!=output:raise ValueError('index_descriptor_binding')
+        if current_version(asset)!=version:raise ValueError('index_current_access')
+        revision=uuid.uuid4().hex;target=root/'index-revisions'/revision;target.mkdir(mode=0o700,parents=True)
+        fallback=False;phase='revision'
+        try:base,receipt,proof,basechecks=verify_revision(root,parent)
+        except (ValueError,OSError,KeyError,sqlite3.Error):
+            # Receipt/proof custody must still be valid to reconstruct the exact scope;
+            # a corrupted head manifest is never used as an authority substitute.
+            base=resolve_revision(root)
+            with q.transaction() as db:
+                pinned=db.execute('SELECT manifest_sha256 FROM temporal_index_revisions WHERE revision=?',(parent,)).fetchone()[0]
+            if digest(base/'revision.json')!=pinned:raise ValueError('fallback_scope_custody')
+            m=json.loads((base/'revision.json').read_bytes())
+            if digest(base/'indexed-receipt.json')!=m['files']['indexed-receipt.json']:raise ValueError('fallback_receipt_custody')
+            if digest(base/'projection-proof.json')!=m['files']['projection-proof.json']:raise ValueError('fallback_proof_custody')
+            receipt=json.loads((base/'indexed-receipt.json').read_bytes());proof=json.loads((base/'projection-proof.json').read_bytes());basechecks={};fallback=True
+        fallback=fallback or d['builder_sha256']!=digest(Path(__file__).with_name('temporal_index.py'))
+        if fallback or audit:basechecks.update(audit_historical(root,receipt,proof))
+        phase='source'
+        item=dict(d['item'],access_observed=accepted)
+        if any(x['asset']==asset for x in receipt['completed']):raise ValueError('index_existing_asset_conflict')
+        receipt={**receipt,'completed':[*receipt['completed'],item],'created':time.time()}
+        atomic(target/'indexed-receipt.json',encoded(receipt))
+        if fallback or audit:
+            phase='revision'
+            prepared=prepare(target/'indexed-receipt.json',target/'temporal.sqlite3',target/'absent-prior',builder)
+            newproof=prepared['proof'];mode='full_verified_rebuild'
+        else:
+            append_delta(base/'temporal.sqlite3',target/'temporal.sqlite3',d['delta'],asset)
+            entries={**proof['entries'],asset:{'item':item,'manifest_sha256':d['files'][str(Path(item['manifest']).resolve())],'actions_sha256':d['files'][str(Path(item['actions']).resolve())]}}
+            newproof={'schema':'temporal-projection-cache-v1','builder_sha256':proof['builder_sha256'],
+                      'database_sha256':digest(target/'temporal.sqlite3'),'receipt_sha256':digest(target/'indexed-receipt.json'),'entries':entries}
+            mode='new_partition_from_native_accepted_delta'
+        atomic(target/'projection-proof.json',encoded(newproof))
+        atomic(target/'query.json',encoded(querier(target/'temporal.sqlite3',1.5)))
+        sha=seal(target,revision,parent,event)
+        for p,v in {**checks,**basechecks}.items():unchanged(p,v['identity'])
+        if current_version(asset)!=version:raise ValueError('index_return_access')
+        phase='revision'
+        # Only the final native revision CAS/pointer transition holds the global fence.
+        from .publication_lock import publication_turn
+        with publication_turn(root,check):
+            check()
+            phase='source'
+            if current_version(asset)!=version:raise ValueError('index_fenced_access')
+            phase='revision'
+            with q.transaction() as db:
+                if head(db)!=parent:raise ValueError('index_revision_changed')
+                if native_event(db,event)!=row:raise ValueError('index_native_changed')
+                db.execute('INSERT INTO temporal_index_revisions VALUES(?,?,?,?,?,?)',(revision,parent,str(target),sha,event,time.time()))
+                db.execute('UPDATE temporal_index_head SET revision=? WHERE singleton=1',(revision,))
+                db.execute("UPDATE temporal_index_outbox SET state='indexed',revision=? WHERE event=?",(revision,event))
+                db.execute('DELETE FROM temporal_index_retries WHERE event=?',(event,))
+            after_head()
+            expose(root,target)
+        return {'event':event,'revision':revision,'mode':mode,'accepted_at':accepted,'indexed_at':time.time()}
+    except Exception as exc:
+        if phase=='source':exc.index_event=event
+        raise
+
+
+def isolate_event_failure(root,exc):
+    """Retry transient authority/SQLite contention per source; keep peers eligible."""
+    event=getattr(exc,'index_event',None)
+    if not event:return False
+    transient=isinstance(exc,(TimeoutError,ConnectionError,subprocess.TimeoutExpired,subprocess.CalledProcessError))
+    if isinstance(exc,sqlite3.OperationalError):
+        code=getattr(exc,'sqlite_errorcode',None)
+        transient=code is not None and code&255 in (sqlite3.SQLITE_BUSY,sqlite3.SQLITE_LOCKED)
+    permanent=isinstance(exc,(ValueError,KeyError,TypeError,FileNotFoundError,PermissionError))
+    if not transient and not permanent:return False
+    with Queue(Path(root)/'queue.sqlite3').transaction() as db:
+        install(db)
+        if transient:
+            row=db.execute('SELECT attempts FROM temporal_index_retries WHERE event=?',(event,)).fetchone()
+            attempt=(row[0] if row else 0)+1
+            delay=(1,3,10,30,60)[min(attempt-1,4)]
+            db.execute('INSERT OR REPLACE INTO temporal_index_retries VALUES(?,?,?,?)',(event,attempt,time.time()+delay,type(exc).__name__+':'+str(exc)))
+        else:
+            db.execute("UPDATE temporal_index_outbox SET state='held' WHERE event=? AND state='pending'",(event,))
+            db.execute('INSERT OR REPLACE INTO temporal_index_holds VALUES(?,?,?)',(event,type(exc).__name__+':'+str(exc),time.time()))
+    return True
+
+
+def run(cfg,*,once=False,current_version=None):
+    from .consumer_publication import native_authority
+    from .consumer_controls import policy_active
+    root=Path(cfg['runtime']);stopped=False
+    inventory={x['asset']:x for x in json.loads(Path(cfg['inventory']).read_bytes())['items']}
+    def version(asset):
+        row=inventory[asset]
+        job={'asset':asset,'owner':row['owner'],'native':row}
+        return native_authority(cfg,job)(asset)
+    def stop(*_):
+        nonlocal stopped
+        stopped=True
+    signal.signal(signal.SIGTERM,stop);signal.signal(signal.SIGINT,stop)
+    def check():
+        if stopped or not policy_active(cfg['policy']):raise InterruptedError('index_owner_stopped')
+    with owner(root):
+        while not stopped:
+            if not policy_active(cfg['policy']):break
+            try:
+                result=apply_one(root,current_version or version,check=check)
+                atomic(root/'index-owner-progress.json',encoded({'observed':time.time(),'pid':os.getpid(),'state':'indexed' if result else 'idle','result':result}))
+            except Exception as exc:
+                isolated=isolate_event_failure(root,exc)
+                atomic(root/'index-owner-progress.json',encoded({'observed':time.time(),'pid':os.getpid(),'state':'held','reason':type(exc).__name__+':'+str(exc)}))
+                if once:raise
+                if not isolated:time.sleep(1)
+                continue
+            if once:break
+            if result is None:time.sleep(.2)
+
+
+def main():
+    parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--config',type=Path,required=True)
+    parser.add_argument('--once',action='store_true');parser.add_argument('--bootstrap-after-writers-drained',action='store_true')
+    args=parser.parse_args();cfg=json.loads(args.config.read_bytes())
+    if args.bootstrap_after_writers_drained:bootstrap(Path(cfg['runtime']))
+    else:run(cfg,once=args.once)
+
+if __name__=='__main__':main()

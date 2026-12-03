@@ -9,3 +9,4 @@ configMapGenerator:
       - indexer.py
       - install.py
       - selection_patch.py
+      - performance_patch.py

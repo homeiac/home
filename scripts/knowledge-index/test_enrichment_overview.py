@@ -125,11 +125,11 @@ class OverviewTest(unittest.TestCase):
         self.assertEqual(self.all[9130]["type"], "table")
         table = self.all[9130]["gridPos"]
         self.assertEqual(table["w"], 24)
-        self.assertEqual(table["y"], max(c["gridPos"]["y"] + c["gridPos"]["h"] for c in charts)+16)
+        self.assertEqual(table["y"], max(c["gridPos"]["y"] + c["gridPos"]["h"] for c in charts)+24)
         self.assertGreaterEqual(self.all[9107]["gridPos"]["y"], table["y"] + table["h"])
 
     def test_video_trends_use_range_queries_and_preserve_missing_samples(self):
-        for ident in (9122,9123,9124,9125):
+        for ident in (9122,9123,9124,9125,9126):
             p=self.all[ident]
             self.assertEqual(p['type'],'timeseries')
             self.assertEqual(p['fieldConfig']['defaults']['custom']['drawStyle'],'line')
