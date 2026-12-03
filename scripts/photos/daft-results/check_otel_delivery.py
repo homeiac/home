@@ -23,6 +23,7 @@ if __name__=='__main__':
   p=subprocess.run(command+args,env=env,text=True,capture_output=True,timeout=15)
   return {'exit':p.returncode,'stdout':p.stdout,'stderr':p.stderr}
  result={
+  'deployment':read(['-n','monitoring','get','deployment','photo-otel','-o','json']),
   'endpoints':read(['-n','monitoring','get','endpointslice','-l','kubernetes.io/service-name=photo-otel','-o','json']),
   'pods':read(['-n','monitoring','get','pods','-l','app=photo-otel','-o','json']),
   }
