@@ -3,11 +3,12 @@ import json
 from pathlib import Path
 import sys
 import subprocess
+import argparse
 import uuid
 from start_handoff import remote
 
 READ=r'''import hashlib,json,pathlib,sqlite3,subprocess,sys,time
-asset=json.load(sys.stdin)['asset'];state=pathlib.Path('/var/lib/household-video/coordinator-v1')
+packet=json.load(sys.stdin);asset=packet['asset'];state=pathlib.Path('/var/lib/household-video/coordinator-v1')
 runtime=pathlib.Path(json.loads((state/'relocation/source-closed.json').read_bytes())['runtime'])
 with sqlite3.connect((runtime/'queue.sqlite3').as_uri()+'?mode=ro',uri=True) as db:
  job=db.execute('SELECT state,source_version,evidence_manifest FROM jobs WHERE asset=?',(asset,)).fetchone()
@@ -32,11 +33,21 @@ if job is not None and projection['partitions']:
 result={'observed':time.time(),'asset':asset,'canonical':{'state':job[0],'source_version':job[1],'manifest':job[2]} if job else None,
  'native_outbox':dict(outbox),'pg_partitions':len(projection['partitions']),'pg_observations':projection['observations'],
  'verified_pg_frames':frames}
+if packet.get('require_complete'):
+ if job is None or job[0]!='complete' or len(projection['partitions'])!=1:raise ValueError('native_video_not_complete_and_indexed')
+ directory=pathlib.Path('/var/lib/household-video-daft/verification');directory.mkdir(mode=0o700,parents=True,exist_ok=True)
+ target=directory/('native-'+asset+'-'+str(time.time_ns())+'.json');target.write_text(json.dumps(result,sort_keys=True))
+ result['verification_receipt']=str(target)
 print(json.dumps(result))'''
 
-if __name__=='__main__':
-    asset=str(uuid.UUID(sys.argv[1]))
-    try:result=remote('pumped-piglet',READ,{'asset':asset})
-    except subprocess.CalledProcessError as error:raise SystemExit(error.stderr) from None
+def verify(asset,require_complete=False):
+    """Verify this exact asset and retain a successful strict proof on Piglet."""
+    asset=str(uuid.UUID(asset))
+    try:result=remote('pumped-piglet',READ,{'asset':asset,'require_complete':require_complete})
+    except subprocess.CalledProcessError as error:raise RuntimeError(asset+': '+error.stderr[-2000:]) from None
     Path('/private/tmp/video-asset-'+asset+'.json').write_text(json.dumps(result,indent=2))
-    print(json.dumps(result))
+    return result
+
+if __name__=='__main__':
+    parser=argparse.ArgumentParser();parser.add_argument('asset');parser.add_argument('--require-complete',action='store_true')
+    args=parser.parse_args();print(json.dumps(verify(args.asset,args.require_complete)))

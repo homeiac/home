@@ -3,7 +3,7 @@ import copy
 import json
 import sqlite3
 import unittest
-from recover_legacy_claims import release_exact,validate_binding,BACKEND
+from recover_legacy_claims import release_exact,validate_binding,validate_identity,validate_current_failure,BACKEND,BACKENDS
 
 class LegacyTests(unittest.TestCase):
     def setUp(self):
@@ -38,5 +38,17 @@ class LegacyTests(unittest.TestCase):
         validate_binding(request,identity,failure,'pin')
         for changed in ({**failure,'request_sha256':'other'}, {**failure,'runtime_phase':{'phase':'actual_video_exited','exit':0}}, {**failure,'return_collected':True}, {**failure,'after':{'MainPID':'100','ActiveState':'active'}}):
             with self.assertRaises(ValueError):validate_binding(request,identity,changed,'pin')
+
+    def test_each_selected_legacy_backend_needs_matching_identity_and_fresh_failure(self):
+        run='b'*32
+        identity={'run_id':run,'request_sha256':'pin','root':'/var/tmp/evidence-job-'+run,'unit':'evidence-job-'+run}
+        cleanup={**self.proof,'run_id':run,'request_sha256':'pin','runtime':{'phase':'actual_video_exited','exit':1}}
+        for backend in BACKENDS:
+            validate_identity({'schema':'household-temporal-remote-v1','backend':backend},identity,'pin',backend)
+            validate_current_failure(cleanup,identity,'pin')
+        for changes in ({'run_id':'c'*32},{'request_sha256':'other'},{'remaining_pids':[42]},{'return_absent':False},{'runtime':{'phase':'actual_video_exited','exit':0}}):
+            with self.assertRaises(ValueError):validate_current_failure({**cleanup,**changes},identity,'pin')
+        with self.assertRaises(ValueError):validate_identity({'schema':'household-temporal-remote-v1','backend':BACKENDS[1]},identity,'pin',BACKEND)
+        with self.assertRaises(ValueError):validate_identity({'schema':'household-temporal-remote-v1','backend':'other'},identity,'pin','other')
 
 if __name__=='__main__':unittest.main()
