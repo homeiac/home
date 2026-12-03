@@ -26,6 +26,9 @@ def main():
         'env_vars':{k:v for k,v in os.environ.items() if (k.startswith('OTEL_') and k!='OTEL_RESOURCE_ATTRIBUTES') or k=='DO_NOT_TRACK'}})
     daft.set_runner_ray();decoder=GpuVideoFrames()
     while True:
+        # Fail the driver when its Ray epoch disappears. Kubernetes recreates
+        # the client/runner; retaining a dead actor handle cannot make progress.
+        ray.nodes()
         client=paramiko.SSHClient();client.load_host_keys('/hostkeys/known_hosts')
         client.connect('pumped-piglet.maas',username='root',key_filename='/credentials/id_ed25519',
                        allow_agent=False,look_for_keys=False,timeout=20,banner_timeout=20,auth_timeout=20)
@@ -104,6 +107,8 @@ def main():
                     detail=re.sub(r'postgres(?:ql)?://[^\s\"\'<>]+','<database connection>',detail)
                     failures.append({'asset':spec['asset'],'stage':stage,'reason':type(error).__name__,'detail':detail[-4000:]})
                     print(json.dumps({'state':'source_retry',**failures[-1]}),flush=True)
+                    if isinstance(error,(ray.exceptions.ActorDiedError,ray.exceptions.RaySystemError,ConnectionError)):
+                        raise SystemExit('ray_execution_lost_restart_required') from None
             print(json.dumps({'state':'scan_complete','videos':len(packet['videos']),'fresh':completed,'reused':reused,'failures':failures}),flush=True)
         time.sleep(120)
 
