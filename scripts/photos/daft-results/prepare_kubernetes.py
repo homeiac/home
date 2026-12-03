@@ -61,7 +61,7 @@ def main() -> None:
          "spec": {"interval": "10m", "timeout": "15m",
                   "chartRef": {"kind": "OCIRepository", "name": "daft-quickstart"},
                   "install": {"disableWaitForJobs": True},
-                  "upgrade": {"disableWaitForJobs": True, "force": True},
+                  "upgrade": {"disableWaitForJobs": True, "force": False},
                   "values": values, "postRenderers": [{"kustomize": {"patches": [{
                       "target": {"kind": "Job", "name": "household-video-daft-job"},
                       "patch": yaml.safe_dump(patch, sort_keys=False)}]}}]}},
