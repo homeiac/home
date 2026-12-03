@@ -2,8 +2,12 @@
 import copy
 import time
 import unittest
+import hashlib
+import json
+from pathlib import Path
+import tempfile
 
-from coverage_external import merge
+from coverage_external import merge, load, READERS, VALIDATORS
 
 
 class ExternalTest(unittest.TestCase):
@@ -44,6 +48,26 @@ class ExternalTest(unittest.TestCase):
         self.assertEqual(self.run_merge()['joints']['state'],'missing_manifest')
         self.row['asset']='a';self.row['frames']={'state':'recorded','local':True}
         self.assertEqual(self.run_merge()['frames'],{'state':'recorded','local':True})
+
+    def test_only_pinned_frozen_execution_report_is_loaded(self):
+        with tempfile.TemporaryDirectory() as directory:
+            reader=next(iter(READERS));validator=next(iter(VALIDATORS))
+            self.other['custody_host']='mac'
+            doc={'host':'mac','observed':time.time(),'videos':[self.other],
+                 'validator_sha256':validator,'reader_sha256':reader,
+                 'verification':'native_stage_digest_and_frame_presence',
+                 'execution':{'validator_frozen_bytes_sha256':validator,'reader_before_sha256':reader,'reader_after_sha256':reader}}
+            def write(value):
+                for p in Path(directory).glob('*'):p.unlink()
+                raw=json.dumps(value,sort_keys=True).encode()
+                (Path(directory)/(hashlib.sha256(raw).hexdigest()+'.json')).write_bytes(raw)
+            write(doc)
+            self.assertIn('a',load(directory))
+            doc['execution']['reader_after_sha256']='changed'
+            write(doc)
+            self.assertEqual(load(directory),{})
+            doc.pop('execution');write(doc)
+            self.assertEqual(load(directory),{})
 
 
 if __name__ == '__main__':

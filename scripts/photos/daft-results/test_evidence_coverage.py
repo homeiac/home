@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from evidence_coverage import action_coverage, stage_coverage, scan
 import sqlite3
@@ -83,6 +84,23 @@ class CoverageTest(unittest.TestCase):
         import os
         os.utime(self.path, ns=(stat.st_atime_ns,stat.st_mtime_ns))
         self.assertEqual(scan(self.root, first)['videos'][0]['frames']['state'], 'invalid')
+
+    def test_unfinished_stage_updates_do_not_invalidate_completed_cohort(self):
+        (self.root / 's.jpg').write_bytes(b'frame')
+        with sqlite3.connect(self.root / 'queue.sqlite3') as db:
+            db.execute('CREATE TABLE jobs(asset,source_version,source,state,evidence_manifest)')
+            db.execute('CREATE TABLE temporal_stages(asset,source_version,stage,profile,reference,digest,attempt)')
+            db.executemany('INSERT INTO jobs VALUES (?,?,?,?,?)', [('asset','v','a.mov','complete',str(self.path)),('unfinished','v','b.mov','running',None)])
+            for stage in ('frames','joints'):
+                db.execute('INSERT INTO temporal_stages VALUES (?,?,?,?,?,?,?)', ('asset','v',stage,'profile',str(self.path),self.record['digest'],'attempt'))
+        import evidence_coverage
+        original = evidence_coverage.inspect
+        def concurrent(job, stages):
+            with sqlite3.connect(self.root / 'queue.sqlite3') as db:
+                db.execute('INSERT INTO temporal_stages VALUES (?,?,?,?,?,?,?)', ('unfinished','v','frames','profile','missing','digest','attempt'))
+            return original(job, stages)
+        with patch.object(evidence_coverage, 'inspect', side_effect=concurrent):
+            self.assertEqual(scan(self.root)['completed_videos'],1)
 
 
 if __name__ == '__main__':

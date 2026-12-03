@@ -23,7 +23,7 @@ def panel(identifier,title,targets,x,y,w=12,h=8,kind='timeseries',unit='short',d
             'orientation':'horizontal','displayMode':'basic',
             'legend':{'displayMode':'table','placement':'bottom','calcs':['lastNotNull']},
             'tooltip':{'mode':'multi'}}}
-    if kind=='bargauge':
+    if kind in ('bargauge','stat'):
         # Counts compare completed work; Grafana's default red-at-80 threshold
         # implies failure precisely when a backend has completed more work.
         result['fieldConfig']['defaults']['color']={'mode':'fixed','fixedColor':'blue'}

@@ -36,20 +36,21 @@ data:
     \      \"unit\": \"short\",\n          \"decimals\": 0,\n          \"noValue\"\
     : \"Unavailable\",\n          \"custom\": {\n            \"drawStyle\": \"line\"\
     ,\n            \"lineWidth\": 2,\n            \"fillOpacity\": 5,\n          \
-    \  \"spanNulls\": false\n          }\n        },\n        \"overrides\": []\n\
-    \      },\n      \"options\": {\n        \"reduceOptions\": {\n          \"calcs\"\
-    : [\n            \"lastNotNull\"\n          ],\n          \"values\": false\n\
-    \        },\n        \"orientation\": \"horizontal\",\n        \"displayMode\"\
-    : \"basic\",\n        \"legend\": {\n          \"displayMode\": \"table\",\n \
-    \         \"placement\": \"bottom\",\n          \"calcs\": [\n            \"lastNotNull\"\
-    \n          ]\n        },\n        \"tooltip\": {\n          \"mode\": \"multi\"\
-    \n        }\n      }\n    },\n    {\n      \"id\": 3,\n      \"title\": \"Complete\"\
-    ,\n      \"type\": \"stat\",\n      \"datasource\": {\n        \"type\": \"prometheus\"\
-    ,\n        \"uid\": \"prometheus\"\n      },\n      \"gridPos\": {\n        \"\
-    x\": 4,\n        \"y\": 2,\n        \"w\": 4,\n        \"h\": 4\n      },\n  \
-    \    \"description\": \"\",\n      \"targets\": [\n        {\n          \"refId\"\
-    : \"A\",\n          \"expr\": \"sum(max by(state)(household_video_jobs{job=\\\"\
-    proxmox-node-exporter\\\",instance=\\\"pumped-piglet\\\",state=~\\\"complete|reused\\\
+    \  \"spanNulls\": false\n          },\n          \"color\": {\n            \"\
+    mode\": \"fixed\",\n            \"fixedColor\": \"blue\"\n          }\n      \
+    \  },\n        \"overrides\": []\n      },\n      \"options\": {\n        \"reduceOptions\"\
+    : {\n          \"calcs\": [\n            \"lastNotNull\"\n          ],\n     \
+    \     \"values\": false\n        },\n        \"orientation\": \"horizontal\",\n\
+    \        \"displayMode\": \"basic\",\n        \"legend\": {\n          \"displayMode\"\
+    : \"table\",\n          \"placement\": \"bottom\",\n          \"calcs\": [\n \
+    \           \"lastNotNull\"\n          ]\n        },\n        \"tooltip\": {\n\
+    \          \"mode\": \"multi\"\n        }\n      }\n    },\n    {\n      \"id\"\
+    : 3,\n      \"title\": \"Complete\",\n      \"type\": \"stat\",\n      \"datasource\"\
+    : {\n        \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\n    \
+    \  },\n      \"gridPos\": {\n        \"x\": 4,\n        \"y\": 2,\n        \"\
+    w\": 4,\n        \"h\": 4\n      },\n      \"description\": \"\",\n      \"targets\"\
+    : [\n        {\n          \"refId\": \"A\",\n          \"expr\": \"sum(max by(state)(household_video_jobs{job=\\\
+    \"proxmox-node-exporter\\\",instance=\\\"pumped-piglet\\\",state=~\\\"complete|reused\\\
     \"}) and on() (max(household_video_queue_available{job=\\\"proxmox-node-exporter\\\
     \",instance=\\\"pumped-piglet\\\"}) == 1) and on() (((max(household_video_observed_timestamp_seconds{job=\\\
     \"proxmox-node-exporter\\\",instance=\\\"pumped-piglet\\\"})) > time() - 90) and\
@@ -60,19 +61,20 @@ data:
     \    \"unit\": \"short\",\n          \"decimals\": 0,\n          \"noValue\":\
     \ \"Unavailable\",\n          \"custom\": {\n            \"drawStyle\": \"line\"\
     ,\n            \"lineWidth\": 2,\n            \"fillOpacity\": 5,\n          \
-    \  \"spanNulls\": false\n          }\n        },\n        \"overrides\": []\n\
-    \      },\n      \"options\": {\n        \"reduceOptions\": {\n          \"calcs\"\
-    : [\n            \"lastNotNull\"\n          ],\n          \"values\": false\n\
-    \        },\n        \"orientation\": \"horizontal\",\n        \"displayMode\"\
-    : \"basic\",\n        \"legend\": {\n          \"displayMode\": \"table\",\n \
-    \         \"placement\": \"bottom\",\n          \"calcs\": [\n            \"lastNotNull\"\
-    \n          ]\n        },\n        \"tooltip\": {\n          \"mode\": \"multi\"\
-    \n        }\n      }\n    },\n    {\n      \"id\": 4,\n      \"title\": \"Left\"\
-    ,\n      \"type\": \"stat\",\n      \"datasource\": {\n        \"type\": \"prometheus\"\
-    ,\n        \"uid\": \"prometheus\"\n      },\n      \"gridPos\": {\n        \"\
-    x\": 8,\n        \"y\": 2,\n        \"w\": 4,\n        \"h\": 4\n      },\n  \
-    \    \"description\": \"\",\n      \"targets\": [\n        {\n          \"refId\"\
-    : \"A\",\n          \"expr\": \"(sum(max by(state)(household_video_jobs{job=\\\
+    \  \"spanNulls\": false\n          },\n          \"color\": {\n            \"\
+    mode\": \"fixed\",\n            \"fixedColor\": \"blue\"\n          }\n      \
+    \  },\n        \"overrides\": []\n      },\n      \"options\": {\n        \"reduceOptions\"\
+    : {\n          \"calcs\": [\n            \"lastNotNull\"\n          ],\n     \
+    \     \"values\": false\n        },\n        \"orientation\": \"horizontal\",\n\
+    \        \"displayMode\": \"basic\",\n        \"legend\": {\n          \"displayMode\"\
+    : \"table\",\n          \"placement\": \"bottom\",\n          \"calcs\": [\n \
+    \           \"lastNotNull\"\n          ]\n        },\n        \"tooltip\": {\n\
+    \          \"mode\": \"multi\"\n        }\n      }\n    },\n    {\n      \"id\"\
+    : 4,\n      \"title\": \"Left\",\n      \"type\": \"stat\",\n      \"datasource\"\
+    : {\n        \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\n    \
+    \  },\n      \"gridPos\": {\n        \"x\": 8,\n        \"y\": 2,\n        \"\
+    w\": 4,\n        \"h\": 4\n      },\n      \"description\": \"\",\n      \"targets\"\
+    : [\n        {\n          \"refId\": \"A\",\n          \"expr\": \"(sum(max by(state)(household_video_jobs{job=\\\
     \"proxmox-node-exporter\\\",instance=\\\"pumped-piglet\\\",state=~\\\".*\\\"})\
     \ and on() (max(household_video_queue_available{job=\\\"proxmox-node-exporter\\\
     \",instance=\\\"pumped-piglet\\\"}) == 1) and on() (((max(household_video_observed_timestamp_seconds{job=\\\
@@ -90,20 +92,21 @@ data:
     unit\": \"short\",\n          \"decimals\": 0,\n          \"noValue\": \"Unavailable\"\
     ,\n          \"custom\": {\n            \"drawStyle\": \"line\",\n           \
     \ \"lineWidth\": 2,\n            \"fillOpacity\": 5,\n            \"spanNulls\"\
-    : false\n          }\n        },\n        \"overrides\": []\n      },\n      \"\
-    options\": {\n        \"reduceOptions\": {\n          \"calcs\": [\n         \
-    \   \"lastNotNull\"\n          ],\n          \"values\": false\n        },\n \
-    \       \"orientation\": \"horizontal\",\n        \"displayMode\": \"basic\",\n\
-    \        \"legend\": {\n          \"displayMode\": \"table\",\n          \"placement\"\
-    : \"bottom\",\n          \"calcs\": [\n            \"lastNotNull\"\n         \
-    \ ]\n        },\n        \"tooltip\": {\n          \"mode\": \"multi\"\n     \
-    \   }\n      }\n    },\n    {\n      \"id\": 5,\n      \"title\": \"Need attention\"\
-    ,\n      \"type\": \"stat\",\n      \"datasource\": {\n        \"type\": \"prometheus\"\
-    ,\n        \"uid\": \"prometheus\"\n      },\n      \"gridPos\": {\n        \"\
-    x\": 12,\n        \"y\": 2,\n        \"w\": 4,\n        \"h\": 4\n      },\n \
-    \     \"description\": \"\",\n      \"targets\": [\n        {\n          \"refId\"\
-    : \"A\",\n          \"expr\": \"sum(max by(state)(household_video_jobs{job=\\\"\
-    proxmox-node-exporter\\\",instance=\\\"pumped-piglet\\\",state=~\\\"failed|withheld_metadata|blocked_source\\\
+    : false\n          },\n          \"color\": {\n            \"mode\": \"fixed\"\
+    ,\n            \"fixedColor\": \"blue\"\n          }\n        },\n        \"overrides\"\
+    : []\n      },\n      \"options\": {\n        \"reduceOptions\": {\n         \
+    \ \"calcs\": [\n            \"lastNotNull\"\n          ],\n          \"values\"\
+    : false\n        },\n        \"orientation\": \"horizontal\",\n        \"displayMode\"\
+    : \"basic\",\n        \"legend\": {\n          \"displayMode\": \"table\",\n \
+    \         \"placement\": \"bottom\",\n          \"calcs\": [\n            \"lastNotNull\"\
+    \n          ]\n        },\n        \"tooltip\": {\n          \"mode\": \"multi\"\
+    \n        }\n      }\n    },\n    {\n      \"id\": 5,\n      \"title\": \"Need\
+    \ attention\",\n      \"type\": \"stat\",\n      \"datasource\": {\n        \"\
+    type\": \"prometheus\",\n        \"uid\": \"prometheus\"\n      },\n      \"gridPos\"\
+    : {\n        \"x\": 12,\n        \"y\": 2,\n        \"w\": 4,\n        \"h\":\
+    \ 4\n      },\n      \"description\": \"\",\n      \"targets\": [\n        {\n\
+    \          \"refId\": \"A\",\n          \"expr\": \"sum(max by(state)(household_video_jobs{job=\\\
+    \"proxmox-node-exporter\\\",instance=\\\"pumped-piglet\\\",state=~\\\"failed|withheld_metadata|blocked_source\\\
     \"}) and on() (max(household_video_queue_available{job=\\\"proxmox-node-exporter\\\
     \",instance=\\\"pumped-piglet\\\"}) == 1) and on() (((max(household_video_observed_timestamp_seconds{job=\\\
     \"proxmox-node-exporter\\\",instance=\\\"pumped-piglet\\\"})) > time() - 90) and\
@@ -114,22 +117,23 @@ data:
     \      \"unit\": \"short\",\n          \"decimals\": 0,\n          \"noValue\"\
     : \"Unavailable\",\n          \"custom\": {\n            \"drawStyle\": \"line\"\
     ,\n            \"lineWidth\": 2,\n            \"fillOpacity\": 5,\n          \
-    \  \"spanNulls\": false\n          }\n        },\n        \"overrides\": []\n\
-    \      },\n      \"options\": {\n        \"reduceOptions\": {\n          \"calcs\"\
-    : [\n            \"lastNotNull\"\n          ],\n          \"values\": false\n\
-    \        },\n        \"orientation\": \"horizontal\",\n        \"displayMode\"\
-    : \"basic\",\n        \"legend\": {\n          \"displayMode\": \"table\",\n \
-    \         \"placement\": \"bottom\",\n          \"calcs\": [\n            \"lastNotNull\"\
-    \n          ]\n        },\n        \"tooltip\": {\n          \"mode\": \"multi\"\
-    \n        }\n      }\n    },\n    {\n      \"id\": 6,\n      \"title\": \"Waiting\
-    \ for indexing\",\n      \"type\": \"stat\",\n      \"datasource\": {\n      \
-    \  \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\n      },\n    \
-    \  \"gridPos\": {\n        \"x\": 16,\n        \"y\": 2,\n        \"w\": 4,\n\
-    \        \"h\": 4\n      },\n      \"description\": \"\",\n      \"targets\":\
-    \ [\n        {\n          \"refId\": \"A\",\n          \"expr\": \"max(household_video_index_entries{job=\\\
-    \"proxmox-node-exporter\\\",instance=\\\"pumped-piglet\\\",state=\\\"pending\\\
-    \"}) and on() (max(household_video_queue_available{job=\\\"proxmox-node-exporter\\\
-    \",instance=\\\"pumped-piglet\\\"}) == 1) and on() (((max(household_video_observed_timestamp_seconds{job=\\\
+    \  \"spanNulls\": false\n          },\n          \"color\": {\n            \"\
+    mode\": \"fixed\",\n            \"fixedColor\": \"blue\"\n          }\n      \
+    \  },\n        \"overrides\": []\n      },\n      \"options\": {\n        \"reduceOptions\"\
+    : {\n          \"calcs\": [\n            \"lastNotNull\"\n          ],\n     \
+    \     \"values\": false\n        },\n        \"orientation\": \"horizontal\",\n\
+    \        \"displayMode\": \"basic\",\n        \"legend\": {\n          \"displayMode\"\
+    : \"table\",\n          \"placement\": \"bottom\",\n          \"calcs\": [\n \
+    \           \"lastNotNull\"\n          ]\n        },\n        \"tooltip\": {\n\
+    \          \"mode\": \"multi\"\n        }\n      }\n    },\n    {\n      \"id\"\
+    : 6,\n      \"title\": \"Waiting for indexing\",\n      \"type\": \"stat\",\n\
+    \      \"datasource\": {\n        \"type\": \"prometheus\",\n        \"uid\":\
+    \ \"prometheus\"\n      },\n      \"gridPos\": {\n        \"x\": 16,\n       \
+    \ \"y\": 2,\n        \"w\": 4,\n        \"h\": 4\n      },\n      \"description\"\
+    : \"\",\n      \"targets\": [\n        {\n          \"refId\": \"A\",\n      \
+    \    \"expr\": \"max(household_video_index_entries{job=\\\"proxmox-node-exporter\\\
+    \",instance=\\\"pumped-piglet\\\",state=\\\"pending\\\"}) and on() (max(household_video_queue_available{job=\\\
+    \"proxmox-node-exporter\\\",instance=\\\"pumped-piglet\\\"}) == 1) and on() (((max(household_video_observed_timestamp_seconds{job=\\\
     \"proxmox-node-exporter\\\",instance=\\\"pumped-piglet\\\"})) > time() - 90) and\
     \ ((max(household_video_observed_timestamp_seconds{job=\\\"proxmox-node-exporter\\\
     \",instance=\\\"pumped-piglet\\\"})) <= time() + 5))\",\n          \"legendFormat\"\
@@ -138,42 +142,46 @@ data:
     \ {\n          \"unit\": \"short\",\n          \"decimals\": 0,\n          \"\
     noValue\": \"Unavailable\",\n          \"custom\": {\n            \"drawStyle\"\
     : \"line\",\n            \"lineWidth\": 2,\n            \"fillOpacity\": 5,\n\
-    \            \"spanNulls\": false\n          }\n        },\n        \"overrides\"\
-    : []\n      },\n      \"options\": {\n        \"reduceOptions\": {\n         \
-    \ \"calcs\": [\n            \"lastNotNull\"\n          ],\n          \"values\"\
-    : false\n        },\n        \"orientation\": \"horizontal\",\n        \"displayMode\"\
-    : \"basic\",\n        \"legend\": {\n          \"displayMode\": \"table\",\n \
-    \         \"placement\": \"bottom\",\n          \"calcs\": [\n            \"lastNotNull\"\
-    \n          ]\n        },\n        \"tooltip\": {\n          \"mode\": \"multi\"\
-    \n        }\n      }\n    },\n    {\n      \"id\": 7,\n      \"title\": \"Data\
-    \ age\",\n      \"type\": \"stat\",\n      \"datasource\": {\n        \"type\"\
-    : \"prometheus\",\n        \"uid\": \"prometheus\"\n      },\n      \"gridPos\"\
-    : {\n        \"x\": 20,\n        \"y\": 2,\n        \"w\": 4,\n        \"h\":\
-    \ 4\n      },\n      \"description\": \"\",\n      \"targets\": [\n        {\n\
-    \          \"refId\": \"A\",\n          \"expr\": \"time() - max(household_video_observed_timestamp_seconds{job=\\\
+    \            \"spanNulls\": false\n          },\n          \"color\": {\n    \
+    \        \"mode\": \"fixed\",\n            \"fixedColor\": \"blue\"\n        \
+    \  }\n        },\n        \"overrides\": []\n      },\n      \"options\": {\n\
+    \        \"reduceOptions\": {\n          \"calcs\": [\n            \"lastNotNull\"\
+    \n          ],\n          \"values\": false\n        },\n        \"orientation\"\
+    : \"horizontal\",\n        \"displayMode\": \"basic\",\n        \"legend\": {\n\
+    \          \"displayMode\": \"table\",\n          \"placement\": \"bottom\",\n\
+    \          \"calcs\": [\n            \"lastNotNull\"\n          ]\n        },\n\
+    \        \"tooltip\": {\n          \"mode\": \"multi\"\n        }\n      }\n \
+    \   },\n    {\n      \"id\": 7,\n      \"title\": \"Data age\",\n      \"type\"\
+    : \"stat\",\n      \"datasource\": {\n        \"type\": \"prometheus\",\n    \
+    \    \"uid\": \"prometheus\"\n      },\n      \"gridPos\": {\n        \"x\": 20,\n\
+    \        \"y\": 2,\n        \"w\": 4,\n        \"h\": 4\n      },\n      \"description\"\
+    : \"\",\n      \"targets\": [\n        {\n          \"refId\": \"A\",\n      \
+    \    \"expr\": \"time() - max(household_video_observed_timestamp_seconds{job=\\\
     \"proxmox-node-exporter\\\",instance=\\\"pumped-piglet\\\"})\",\n          \"\
     legendFormat\": \"Data age\",\n          \"instant\": true,\n          \"range\"\
     : false\n        }\n      ],\n      \"fieldConfig\": {\n        \"defaults\":\
     \ {\n          \"unit\": \"s\",\n          \"decimals\": 0,\n          \"noValue\"\
     : \"Unavailable\",\n          \"custom\": {\n            \"drawStyle\": \"line\"\
     ,\n            \"lineWidth\": 2,\n            \"fillOpacity\": 5,\n          \
-    \  \"spanNulls\": false\n          }\n        },\n        \"overrides\": []\n\
-    \      },\n      \"options\": {\n        \"reduceOptions\": {\n          \"calcs\"\
-    : [\n            \"lastNotNull\"\n          ],\n          \"values\": false\n\
-    \        },\n        \"orientation\": \"horizontal\",\n        \"displayMode\"\
-    : \"basic\",\n        \"legend\": {\n          \"displayMode\": \"table\",\n \
-    \         \"placement\": \"bottom\",\n          \"calcs\": [\n            \"lastNotNull\"\
-    \n          ]\n        },\n        \"tooltip\": {\n          \"mode\": \"multi\"\
-    \n        }\n      }\n    },\n    {\n      \"id\": 8,\n      \"title\": \"Video\
-    \ progress\",\n      \"type\": \"timeseries\",\n      \"datasource\": {\n    \
-    \    \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\n      },\n  \
-    \    \"gridPos\": {\n        \"x\": 0,\n        \"y\": 6,\n        \"w\": 12,\n\
-    \        \"h\": 8\n      },\n      \"description\": \"Unique canonical source\
-    \ videos. Reused results count toward completion; retries and Daft intermediate\
-    \ rows do not.\",\n      \"targets\": [\n        {\n          \"refId\": \"A\"\
-    ,\n          \"expr\": \"sum(max by(state)(household_video_jobs{job=\\\"proxmox-node-exporter\\\
-    \",instance=\\\"pumped-piglet\\\",state=~\\\"complete|reused\\\"}) and on() (max(household_video_queue_available{job=\\\
-    \"proxmox-node-exporter\\\",instance=\\\"pumped-piglet\\\"}) == 1) and on() (((max(household_video_observed_timestamp_seconds{job=\\\
+    \  \"spanNulls\": false\n          },\n          \"color\": {\n            \"\
+    mode\": \"fixed\",\n            \"fixedColor\": \"blue\"\n          }\n      \
+    \  },\n        \"overrides\": []\n      },\n      \"options\": {\n        \"reduceOptions\"\
+    : {\n          \"calcs\": [\n            \"lastNotNull\"\n          ],\n     \
+    \     \"values\": false\n        },\n        \"orientation\": \"horizontal\",\n\
+    \        \"displayMode\": \"basic\",\n        \"legend\": {\n          \"displayMode\"\
+    : \"table\",\n          \"placement\": \"bottom\",\n          \"calcs\": [\n \
+    \           \"lastNotNull\"\n          ]\n        },\n        \"tooltip\": {\n\
+    \          \"mode\": \"multi\"\n        }\n      }\n    },\n    {\n      \"id\"\
+    : 8,\n      \"title\": \"Video progress\",\n      \"type\": \"timeseries\",\n\
+    \      \"datasource\": {\n        \"type\": \"prometheus\",\n        \"uid\":\
+    \ \"prometheus\"\n      },\n      \"gridPos\": {\n        \"x\": 0,\n        \"\
+    y\": 6,\n        \"w\": 12,\n        \"h\": 8\n      },\n      \"description\"\
+    : \"Unique canonical source videos. Reused results count toward completion; retries\
+    \ and Daft intermediate rows do not.\",\n      \"targets\": [\n        {\n   \
+    \       \"refId\": \"A\",\n          \"expr\": \"sum(max by(state)(household_video_jobs{job=\\\
+    \"proxmox-node-exporter\\\",instance=\\\"pumped-piglet\\\",state=~\\\"complete|reused\\\
+    \"}) and on() (max(household_video_queue_available{job=\\\"proxmox-node-exporter\\\
+    \",instance=\\\"pumped-piglet\\\"}) == 1) and on() (((max(household_video_observed_timestamp_seconds{job=\\\
     \"proxmox-node-exporter\\\",instance=\\\"pumped-piglet\\\"})) > time() - 90) and\
     \ ((max(household_video_observed_timestamp_seconds{job=\\\"proxmox-node-exporter\\\
     \",instance=\\\"pumped-piglet\\\"})) <= time() + 5)))\",\n          \"legendFormat\"\
@@ -319,31 +327,34 @@ data:
     : {\n        \"defaults\": {\n          \"unit\": \"short\",\n          \"decimals\"\
     : 0,\n          \"noValue\": \"Unavailable\",\n          \"custom\": {\n     \
     \       \"drawStyle\": \"line\",\n            \"lineWidth\": 2,\n            \"\
-    fillOpacity\": 5,\n            \"spanNulls\": false\n          }\n        },\n\
-    \        \"overrides\": []\n      },\n      \"options\": {\n        \"reduceOptions\"\
-    : {\n          \"calcs\": [\n            \"lastNotNull\"\n          ],\n     \
-    \     \"values\": false\n        },\n        \"orientation\": \"horizontal\",\n\
-    \        \"displayMode\": \"basic\",\n        \"legend\": {\n          \"displayMode\"\
-    : \"table\",\n          \"placement\": \"bottom\",\n          \"calcs\": [\n \
-    \           \"lastNotNull\"\n          ]\n        },\n        \"tooltip\": {\n\
-    \          \"mode\": \"multi\"\n        }\n      }\n    },\n    {\n      \"id\"\
-    : 13,\n      \"title\": \"Daft retained frames\",\n      \"type\": \"stat\",\n\
-    \      \"datasource\": {\n        \"type\": \"prometheus\",\n        \"uid\":\
-    \ \"prometheus\"\n      },\n      \"gridPos\": {\n        \"x\": 4,\n        \"\
-    y\": 22,\n        \"w\": 4,\n        \"h\": 4\n      },\n      \"description\"\
-    : \"Committed supplemental PostgreSQL evidence with durable frame custody. Separate\
-    \ from native inference completion; source versions and retries are explicit.\"\
-    ,\n      \"targets\": [\n        {\n          \"refId\": \"A\",\n          \"\
-    expr\": \"sum(household_video_daft_verified_frames) and on() ((max(household_video_daft_observed_timestamp_seconds)\
-    \ > time() - 300) and (max(household_video_daft_observed_timestamp_seconds) <=\
-    \ time() + 5))\",\n          \"legendFormat\": \"Daft retained frames\",\n   \
-    \       \"instant\": true,\n          \"range\": false\n        }\n      ],\n\
-    \      \"fieldConfig\": {\n        \"defaults\": {\n          \"unit\": \"short\"\
-    ,\n          \"decimals\": 0,\n          \"noValue\": \"Unavailable\",\n     \
-    \     \"custom\": {\n            \"drawStyle\": \"line\",\n            \"lineWidth\"\
-    : 2,\n            \"fillOpacity\": 5,\n            \"spanNulls\": false\n    \
-    \      }\n        },\n        \"overrides\": []\n      },\n      \"options\":\
-    \ {\n        \"reduceOptions\": {\n          \"calcs\": [\n            \"lastNotNull\"\
+    fillOpacity\": 5,\n            \"spanNulls\": false\n          },\n          \"\
+    color\": {\n            \"mode\": \"fixed\",\n            \"fixedColor\": \"blue\"\
+    \n          }\n        },\n        \"overrides\": []\n      },\n      \"options\"\
+    : {\n        \"reduceOptions\": {\n          \"calcs\": [\n            \"lastNotNull\"\
+    \n          ],\n          \"values\": false\n        },\n        \"orientation\"\
+    : \"horizontal\",\n        \"displayMode\": \"basic\",\n        \"legend\": {\n\
+    \          \"displayMode\": \"table\",\n          \"placement\": \"bottom\",\n\
+    \          \"calcs\": [\n            \"lastNotNull\"\n          ]\n        },\n\
+    \        \"tooltip\": {\n          \"mode\": \"multi\"\n        }\n      }\n \
+    \   },\n    {\n      \"id\": 13,\n      \"title\": \"Daft retained frames\",\n\
+    \      \"type\": \"stat\",\n      \"datasource\": {\n        \"type\": \"prometheus\"\
+    ,\n        \"uid\": \"prometheus\"\n      },\n      \"gridPos\": {\n        \"\
+    x\": 4,\n        \"y\": 22,\n        \"w\": 4,\n        \"h\": 4\n      },\n \
+    \     \"description\": \"Committed supplemental PostgreSQL evidence with durable\
+    \ frame custody. Separate from native inference completion; source versions and\
+    \ retries are explicit.\",\n      \"targets\": [\n        {\n          \"refId\"\
+    : \"A\",\n          \"expr\": \"sum(household_video_daft_verified_frames) and\
+    \ on() ((max(household_video_daft_observed_timestamp_seconds) > time() - 300)\
+    \ and (max(household_video_daft_observed_timestamp_seconds) <= time() + 5))\"\
+    ,\n          \"legendFormat\": \"Daft retained frames\",\n          \"instant\"\
+    : true,\n          \"range\": false\n        }\n      ],\n      \"fieldConfig\"\
+    : {\n        \"defaults\": {\n          \"unit\": \"short\",\n          \"decimals\"\
+    : 0,\n          \"noValue\": \"Unavailable\",\n          \"custom\": {\n     \
+    \       \"drawStyle\": \"line\",\n            \"lineWidth\": 2,\n            \"\
+    fillOpacity\": 5,\n            \"spanNulls\": false\n          },\n          \"\
+    color\": {\n            \"mode\": \"fixed\",\n            \"fixedColor\": \"blue\"\
+    \n          }\n        },\n        \"overrides\": []\n      },\n      \"options\"\
+    : {\n        \"reduceOptions\": {\n          \"calcs\": [\n            \"lastNotNull\"\
     \n          ],\n          \"values\": false\n        },\n        \"orientation\"\
     : \"horizontal\",\n        \"displayMode\": \"basic\",\n        \"legend\": {\n\
     \          \"displayMode\": \"table\",\n          \"placement\": \"bottom\",\n\
@@ -364,22 +375,23 @@ data:
     : {\n        \"defaults\": {\n          \"unit\": \"short\",\n          \"decimals\"\
     : 0,\n          \"noValue\": \"Unavailable\",\n          \"custom\": {\n     \
     \       \"drawStyle\": \"line\",\n            \"lineWidth\": 2,\n            \"\
-    fillOpacity\": 5,\n            \"spanNulls\": false\n          }\n        },\n\
-    \        \"overrides\": []\n      },\n      \"options\": {\n        \"reduceOptions\"\
-    : {\n          \"calcs\": [\n            \"lastNotNull\"\n          ],\n     \
-    \     \"values\": false\n        },\n        \"orientation\": \"horizontal\",\n\
-    \        \"displayMode\": \"basic\",\n        \"legend\": {\n          \"displayMode\"\
-    : \"table\",\n          \"placement\": \"bottom\",\n          \"calcs\": [\n \
-    \           \"lastNotNull\"\n          ]\n        },\n        \"tooltip\": {\n\
-    \          \"mode\": \"multi\"\n        }\n      }\n    },\n    {\n      \"id\"\
-    : 15,\n      \"title\": \"Daft retained frames by producer\",\n      \"type\"\
-    : \"bargauge\",\n      \"datasource\": {\n        \"type\": \"prometheus\",\n\
-    \        \"uid\": \"prometheus\"\n      },\n      \"gridPos\": {\n        \"x\"\
-    : 12,\n        \"y\": 22,\n        \"w\": 12,\n        \"h\": 8\n      },\n  \
-    \    \"description\": \"Real PostgreSQL frame rows attributed to the GPU producer\
-    \ recorded in their validated receipts. Includes retained frame versions, not\
-    \ native completed videos.\",\n      \"targets\": [\n        {\n          \"refId\"\
-    : \"A\",\n          \"expr\": \"sum by (backend,executor) (household_video_daft_verified_frames)\
+    fillOpacity\": 5,\n            \"spanNulls\": false\n          },\n          \"\
+    color\": {\n            \"mode\": \"fixed\",\n            \"fixedColor\": \"blue\"\
+    \n          }\n        },\n        \"overrides\": []\n      },\n      \"options\"\
+    : {\n        \"reduceOptions\": {\n          \"calcs\": [\n            \"lastNotNull\"\
+    \n          ],\n          \"values\": false\n        },\n        \"orientation\"\
+    : \"horizontal\",\n        \"displayMode\": \"basic\",\n        \"legend\": {\n\
+    \          \"displayMode\": \"table\",\n          \"placement\": \"bottom\",\n\
+    \          \"calcs\": [\n            \"lastNotNull\"\n          ]\n        },\n\
+    \        \"tooltip\": {\n          \"mode\": \"multi\"\n        }\n      }\n \
+    \   },\n    {\n      \"id\": 15,\n      \"title\": \"Daft retained frames by producer\"\
+    ,\n      \"type\": \"bargauge\",\n      \"datasource\": {\n        \"type\": \"\
+    prometheus\",\n        \"uid\": \"prometheus\"\n      },\n      \"gridPos\": {\n\
+    \        \"x\": 12,\n        \"y\": 22,\n        \"w\": 12,\n        \"h\": 8\n\
+    \      },\n      \"description\": \"Real PostgreSQL frame rows attributed to the\
+    \ GPU producer recorded in their validated receipts. Includes retained frame versions,\
+    \ not native completed videos.\",\n      \"targets\": [\n        {\n         \
+    \ \"refId\": \"A\",\n          \"expr\": \"sum by (backend,executor) (household_video_daft_verified_frames)\
     \ and on() ((max(household_video_daft_observed_timestamp_seconds) > time() - 300)\
     \ and (max(household_video_daft_observed_timestamp_seconds) <= time() + 5))\"\
     ,\n          \"legendFormat\": \"{{backend}} \\u00b7 {{executor}}\",\n       \
@@ -425,20 +437,21 @@ data:
     : {\n        \"defaults\": {\n          \"unit\": \"short\",\n          \"decimals\"\
     : 0,\n          \"noValue\": \"Unavailable\",\n          \"custom\": {\n     \
     \       \"drawStyle\": \"line\",\n            \"lineWidth\": 2,\n            \"\
-    fillOpacity\": 5,\n            \"spanNulls\": false\n          }\n        },\n\
-    \        \"overrides\": []\n      },\n      \"options\": {\n        \"reduceOptions\"\
-    : {\n          \"calcs\": [\n            \"lastNotNull\"\n          ],\n     \
-    \     \"values\": false\n        },\n        \"orientation\": \"horizontal\",\n\
-    \        \"displayMode\": \"basic\",\n        \"legend\": {\n          \"displayMode\"\
-    : \"table\",\n          \"placement\": \"bottom\",\n          \"calcs\": [\n \
-    \           \"lastNotNull\"\n          ]\n        },\n        \"tooltip\": {\n\
-    \          \"mode\": \"multi\"\n        }\n      }\n    },\n    {\n      \"id\"\
-    : 18,\n      \"title\": \"With retained frames\",\n      \"type\": \"stat\",\n\
-    \      \"datasource\": {\n        \"type\": \"prometheus\",\n        \"uid\":\
-    \ \"prometheus\"\n      },\n      \"gridPos\": {\n        \"x\": 4,\n        \"\
-    y\": 33,\n        \"w\": 4,\n        \"h\": 4\n      },\n      \"description\"\
-    : \"\",\n      \"targets\": [\n        {\n          \"refId\": \"A\",\n      \
-    \    \"expr\": \"(sum(max by(state)(household_video_evidence_coverage{stage=\\\
+    fillOpacity\": 5,\n            \"spanNulls\": false\n          },\n          \"\
+    color\": {\n            \"mode\": \"fixed\",\n            \"fixedColor\": \"blue\"\
+    \n          }\n        },\n        \"overrides\": []\n      },\n      \"options\"\
+    : {\n        \"reduceOptions\": {\n          \"calcs\": [\n            \"lastNotNull\"\
+    \n          ],\n          \"values\": false\n        },\n        \"orientation\"\
+    : \"horizontal\",\n        \"displayMode\": \"basic\",\n        \"legend\": {\n\
+    \          \"displayMode\": \"table\",\n          \"placement\": \"bottom\",\n\
+    \          \"calcs\": [\n            \"lastNotNull\"\n          ]\n        },\n\
+    \        \"tooltip\": {\n          \"mode\": \"multi\"\n        }\n      }\n \
+    \   },\n    {\n      \"id\": 18,\n      \"title\": \"With retained frames\",\n\
+    \      \"type\": \"stat\",\n      \"datasource\": {\n        \"type\": \"prometheus\"\
+    ,\n        \"uid\": \"prometheus\"\n      },\n      \"gridPos\": {\n        \"\
+    x\": 4,\n        \"y\": 33,\n        \"w\": 4,\n        \"h\": 4\n      },\n \
+    \     \"description\": \"\",\n      \"targets\": [\n        {\n          \"refId\"\
+    : \"A\",\n          \"expr\": \"(sum(max by(state)(household_video_evidence_coverage{stage=\\\
     \"frames\\\",state=~\\\"recorded|recorded_on_mac\\\"}))) and on() ((max(household_video_evidence_observed_timestamp_seconds)\
     \ > time() - 900) and (max(household_video_evidence_observed_timestamp_seconds)\
     \ <= time() + 5))\",\n          \"legendFormat\": \"With retained frames\",\n\
@@ -447,19 +460,20 @@ data:
     ,\n          \"decimals\": 0,\n          \"noValue\": \"Unavailable\",\n     \
     \     \"custom\": {\n            \"drawStyle\": \"line\",\n            \"lineWidth\"\
     : 2,\n            \"fillOpacity\": 5,\n            \"spanNulls\": false\n    \
-    \      }\n        },\n        \"overrides\": []\n      },\n      \"options\":\
-    \ {\n        \"reduceOptions\": {\n          \"calcs\": [\n            \"lastNotNull\"\
-    \n          ],\n          \"values\": false\n        },\n        \"orientation\"\
-    : \"horizontal\",\n        \"displayMode\": \"basic\",\n        \"legend\": {\n\
-    \          \"displayMode\": \"table\",\n          \"placement\": \"bottom\",\n\
-    \          \"calcs\": [\n            \"lastNotNull\"\n          ]\n        },\n\
-    \        \"tooltip\": {\n          \"mode\": \"multi\"\n        }\n      }\n \
-    \   },\n    {\n      \"id\": 19,\n      \"title\": \"With joint receipts\",\n\
-    \      \"type\": \"stat\",\n      \"datasource\": {\n        \"type\": \"prometheus\"\
-    ,\n        \"uid\": \"prometheus\"\n      },\n      \"gridPos\": {\n        \"\
-    x\": 8,\n        \"y\": 33,\n        \"w\": 4,\n        \"h\": 4\n      },\n \
-    \     \"description\": \"\",\n      \"targets\": [\n        {\n          \"refId\"\
-    : \"A\",\n          \"expr\": \"(sum(max by(state)(household_video_evidence_coverage{stage=\\\
+    \      },\n          \"color\": {\n            \"mode\": \"fixed\",\n        \
+    \    \"fixedColor\": \"blue\"\n          }\n        },\n        \"overrides\"\
+    : []\n      },\n      \"options\": {\n        \"reduceOptions\": {\n         \
+    \ \"calcs\": [\n            \"lastNotNull\"\n          ],\n          \"values\"\
+    : false\n        },\n        \"orientation\": \"horizontal\",\n        \"displayMode\"\
+    : \"basic\",\n        \"legend\": {\n          \"displayMode\": \"table\",\n \
+    \         \"placement\": \"bottom\",\n          \"calcs\": [\n            \"lastNotNull\"\
+    \n          ]\n        },\n        \"tooltip\": {\n          \"mode\": \"multi\"\
+    \n        }\n      }\n    },\n    {\n      \"id\": 19,\n      \"title\": \"With\
+    \ joint receipts\",\n      \"type\": \"stat\",\n      \"datasource\": {\n    \
+    \    \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\n      },\n  \
+    \    \"gridPos\": {\n        \"x\": 8,\n        \"y\": 33,\n        \"w\": 4,\n\
+    \        \"h\": 4\n      },\n      \"description\": \"\",\n      \"targets\":\
+    \ [\n        {\n          \"refId\": \"A\",\n          \"expr\": \"(sum(max by(state)(household_video_evidence_coverage{stage=\\\
     \"joints\\\",state=~\\\"recorded|recorded_on_mac\\\"}))) and on() ((max(household_video_evidence_observed_timestamp_seconds)\
     \ > time() - 900) and (max(household_video_evidence_observed_timestamp_seconds)\
     \ <= time() + 5))\",\n          \"legendFormat\": \"With joint receipts\",\n \
@@ -468,19 +482,20 @@ data:
     ,\n          \"decimals\": 0,\n          \"noValue\": \"Unavailable\",\n     \
     \     \"custom\": {\n            \"drawStyle\": \"line\",\n            \"lineWidth\"\
     : 2,\n            \"fillOpacity\": 5,\n            \"spanNulls\": false\n    \
-    \      }\n        },\n        \"overrides\": []\n      },\n      \"options\":\
-    \ {\n        \"reduceOptions\": {\n          \"calcs\": [\n            \"lastNotNull\"\
-    \n          ],\n          \"values\": false\n        },\n        \"orientation\"\
-    : \"horizontal\",\n        \"displayMode\": \"basic\",\n        \"legend\": {\n\
-    \          \"displayMode\": \"table\",\n          \"placement\": \"bottom\",\n\
-    \          \"calcs\": [\n            \"lastNotNull\"\n          ]\n        },\n\
-    \        \"tooltip\": {\n          \"mode\": \"multi\"\n        }\n      }\n \
-    \   },\n    {\n      \"id\": 20,\n      \"title\": \"With action receipts\",\n\
-    \      \"type\": \"stat\",\n      \"datasource\": {\n        \"type\": \"prometheus\"\
-    ,\n        \"uid\": \"prometheus\"\n      },\n      \"gridPos\": {\n        \"\
-    x\": 12,\n        \"y\": 33,\n        \"w\": 4,\n        \"h\": 4\n      },\n\
-    \      \"description\": \"\",\n      \"targets\": [\n        {\n          \"refId\"\
-    : \"A\",\n          \"expr\": \"(sum(max by(state)(household_video_evidence_coverage{stage=\\\
+    \      },\n          \"color\": {\n            \"mode\": \"fixed\",\n        \
+    \    \"fixedColor\": \"blue\"\n          }\n        },\n        \"overrides\"\
+    : []\n      },\n      \"options\": {\n        \"reduceOptions\": {\n         \
+    \ \"calcs\": [\n            \"lastNotNull\"\n          ],\n          \"values\"\
+    : false\n        },\n        \"orientation\": \"horizontal\",\n        \"displayMode\"\
+    : \"basic\",\n        \"legend\": {\n          \"displayMode\": \"table\",\n \
+    \         \"placement\": \"bottom\",\n          \"calcs\": [\n            \"lastNotNull\"\
+    \n          ]\n        },\n        \"tooltip\": {\n          \"mode\": \"multi\"\
+    \n        }\n      }\n    },\n    {\n      \"id\": 20,\n      \"title\": \"With\
+    \ action receipts\",\n      \"type\": \"stat\",\n      \"datasource\": {\n   \
+    \     \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\n      },\n \
+    \     \"gridPos\": {\n        \"x\": 12,\n        \"y\": 33,\n        \"w\": 4,\n\
+    \        \"h\": 4\n      },\n      \"description\": \"\",\n      \"targets\":\
+    \ [\n        {\n          \"refId\": \"A\",\n          \"expr\": \"(sum(max by(state)(household_video_evidence_coverage{stage=\\\
     \"actions\\\",state=~\\\"recorded|recorded_on_mac\\\"}))) and on() ((max(household_video_evidence_observed_timestamp_seconds)\
     \ > time() - 900) and (max(household_video_evidence_observed_timestamp_seconds)\
     \ <= time() + 5))\",\n          \"legendFormat\": \"With action receipts\",\n\
@@ -489,19 +504,20 @@ data:
     ,\n          \"decimals\": 0,\n          \"noValue\": \"Unavailable\",\n     \
     \     \"custom\": {\n            \"drawStyle\": \"line\",\n            \"lineWidth\"\
     : 2,\n            \"fillOpacity\": 5,\n            \"spanNulls\": false\n    \
-    \      }\n        },\n        \"overrides\": []\n      },\n      \"options\":\
-    \ {\n        \"reduceOptions\": {\n          \"calcs\": [\n            \"lastNotNull\"\
-    \n          ],\n          \"values\": false\n        },\n        \"orientation\"\
-    : \"horizontal\",\n        \"displayMode\": \"basic\",\n        \"legend\": {\n\
-    \          \"displayMode\": \"table\",\n          \"placement\": \"bottom\",\n\
-    \          \"calcs\": [\n            \"lastNotNull\"\n          ]\n        },\n\
-    \        \"tooltip\": {\n          \"mode\": \"multi\"\n        }\n      }\n \
-    \   },\n    {\n      \"id\": 21,\n      \"title\": \"With supported poses\",\n\
-    \      \"type\": \"stat\",\n      \"datasource\": {\n        \"type\": \"prometheus\"\
-    ,\n        \"uid\": \"prometheus\"\n      },\n      \"gridPos\": {\n        \"\
-    x\": 16,\n        \"y\": 33,\n        \"w\": 4,\n        \"h\": 4\n      },\n\
-    \      \"description\": \"\",\n      \"targets\": [\n        {\n          \"refId\"\
-    : \"A\",\n          \"expr\": \"(max(household_video_evidence_positive{stage=\\\
+    \      },\n          \"color\": {\n            \"mode\": \"fixed\",\n        \
+    \    \"fixedColor\": \"blue\"\n          }\n        },\n        \"overrides\"\
+    : []\n      },\n      \"options\": {\n        \"reduceOptions\": {\n         \
+    \ \"calcs\": [\n            \"lastNotNull\"\n          ],\n          \"values\"\
+    : false\n        },\n        \"orientation\": \"horizontal\",\n        \"displayMode\"\
+    : \"basic\",\n        \"legend\": {\n          \"displayMode\": \"table\",\n \
+    \         \"placement\": \"bottom\",\n          \"calcs\": [\n            \"lastNotNull\"\
+    \n          ]\n        },\n        \"tooltip\": {\n          \"mode\": \"multi\"\
+    \n        }\n      }\n    },\n    {\n      \"id\": 21,\n      \"title\": \"With\
+    \ supported poses\",\n      \"type\": \"stat\",\n      \"datasource\": {\n   \
+    \     \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\n      },\n \
+    \     \"gridPos\": {\n        \"x\": 16,\n        \"y\": 33,\n        \"w\": 4,\n\
+    \        \"h\": 4\n      },\n      \"description\": \"\",\n      \"targets\":\
+    \ [\n        {\n          \"refId\": \"A\",\n          \"expr\": \"(max(household_video_evidence_positive{stage=\\\
     \"joints\\\"})) and on() ((max(household_video_evidence_observed_timestamp_seconds)\
     \ > time() - 900) and (max(household_video_evidence_observed_timestamp_seconds)\
     \ <= time() + 5))\",\n          \"legendFormat\": \"With supported poses\",\n\
@@ -510,19 +526,20 @@ data:
     ,\n          \"decimals\": 0,\n          \"noValue\": \"Unavailable\",\n     \
     \     \"custom\": {\n            \"drawStyle\": \"line\",\n            \"lineWidth\"\
     : 2,\n            \"fillOpacity\": 5,\n            \"spanNulls\": false\n    \
-    \      }\n        },\n        \"overrides\": []\n      },\n      \"options\":\
-    \ {\n        \"reduceOptions\": {\n          \"calcs\": [\n            \"lastNotNull\"\
-    \n          ],\n          \"values\": false\n        },\n        \"orientation\"\
-    : \"horizontal\",\n        \"displayMode\": \"basic\",\n        \"legend\": {\n\
-    \          \"displayMode\": \"table\",\n          \"placement\": \"bottom\",\n\
-    \          \"calcs\": [\n            \"lastNotNull\"\n          ]\n        },\n\
-    \        \"tooltip\": {\n          \"mode\": \"multi\"\n        }\n      }\n \
-    \   },\n    {\n      \"id\": 22,\n      \"title\": \"With action candidates\"\
-    ,\n      \"type\": \"stat\",\n      \"datasource\": {\n        \"type\": \"prometheus\"\
-    ,\n        \"uid\": \"prometheus\"\n      },\n      \"gridPos\": {\n        \"\
-    x\": 20,\n        \"y\": 33,\n        \"w\": 4,\n        \"h\": 4\n      },\n\
-    \      \"description\": \"\",\n      \"targets\": [\n        {\n          \"refId\"\
-    : \"A\",\n          \"expr\": \"(max(household_video_evidence_positive{stage=\\\
+    \      },\n          \"color\": {\n            \"mode\": \"fixed\",\n        \
+    \    \"fixedColor\": \"blue\"\n          }\n        },\n        \"overrides\"\
+    : []\n      },\n      \"options\": {\n        \"reduceOptions\": {\n         \
+    \ \"calcs\": [\n            \"lastNotNull\"\n          ],\n          \"values\"\
+    : false\n        },\n        \"orientation\": \"horizontal\",\n        \"displayMode\"\
+    : \"basic\",\n        \"legend\": {\n          \"displayMode\": \"table\",\n \
+    \         \"placement\": \"bottom\",\n          \"calcs\": [\n            \"lastNotNull\"\
+    \n          ]\n        },\n        \"tooltip\": {\n          \"mode\": \"multi\"\
+    \n        }\n      }\n    },\n    {\n      \"id\": 22,\n      \"title\": \"With\
+    \ action candidates\",\n      \"type\": \"stat\",\n      \"datasource\": {\n \
+    \       \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\n      },\n\
+    \      \"gridPos\": {\n        \"x\": 20,\n        \"y\": 33,\n        \"w\":\
+    \ 4,\n        \"h\": 4\n      },\n      \"description\": \"\",\n      \"targets\"\
+    : [\n        {\n          \"refId\": \"A\",\n          \"expr\": \"(max(household_video_evidence_positive{stage=\\\
     \"actions\\\"})) and on() ((max(household_video_evidence_observed_timestamp_seconds)\
     \ > time() - 900) and (max(household_video_evidence_observed_timestamp_seconds)\
     \ <= time() + 5))\",\n          \"legendFormat\": \"With action candidates\",\n\
@@ -531,21 +548,22 @@ data:
     ,\n          \"decimals\": 0,\n          \"noValue\": \"Unavailable\",\n     \
     \     \"custom\": {\n            \"drawStyle\": \"line\",\n            \"lineWidth\"\
     : 2,\n            \"fillOpacity\": 5,\n            \"spanNulls\": false\n    \
-    \      }\n        },\n        \"overrides\": []\n      },\n      \"options\":\
-    \ {\n        \"reduceOptions\": {\n          \"calcs\": [\n            \"lastNotNull\"\
-    \n          ],\n          \"values\": false\n        },\n        \"orientation\"\
-    : \"horizontal\",\n        \"displayMode\": \"basic\",\n        \"legend\": {\n\
-    \          \"displayMode\": \"table\",\n          \"placement\": \"bottom\",\n\
-    \          \"calcs\": [\n            \"lastNotNull\"\n          ]\n        },\n\
-    \        \"tooltip\": {\n          \"mode\": \"multi\"\n        }\n      }\n \
-    \   },\n    {\n      \"id\": 23,\n      \"title\": \"Recorded evidence coverage\"\
-    ,\n      \"type\": \"timeseries\",\n      \"datasource\": {\n        \"type\"\
-    : \"prometheus\",\n        \"uid\": \"prometheus\"\n      },\n      \"gridPos\"\
-    : {\n        \"x\": 0,\n        \"y\": 37,\n        \"w\": 12,\n        \"h\"\
-    : 8\n      },\n      \"description\": \"Number of completed source versions with\
-    \ recorded stage evidence. Missing receipts are never assumed empty.\",\n    \
-    \  \"targets\": [\n        {\n          \"refId\": \"A\",\n          \"expr\"\
-    : \"(sum by(stage)(max by(stage,state)(household_video_evidence_coverage{state=~\\\
+    \      },\n          \"color\": {\n            \"mode\": \"fixed\",\n        \
+    \    \"fixedColor\": \"blue\"\n          }\n        },\n        \"overrides\"\
+    : []\n      },\n      \"options\": {\n        \"reduceOptions\": {\n         \
+    \ \"calcs\": [\n            \"lastNotNull\"\n          ],\n          \"values\"\
+    : false\n        },\n        \"orientation\": \"horizontal\",\n        \"displayMode\"\
+    : \"basic\",\n        \"legend\": {\n          \"displayMode\": \"table\",\n \
+    \         \"placement\": \"bottom\",\n          \"calcs\": [\n            \"lastNotNull\"\
+    \n          ]\n        },\n        \"tooltip\": {\n          \"mode\": \"multi\"\
+    \n        }\n      }\n    },\n    {\n      \"id\": 23,\n      \"title\": \"Recorded\
+    \ evidence coverage\",\n      \"type\": \"timeseries\",\n      \"datasource\"\
+    : {\n        \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\n    \
+    \  },\n      \"gridPos\": {\n        \"x\": 0,\n        \"y\": 37,\n        \"\
+    w\": 12,\n        \"h\": 8\n      },\n      \"description\": \"Number of completed\
+    \ source versions with recorded stage evidence. Missing receipts are never assumed\
+    \ empty.\",\n      \"targets\": [\n        {\n          \"refId\": \"A\",\n  \
+    \        \"expr\": \"(sum by(stage)(max by(stage,state)(household_video_evidence_coverage{state=~\\\
     \"recorded|recorded_on_mac\\\"}))) and on() ((max(household_video_evidence_observed_timestamp_seconds)\
     \ > time() - 900) and (max(household_video_evidence_observed_timestamp_seconds)\
     \ <= time() + 5))\",\n          \"legendFormat\": \"{{stage}}\",\n          \"\
@@ -629,15 +647,16 @@ data:
     : {\n        \"defaults\": {\n          \"unit\": \"s\",\n          \"decimals\"\
     : 0,\n          \"noValue\": \"Unavailable\",\n          \"custom\": {\n     \
     \       \"drawStyle\": \"line\",\n            \"lineWidth\": 2,\n            \"\
-    fillOpacity\": 5,\n            \"spanNulls\": false\n          }\n        },\n\
-    \        \"overrides\": []\n      },\n      \"options\": {\n        \"reduceOptions\"\
-    : {\n          \"calcs\": [\n            \"lastNotNull\"\n          ],\n     \
-    \     \"values\": false\n        },\n        \"orientation\": \"horizontal\",\n\
-    \        \"displayMode\": \"basic\",\n        \"legend\": {\n          \"displayMode\"\
-    : \"table\",\n          \"placement\": \"bottom\",\n          \"calcs\": [\n \
-    \           \"lastNotNull\"\n          ]\n        },\n        \"tooltip\": {\n\
-    \          \"mode\": \"multi\"\n        }\n      }\n    }\n  ],\n  \"links\":\
-    \ [\n    {\n      \"title\": \"Pipeline details\",\n      \"type\": \"link\",\n\
-    \      \"url\": \"/d/household-video-flow\"\n    },\n    {\n      \"title\": \"\
-    Workload overview\",\n      \"type\": \"link\",\n      \"url\": \"/d/knowledge-index\"\
-    \n    }\n  ]\n}"
+    fillOpacity\": 5,\n            \"spanNulls\": false\n          },\n          \"\
+    color\": {\n            \"mode\": \"fixed\",\n            \"fixedColor\": \"blue\"\
+    \n          }\n        },\n        \"overrides\": []\n      },\n      \"options\"\
+    : {\n        \"reduceOptions\": {\n          \"calcs\": [\n            \"lastNotNull\"\
+    \n          ],\n          \"values\": false\n        },\n        \"orientation\"\
+    : \"horizontal\",\n        \"displayMode\": \"basic\",\n        \"legend\": {\n\
+    \          \"displayMode\": \"table\",\n          \"placement\": \"bottom\",\n\
+    \          \"calcs\": [\n            \"lastNotNull\"\n          ]\n        },\n\
+    \        \"tooltip\": {\n          \"mode\": \"multi\"\n        }\n      }\n \
+    \   }\n  ],\n  \"links\": [\n    {\n      \"title\": \"Pipeline details\",\n \
+    \     \"type\": \"link\",\n      \"url\": \"/d/household-video-flow\"\n    },\n\
+    \    {\n      \"title\": \"Workload overview\",\n      \"type\": \"link\",\n \
+    \     \"url\": \"/d/knowledge-index\"\n    }\n  ]\n}"

@@ -9,7 +9,7 @@ from start_handoff import remote
 
 RUNNER = r'''import hashlib,json,pathlib,re,subprocess,sys,time
 p=json.loads(pathlib.Path(sys.argv[1]).read_bytes());root=pathlib.Path('/var/lib/household-video/coordinator-v1/evidence-coverage')
-while not (root/'current.json').is_file():time.sleep(2)
+while not (root/'current.json').is_file() or json.loads((root/'current.json').read_bytes()).get('version',0)<5:time.sleep(2)
 command=['/var/lib/household-video/kubectl','--kubeconfig','/var/lib/household-video/kubeconfig','--request-timeout=15s','-n','claudecodeui','exec','-i','deployment/household-video-daft-video-driver','-c','driver','--','python','-']
 r=subprocess.run(command,input=p['source'],capture_output=True,text=True)
 folder=root/'daft-checks';folder.mkdir(exist_ok=True)

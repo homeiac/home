@@ -9,6 +9,7 @@ import time
 # Independently reviewed inspector. A later inspector must be qualified before
 # its external snapshots are accepted; changing storage location is not proof.
 VALIDATORS = {'c43cf21dd7dd4ada59ac63a167ec05d401ec93835eb1245ce50776d6496e879a'}
+READERS = {'5cb094017b9eb0eb6be85321d055bb19a60e70dd9f07f039bd2f2b3bde1a257d'}
 
 
 def load(directory):
@@ -18,7 +19,13 @@ def load(directory):
         if hashlib.sha256(raw).hexdigest() != path.stem:
             continue
         doc = json.loads(raw)
+        execution = doc.get('execution', {})
         if (doc.get('validator_sha256') not in VALIDATORS
+                or doc.get('reader_sha256') not in READERS
+                or not isinstance(execution, dict)
+                or execution.get('validator_frozen_bytes_sha256') != doc.get('validator_sha256')
+                or execution.get('reader_before_sha256') != doc.get('reader_sha256')
+                or execution.get('reader_after_sha256') != doc.get('reader_sha256')
                 or doc.get('verification') != 'native_stage_digest_and_frame_presence'
                 or not isinstance(doc.get('host'), str) or not doc['host']
                 or type(doc.get('observed')) not in (int, float)

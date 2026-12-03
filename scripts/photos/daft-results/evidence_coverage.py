@@ -19,8 +19,12 @@ import sqlite3
 import sys
 import time
 
-VERSION = 4
+VERSION = 5
 COMPLETE = ('complete', 'reused')
+STAGES_SQL = """SELECT t.asset,t.source_version,t.stage,t.profile,t.reference,t.digest,t.attempt
+FROM temporal_stages t JOIN jobs j ON t.asset=j.asset AND t.source_version=j.source_version
+WHERE j.state IN ('complete','reused') AND t.stage IN ('frames','joints')
+ORDER BY t.asset,t.stage,t.profile"""
 
 
 def sha(raw):
@@ -166,7 +170,7 @@ def scan(runtime, previous=None, external_directory=None):
         db.execute('PRAGMA query_only=ON')
         db.execute('BEGIN')
         jobs = [dict(r) for r in db.execute("SELECT asset,source_version,source,state,evidence_manifest FROM jobs WHERE state IN ('complete','reused') ORDER BY asset")]
-        stages = [dict(r) for r in db.execute("SELECT asset,source_version,stage,profile,reference,digest,attempt FROM temporal_stages WHERE stage IN ('frames','joints') ORDER BY asset,stage,profile")]
+        stages = [dict(r) for r in db.execute(STAGES_SQL)]
     by_asset = {}
     for stage in stages:
         by_asset.setdefault((stage['asset'], stage['source_version']), []).append(stage)
@@ -187,8 +191,10 @@ def scan(runtime, previous=None, external_directory=None):
         rows.append(row)
     with sqlite3.connect((runtime / 'queue.sqlite3').as_uri() + '?mode=ro', uri=True) as db:
         db.row_factory = sqlite3.Row
+        db.execute('PRAGMA query_only=ON')
+        db.execute('BEGIN')
         current_jobs = [dict(r) for r in db.execute("SELECT asset,source_version,source,state,evidence_manifest FROM jobs WHERE state IN ('complete','reused') ORDER BY asset")]
-        current_stages = [dict(r) for r in db.execute("SELECT asset,source_version,stage,profile,reference,digest,attempt FROM temporal_stages WHERE stage IN ('frames','joints') ORDER BY asset,stage,profile")]
+        current_stages = [dict(r) for r in db.execute(STAGES_SQL)]
     if current_jobs != jobs or current_stages != stages:
         raise ValueError('native_coverage_snapshot_changed_retry')
     counts = {stage: dict(Counter(r[stage]['state'] for r in rows)) for stage in ('frames', 'joints', 'actions')}
