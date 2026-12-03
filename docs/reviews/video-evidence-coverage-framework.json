@@ -1,0 +1,73 @@
+{
+  "version": 1,
+  "work_item": "397",
+  "scope": "completed-video-evidence-coverage",
+  "evaluated_at_ns": 1796313890325865000,
+  "requirements": [
+    "native-receipt-coverage",
+    "durable-per-source-records",
+    "visible-dashboard",
+    "distributed-analysis"
+  ],
+  "searches": [
+    {
+      "query": "native receipt validation PostgreSQL durable coverage Prometheus dashboard; Daft partitioned distributed SQL reads",
+      "requirements": [
+        "native-receipt-coverage",
+        "durable-per-source-records",
+        "visible-dashboard",
+        "distributed-analysis"
+      ],
+      "evidence": {
+        "path": "video-evidence-coverage-research.md",
+        "sha256": "4acc633f4e625f9c4d0b303f444c99bbfef23828dcbb7f5ddbae286f1857586f"
+      }
+    }
+  ],
+  "candidates": [
+    {
+      "id": "native-pg-prometheus",
+      "kind": "existing",
+      "coverage": {
+        "native-receipt-coverage": "supported",
+        "durable-per-source-records": "supported",
+        "visible-dashboard": "supported",
+        "distributed-analysis": "unknown"
+      },
+      "evidence": {
+        "path": "video-evidence-coverage-research.md",
+        "sha256": "4acc633f4e625f9c4d0b303f444c99bbfef23828dcbb7f5ddbae286f1857586f"
+      },
+      "adoption_cost": "Reuse installed coordinator, PG client, node-exporter and Grafana; thin receipt adapter only.",
+      "maintenance": "Native format adapter and dashboard queries; no new runtime."
+    },
+    {
+      "id": "daft-ray",
+      "kind": "framework",
+      "coverage": {
+        "native-receipt-coverage": "unknown",
+        "durable-per-source-records": "supported",
+        "visible-dashboard": "unknown",
+        "distributed-analysis": "supported"
+      },
+      "evidence": {
+        "path": "video-evidence-coverage-research.md",
+        "sha256": "4acc633f4e625f9c4d0b303f444c99bbfef23828dcbb7f5ddbae286f1857586f"
+      },
+      "adoption_cost": "Reuse pinned installed Daft/Ray images and existing PG connector.",
+      "maintenance": "Pinned Daft/Ray and small query integration; no new scheduler.",
+      "official_sources": [
+        "https://docs.daft.ai/en/stable/connectors/postgres/",
+        "https://docs.daft.ai/en/stable/distributed/kubernetes/",
+        "https://docs.daft.ai/en/stable/distributed/ray/"
+      ]
+    }
+  ],
+  "selected": "native-pg-prometheus",
+  "reuse": [
+    "daft-ray"
+  ],
+  "selection_reason": "Thin integration reuses native receipt authority and local file access, PG durability, existing metrics/dashboard, and Daft distributed analysis.",
+  "custom_work": [],
+  "revisit_when": "Receipt/source schema, locality, supported platform or measured scale changes."
+}
