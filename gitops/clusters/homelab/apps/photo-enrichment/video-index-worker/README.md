@@ -60,9 +60,10 @@ authorization provider or a semantic identity assertion.
 
 Target commit precedes native outbox acknowledgement. An interruption after PG
 commit or confirmation replays the same event, validates fresh native ownership,
-and acknowledges once. Unconfirmed partitions are hidden. PG credentials remain
-in the existing pod: the coordinator uses its existing TLS-validated Kubernetes
-connection to run pod-local psql. No credentials are stored in this bundle.
+and acknowledges once. Unconfirmed partitions are hidden. The direct libpq client reuses the already provisioned `/etc/photo-enrichment/pg_service.conf`
+and private `pgpass` on Piglet. No passwords are copied or stored in this bundle.
+The private runtime wheels are SHA-256 pinned to official PyPI artifacts; package
+installation does not modify the extraction or caption Python environments.
 
 Run the tests using the command above. Real PG tests use a disposable Unix-socket
 server from `POSTGRES_BIN` (defaults to Homebrew PostgreSQL 16); shared memory must
@@ -76,3 +77,11 @@ with no person observation still exist in their canonical manifests; baseline
 coverage explicitly. New video publication imports every sampled-frame reference
 from its newly validated manifest. This coverage distinction does not change the
 accepted native evidence or discard any retained frame.
+
+The existing bottleneck panel uses durations from the last **successfully committed**
+production entry when available. Those gauges change atomically only at completion;
+a partial/in-flight attempt cannot replace them. The old five-minute average is a
+compatibility fallback until the selected worker emits completed-entry gauges.
+PG insert/confirm/source/descriptor phases remain measured; shared-database append
+and hash record zero only for a completed PG entry that performed neither operation.
+Private one-video trial metrics are excluded from this panel.

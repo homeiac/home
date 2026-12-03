@@ -35,3 +35,13 @@ class BootstrapGuard(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,'verified_migration'):module.initial_projection_guard(p,{'old_writers_reaped':True})
 
 if __name__=='__main__':unittest.main()
+
+class CompletedPhaseMetrics(unittest.TestCase):
+    def test_inflight_attempt_cannot_overwrite_completed_phase_values(self):
+        with tempfile.TemporaryDirectory() as d:
+            m=module.PhaseMetrics(Path(d)/'index.prom');m.last.update(hash=0.,append_delta=0.,postgres_insert=.15);m.complete()
+            m.last.clear();m.last.update(hash=999.);m.write()
+            text=m.path.read_text()
+            self.assertIn('household_video_index_completed_phase_seconds{phase="hash"} 0.0',text)
+            self.assertIn('household_video_index_completed_phase_seconds{phase="postgres_insert"} 0.15',text)
+            self.assertNotIn('completed_phase_seconds{phase="hash"} 999',text)
