@@ -31,7 +31,7 @@ def main() -> None:
         "fullnameOverride": "household-video-daft", "distributed": True,
         "image": "rayproject/ray:2.59.2-py311-cpu@sha256:dea01ee40be0702ad202b8e244e2005190bbde994081cc2fdbe13e4c33425272",
         "monitoring": {"enabled": False},
-        "head": {"env": env,
+        "head": {"nodeSelector": {"kubernetes.io/hostname": "k3s-vm-pve"}, "env": env,
                  "resources": {"requests": {"cpu": "250m", "memory": "1Gi"}, "limits": {"memory": "3Gi"}}},
         "worker": {"replicas": 1, "env": env,
                    "resources": {"requests": {"cpu": "1", "memory": "2Gi"}, "limits": {"memory": "4Gi"}}},
