@@ -1,4 +1,4 @@
-# Keep preview inventory for rollback; only the main Flux reconciliation is active.
+# One Git source; the child reconciles photo workloads, main reconciles its controller.
 apiVersion: source.toolkit.fluxcd.io/v1
 kind: GitRepository
 metadata:
@@ -21,8 +21,8 @@ metadata:
   name: photo-enrichment-preview
   namespace: flux-system
 spec:
-  # Main flux-system already owns this path. Do not provision dashboards twice.
-  suspend: true
+  # Main owns this controller, not its workload path. Share its Git artifact.
+  suspend: false
   interval: 1m
   timeout: 2m
   path: ./gitops/clusters/homelab/apps/photo-enrichment
