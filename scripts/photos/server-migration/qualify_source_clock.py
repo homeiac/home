@@ -8,7 +8,6 @@ import json
 import subprocess
 from pathlib import Path
 import uuid
-from start_handoff import remote
 
 READ=r'''import hashlib,json,pathlib,re,sqlite3,subprocess,sys,time
 from fractions import Fraction
@@ -58,6 +57,7 @@ out={'observed':time.time(),'asset':asset,'source_version':version,'source_sha25
 print(json.dumps(out))'''
 
 if __name__=='__main__':
+    from start_handoff import remote
     parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('asset',type=lambda value:str(uuid.UUID(value)));args=parser.parse_args()
     try:result=remote('pumped-piglet',READ,{'asset':args.asset})
     except subprocess.CalledProcessError as error:raise SystemExit(error.stderr[-3000:]) from None
