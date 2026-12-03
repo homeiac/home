@@ -23,13 +23,33 @@ def validate_delta(old,new,geometry_sha,backend=BACKEND):
     a.pop('runtime');b.pop('runtime');a.pop('runtime_pins');b.pop('runtime_pins')
     if left!=right:raise ValueError('unrelated_config_change')
 
+def geometry_failure(log):
+    """Admit only the two observed aspect-ratio failures, never arbitrary exits."""
+    return 'cricket/display_geometry.py' in log and any(
+        'ValueError: '+reason in log.splitlines()
+        for reason in ('unknown_or_non_square_pixels','unknown_sample_aspect_ratio'))
+
 def validate_failure(unit,log,proof):
     if unit.get('ActiveState')!='failed' or unit.get('Result')!='exit-code' or unit.get('ExecMainStatus')!='1':raise ValueError('not_application_failure')
-    if 'ValueError: unknown_or_non_square_pixels' not in log or 'cricket/display_geometry.py' not in log:raise ValueError('not_geometry_failure')
+    if not geometry_failure(log):raise ValueError('not_geometry_failure')
     cleanup=proof.get('cleanup',{})
     if proof.get('compute_reaped') is not True or cleanup.get('native_proof',{}).get('return_absent') is not True:raise ValueError('positive_cleanup_or_absence_missing')
 
-def main(release):
+def selected_parent(parent,asset):
+    """A first-video qualification releases only that exact source enrollment."""
+    return asset is None or parent.get('enrollment',{}).get('parent_claim',{}).get('asset')==asset
+
+def warm_metadata(owner,parent,request,retry_seconds,sleep=time.sleep):
+    """Wait for native fresh metadata before interrupting the controller."""
+    while True:
+        try:
+            return owner.observation_authority(parent['enrollment'],request)
+        except Exception as error:
+            if type(error).__name__!='NativeUnavailable' or str(error)!='fresh_metadata_unavailable:reaped':raise
+            print(json.dumps({'state':'waiting_for_native_metadata','asset':parent['enrollment']['parent_claim']['asset'],'error':str(error)}),flush=True)
+            sleep(retry_seconds)
+
+def main(release,asset=None):
     s=Path('/var/lib/household-video/coordinator-v1');path=s/'provider-config.json'
     old=json.loads((release/'before-config.json').read_bytes());new=json.loads((release/'prepared-config.json').read_bytes());q=json.loads((release/'qualified.json').read_bytes())
     backend=q.get('backend',BACKEND)
@@ -65,6 +85,15 @@ def main(release):
     migration=json.loads(migration_raw)
     props=subprocess.check_output(['systemctl','show','household-video-chunks','-p','KillMode','-p','TimeoutStopUSec'],text=True)
     if 'KillMode=process' not in props or 'TimeoutStopUSec=infinity' not in props:raise ValueError('controller_stop_contract')
+    warm_owner=None
+    if asset is not None:
+        snapshot=json.loads((Path(current['root'])/'schedule/scheduler.json').read_bytes())
+        parent=next(p for p in snapshot['parents'] if selected_parent(p,asset))
+        request=next(c['request'] for c in parent['children'] if c['backend']==backend and c['state'] not in ('released','no_interval','retained_native') and not c.get('accepted'))
+        warm_owner=native.Owner(current['owner'])
+        try:warm_metadata(warm_owner,parent,request,current['policy']['retry_seconds'])
+        except BaseException:
+            warm_owner.close();raise
     subprocess.run(['systemctl','stop','household-video-chunks'],check=True)
     provider=None
     try:
@@ -80,9 +109,15 @@ def main(release):
                 if intent['new_binding']!=binding(new) or intent['old_binding']!=binding(old) or intent['selected_state_sha256']!=digest(state):raise ValueError('selection_replay_changed')
                 save(path,new);current=new
         provider=native.Provider(current,{})
+        if warm_owner is not None:
+            provider.owner.close()
+            provider.owner=warm_owner
+            provider.scheduler.close_callback=warm_owner.close
+            warm_owner=None
         state=provider.scheduler.state
         if not (release/'schedule-before.json').exists():save(release/'schedule-before.json',state)
         for parent in state['parents']:
+            if not selected_parent(parent,asset):continue
             for child in parent['children']:
                 if child['backend']!=backend or child['state'] in ('released','no_interval','retained_native') or child.get('accepted'):continue
                 if child.get('return_reference'):raise ValueError('retained_return_requires_acceptance')
@@ -98,7 +133,7 @@ def main(release):
                 if unit.get('ActiveState')!='failed' or unit.get('Result')!='exit-code' or unit.get('ExecMainStatus')!='1':raise ValueError('not_application_failure')
                 _,log=t.execute(['journalctl','--no-pager','-n','50','-o','cat','-u','evidence-job-'+opid])
                 log=log.decode() if isinstance(log,bytes) else log
-                if 'ValueError: unknown_or_non_square_pixels' not in log or 'cricket/display_geometry.py' not in log:raise ValueError('not_geometry_failure')
+                if not geometry_failure(log):raise ValueError('not_geometry_failure')
                 proof=chunk_reconcile.observe(t,request,child['request_sha256'],launch_intent=True,local_reaped=True,authority=lambda:provider.owner.observation_authority(parent['enrollment'],request))
                 cleanup=proof.get('cleanup',{})
                 validate_failure(unit,log,proof)
@@ -112,11 +147,12 @@ def main(release):
         state['binding']=binding(new)
         save(release/'selection-intent.json',{'old_binding':binding(old),'new_binding':binding(new),'selected_state_sha256':digest(state),'observed':time.time()})
         provider.scheduler._save();save(path,new)
-        save(release/'selected.json',{'observed':time.time(),'geometry_sha256':q['geometry_sha256'],'model_signals':0,'source_copy_bytes':0,'other_service_changes':0})
+        save(release/'selected.json',{'observed':time.time(),'geometry_sha256':q['geometry_sha256'],'recovery_asset':asset,'model_signals':0,'source_copy_bytes':0,'other_service_changes':0})
     finally:
         if provider is not None:provider.close()
+        if warm_owner is not None:warm_owner.close()
         selected=json.loads(path.read_bytes());journal=json.loads((Path(selected['root'])/'schedule/scheduler.json').read_bytes())
         if journal['binding']==binding(selected):subprocess.run(['systemctl','start','household-video-chunks'],check=True)
     print(json.dumps({'selected':str(release),'model_signals':0}),flush=True)
 
-if __name__=='__main__':main(Path(sys.argv[1]))
+if __name__=='__main__':main(Path(sys.argv[1]),sys.argv[2] if len(sys.argv)>2 else None)

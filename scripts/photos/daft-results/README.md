@@ -55,6 +55,27 @@ Actual disconnect/restart recovery and workload throughput still require runtime
 qualification. Package installation currently occurs at job/runtime-env startup;
 the captured Linux lock documents the previously installed full Daft environment.
 
+## Retained phone video geometry
+
+The existing decoder rejected phone streams with unspecified sample aspect ratio.
+`server-migration/display_geometry.py` records that uncertainty explicitly and
+uses the encoded pixel grid. It accounts for container cropping, chroma-aligned
+crop rounding, rotation, and rebased display translation when mapping landmarks
+back to the original stream. Invalid ratios, reflection and shear still fail.
+`qualify_real_geometry.py` compared nine retained source videos with FFmpeg's
+automatic display transform: dimensions and decoded pixels matched exactly.
+The immutable worker qualification also passed its six decoder checks.
+
+`select_geometry.py BACKEND ASSET` selects a qualified decoder and recovers only
+that asset's exact, positively reaped geometry failure through the native owner.
+It waits for fresh native source metadata before briefly stopping the metadata
+controller to change its locked binding. Remote models and the independent
+indexer keep running. Source changes and unconfirmed cleanup fail closed.
+The server-owned updater completed selection on Piglet; source completion remains
+a separate acceptance check. `check_asset.py ASSET` reads canonical state, hashes
+stored frames when present, and checks the actual exposed index revision.
+This repair is not evidence that Daft has completed any remaining video.
+
 Existing `photo-otel` receives OTLP/HTTP metrics. No duplicate Prometheus or Grafana
 sidecars are deployed. The Ray service remains ClusterIP; a NetworkPolicy limits
 incoming Ray traffic to this workload, with monitoring allowed on its metrics port.
