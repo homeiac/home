@@ -1,0 +1,36 @@
+"""Inspect Ray client/runtime-env failures without inferring work from pod health."""
+from concurrent.futures import ThreadPoolExecutor
+import json
+import os
+from pathlib import Path
+import subprocess
+from check_api import kubectl_command
+
+READ=r'''import json,pathlib,re,socket,subprocess
+root=pathlib.Path('/tmp/ray/session_latest/logs');out={}
+if '-head-' in socket.gethostname():
+ p=subprocess.run(['ray','status','--address=127.0.0.1:6379'],capture_output=True,text=True,timeout=12)
+ out['resource_status']=p.stdout+'\n'+p.stderr
+for pattern in ('*client*','runtime_env_agent*','gcs_server.err'):
+ for path in root.glob(pattern):
+  if not path.is_file():continue
+  value='\n'.join(path.read_text(errors='replace').splitlines()[-35:])
+  value=re.sub(r'postgres(?:ql)?://[^\s\"\x27<>]+','<database connection>',value)
+  value=re.sub(r'(?i)(password\s*=\s*)[^\s,;]+',r'\1<redacted>',value)
+  out[path.name]=value[-5000:]
+print(json.dumps(out))'''
+
+if __name__=='__main__':
+    env={**os.environ,'KUBECONFIG':str(Path.home()/'kubeconfig')}
+    prefix=kubectl_command()+['--request-timeout=15s','-n','claudecodeui']
+    pods=json.loads(subprocess.check_output(prefix+['get','pods','-l','app.kubernetes.io/instance=household-video-daft','-o','json'],env=env,text=True,timeout=20))['items']
+    targets=[p for p in pods if p['status']['phase']=='Running' and p['metadata']['labels'].get('app.kubernetes.io/component') in ('head','gpu-worker','worker')]
+    def read(pod):
+        name=pod['metadata']['name'];container=pod['spec']['containers'][0]['name']
+        try:
+            p=subprocess.run(prefix+['exec',name,'-c',container,'--','python','-c',READ],env=env,text=True,capture_output=True,timeout=20)
+            return name,{'exit':p.returncode,'logs':json.loads(p.stdout) if p.returncode==0 else {},'error':p.stderr}
+        except subprocess.TimeoutExpired:return name,{'error':'runtime_read_timeout'}
+    with ThreadPoolExecutor(max_workers=3) as pool:result=dict(pool.map(read,targets))
+    (Path(__file__).parent/'private/ray-runtime.json').write_text(json.dumps(result,indent=2))
+    print(json.dumps(result))

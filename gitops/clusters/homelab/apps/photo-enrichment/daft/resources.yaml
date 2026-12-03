@@ -67,9 +67,26 @@ spec:
       resources:
         requests:
           cpu: '1'
-          memory: 2Gi
+          memory: 1Gi
         limits:
           memory: 4Gi
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+            - matchExpressions:
+              - key: kubernetes.io/hostname
+                operator: NotIn
+                values:
+                - k3s-vm-still-fawn
+          preferredDuringSchedulingIgnoredDuringExecution:
+          - weight: 100
+            preference:
+              matchExpressions:
+              - key: kubernetes.io/hostname
+                operator: In
+                values:
+                - k3s-vm-pve
     job:
       command:
       - python
@@ -238,7 +255,10 @@ metadata:
 spec:
   replicas: 1
   strategy:
-    type: Recreate
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
   selector:
     matchLabels: &id001
       app.kubernetes.io/instance: household-video-daft
@@ -247,6 +267,23 @@ spec:
     metadata:
       labels: *id001
     spec:
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+            - matchExpressions:
+              - key: kubernetes.io/hostname
+                operator: NotIn
+                values:
+                - k3s-vm-still-fawn
+          preferredDuringSchedulingIgnoredDuringExecution:
+          - weight: 100
+            preference:
+              matchExpressions:
+              - key: kubernetes.io/hostname
+                operator: In
+                values:
+                - k3s-vm-pve
       automountServiceAccountToken: false
       imagePullSecrets:
       - name: ghcr-credentials
@@ -292,8 +329,8 @@ spec:
           value: ray://household-video-daft-head.claudecodeui.svc.cluster.local:10001
         resources:
           requests:
-            cpu: 250m
-            memory: 1Gi
+            cpu: 200m
+            memory: 512Mi
           limits:
             memory: 4Gi
         volumeMounts:

@@ -87,6 +87,15 @@ SOPS-encrypted in Git. A database-namespace bootstrap Job uses the existing
 admin Secret to grant SELECT on the native views and ownership of only the
 isolated Daft schema. Host credentials are not transferred to workers or pods.
 
+Still's kubelet became unreachable and its node reported Ready=Unknown during
+rollout. Workload affinity temporarily excludes that node and prefers PVE for
+the driver/CPU worker; GPU tasks still require Piglet's NVIDIA resource. Measured
+PVE reservations had 1.235 CPU and 1.714GiB free. The CPU worker reserves one CPU
+and 1GiB, the I/O driver 200m and 512MiB, with no CPU limits. Driver updates permit
+a replacement pod while an unreachable predecessor terminates; exact receipt
+replay and the PG primary key protect publication. Requalify Still's network and
+Ray membership before removing this workload-scoped exclusion.
+
 `verify_video_output.py` independently reads PG through the existing host route,
 checks every stored frame and receipt hash, and retains a verification receipt
 on Piglet. `inspect_video_inputs.py` reads the live eligible cohort.
