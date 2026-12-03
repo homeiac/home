@@ -252,16 +252,16 @@ data:
     \        \"legend\": {\n          \"displayMode\": \"table\",\n          \"placement\"\
     : \"bottom\",\n          \"calcs\": [\n            \"lastNotNull\"\n         \
     \ ]\n        },\n        \"tooltip\": {\n          \"mode\": \"multi\"\n     \
-    \   }\n      }\n    },\n    {\n      \"id\": 10,\n      \"title\": \"Completed\
+    \   }\n      }\n    },\n    {\n      \"id\": 10,\n      \"title\": \"Native completed\
     \ videos by backend\",\n      \"type\": \"bargauge\",\n      \"datasource\": {\n\
     \        \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\n      },\n\
     \      \"gridPos\": {\n        \"x\": 0,\n        \"y\": 14,\n        \"w\": 12,\n\
-    \        \"h\": 8\n      },\n      \"description\": \"Verified accepted outputs\
-    \ attributed to their producing backend. Historical unknown attribution stays\
-    \ explicit. Reused outputs are included in Complete, not credited as fresh backend\
-    \ work.\",\n      \"targets\": [\n        {\n          \"refId\": \"A\",\n   \
-    \       \"expr\": \"max by(backend)(household_video_accepted_outputs{job=\\\"\
-    proxmox-node-exporter\\\",instance=\\\"pumped-piglet\\\"}) and on() (max(household_video_queue_available{job=\\\
+    \        \"h\": 8\n      },\n      \"description\": \"Existing native pipeline\
+    \ completions, including historical work; these are not Daft video completions.\
+    \ Colors do not indicate errors. Unknown attribution stays explicit. Reused outputs\
+    \ are included in Complete, not credited as fresh backend work.\",\n      \"targets\"\
+    : [\n        {\n          \"refId\": \"A\",\n          \"expr\": \"max by(backend)(household_video_accepted_outputs{job=\\\
+    \"proxmox-node-exporter\\\",instance=\\\"pumped-piglet\\\"}) and on() (max(household_video_queue_available{job=\\\
     \"proxmox-node-exporter\\\",instance=\\\"pumped-piglet\\\"}) == 1) and on() (((max(household_video_observed_timestamp_seconds{job=\\\
     \"proxmox-node-exporter\\\",instance=\\\"pumped-piglet\\\"})) > time() - 90) and\
     \ ((max(household_video_observed_timestamp_seconds{job=\\\"proxmox-node-exporter\\\
@@ -271,23 +271,25 @@ data:
     \      \"unit\": \"short\",\n          \"decimals\": 0,\n          \"noValue\"\
     : \"Unavailable\",\n          \"custom\": {\n            \"drawStyle\": \"line\"\
     ,\n            \"lineWidth\": 2,\n            \"fillOpacity\": 5,\n          \
-    \  \"spanNulls\": false\n          }\n        },\n        \"overrides\": []\n\
-    \      },\n      \"options\": {\n        \"reduceOptions\": {\n          \"calcs\"\
-    : [\n            \"lastNotNull\"\n          ],\n          \"values\": false\n\
-    \        },\n        \"orientation\": \"horizontal\",\n        \"displayMode\"\
-    : \"basic\",\n        \"legend\": {\n          \"displayMode\": \"table\",\n \
-    \         \"placement\": \"bottom\",\n          \"calcs\": [\n            \"lastNotNull\"\
-    \n          ]\n        },\n        \"tooltip\": {\n          \"mode\": \"multi\"\
-    \n        }\n      }\n    },\n    {\n      \"id\": 11,\n      \"title\": \"Daft\
-    \ OTel \\u00b7 reported tasks\",\n      \"type\": \"timeseries\",\n      \"datasource\"\
-    : {\n        \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\n    \
-    \  },\n      \"gridPos\": {\n        \"x\": 12,\n        \"y\": 14,\n        \"\
-    w\": 12,\n        \"h\": 8\n      },\n      \"description\": \"Per-query completed-task\
-    \ counters currently retained by the collector, grouped by reporter backend and\
-    \ plan node. New queries start new series, so a rate would miss initial completions.\
-    \ Series can expire; this is activity evidence, not unique videos or physical\
-    \ executor identity.\",\n      \"targets\": [\n        {\n          \"refId\"\
-    : \"A\",\n          \"expr\": \"sum by (workload_backend,node_id) (daft_task_completed_total{service_name=\\\
+    \  \"spanNulls\": false\n          },\n          \"color\": {\n            \"\
+    mode\": \"fixed\",\n            \"fixedColor\": \"blue\"\n          }\n      \
+    \  },\n        \"overrides\": []\n      },\n      \"options\": {\n        \"reduceOptions\"\
+    : {\n          \"calcs\": [\n            \"lastNotNull\"\n          ],\n     \
+    \     \"values\": false\n        },\n        \"orientation\": \"horizontal\",\n\
+    \        \"displayMode\": \"basic\",\n        \"legend\": {\n          \"displayMode\"\
+    : \"table\",\n          \"placement\": \"bottom\",\n          \"calcs\": [\n \
+    \           \"lastNotNull\"\n          ]\n        },\n        \"tooltip\": {\n\
+    \          \"mode\": \"multi\"\n        }\n      }\n    },\n    {\n      \"id\"\
+    : 11,\n      \"title\": \"Daft OTel \\u00b7 reported tasks\",\n      \"type\"\
+    : \"timeseries\",\n      \"datasource\": {\n        \"type\": \"prometheus\",\n\
+    \        \"uid\": \"prometheus\"\n      },\n      \"gridPos\": {\n        \"x\"\
+    : 12,\n        \"y\": 14,\n        \"w\": 12,\n        \"h\": 8\n      },\n  \
+    \    \"description\": \"Per-query completed-task counters currently retained by\
+    \ the collector, grouped by reporter backend and plan node. New queries start\
+    \ new series, so a rate would miss initial completions. Series can expire; this\
+    \ is activity evidence, not unique videos or physical executor identity.\",\n\
+    \      \"targets\": [\n        {\n          \"refId\": \"A\",\n          \"expr\"\
+    : \"sum by (workload_backend,node_id) (daft_task_completed_total{service_name=\\\
     \"household-video-daft\\\",otel_scope_name=\\\"daft.execution.distributed\\\"\
     })\",\n          \"legendFormat\": \"{{workload_backend}} \\u00b7 plan {{node_id}}\"\
     ,\n          \"instant\": false,\n          \"range\": true\n        }\n     \
@@ -386,14 +388,15 @@ data:
     ,\n          \"decimals\": 0,\n          \"noValue\": \"Unavailable\",\n     \
     \     \"custom\": {\n            \"drawStyle\": \"line\",\n            \"lineWidth\"\
     : 2,\n            \"fillOpacity\": 5,\n            \"spanNulls\": false\n    \
-    \      }\n        },\n        \"overrides\": []\n      },\n      \"options\":\
-    \ {\n        \"reduceOptions\": {\n          \"calcs\": [\n            \"lastNotNull\"\
-    \n          ],\n          \"values\": false\n        },\n        \"orientation\"\
-    : \"horizontal\",\n        \"displayMode\": \"basic\",\n        \"legend\": {\n\
-    \          \"displayMode\": \"table\",\n          \"placement\": \"bottom\",\n\
-    \          \"calcs\": [\n            \"lastNotNull\"\n          ]\n        },\n\
-    \        \"tooltip\": {\n          \"mode\": \"multi\"\n        }\n      }\n \
-    \   }\n  ],\n  \"links\": [\n    {\n      \"title\": \"Pipeline details\",\n \
-    \     \"type\": \"link\",\n      \"url\": \"/d/household-video-flow\"\n    },\n\
-    \    {\n      \"title\": \"Workload overview\",\n      \"type\": \"link\",\n \
-    \     \"url\": \"/d/knowledge-index\"\n    }\n  ]\n}"
+    \      },\n          \"color\": {\n            \"mode\": \"fixed\",\n        \
+    \    \"fixedColor\": \"blue\"\n          }\n        },\n        \"overrides\"\
+    : []\n      },\n      \"options\": {\n        \"reduceOptions\": {\n         \
+    \ \"calcs\": [\n            \"lastNotNull\"\n          ],\n          \"values\"\
+    : false\n        },\n        \"orientation\": \"horizontal\",\n        \"displayMode\"\
+    : \"basic\",\n        \"legend\": {\n          \"displayMode\": \"table\",\n \
+    \         \"placement\": \"bottom\",\n          \"calcs\": [\n            \"lastNotNull\"\
+    \n          ]\n        },\n        \"tooltip\": {\n          \"mode\": \"multi\"\
+    \n        }\n      }\n    }\n  ],\n  \"links\": [\n    {\n      \"title\": \"\
+    Pipeline details\",\n      \"type\": \"link\",\n      \"url\": \"/d/household-video-flow\"\
+    \n    },\n    {\n      \"title\": \"Workload overview\",\n      \"type\": \"link\"\
+    ,\n      \"url\": \"/d/knowledge-index\"\n    }\n  ]\n}"
