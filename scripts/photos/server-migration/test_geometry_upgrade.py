@@ -4,10 +4,27 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
-from geometry_upgrade import validate_failure,validate_delta,selected_parent,warm_metadata,recovery_candidates,rebase_backend,BACKEND
+from geometry_upgrade import validate_failure,validate_delta,selected_parent,warm_metadata,recovery_candidates,rebase_backend,validate_replacement,BACKEND
 from unittest.mock import Mock
 
 class UpgradeTests(unittest.TestCase):
+    def test_disabled_recovery_requires_selected_qualified_healthy_replacement(self):
+        with tempfile.TemporaryDirectory() as folder:
+            release=Path(folder);runtime=release/'runtime.json'
+            runtime.write_text(json.dumps({'execution_profile':{'code_sha256':{'cricket.display_geometry':'qualified'}}}))
+            import hashlib
+            config={'disabled_backends':['disabled'],'backends':{'disabled':{},'healthy':{
+                'runtime':{'path':str(runtime),'sha256':hashlib.sha256(runtime.read_bytes()).hexdigest()}}}}
+            q={'backend':'healthy','tests_passed':6,'geometry_sha256':'qualified'}
+            before=copy.deepcopy(config);validate_replacement(config,q,release,'disabled');self.assertEqual(config,before)
+            for mutation in ('enabled_target','disabled_replacement','wrong_pin','wrong_tests','wrong_geometry'):
+                cfg=copy.deepcopy(config);receipt=copy.deepcopy(q)
+                if mutation=='enabled_target':cfg['disabled_backends']=[]
+                if mutation=='disabled_replacement':cfg['disabled_backends'].append('healthy')
+                if mutation=='wrong_pin':cfg['backends']['healthy']['runtime']['sha256']='changed'
+                if mutation=='wrong_tests':receipt['tests_passed']=5
+                if mutation=='wrong_geometry':receipt['geometry_sha256']='changed'
+                with self.subTest(mutation=mutation),self.assertRaises(ValueError):validate_replacement(cfg,receipt,release,'disabled')
     def test_archived_failure_requires_distinct_boot_exact_request_and_fresh_cleanup(self):
         expected='c'*64;old_boot='a'*32;new_boot='b'*32
         unit={'LoadState':'not-found','ActiveState':'inactive','MainPID':'0','ControlGroup':''}
