@@ -42,7 +42,7 @@ def main() -> None:
         "head": {"nodeSelector": {"kubernetes.io/hostname": "k3s-vm-pve"}, "env": env,
                  "resources": {"requests": {"cpu": "250m", "memory": "1Gi"}, "limits": {"memory": "3Gi"}}},
         "worker": {"replicas": 1, "env": env,
-                   "resources": {"requests": {"cpu": "1", "memory": "2Gi"}, "limits": {"memory": "4Gi"}}},
+                   "resources": {"requests": {"cpu": "1", "memory": "1Gi"}, "limits": {"memory": "4Gi"}}},
         "job": {"command": ["/bin/bash", "/bundle/kubernetes_bootstrap.sh"],
                 "restartPolicy": "OnFailure", "activeDeadlineSeconds": None,
                 "backoffLimit": 6,
@@ -66,6 +66,14 @@ def main() -> None:
     values['job']['command']=['python','-c','import av,daft,psycopg,ray; print(daft.__version__,av.__version__,ray.__version__)']
     values['job']['env']=env
     values['job']['volumeMounts']=[]
+    # Still's kubelet/API and Ray worker are unreachable (Ready=Unknown).
+    # Keep its physical hardware repair independent of this workload's flow.
+    healthy_affinity={'nodeAffinity':{
+        'requiredDuringSchedulingIgnoredDuringExecution':{'nodeSelectorTerms':[{'matchExpressions':[
+            {'key':'kubernetes.io/hostname','operator':'NotIn','values':['k3s-vm-still-fawn']}]}]},
+        'preferredDuringSchedulingIgnoredDuringExecution':[{'weight':100,'preference':{'matchExpressions':[
+            {'key':'kubernetes.io/hostname','operator':'In','values':['k3s-vm-pve']}]}}]}}
+    values['worker']['affinity']=healthy_affinity
     # Jobs have immutable pod templates. A bundle-specific name lets Helm
     # create the corrected job and retire the prior evaluation cleanly.
     patch = [{"op": "replace", "path": "/metadata/name", "value": "household-video-daft-job-" + pin}]
@@ -127,12 +135,13 @@ def main() -> None:
     driver_labels={'app.kubernetes.io/instance':'household-video-daft','app.kubernetes.io/component':'video-driver'}
     resources.append({'apiVersion':'apps/v1','kind':'Deployment',
         'metadata':{'name':'household-video-daft-video-driver','namespace':'claudecodeui'},
-        'spec':{'replicas':1,'strategy':{'type':'Recreate'},'selector':{'matchLabels':driver_labels},
+        'spec':{'replicas':1,'strategy':{'type':'RollingUpdate','rollingUpdate':{'maxSurge':1,'maxUnavailable':0}},'selector':{'matchLabels':driver_labels},
             'template':{'metadata':{'labels':driver_labels},'spec':{
+                'affinity':healthy_affinity,
                 'automountServiceAccountToken':False,'imagePullSecrets':[{'name':'ghcr-credentials'}],
                 'containers':[{'name':'driver','image':images['cpu'],
                     'command':['/bin/bash','/bundle/kubernetes_bootstrap.sh'],'env':driver_env,
-                    'resources':{'requests':{'cpu':'250m','memory':'1Gi'},'limits':{'memory':'4Gi'}},
+                    'resources':{'requests':{'cpu':'200m','memory':'512Mi'},'limits':{'memory':'4Gi'}},
                     'volumeMounts':[{'name':name,'mountPath':'/'+name,'readOnly':True} for name in ('bundle','credentials','hostkeys')]}],
                 'volumes':volumes}}}})
     bootstrap=(HERE/'bootstrap_pg.sh').read_bytes()
