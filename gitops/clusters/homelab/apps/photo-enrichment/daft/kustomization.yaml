@@ -2,8 +2,10 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
 - resources.yaml
+- pg-database.sops.yaml
+- pg-claudecodeui.sops.yaml
 configMapGenerator:
-- name: household-video-daft-20556534827b
+- name: household-video-daft-d906a7ad039d
   namespace: claudecodeui
   files:
   - video_job.py
@@ -12,5 +14,11 @@ configMapGenerator:
   - display_geometry.py
   - video_inputs.py
   - pg_results.py
+  options:
+    disableNameSuffixHash: true
+- name: household-video-daft-pg-4f92d28acb3b
+  namespace: database
+  files:
+  - bootstrap_pg.sh
   options:
     disableNameSuffixHash: true

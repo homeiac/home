@@ -92,10 +92,10 @@ spec:
       - target:
           kind: Job
           name: household-video-daft-job
-        patch: "- op: replace\n  path: /metadata/name\n  value: household-video-daft-job-20556534827b\n\
+        patch: "- op: replace\n  path: /metadata/name\n  value: household-video-daft-job-d906a7ad039d\n\
           - op: add\n  path: /spec/template/spec/imagePullSecrets\n  value:\n  - name:\
           \ ghcr-credentials\n- op: add\n  path: /spec/template/spec/volumes/-\n \
-          \ value:\n    name: bundle\n    configMap:\n      name: household-video-daft-20556534827b\n\
+          \ value:\n    name: bundle\n    configMap:\n      name: household-video-daft-d906a7ad039d\n\
           - op: add\n  path: /spec/template/spec/volumes/-\n  value:\n    name: credentials\n\
           \    secret:\n      secretName: proxmox-ssh-key\n      defaultMode: 292\n\
           - op: add\n  path: /spec/template/spec/volumes/-\n  value:\n    name: hostkeys\n\
@@ -282,7 +282,12 @@ spec:
         - name: PGDATABASE
           value: photo_enrichment
         - name: PGUSER
-          value: postgres
+          value: household_video_daft
+        - name: PGPASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: household-video-daft-pg
+              key: password
         - name: RAY_ADDRESS
           value: ray://household-video-daft-head.claudecodeui.svc.cluster.local:10001
         resources:
@@ -304,7 +309,7 @@ spec:
       volumes:
       - name: bundle
         configMap:
-          name: household-video-daft-20556534827b
+          name: household-video-daft-d906a7ad039d
       - name: credentials
         secret:
           secretName: proxmox-ssh-key
@@ -312,3 +317,55 @@ spec:
       - name: hostkeys
         configMap:
           name: video-codex-hostkeys
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: household-video-daft-pg-4f92d28acb3b
+  namespace: database
+spec:
+  backoffLimit: 6
+  template:
+    spec:
+      restartPolicy: OnFailure
+      automountServiceAccountToken: false
+      nodeSelector:
+        kubernetes.io/hostname: k3s-vm-pumped-piglet-gpu
+      containers:
+      - name: bootstrap
+        image: docker.io/timescale/timescaledb-ha@sha256:6a6dad769b4a37e251648eecfd3c7b3b762d130f987402e09604e6e3107617a1
+        command:
+        - /bin/bash
+        - /bundle/bootstrap_pg.sh
+        env:
+        - name: PGHOST
+          value: postgres-postgresql.database.svc.cluster.local
+        - name: PGDATABASE
+          value: photo_enrichment
+        - name: PGUSER
+          value: postgres
+        - name: PGPASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: postgres-credentials
+              key: postgres-password
+        - name: DAFT_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: household-video-daft-pg
+              key: password
+        resources:
+          requests:
+            cpu: 10m
+            memory: 64Mi
+          limits:
+            cpu: 250m
+            memory: 256Mi
+        volumeMounts:
+        - name: bundle
+          mountPath: /bundle
+          readOnly: true
+      volumes:
+      - name: bundle
+        configMap:
+          name: household-video-daft-pg-4f92d28acb3b

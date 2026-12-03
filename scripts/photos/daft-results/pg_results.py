@@ -6,7 +6,6 @@ completion or model observations and never acknowledge its canonical outbox.
 import json
 import os
 from pathlib import Path
-import tempfile
 from urllib.parse import quote, urlencode
 
 import daft
@@ -14,28 +13,6 @@ from daft.catalog import Catalog
 import psycopg
 
 TABLE='household_video_daft.frames'
-
-
-def configure_from_server(sftp):
-    """Resolve Piglet's existing libpq credentials entirely inside the driver."""
-    with tempfile.TemporaryDirectory(prefix='daft-pg-') as folder:
-        for name in ('pg_service.conf','pgpass'):
-            with sftp.open('/etc/photo-enrichment/'+name,'rb') as source:
-                path=Path(folder)/name
-                fd=os.open(path,os.O_CREAT|os.O_EXCL|os.O_WRONLY,0o600)
-                with os.fdopen(fd,'wb') as target:target.write(source.read())
-        saved={key:os.environ.get(key) for key in ('PGSERVICEFILE','PGPASSFILE')}
-        try:
-            os.environ['PGSERVICEFILE']=str(Path(folder)/'pg_service.conf')
-            os.environ['PGPASSFILE']=str(Path(folder)/'pgpass')
-            with psycopg.connect(service='photo_pipeline',passfile=str(Path(folder)/'pgpass'),connect_timeout=10) as db:
-                os.environ.update(PGHOST=db.info.host,PGPORT=str(db.info.port),PGDATABASE=db.info.dbname,
-                    PGUSER=db.info.user,PGPASSWORD=db.pgconn.password.decode())
-                os.environ['PGSSLMODE']=db.info.get_parameters().get('sslmode','prefer')
-        finally:
-            for key,value in saved.items():
-                if value is None:os.environ.pop(key,None)
-                else:os.environ[key]=value
 
 
 def connection(read_only=False):
@@ -64,7 +41,8 @@ def native_frames(asset,version):
 def prepare():
     """Create only Daft's supplemental relation; never modify native tables."""
     with psycopg.connect(connection()) as db:
-        db.execute('CREATE SCHEMA IF NOT EXISTS household_video_daft')
+        if db.execute("SELECT to_regnamespace('household_video_daft')").fetchone()[0] is None:
+            raise RuntimeError('daft_role_bootstrap_not_ready')
         db.execute('''CREATE TABLE IF NOT EXISTS household_video_daft.frames (
           asset text NOT NULL, source_version text NOT NULL, profile text NOT NULL,
           receipt_sha256 text NOT NULL, pts bigint NOT NULL, time_base text NOT NULL,

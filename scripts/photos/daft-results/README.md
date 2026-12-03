@@ -82,11 +82,10 @@ every row. Piglet revalidates fresh source authority and hashes each frame befor
 publication. No native outbox acknowledgments, claims, model observations or
 native completion counts are written by this supplemental pipeline.
 
-The driver resolves Piglet's existing `/etc/photo-enrichment/pg_service.conf`
-and `pgpass` over its already-mounted SSH route. Libpq resolves service/password
-escaping in private temporary files inside the server pod, which are removed
-after connection setup. Credentials stay off the Mac and out of Git; no
-cross-namespace admin Secret replica or new database account is created.
+The driver uses a dedicated `household_video_daft` role. Its credential is
+SOPS-encrypted in Git. A database-namespace bootstrap Job uses the existing
+admin Secret to grant SELECT on the native views and ownership of only the
+isolated Daft schema. Host credentials are not transferred to workers or pods.
 
 `verify_video_output.py` independently reads PG through the existing host route,
 checks every stored frame and receipt hash, and retains a verification receipt

@@ -1,0 +1,23 @@
+apiVersion: v1
+kind: Secret
+metadata:
+    name: household-video-daft-pg
+    namespace: claudecodeui
+type: Opaque
+stringData:
+    password: ENC[AES256_GCM,data:f5S6NbQixKcKdI5x/0ct/hHyTmScWH0XHg5eBx9KZIdlQXs+BJEjfeshgP3dQ7+F7Llc4Ryu,iv:3n/LeWhD9un7Bjdu4zkGS49mY+TQ5Od3eu8XqAQTOAI=,tag:vcjNTEE+KPnEMK8GEmphgg==,type:str]
+sops:
+    age:
+        - enc: |
+            -----BEGIN AGE ENCRYPTED FILE-----
+            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBIeS94WkI0SDFwaXJMT3Z5
+            QU1pRXlEdDJ0bFZyV3VWQXZSSkNJUXJSQ0ZZCmgxM05xOXZ2UWZoeDdpMElnT2RJ
+            a0VsOGZrT1pKa2JuUXBIOUxPdzhkTUUKLS0tIC9NL3R0QW04cTBKZHBmOXZsTmtB
+            bXE2SE1uQTJjRTExQzQwQmFEendJU0EK4OUMXEWewtrhsmtMWGqqg0u2Czlw4+vY
+            mqBl7IW8vrgp7qjVm4VxSCzD4gZy3VDdUwttiFw1zkr+SwQz/lfbUA==
+            -----END AGE ENCRYPTED FILE-----
+          recipient: age1uwvq3llqjt666t4ckls9wv44wcpxxwlu8svqwx5kc7v76hncj94qg3tsna
+    encrypted_regex: ^(data|stringData)$
+    lastmodified: "2026-12-03T07:45:19Z"
+    mac: ENC[AES256_GCM,data:+JRKF06/rvfdre72y51Nq6EsEL90hF3jszSt5u7Fb70lOrblr83Hf2GDLd/ihneSaSulV2t8NIOFD33Yd2St6ArJXeYue5LfnDgmyp0dd1nExUe345LkXV0HB71Ak+k/9RVh2BufZVQC+Hc2twB9sg/sP01EGxrjU0/pJw8UDr0=,iv:BsWaer6WuYxhqIg4O1h5iKnVuHJ0x9roI4OUYm/4Ock=,tag:EJb7GC4+S8teaH7dTNn4Yg==,type:str]
+    version: 3.13.1

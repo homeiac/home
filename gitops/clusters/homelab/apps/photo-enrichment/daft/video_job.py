@@ -6,13 +6,15 @@ import os
 from pathlib import Path
 import shlex
 import time
+import re
+from urllib.parse import quote
 
 import daft
 import paramiko
 import ray
 
 from gpu_video import GpuVideoFrames
-from pg_results import configure_from_server, native_frames, prepare, publish
+from pg_results import native_frames, prepare, publish
 
 
 def main():
@@ -28,7 +30,6 @@ def main():
         client.connect('pumped-piglet.maas',username='root',key_filename='/credentials/id_ed25519',
                        allow_agent=False,look_for_keys=False,timeout=20,banner_timeout=20,auth_timeout=20)
         with client,client.open_sftp() as sftp:
-            configure_from_server(sftp)
             prepare()
             code=Path('/bundle/video_inputs.py').read_bytes()
             remote='/var/lib/household-video-daft/video-inputs-'+pins['video_inputs.py']+'.py'
@@ -61,6 +62,7 @@ def main():
                     print(json.dumps({'state':'gpu_frames_reused','asset':spec['asset'],**publication}),flush=True)
                     continue
                 directory='/var/lib/household-video-daft/keyframe-evidence/'+spec['asset']+'/'+spec['source_sha256']+'/'+profile
+                stage='native_pg_read'
                 try:
                     accepted=native_frames(spec['asset'],spec['source_version'])
                     if accepted is None:
@@ -69,9 +71,10 @@ def main():
                         reused+=1
                         print(json.dumps({'state':'native_pg_frames_reused','asset':spec['asset'],'frames':len(accepted)}),flush=True)
                         continue
+                    stage='gpu_decode'
                     frame=daft.from_pylist([{'spec':json.dumps(spec)}])
                     result=json.loads(frame.select(decoder.extract(frame['spec']).alias('decoded')).to_arrow().to_pylist()[0]['decoded'])
-                    mkdirs(directory)
+                    stage='retain_frames';mkdirs(directory)
                     for row in result['frames']:
                         raw=base64.b64decode(row.pop('jpeg'))
                         if hashlib.sha256(raw).hexdigest()!=row['sha256']:raise ValueError('gpu_frame_transfer_changed')
@@ -85,15 +88,21 @@ def main():
                     with sftp.open(directory+'/provisional.partial','wb') as stream:
                         stream.write(json.dumps(result,sort_keys=True).encode())
                     sftp.posix_rename(directory+'/provisional.partial',directory+'/provisional.json')
+                    stage='source_authority'
                     receipt=call({'action':'commit','receipt':result,'directory':directory})
+                    stage='postgres_append'
                     publication=publish(result,receipt)
                     completed+=1
                     print(json.dumps({'state':'gpu_frames_retained','asset':spec['asset'],'frames':len(result['frames']),
                         'keyframes':sum(r['is_key_frame'] for r in result['frames']),'executor':result['executor'],
                         'hardware_decode':result['hardware_decode'],'receipt':receipt,'postgres':publication}),flush=True)
                 except Exception as error:
-                    # Connector exceptions may contain connection strings.
-                    failures.append({'asset':spec['asset'],'reason':type(error).__name__})
+                    # Retain actionable errors without leaking libpq credentials.
+                    detail=str(error)
+                    for value in (os.environ.get('PGPASSWORD',''),quote(os.environ.get('PGPASSWORD',''),safe='')):
+                        if value:detail=detail.replace(value,'<redacted>')
+                    detail=re.sub(r'postgres(?:ql)?://[^\s\"\'<>]+','<database connection>',detail)
+                    failures.append({'asset':spec['asset'],'stage':stage,'reason':type(error).__name__,'detail':detail[-4000:]})
                     print(json.dumps({'state':'source_retry',**failures[-1]}),flush=True)
             print(json.dumps({'state':'scan_complete','videos':len(packet['videos']),'fresh':completed,'reused':reused,'failures':failures}),flush=True)
         time.sleep(120)
