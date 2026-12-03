@@ -59,6 +59,17 @@ class PostgresTests(unittest.TestCase):
         self.assertTrue(self.pg.ready()['ready']);v=self.pg.query_asset('a')
         self.assertEqual(v['observations'],1);self.assertEqual(v['frames'][0]['frame_path'],str(self.work/'a/frame.jpg'))
         self.assertEqual(self.pg.assets(),{'a'})
+    def test_baseline_uses_verified_index_not_historical_manifest_reads(self):
+        self.pg.sql('DROP SCHEMA household_video_index CASCADE;')
+        (self.work/'a/manifest.json').unlink()
+        self.pg.bootstrap(self.base,'retained','sha',Path(__file__).with_name('postgres_schema.sql'))
+        self.assertTrue(self.pg.query_asset('a')['frame_inventory']['complete'])
+    def test_baseline_reports_unobserved_samples_as_incomplete_inventory(self):
+        self.pg.sql('DROP SCHEMA household_video_index CASCADE;')
+        with sqlite3.connect(self.base) as db:db.execute('UPDATE partitions SET samples=2')
+        self.pg.bootstrap(self.base,'retained','sha',Path(__file__).with_name('postgres_schema.sql'))
+        info=self.pg.query_asset('a')['frame_inventory']
+        self.assertEqual((info['expected'],info['stored'],info['complete']),(2,1,False))
     def test_atomic_prepare_confirmation_and_replay(self):
         first=self.pg.import_delta(self.row,self.delta,self.manifest)
         self.assertFalse(first['confirmed']);self.assertIsNone(self.pg.query_asset('b')['partition'])

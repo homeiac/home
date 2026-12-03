@@ -68,3 +68,11 @@ Run the tests using the command above. Real PG tests use a disposable Unix-socke
 server from `POSTGRES_BIN` (defaults to Homebrew PostgreSQL 16); shared memory must
 be permitted. `scripts/photos/postgres-video-index-control.py stage` prepares the
 same immutable bundle/import without switching the selected index service.
+
+The baseline import streams frame references directly from the verified SQLite
+observations. It does not reread all historical evidence manifests. Legacy samples
+with no person observation still exist in their canonical manifests; baseline
+`frames_expected` and per-asset `frame_inventory` expose incomplete catalog
+coverage explicitly. New video publication imports every sampled-frame reference
+from its newly validated manifest. This coverage distinction does not change the
+accepted native evidence or discard any retained frame.
