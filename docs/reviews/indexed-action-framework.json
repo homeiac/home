@@ -1,0 +1,124 @@
+{
+  "version": 1,
+  "work_item": "397",
+  "scope": "indexed-context-action-thin-slice",
+  "evaluated_at_ns": 1796318288319459000,
+  "requirements": [
+    "reuse-indexed-inputs",
+    "prepare-temporal-records",
+    "learned-context-classification",
+    "durable-readback",
+    "frozen-evaluation",
+    "server-gpu-execution"
+  ],
+  "searches": [
+    {
+      "query": "indexed skeleton temporal preparation learned action recognition context classifier structured outputs source-time evaluation PostgreSQL GPU",
+      "requirements": [
+        "reuse-indexed-inputs",
+        "prepare-temporal-records",
+        "learned-context-classification",
+        "durable-readback",
+        "frozen-evaluation",
+        "server-gpu-execution"
+      ],
+      "evidence": {
+        "path": "indexed-action-framework-research.md",
+        "sha256": "692c160716734c36d26844c4947f0a1e1a152c582cd890b170260899099239ec"
+      }
+    }
+  ],
+  "candidates": [
+    {
+      "id": "native-pg-python",
+      "kind": "existing",
+      "coverage": {
+        "reuse-indexed-inputs": "supported",
+        "prepare-temporal-records": "supported",
+        "learned-context-classification": "unknown",
+        "durable-readback": "supported",
+        "frozen-evaluation": "supported",
+        "server-gpu-execution": "supported"
+      },
+      "evidence": {
+        "path": "indexed-action-framework-research.md",
+        "sha256": "692c160716734c36d26844c4947f0a1e1a152c582cd890b170260899099239ec"
+      },
+      "adoption_cost": "Thin source/version/track adapter over existing PG, Python and systemd; no new runtime.",
+      "maintenance": "Version prepared input and result schema; preserve native authority."
+    },
+    {
+      "id": "ollama-structured",
+      "kind": "framework",
+      "coverage": {
+        "reuse-indexed-inputs": "unknown",
+        "prepare-temporal-records": "unknown",
+        "learned-context-classification": "supported",
+        "durable-readback": "unknown",
+        "frozen-evaluation": "supported",
+        "server-gpu-execution": "supported"
+      },
+      "evidence": {
+        "path": "indexed-action-framework-research.md",
+        "sha256": "692c160716734c36d26844c4947f0a1e1a152c582cd890b170260899099239ec"
+      },
+      "official_sources": [
+        "https://docs.ollama.com/capabilities/structured-outputs",
+        "https://huggingface.co/Qwen/Qwen3.5-4B"
+      ],
+      "adoption_cost": "Use installed Qwen3.5:4b by exact digest with text-only input and JSON schema.",
+      "maintenance": "Frozen input/output contracts, context ablations and model provenance."
+    },
+    {
+      "id": "mmaction2-posec3d",
+      "kind": "framework",
+      "coverage": {
+        "reuse-indexed-inputs": "unknown",
+        "prepare-temporal-records": "supported",
+        "learned-context-classification": "gap",
+        "durable-readback": "unknown",
+        "frozen-evaluation": "supported",
+        "server-gpu-execution": "supported"
+      },
+      "evidence": {
+        "path": "indexed-action-framework-research.md",
+        "sha256": "692c160716734c36d26844c4947f0a1e1a152c582cd890b170260899099239ec"
+      },
+      "official_sources": [
+        "https://github.com/open-mmlab/mmaction2/tree/main/configs/skeleton/posec3d"
+      ],
+      "adoption_cost": "New Torch runtime and documented MediaPipe-to-COCO adapter; model input is keypoint heatmaps rather than indexed symbolic context.",
+      "maintenance": "Pin checkpoint/config/mapping; domain validation needed.",
+      "rejection_reason": "Not selected for the context-packaging experiment because its model does not ingest the required textual context; remains a relevant pose-only comparison."
+    },
+    {
+      "id": "daft",
+      "kind": "framework",
+      "coverage": {
+        "reuse-indexed-inputs": "supported",
+        "prepare-temporal-records": "supported",
+        "learned-context-classification": "unknown",
+        "durable-readback": "supported",
+        "frozen-evaluation": "unknown",
+        "server-gpu-execution": "supported"
+      },
+      "evidence": {
+        "path": "indexed-action-framework-research.md",
+        "sha256": "692c160716734c36d26844c4947f0a1e1a152c582cd890b170260899099239ec"
+      },
+      "official_sources": [
+        "https://docs.daft.ai/en/stable/connectors/postgres/"
+      ],
+      "adoption_cost": "Already installed; adds distributed runner dependency to a finite existing-model experiment.",
+      "maintenance": "Existing deployment kept unchanged.",
+      "rejection_reason": "No distributed work requirement for this finite slice; native PG and installed classifier cover it. Revisit on measured scale."
+    }
+  ],
+  "selected": "native-pg-python",
+  "reuse": [
+    "ollama-structured"
+  ],
+  "selection_reason": "Reuse existing index and installed model to test just-enough-context sufficiency without reindexing or new infrastructure.",
+  "custom_work": [],
+  "revisit_when": "Structured input is insufficient, semantic test fails, a compatible pose-specialist baseline becomes necessary, or measured scale needs Daft distribution."
+}
