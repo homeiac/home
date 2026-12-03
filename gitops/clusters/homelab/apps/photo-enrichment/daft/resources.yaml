@@ -123,6 +123,11 @@ spec:
           \  - name: ghcr-credentials\n"
       - target:
           kind: Deployment
+          name: household-video-daft-worker
+        patch: "- op: replace\n  path: /spec/strategy\n  value:\n    type: RollingUpdate\n\
+          \    rollingUpdate:\n      maxSurge: 0\n      maxUnavailable: 1\n"
+      - target:
+          kind: Deployment
           name: household-video-daft-head
         patch: "- op: replace\n  path: /spec/template/spec/containers/0/args/0\n \
           \ value: ulimit -n 65536; exec ray start --head --block --disable-usage-stats\

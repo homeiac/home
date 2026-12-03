@@ -9,15 +9,14 @@ from check_api import kubectl_command
 READ=r'''import json,pathlib,re,socket,subprocess
 root=pathlib.Path('/tmp/ray/session_latest/logs');out={}
 if '-head-' in socket.gethostname():
- for label,command in (('resource_status',['ray','status','--address=127.0.0.1:6379']),
-                       ('health',['ray','health-check','--address=127.0.0.1:6379'])):
-  try:
-   p=subprocess.run(command,capture_output=True,text=True,timeout=8)
-   out[label]={'exit':p.returncode,'text':p.stdout+'\n'+p.stderr}
-  except subprocess.TimeoutExpired:out[label]={'error':'cli_timeout'}
  out['pressure']={n:pathlib.Path('/proc/pressure',n).read_text() for n in ('cpu','memory','io')}
-for pattern in ('*client*','runtime_env_agent*','gcs_server.err','raylet.err','raylet.out'):
- for path in root.glob(pattern):
+for name in ('debug_state.txt','debug_state_gcs.txt'):
+ path=root/name
+ if path.is_file():
+  out[name]='\n'.join(line for line in path.read_text(errors='replace').splitlines()
+   if any(word in line.lower() for word in ('cpu','gpu','resource','pending','running','alive','node_id','scheduling','waiting','actor')))[-16000:]
+for pattern in ('*client*','runtime_env_agent*','gcs_server.err','raylet.err','raylet.out','worker-*.err','worker-*.out'):
+ for path in sorted(root.glob(pattern),key=lambda p:p.stat().st_mtime,reverse=True)[:4]:
   if not path.is_file():continue
   value='\n'.join(path.read_text(errors='replace').splitlines()[-35:])
   value=re.sub(r'postgres(?:ql)?://[^\s\"\x27<>]+','<database connection>',value)

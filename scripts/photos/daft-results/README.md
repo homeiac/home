@@ -103,6 +103,13 @@ unused dashboard and use existing Grafana/OTel. Readiness probes keep the same
 Ray health check at a lower frequency. Head-placement annotations reconnect
 this workload's GPU worker and driver when the head moves.
 
+CPU worker rollouts permit one unavailable replica and no surge: a one-worker
+pool otherwise needs a second full CPU reservation before releasing the old
+worker. `unblock_rollout.py` is a server-owned recovery operator for an already
+selected head move. It requires zero PG output and no started Daft GPU worker
+containers before draining only the obsolete Daft Helm deployments. Its receipt
+records the selected topology and each compare-and-swap scale operation.
+
 `verify_video_output.py` independently reads PG through the existing host route,
 checks every stored frame and receipt hash, and retains a verification receipt
 on Piglet. `inspect_video_inputs.py` reads the live eligible cohort.
