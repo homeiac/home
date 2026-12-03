@@ -13,3 +13,5 @@ configMapGenerator:
       - postgres_indexer.py
       - pg_index.py
       - postgres_schema.sql
+      - pg_client.py
+      - postgres_client_wheels.json

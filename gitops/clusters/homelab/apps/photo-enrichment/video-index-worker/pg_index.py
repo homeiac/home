@@ -11,6 +11,7 @@ import os
 from pathlib import Path
 import sqlite3
 import subprocess
+import sys
 import tempfile
 
 SCHEMA = 'household_video_index'
@@ -66,20 +67,32 @@ def frame_rows(asset, manifest, expected_digest):
 
 
 class Postgres:
-    def __init__(self, command=None):
-        self.command = command or [
-            '/var/lib/household-video/kubectl','--kubeconfig','/var/lib/household-video/kubeconfig',
-            '-n','database','exec','-i','postgres-postgresql-0','--',
-            'psql','-XqAt','-U','postgres','-d','photo_enrichment','-v','ON_ERROR_STOP=1']
+    def __init__(self, command=None, connection_factory=None):
+        # A command is retained only for the disposable compatibility fixtures.
+        self.command=command;self.connection_factory=connection_factory
 
     def run(self, stream):
         stream.seek(0)
-        result = subprocess.run(self.command, stdin=stream, capture_output=True, text=True)
-        if result.returncode:
-            # SQL can contain private paths; retain only the PG error category.
-            errors = [line[:300] for line in result.stderr.splitlines() if line.startswith(('ERROR:','FATAL:'))]
-            raise RuntimeError('postgres_index:'+';'.join(errors or ['connection_or_sql_failed']))
-        return [json.loads(line) for line in result.stdout.splitlines() if line.startswith(('{','['))]
+        if self.command is not None:
+            result=subprocess.run(self.command,stdin=stream,capture_output=True,text=True)
+            if result.returncode:
+                errors=[line[:300] for line in result.stderr.splitlines() if line.startswith(('ERROR:','FATAL:'))]
+                raise RuntimeError('postgres_index:'+';'.join(errors or ['connection_or_sql_failed']))
+            # json_agg(composite rows) may contain literal formatting newlines.
+            return [json.loads(result.stdout)] if result.stdout.strip() else []
+        from pg_client import execute
+        if self.connection_factory is None:
+            site=os.environ.get('VIDEO_PG_CLIENT_SITE','/var/lib/household-video/coordinator-v1/pg-client/current')
+            sys.path.insert(0,site)
+            import psycopg
+            os.environ.setdefault('PGSERVICEFILE','/etc/photo-enrichment/pg_service.conf')
+            os.environ.setdefault('PGPASSFILE','/etc/photo-enrichment/pgpass')
+            factory=lambda:psycopg.connect(service='photo_pipeline',autocommit=True,connect_timeout=10)
+        else:factory=self.connection_factory
+        try:
+            with factory() as connection:return execute(connection,stream)
+        except Exception as exc:
+            raise RuntimeError('postgres_index:'+type(exc).__name__+':'+str(exc).splitlines()[0]) from exc
 
     def sql(self, statement):
         with tempfile.TemporaryFile(mode='w+', encoding='utf-8') as stream:

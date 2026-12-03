@@ -124,6 +124,11 @@ def main():
             if stopped:raise InterruptedError('postgres_index_stopped')
             owner.context['policy_check']()
         metrics=legacy.PhaseMetrics(Path('/var/lib/prometheus/node-exporter/household_video_index_phases.prom'))
+        owner.context['current_version']=metrics.wrap('source_access',owner.context['current_version'])
+        native.validate_descriptor=metrics.wrap('validate_descriptor',native.validate_descriptor)
+        pg.import_delta=metrics.wrap('postgres_insert',pg.import_delta)
+        pg.confirm=metrics.wrap('postgres_confirm',pg.confirm)
+        pg.event=metrics.wrap('postgres_lookup',pg.event)
         # Emit explicit zeros for removed full-file work, retaining Grafana names.
         for phase in ('hash','append_delta','verify_revision','seal','query','expose'):
             metrics.totals[phase]=0.0
@@ -148,7 +153,8 @@ def main():
                 event,row=work
                 try:
                     metrics.last.clear()
-                    result=metrics.wrap('postgres_partition',apply_event)(pg,runtime,native,owner,event,row,check)
+                    metrics.last.update({phase:0.0 for phase in ('hash','append_delta','verify_revision','seal','query','expose')})
+                    result=metrics.wrap('selection_commit_other',apply_event)(pg,runtime,native,owner,event,row,check)
                     metrics.complete();known.add(row[0]);report('indexed',result=result)
                     if args.once:return
                 except InterruptedError:

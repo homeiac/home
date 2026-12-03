@@ -75,3 +75,10 @@ class NativeComposition(PostgresTests):
 
 
 if __name__=='__main__':unittest.main()
+
+class DirectPostgresComposition(NativeComposition):
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        import psycopg
+        cls.pg=__import__('pg_index').Postgres(connection_factory=lambda:psycopg.connect(host=str(cls.root),user='postgres',dbname='postgres',autocommit=True))

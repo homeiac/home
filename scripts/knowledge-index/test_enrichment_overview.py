@@ -142,6 +142,14 @@ class OverviewTest(unittest.TestCase):
         self.assertIn('deriv(',self.all[9124]['targets'][0]['expr'])
         self.assertIn('window_seconds="900"',self.all[9125]['targets'][0]['expr'])
 
+    def test_index_bottleneck_uses_completed_production_phases_not_trials(self):
+        query=self.all[9126]['targets'][0]['expr']
+        self.assertIn('household_video_index_completed_phase_seconds',query)
+        self.assertIn('household_video_index_last_completed_timestamp_seconds',query)
+        self.assertIn('unless on()',query)
+        self.assertNotIn('pg_trial',query)
+        self.assertIn('In-flight attempts and private trials do not feed',self.all[9126]['description'])
+
     def test_video_exec_uses_piglet_queue_and_separate_index(self):
         for ident in (9101,9102,9103,9104):
             query=self.all[ident]['targets'][2]['expr']

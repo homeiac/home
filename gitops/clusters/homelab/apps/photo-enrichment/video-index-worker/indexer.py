@@ -18,7 +18,7 @@ class PhaseMetrics:
     """Exclusive native phase costs; bounded labels, no asset IDs or data."""
     def __init__(self, path):
         self.path=path;self.totals=defaultdict(float);self.last=defaultdict(float)
-        self.stack=[];self.count=0;self.completed=0.0
+        self.stack=[];self.count=0;self.completed=0.0;self.completed_last={}
 
     def write(self):
         active=self.stack[-1][0] if self.stack else 'idle'
@@ -30,6 +30,8 @@ class PhaseMetrics:
             lines.append(f'household_video_index_phase_seconds_total{{phase="{phase}"}} {value}')
         for phase,value in sorted(self.last.items()):
             lines.append(f'household_video_index_phase_last_seconds{{phase="{phase}"}} {value}')
+        for phase,value in sorted(self.completed_last.items()):
+            lines.append(f'household_video_index_completed_phase_seconds{{phase="{phase}"}} {value}')
         # Telemetry failure must not stop native acceptance or index publication.
         try:
             temp=self.path.with_suffix('.tmp');temp.write_text('\n'.join(lines)+'\n');temp.chmod(0o644);temp.replace(self.path)
@@ -48,7 +50,7 @@ class PhaseMetrics:
 
     def complete(self):
         for name,value in self.last.items():self.totals[name]+=value
-        self.count+=1;self.completed=time.time();self.write()
+        self.completed_last=dict(self.last);self.count+=1;self.completed=time.time();self.write()
 
 
 def initial_projection_guard(runtime, migration):

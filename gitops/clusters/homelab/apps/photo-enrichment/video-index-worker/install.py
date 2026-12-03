@@ -7,7 +7,7 @@ import subprocess
 source = Path('/bundle/indexer.py').read_bytes()
 selection = Path('/bundle/selection_patch.py').read_bytes()
 performance = Path('/bundle/performance_patch.py').read_bytes()
-pg_files = {name: (Path('/bundle')/name).read_text() for name in ('postgres_indexer.py','pg_index.py','postgres_schema.sql')}
+pg_files = {name: (Path('/bundle')/name).read_text() for name in ('postgres_indexer.py','pg_index.py','postgres_schema.sql','pg_client.py','postgres_client_wheels.json')}
 pin = hashlib.sha256(source).hexdigest()
 packet = json.dumps({'source': source.decode(), 'sha256': pin, 'selection': selection.decode(), 'selection_sha256': hashlib.sha256(selection).hexdigest(), 'performance':performance.decode(), 'performance_sha256':hashlib.sha256(performance).hexdigest(), 'pg_files':pg_files})
 remote = r'''import hashlib,json,pathlib,shutil,subprocess,sys
@@ -21,7 +21,7 @@ files={'indexer.py':p['source'],**p['pg_files']}
 bundle=hashlib.sha256(json.dumps(files,sort_keys=True).encode()).hexdigest()
 release=root/'index-releases'/bundle;release.mkdir(parents=True,exist_ok=True,mode=0o700)
 for name,text in files.items():
- assert name in ('indexer.py','postgres_indexer.py','pg_index.py','postgres_schema.sql')
+ assert name in ('indexer.py','postgres_indexer.py','pg_index.py','postgres_schema.sql','pg_client.py','postgres_client_wheels.json')
  if name.endswith('.py'):compile(text,name,'exec')
  path=release/name;raw=text.encode()
  if path.exists():assert path.read_bytes()==raw
@@ -52,8 +52,12 @@ if not library.exists():
  pins['cricket/acceptance_index.py']=hashlib.sha256(module.read_bytes()).hexdigest()
  (temp/'files.json').write_text(json.dumps(pins,sort_keys=True));temp.rename(library)
 env='/var/tmp/photo-geometry-20261129-v1/bundle/site'
+client={};exec(compile((release/'pg_client.py').read_text(),'pg_client.py','exec'),client)
+site=client['install'](json.loads((release/'postgres_client_wheels.json').read_bytes()),root/'pg-client')
+current=root/'pg-client/current'
+if not current.exists():current.symlink_to(site,target_is_directory=True)
 # Baseline import is additive and server-owned; the selected legacy indexer keeps working.
-environment=['PYTHONDONTWRITEBYTECODE=1','PYTHONPATH='+env,'VIDEO_INDEX_LIBRARY='+str(library)]
+environment=['PYTHONDONTWRITEBYTECODE=1','PYTHONPATH='+env,'VIDEO_INDEX_LIBRARY='+str(library),'VIDEO_PG_CLIENT_SITE='+str(site)]
 ready=subprocess.run(['/usr/bin/python3','-c',"import sys;sys.path.insert(0,"+repr(str(release))+");from pg_index import Postgres;Postgres().ready()"],capture_output=True,text=True)
 if ready.returncode:
  unit='household-video-index-pg-migrate-'+bundle[:12]
@@ -68,7 +72,7 @@ subprocess.run(['/usr/bin/env',*environment,'/usr/bin/python3',str(target),'--ch
 if p.get('stage_only'):
  print(json.dumps({'state':'postgres_ready','selected_index_unchanged':True,'bundle':bundle}));sys.exit(0)
 unit='[Unit]\nDescription=Native household video accepted-partition index\nAfter=network-online.target\nWants=network-online.target\nStartLimitIntervalSec=0\n[Service]\nType=simple\nUser=root\nUMask=0077\nRestart=on-failure\nRestartSec=5\nTimeoutStopSec=infinity\nKillMode=process\nEnvironment="PYTHONDONTWRITEBYTECODE=1"\nEnvironment="PYTHONPATH='+env+'"\nExecStart=/usr/bin/python3 '+str(target)+'\n[Install]\nWantedBy=multi-user.target\n'
-unit=unit.replace('ExecStart=', 'Environment="VIDEO_INDEX_LIBRARY='+str(library)+'"\nExecStart=')
+unit=unit.replace('ExecStart=', 'Environment="VIDEO_INDEX_LIBRARY='+str(library)+'"\nEnvironment="VIDEO_PG_CLIENT_SITE='+str(site)+'"\nExecStart=')
 path=pathlib.Path('/etc/systemd/system/household-video-index.service');changed=not path.exists() or path.read_text()!=unit
 if changed:
  if path.exists(): (root/('index-unit-before-'+bundle)).write_bytes(path.read_bytes())

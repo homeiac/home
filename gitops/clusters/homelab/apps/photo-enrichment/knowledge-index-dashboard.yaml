@@ -1184,7 +1184,7 @@ data:
           },
           "targets": [
             {
-              "expr": "sum by(phase)(rate(household_video_index_phase_seconds_total{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}[5m])) / scalar(sum(rate(household_video_index_attempts_total{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}[5m]))) and on() (sum(rate(household_video_index_attempts_total{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}[5m])) > 0) and on() (((max(household_video_index_phase_observed_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"})) > time() - 90) and ((max(household_video_index_phase_observed_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"})) <= time() + 5))",
+              "expr": "(max by(phase)(household_video_index_completed_phase_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) and on() (((max(household_video_index_last_completed_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"})) > time() - 90) and ((max(household_video_index_last_completed_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"})) <= time() + 5))) or on(phase) (sum by(phase)(rate(household_video_index_phase_seconds_total{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}[5m])) / scalar(sum(rate(household_video_index_attempts_total{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}[5m]))) and on() (sum(rate(household_video_index_attempts_total{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}[5m])) > 0) and on() (((max(household_video_index_phase_observed_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"})) > time() - 90) and ((max(household_video_index_phase_observed_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"})) <= time() + 5)) unless on() count(household_video_index_completed_phase_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}))",
               "legendFormat": "{{phase}}",
               "refId": "A",
               "instant": false,
@@ -1224,7 +1224,7 @@ data:
               "mode": "multi"
             }
           },
-          "description": "Exclusive measured Piglet index phases per successfully indexed entry over five minutes. Includes hashing, revision verification, delta append, query and source access. Timers are native; absent observations remain gaps.",
+          "description": "Exclusive native phase durations from the last successfully committed index entry. PostgreSQL records its actual insert, confirmation, descriptor and source checks; shared-database append/hash are zero only when that successful entry performed neither. Legacy workers fall back to the five-minute measured average. In-flight attempts and private trials do not feed completed-entry values. Missing or stale observations remain gaps.",
           "links": [
             {
               "title": "Workload details",

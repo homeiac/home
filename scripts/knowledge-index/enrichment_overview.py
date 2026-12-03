@@ -920,9 +920,11 @@ def top(panel, row, series, works, template):
     phase_current=fresh('max(household_video_index_phase_observed_timestamp_seconds'+phase_scope+')',90)
     phase_rate='sum by(phase)(rate(household_video_index_phase_seconds_total'+phase_scope+'[5m]))'
     phase_count='sum(rate(household_video_index_attempts_total'+phase_scope+'[5m]))'
+    completed_phase='max by(phase)(household_video_index_completed_phase_seconds'+phase_scope+') and on() ('+fresh('max(household_video_index_last_completed_timestamp_seconds'+phase_scope+')',90)+')'
+    legacy_phase=phase_rate+' / scalar('+phase_count+') and on() ('+phase_count+' > 0) and on() ('+phase_current+')'
     phase_chart=chart(series,9126,"Indexing bottleneck · seconds per entry",
-        [(phase_rate+' / scalar('+phase_count+') and on() ('+phase_count+' > 0) and on() ('+phase_current+')','{{phase}}')],
-        0,table_y+16,'s','Exclusive measured Piglet index phases per successfully indexed entry over five minutes. Includes hashing, revision verification, delta append, query and source access. Timers are native; absent observations remain gaps.',HOME+'?viewPanel=9126')
+        [('('+completed_phase+') or on(phase) ('+legacy_phase+' unless on() count(household_video_index_completed_phase_seconds'+phase_scope+'))','{{phase}}')],
+        0,table_y+16,'s','Exclusive native phase durations from the last successfully committed index entry. PostgreSQL records its actual insert, confirmation, descriptor and source checks; shared-database append/hash are zero only when that successful entry performed neither. Legacy workers fall back to the five-minute measured average. In-flight attempts and private trials do not feed completed-entry values. Missing or stale observations remain gaps.',HOME+'?viewPanel=9126')
     phase_chart['gridPos']['w']=24
     phase_chart['fieldConfig']['defaults']['custom'].update(drawStyle='line',lineWidth=2,showPoints='never')
     for target in phase_chart['targets']:target.update(instant=False,range=True)
