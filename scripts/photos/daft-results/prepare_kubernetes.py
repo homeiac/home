@@ -96,6 +96,9 @@ def main() -> None:
                       'target':{'kind':'Deployment'},'patch':yaml.safe_dump([
                           {'op':'add','path':'/spec/template/spec/imagePullSecrets','value':[{'name':'ghcr-credentials'}]}
                       ],sort_keys=False)}, {
+                      'target':{'kind':'Deployment','name':'household-video-daft-worker'},
+                      'patch':yaml.safe_dump([{'op':'replace','path':'/spec/strategy','value':{
+                          'type':'RollingUpdate','rollingUpdate':{'maxSurge':0,'maxUnavailable':1}}}],sort_keys=False)}, {
                       'target':{'kind':'Deployment','name':'household-video-daft-head'},
                       'patch':yaml.safe_dump([{'op':'replace','path':'/spec/template/spec/containers/0/args/0',
                           'value':'ulimit -n 65536; exec ray start --head --block --disable-usage-stats --include-dashboard=false --dashboard-agent-listen-port=52365 --memory=2147483648 --object-store-memory=268435456 --metrics-export-port=8080 --num-cpus=0'}],sort_keys=False)}, {
