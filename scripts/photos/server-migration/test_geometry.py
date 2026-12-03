@@ -16,7 +16,6 @@ def load(path):
 class GeometryTests(unittest.TestCase):
     def test_actual_mpeg_ratio_and_round_trip(self):
         stream={'width':720,'height':480,'sample_aspect_ratio':'8:9'}
-        with self.assertRaisesRegex(ValueError,'non_square'):old(stream,960)
         transform,w,h,proof=new(stream,960)
         self.assertEqual((640,480),(w,h));self.assertEqual('8:9',proof['source_sample_aspect_ratio'])
         forward=np.array(proof['source_to_output']);inverse=np.array(proof['output_to_source'])
@@ -43,19 +42,32 @@ class GeometryTests(unittest.TestCase):
                 self.assertEqual(old(stream,960),new(stream,960))
 
     def test_unknown_and_reflected_remain_rejected(self):
-        for ratio in (None,'N/A','0:1','-1:2','1:0',''):
+        for ratio in ('-1:2','1:0',''):
             with self.assertRaises(ValueError):new({'width':720,'height':480,'sample_aspect_ratio':ratio},960)
         stream={'width':720,'height':480,'sample_aspect_ratio':'8:9','side_data_list':[{'side_data_type':'Display Matrix','displaymatrix':'0: 1 2 3'}]}
         with self.assertRaisesRegex(ValueError,'reflection_shear'):new(stream,960)
 
     def test_mjpeg_without_ratio_keeps_encoded_grid_explicit(self):
         stream={'codec_name':'mjpeg','width':640,'height':480}
-        with self.assertRaisesRegex(ValueError,'non_square'):old(stream,960)
         _,w,h,proof=new(stream,960)
         self.assertEqual((640,480),(w,h))
         self.assertIsNone(proof['source_sample_aspect_ratio'])
         self.assertEqual('encoded_pixel_grid_unspecified_mjpeg',proof['aspect_ratio_basis'])
-        with self.assertRaises(ValueError):new({**stream,'codec_name':'h264'},960)
+        for ratio in (None,'N/A','0:1'):
+            _,w,h,proof=new({**stream,'codec_name':'h264','sample_aspect_ratio':ratio},960)
+            self.assertEqual((w,h),(640,480))
+            self.assertEqual(proof['aspect_ratio_basis'],'encoded_pixel_grid_unspecified_sar')
+            self.assertEqual(proof['source_sample_aspect_ratio'],ratio)
+        phone={'width':1440,'height':1080,'codec_name':'hevc','pix_fmt':'yuv420p','side_data_list':[
+            {'side_data_type':'Frame Cropping','crop_top':50,'crop_bottom':50,'crop_left':66,'crop_right':66},
+            {'side_data_type':'Display Matrix','rotation':-90,'displaymatrix':'0: 0 65536 0\n1: -65536 0 0\n2: 70778880 0 1073741824'}]}
+        _,w,h,proof=new(phone,960)
+        self.assertEqual((w,h),(720,960))
+        corners=np.array([[66,50,1],[1374,50,1],[66,1030,1],[1374,1030,1]]).T
+        matrix=np.array(proof['source_to_output']);actual=(matrix@corners)[:2]
+        np.testing.assert_allclose(actual.min(axis=1),[0,0],atol=1e-10)
+        np.testing.assert_allclose(actual.max(axis=1),[w,h])
+        np.testing.assert_allclose(np.array(proof['output_to_source'])@matrix,np.eye(3),atol=1e-10)
 
     def test_generated_native_decode_dimensions(self):
         with tempfile.TemporaryDirectory(prefix='geometry-qualification-') as folder:

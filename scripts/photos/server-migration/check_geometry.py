@@ -22,7 +22,7 @@ if __name__=='__main__':
         code="import json,pathlib; s=pathlib.Path('/var/lib/household-video/coordinator-v1/geometry-releases'); print(json.dumps({str(p):p.read_text()[-4500:] for p in s.glob('*/*/selection.log')}))"
         print(json.dumps(remote('pumped-piglet',code,{})));sys.exit(0)
     if '--unit' in sys.argv:
-        code="import json,subprocess,sys;p=json.load(sys.stdin);print(json.dumps({'log':subprocess.check_output(['journalctl','--no-pager','-n','24','-o','cat','-u',p['unit']],text=True,timeout=10)}))"
+        code="import json,subprocess,sys;p=json.load(sys.stdin);print(json.dumps({'unit':subprocess.check_output(['systemctl','show',p['unit'],'-p','ActiveState','-p','SubState','-p','ExecMainStatus'],text=True),'log':subprocess.check_output(['journalctl','--no-pager','-n','24','-o','cat','-u',p['unit']],text=True,timeout=10)}))"
         print(json.dumps(remote('pumped-piglet',code,{'unit':sys.argv[-1]})));sys.exit(0)
     if '--qualification' in sys.argv:
         code="import json,pathlib,subprocess; s=pathlib.Path('/var/lib/household-video/coordinator-v1/geometry-releases'); print(json.dumps({'receipts':{str(p):json.loads(p.read_bytes()) for p in s.rglob('*ed.json')},'test_logs':{str(p):p.read_text() for p in s.rglob('tests.log')},'units':subprocess.check_output(['systemctl','list-units','household-video-geometry-*','--no-pager'],text=True)}))"

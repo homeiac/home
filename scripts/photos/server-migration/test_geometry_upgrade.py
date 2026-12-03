@@ -4,14 +4,32 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
-from geometry_upgrade import validate_failure,validate_delta,BACKEND
+from geometry_upgrade import validate_failure,validate_delta,selected_parent,warm_metadata,BACKEND
+from unittest.mock import Mock
 
 class UpgradeTests(unittest.TestCase):
+    def test_metadata_wait_retries_only_reaped_transient_failure(self):
+        class NativeUnavailable(Exception):pass
+        owner=Mock();pause=Mock();parent={'enrollment':{'parent_claim':{'asset':'target'}}}
+        owner.observation_authority.side_effect=[NativeUnavailable('fresh_metadata_unavailable:reaped'),{'authorized':True}]
+        self.assertEqual(warm_metadata(owner,parent,{'exact':'request'},3,pause),{'authorized':True})
+        pause.assert_called_once_with(3)
+        for error in (ValueError('observation_source_changed'),NativeUnavailable('fresh_metadata_unavailable:cleanup_unconfirmed')):
+            owner.observation_authority.side_effect=error
+            with self.assertRaises(type(error)):warm_metadata(owner,parent,{},3,pause)
+    def test_first_video_selection_preserves_other_claims(self):
+        parent={'enrollment':{'parent_claim':{'asset':'target'}}}
+        self.assertTrue(selected_parent(parent,'target'))
+        self.assertFalse(selected_parent(parent,'different'))
+        self.assertTrue(selected_parent(parent,None))
+        self.assertFalse(selected_parent({'state':'no_claim','children':[]},'target'))
     def test_exact_failed_geometry_requires_absence_and_reap(self):
         unit={'ActiveState':'failed','Result':'exit-code','ExecMainStatus':'1'}
         log='cricket/display_geometry.py\nValueError: unknown_or_non_square_pixels'
         proof={'compute_reaped':True,'cleanup':{'native_proof':{'return_absent':True}}}
         validate_failure(unit,log,proof)
+        validate_failure(unit,log.replace('unknown_or_non_square_pixels','unknown_sample_aspect_ratio'),proof)
+        with self.assertRaises(ValueError):validate_failure(unit,log.replace('unknown_or_non_square_pixels','unknown_sample_aspect_ratio_other'),proof)
         for field,value in [('ActiveState','active'),('Result','success'),('ExecMainStatus','0')]:
             with self.assertRaises(ValueError):validate_failure({**unit,field:value},log,proof)
         with self.assertRaises(ValueError):validate_failure(unit,'unrelated failure',proof)
