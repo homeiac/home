@@ -1,6 +1,7 @@
 """Render the official chart with the same patches as Flux; optionally dry-run."""
 import argparse
 import os
+import re
 from pathlib import Path
 import subprocess
 import tempfile
@@ -14,6 +15,9 @@ def main() -> None:
     """Check storage isolation and resource validity without deployment writes."""
     parser = argparse.ArgumentParser()
     parser.add_argument("--server", action="store_true")
+    inventory=(HERE.parents[2]/'proxmox/inventory.txt').read_text()
+    endpoints=['https://'+ip+':6443' for ip in re.findall(r'^(\d+\.\d+\.\d+\.\d+)\s+# k3s-vm-',inventory,re.M)]
+    parser.add_argument('--api-server',choices=endpoints)
     args = parser.parse_args()
     documents = list(yaml.safe_load_all((DEST / "resources.yaml").read_text()))
     release = next(doc for doc in documents if doc["kind"] == "HelmRelease")
@@ -29,6 +33,7 @@ def main() -> None:
         rendered = subprocess.check_output(["kubectl", "kustomize", str(directory)], text=True)
     resources = list(yaml.safe_load_all(rendered)) + [doc for doc in documents if doc["kind"] == "Deployment"]
     job = next(doc for doc in resources if doc["kind"] == "Job")
+    assert job['metadata']['name'].startswith('household-video-daft-job-'), 'immutable_job_requires_revision_name'
     job_env = {item['name']: item.get('value') for item in job['spec']['template']['spec']['containers'][0]['env']}
     assert job_env['RAY_ADDRESS'].startswith('ray://'), 'standalone_driver_requires_ray_client'
     assert job["spec"].get("activeDeadlineSeconds") is None, "unrequested_total_runtime_limit"
@@ -54,7 +59,7 @@ def main() -> None:
             document["metadata"]["name"] += "-validation"
         check = HERE / "private/kubernetes-validation.yaml"
         check.write_text(yaml.safe_dump_all(validation, sort_keys=False))
-        subprocess.run(["kubectl", "--request-timeout=20s", "create", "--dry-run=server",
+        subprocess.run(["kubectl"]+(['--server',args.api_server] if args.api_server else [])+["--request-timeout=20s", "create", "--dry-run=server",
                         "-n", "claudecodeui", "-f", str(check)], check=True, env=env, timeout=60)
     print(f"Validated {len(resources)} rendered resources: {target}")
 

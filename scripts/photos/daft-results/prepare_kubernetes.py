@@ -47,7 +47,10 @@ def main() -> None:
         {"name": "credentials", "secret": {"secretName": "proxmox-ssh-key", "defaultMode": 292}},
         {"name": "hostkeys", "configMap": {"name": "video-codex-hostkeys"}},
     ]
-    patch = [{"op": "add", "path": "/spec/template/spec/volumes/-", "value": value} for value in volumes]
+    # Jobs have immutable pod templates. A bundle-specific name lets Helm
+    # create the corrected job and retire the prior evaluation cleanly.
+    patch = [{"op": "replace", "path": "/metadata/name", "value": "household-video-daft-job-" + pin}]
+    patch += [{"op": "add", "path": "/spec/template/spec/volumes/-", "value": value} for value in volumes]
     resources = [
         {"apiVersion": "source.toolkit.fluxcd.io/v1", "kind": "OCIRepository",
          "metadata": {"name": "daft-quickstart", "namespace": "claudecodeui"},
