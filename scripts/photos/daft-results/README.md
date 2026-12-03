@@ -96,6 +96,13 @@ a replacement pod while an unreachable predecessor terminates; exact receipt
 replay and the PG primary key protect publication. Requalify Still's network and
 Ray membership before removing this workload-scoped exclusion.
 
+The Ray head runs on Piglet's larger VM, reserving 500m CPU and 2GiB. PVE's
+4GiB VM had only 375MiB available, sustained memory/IO pressure, and health CLI
+timeouts; the Ray dashboard alone started ten module processes. Disable that
+unused dashboard and use existing Grafana/OTel. Readiness probes keep the same
+Ray health check at a lower frequency. Head-placement annotations reconnect
+this workload's GPU worker and driver when the head moves.
+
 `verify_video_output.py` independently reads PG through the existing host route,
 checks every stored frame and receipt hash, and retains a verification receipt
 on Piglet. `inspect_video_inputs.py` reads the live eligible cohort.

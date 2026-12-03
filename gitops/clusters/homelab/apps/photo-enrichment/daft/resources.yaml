@@ -33,7 +33,7 @@ spec:
       enabled: false
     head:
       nodeSelector:
-        kubernetes.io/hostname: k3s-vm-pve
+        kubernetes.io/hostname: k3s-vm-pumped-piglet-gpu
       env: &id001
       - name: NODE_NAME
         valueFrom:
@@ -57,8 +57,8 @@ spec:
         value: '1'
       resources:
         requests:
-          cpu: 250m
-          memory: 1Gi
+          cpu: 500m
+          memory: 2Gi
         limits:
           memory: 3Gi
     worker:
@@ -121,6 +121,19 @@ spec:
           kind: Deployment
         patch: "- op: add\n  path: /spec/template/spec/imagePullSecrets\n  value:\n\
           \  - name: ghcr-credentials\n"
+      - target:
+          kind: Deployment
+          name: household-video-daft-head
+        patch: "- op: replace\n  path: /spec/template/spec/containers/0/args/0\n \
+          \ value: ulimit -n 65536; exec ray start --head --block --disable-usage-stats\
+          \ --include-dashboard=false\n    --dashboard-agent-listen-port=52365 --memory=2147483648\
+          \ --object-store-memory=268435456\n    --metrics-export-port=8080 --num-cpus=0\n"
+      - target:
+          kind: Deployment
+        patch: "- op: replace\n  path: /spec/template/spec/containers/0/readinessProbe/periodSeconds\n\
+          \  value: 10\n- op: replace\n  path: /spec/template/spec/containers/0/livenessProbe/periodSeconds\n\
+          \  value: 30\n- op: replace\n  path: /spec/template/spec/containers/0/livenessProbe/failureThreshold\n\
+          \  value: 5\n"
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -163,6 +176,8 @@ spec:
   template:
     metadata:
       labels: *id001
+      annotations:
+        household-video/head-node: k3s-vm-pumped-piglet-gpu
     spec:
       imagePullSecrets:
       - name: ghcr-credentials
@@ -266,6 +281,8 @@ spec:
   template:
     metadata:
       labels: *id001
+      annotations:
+        household-video/head-node: k3s-vm-pumped-piglet-gpu
     spec:
       affinity:
         nodeAffinity:

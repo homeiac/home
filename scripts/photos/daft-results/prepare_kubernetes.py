@@ -39,8 +39,8 @@ def main() -> None:
         "fullnameOverride": "household-video-daft", "distributed": True,
         "image": images['cpu'],
         "monitoring": {"enabled": False},
-        "head": {"nodeSelector": {"kubernetes.io/hostname": "k3s-vm-pve"}, "env": env,
-                 "resources": {"requests": {"cpu": "250m", "memory": "1Gi"}, "limits": {"memory": "3Gi"}}},
+        "head": {"nodeSelector": {"kubernetes.io/hostname": "k3s-vm-pumped-piglet-gpu"}, "env": env,
+                 "resources": {"requests": {"cpu": "500m", "memory": "2Gi"}, "limits": {"memory": "3Gi"}}},
         "worker": {"replicas": 1, "env": env,
                    "resources": {"requests": {"cpu": "1", "memory": "1Gi"}, "limits": {"memory": "4Gi"}}},
         "job": {"command": ["/bin/bash", "/bundle/kubernetes_bootstrap.sh"],
@@ -95,6 +95,14 @@ def main() -> None:
                       "patch": yaml.safe_dump(patch, sort_keys=False)}, {
                       'target':{'kind':'Deployment'},'patch':yaml.safe_dump([
                           {'op':'add','path':'/spec/template/spec/imagePullSecrets','value':[{'name':'ghcr-credentials'}]}
+                      ],sort_keys=False)}, {
+                      'target':{'kind':'Deployment','name':'household-video-daft-head'},
+                      'patch':yaml.safe_dump([{'op':'replace','path':'/spec/template/spec/containers/0/args/0',
+                          'value':'ulimit -n 65536; exec ray start --head --block --disable-usage-stats --include-dashboard=false --dashboard-agent-listen-port=52365 --memory=2147483648 --object-store-memory=268435456 --metrics-export-port=8080 --num-cpus=0'}],sort_keys=False)}, {
+                      'target':{'kind':'Deployment'},'patch':yaml.safe_dump([
+                          {'op':'replace','path':'/spec/template/spec/containers/0/readinessProbe/periodSeconds','value':10},
+                          {'op':'replace','path':'/spec/template/spec/containers/0/livenessProbe/periodSeconds','value':30},
+                          {'op':'replace','path':'/spec/template/spec/containers/0/livenessProbe/failureThreshold','value':5}
                       ],sort_keys=False)}]}}]}},
         {"apiVersion": "networking.k8s.io/v1", "kind": "NetworkPolicy",
          "metadata": {"name": "household-video-daft", "namespace": "claudecodeui"},
@@ -113,7 +121,7 @@ def main() -> None:
     resources.append({"apiVersion": "apps/v1", "kind": "Deployment",
         "metadata": {"name": "household-video-daft-gpu-worker", "namespace": "claudecodeui", "labels": labels},
         "spec": {"replicas": 1, "strategy": {"type": "Recreate"}, "selector": {"matchLabels": labels},
-                 "template": {"metadata": {"labels": labels}, "spec": {
+                 "template": {"metadata": {"labels": labels,'annotations':{'household-video/head-node':values['head']['nodeSelector']['kubernetes.io/hostname']}}, "spec": {
                      'imagePullSecrets':[{'name':'ghcr-credentials'}],
                      "runtimeClassName": "nvidia", "automountServiceAccountToken": False,
                      "initContainers": [{"name": "wait-for-head", "image": values["image"],
@@ -136,7 +144,7 @@ def main() -> None:
     resources.append({'apiVersion':'apps/v1','kind':'Deployment',
         'metadata':{'name':'household-video-daft-video-driver','namespace':'claudecodeui'},
         'spec':{'replicas':1,'strategy':{'type':'RollingUpdate','rollingUpdate':{'maxSurge':1,'maxUnavailable':0}},'selector':{'matchLabels':driver_labels},
-            'template':{'metadata':{'labels':driver_labels},'spec':{
+            'template':{'metadata':{'labels':driver_labels,'annotations':{'household-video/head-node':values['head']['nodeSelector']['kubernetes.io/hostname']}},'spec':{
                 'affinity':healthy_affinity,
                 'automountServiceAccountToken':False,'imagePullSecrets':[{'name':'ghcr-credentials'}],
                 'containers':[{'name':'driver','image':images['cpu'],

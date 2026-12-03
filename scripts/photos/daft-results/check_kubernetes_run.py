@@ -20,7 +20,6 @@ def main() -> None:
         "pods": ["-n", "claudecodeui", "get", "pods", "-l", "app.kubernetes.io/instance=household-video-daft", "-o", "json"],
         'deployments':['-n','claudecodeui','get','deployment','household-video-daft-head','household-video-daft-worker','household-video-daft-gpu-worker','household-video-daft-video-driver','-o','json'],
         "job": ["-n", "claudecodeui", "logs", "-l", "app.kubernetes.io/instance=household-video-daft,app.kubernetes.io/component=job", "-c", "main", "--tail=25"],
-        'video_driver':['-n','claudecodeui','logs','deployment/household-video-daft-video-driver','-c','driver','--tail=15'],
         "gpu_allocations": ["get", "pods", "-A", "-o", "json"],
         "events": ["-n", "claudecodeui", "get", "events", "-o", "json"],
         "gpu_node": ["get", "node", "k3s-vm-pumped-piglet-gpu", "-o", "json"],
@@ -31,6 +30,13 @@ def main() -> None:
     for name in ("release", "pods", "deployments", "gpu_allocations", "events", "gpu_node", "gpu_policy"):
         if result[name]["exit"] == 0:
             result[name]["data"] = json.loads(result[name].pop("stdout"))
+    drivers=[pod for pod in result.get('pods',{}).get('data',{}).get('items',[])
+        if pod['metadata']['labels'].get('app.kubernetes.io/component')=='video-driver'
+        and not pod['metadata'].get('deletionTimestamp')]
+    if drivers:
+        latest=max(drivers,key=lambda pod:pod['metadata']['creationTimestamp'])
+        result['video_driver']=call(['-n','claudecodeui','logs',latest['metadata']['name'],'-c','driver','--tail=15'])
+        result['video_driver']['pod']=latest['metadata']['name']
     if "data" in result["gpu_node"]:
         node = result["gpu_node"]["data"]
         result["gpu_node"]["data"] = {"slots": node["status"]["allocatable"].get("nvidia.com/gpu"),
