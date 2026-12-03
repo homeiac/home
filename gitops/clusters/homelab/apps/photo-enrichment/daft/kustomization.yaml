@@ -3,12 +3,14 @@ kind: Kustomization
 resources:
 - resources.yaml
 configMapGenerator:
-- name: household-video-daft-ea0f0bb5b3e1
+- name: household-video-daft-87e8535993c7
   namespace: claudecodeui
   files:
-  - kubernetes_job.py
+  - video_job.py
   - kubernetes_bootstrap.sh
-  - enrich.py
-  - gpu_metrics.py
+  - gpu_video.py
+  - display_geometry.py
+  - video_inputs.py
+  - pg_results.py
   options:
     disableNameSuffixHash: true

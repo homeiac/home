@@ -46,8 +46,9 @@ def main() -> None:
         for container in pod["containers"]:
             assert "@sha256:" in container["image"], "unverified_image"
             assert {mount["name"] for mount in container.get("volumeMounts", [])} <= volumes
-        if resource["kind"] == "Deployment":
+        if resource["kind"] == "Deployment" and resource['metadata']['name']!='household-video-daft-video-driver':
             assert "credentials" not in volumes, "worker_received_host_credentials"
+        assert pod.get('imagePullSecrets')==[{'name':'ghcr-credentials'}], 'registry_pull_auth_missing'
     target = HERE / "private/kubernetes-rendered.yaml"
     target.write_text(rendered)
     if args.server:

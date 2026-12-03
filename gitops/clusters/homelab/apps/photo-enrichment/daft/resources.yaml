@@ -28,13 +28,19 @@ spec:
   values:
     fullnameOverride: household-video-daft
     distributed: true
-    image: rayproject/ray:2.59.2-py311-cpu@sha256:dea01ee40be0702ad202b8e244e2005190bbde994081cc2fdbe13e4c33425272
+    image: ghcr.io/homeiac/household-video-daft-cpu@sha256:922ce61516cb010ab27515805d3bdb6a1159d6eef3fedc710db82def0c2b75a7
     monitoring:
       enabled: false
     head:
       nodeSelector:
         kubernetes.io/hostname: k3s-vm-pve
       env: &id001
+      - name: NODE_NAME
+        valueFrom:
+          fieldRef:
+            fieldPath: spec.nodeName
+      - name: OTEL_RESOURCE_ATTRIBUTES
+        value: host.name=$(NODE_NAME),workload.backend=$(NODE_NAME)/cpu
       - name: OTEL_EXPORTER_OTLP_METRICS_ENDPOINT
         value: http://photo-otel.monitoring.svc.cluster.local:4318/v1/metrics
       - name: OTEL_EXPORTER_OTLP_PROTOCOL
@@ -66,8 +72,9 @@ spec:
           memory: 4Gi
     job:
       command:
-      - /bin/bash
-      - /bundle/kubernetes_bootstrap.sh
+      - python
+      - -c
+      - import av,daft,psycopg,ray; print(daft.__version__,av.__version__,ray.__version__)
       restartPolicy: OnFailure
       activeDeadlineSeconds: null
       backoffLimit: 6
@@ -78,29 +85,25 @@ spec:
           memory: 1Gi
         limits:
           memory: 4Gi
-      volumeMounts:
-      - name: bundle
-        mountPath: /bundle
-        readOnly: true
-      - name: credentials
-        mountPath: /credentials
-        readOnly: true
-      - name: hostkeys
-        mountPath: /hostkeys
-        readOnly: true
+      volumeMounts: []
   postRenderers:
   - kustomize:
       patches:
       - target:
           kind: Job
           name: household-video-daft-job
-        patch: "- op: replace\n  path: /metadata/name\n  value: household-video-daft-job-ea0f0bb5b3e1\n\
-          - op: add\n  path: /spec/template/spec/volumes/-\n  value:\n    name: bundle\n\
-          \    configMap:\n      name: household-video-daft-ea0f0bb5b3e1\n- op: add\n\
-          \  path: /spec/template/spec/volumes/-\n  value:\n    name: credentials\n\
+        patch: "- op: replace\n  path: /metadata/name\n  value: household-video-daft-job-87e8535993c7\n\
+          - op: add\n  path: /spec/template/spec/imagePullSecrets\n  value:\n  - name:\
+          \ ghcr-credentials\n- op: add\n  path: /spec/template/spec/volumes/-\n \
+          \ value:\n    name: bundle\n    configMap:\n      name: household-video-daft-87e8535993c7\n\
+          - op: add\n  path: /spec/template/spec/volumes/-\n  value:\n    name: credentials\n\
           \    secret:\n      secretName: proxmox-ssh-key\n      defaultMode: 292\n\
           - op: add\n  path: /spec/template/spec/volumes/-\n  value:\n    name: hostkeys\n\
           \    configMap:\n      name: video-codex-hostkeys\n"
+      - target:
+          kind: Deployment
+        patch: "- op: add\n  path: /spec/template/spec/imagePullSecrets\n  value:\n\
+          \  - name: ghcr-credentials\n"
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -144,11 +147,13 @@ spec:
     metadata:
       labels: *id001
     spec:
+      imagePullSecrets:
+      - name: ghcr-credentials
       runtimeClassName: nvidia
       automountServiceAccountToken: false
       initContainers:
       - name: wait-for-head
-        image: rayproject/ray:2.59.2-py311-cpu@sha256:dea01ee40be0702ad202b8e244e2005190bbde994081cc2fdbe13e4c33425272
+        image: ghcr.io/homeiac/household-video-daft-cpu@sha256:922ce61516cb010ab27515805d3bdb6a1159d6eef3fedc710db82def0c2b75a7
         command:
         - /bin/bash
         - -ec
@@ -162,7 +167,7 @@ spec:
             memory: 512Mi
       containers:
       - name: ray-worker
-        image: rayproject/ray:2.59.2-py311-gpu@sha256:677cb80ace262e8a5281ac8eee4bfda0044fd491c45fa286aff8294f8e14c22d
+        image: ghcr.io/homeiac/household-video-daft-cuda@sha256:98397327921fc3fe4aaedb894f29eebd881d4ea339769271f19607aae26753ff
         command:
         - /bin/bash
         - -ec
@@ -170,6 +175,12 @@ spec:
           --num-cpus=1 --num-gpus=1 --memory=2147483648 --object-store-memory=268435456
           --metrics-export-port=8080
         env:
+        - name: NODE_NAME
+          valueFrom:
+            fieldRef:
+              fieldPath: spec.nodeName
+        - name: OTEL_RESOURCE_ATTRIBUTES
+          value: host.name=$(NODE_NAME),workload.backend=$(NODE_NAME)/cuda
         - name: OTEL_EXPORTER_OTLP_METRICS_ENDPOINT
           value: http://photo-otel.monitoring.svc.cluster.local:4318/v1/metrics
         - name: OTEL_EXPORTER_OTLP_PROTOCOL
@@ -199,6 +210,9 @@ spec:
         volumeMounts:
         - name: shm
           mountPath: /dev/shm
+        - name: originals
+          mountPath: /external/gphotos
+          readOnly: true
         readinessProbe:
           exec:
             command:
@@ -211,45 +225,44 @@ spec:
         emptyDir:
           medium: Memory
           sizeLimit: 256Mi
+      - name: originals
+        hostPath:
+          path: /mnt/gphotos/library
+          type: Directory
 ---
-apiVersion: batch/v1
-kind: Job
+apiVersion: apps/v1
+kind: Deployment
 metadata:
-  name: household-video-daft-gpu-ea0f0bb5b3e1
+  name: household-video-daft-video-driver
   namespace: claudecodeui
 spec:
-  backoffLimit: 6
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels: &id001
+      app.kubernetes.io/instance: household-video-daft
+      app.kubernetes.io/component: video-driver
   template:
     metadata:
-      labels:
-        app.kubernetes.io/instance: household-video-daft
-        app.kubernetes.io/component: gpu-qualification
+      labels: *id001
     spec:
-      restartPolicy: OnFailure
       automountServiceAccountToken: false
-      serviceAccountName: household-video-daft
-      initContainers:
-      - name: wait-for-head
-        image: rayproject/ray:2.59.2-py311-cpu@sha256:dea01ee40be0702ad202b8e244e2005190bbde994081cc2fdbe13e4c33425272
-        command:
-        - /bin/bash
-        - -ec
-        - until ray health-check --address household-video-daft-head.claudecodeui.svc.cluster.local:6379;
-          do sleep 2; done
-        resources:
-          requests:
-            cpu: 100m
-            memory: 256Mi
-          limits:
-            memory: 512Mi
+      imagePullSecrets:
+      - name: ghcr-credentials
       containers:
-      - name: main
-        image: rayproject/ray:2.59.2-py311-cpu@sha256:dea01ee40be0702ad202b8e244e2005190bbde994081cc2fdbe13e4c33425272
+      - name: driver
+        image: ghcr.io/homeiac/household-video-daft-cpu@sha256:922ce61516cb010ab27515805d3bdb6a1159d6eef3fedc710db82def0c2b75a7
         command:
         - /bin/bash
         - /bundle/kubernetes_bootstrap.sh
-        - --gpu
         env:
+        - name: NODE_NAME
+          valueFrom:
+            fieldRef:
+              fieldPath: spec.nodeName
+        - name: OTEL_RESOURCE_ATTRIBUTES
+          value: host.name=$(NODE_NAME),workload.backend=$(NODE_NAME)/cpu
         - name: OTEL_EXPORTER_OTLP_METRICS_ENDPOINT
           value: http://photo-otel.monitoring.svc.cluster.local:4318/v1/metrics
         - name: OTEL_EXPORTER_OTLP_PROTOCOL
@@ -264,8 +277,25 @@ spec:
           value: '1'
         - name: OPENBLAS_NUM_THREADS
           value: '1'
+        - name: PGHOST
+          value: postgres-postgresql.database.svc.cluster.local
+        - name: PGDATABASE
+          value: photo_enrichment
+        - name: PGUSER
+          value: postgres
+        - name: PGPASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: postgres-credentials
+              key: postgres-password
         - name: RAY_ADDRESS
           value: ray://household-video-daft-head.claudecodeui.svc.cluster.local:10001
+        resources:
+          requests:
+            cpu: 250m
+            memory: 1Gi
+          limits:
+            memory: 4Gi
         volumeMounts:
         - name: bundle
           mountPath: /bundle
@@ -276,16 +306,10 @@ spec:
         - name: hostkeys
           mountPath: /hostkeys
           readOnly: true
-        resources:
-          requests:
-            cpu: 100m
-            memory: 1Gi
-          limits:
-            memory: 3Gi
       volumes:
       - name: bundle
         configMap:
-          name: household-video-daft-ea0f0bb5b3e1
+          name: household-video-daft-87e8535993c7
       - name: credentials
         secret:
           secretName: proxmox-ssh-key

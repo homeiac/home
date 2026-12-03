@@ -1,0 +1,6 @@
+{
+  "cpu": "ghcr.io/homeiac/household-video-daft-cpu@sha256:922ce61516cb010ab27515805d3bdb6a1159d6eef3fedc710db82def0c2b75a7",
+  "cuda": "ghcr.io/homeiac/household-video-daft-cuda@sha256:98397327921fc3fe4aaedb894f29eebd881d4ea339769271f19607aae26753ff",
+  "revision": "6671a4a25d6436ebd096db4b94b763b309c81c71",
+  "build": "https://github.com/homeiac/home/actions/runs/47057354310"
+}

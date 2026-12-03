@@ -36,9 +36,9 @@ At preparation, live GPU usage was 417 MiB of 8192 MiB with 0–1% compute utili
 Kubernetes reported 995m unreserved Piglet CPU, so the new GPU worker requests 500m
 and may burst; no CPU limit or existing reservation is changed.
 
-Still Fawn's historical AMD inventory is not yet a qualified accelerator route:
-the live node currently exposes no DRM render device. No GPU/Coral passthrough
-or host driver changes are made by this workload.
+Still Fawn's AMD driver was repaired separately through GitOps (PR387).
+Real VAAPI decode, scale and encode passed. Daft's current video decoder uses
+the NVIDIA worker; an AMD Daft worker is not yet selected.
 
 ## Ownership and storage
 
@@ -51,9 +51,40 @@ Ray; Piglet host paths are not assumed to exist in a Kubernetes VM.
 Canonical video state and the existing indexer remain on Piglet. Derived results
 are stored separately. The chart's one-hour deadline is disabled. Kubernetes
 restarts failed driver containers; deployment controllers own the head/workers.
-Actual disconnect/restart recovery and workload throughput still require runtime
-qualification. Package installation currently occurs at job/runtime-env startup;
-the captured Linux lock documents the previously installed full Daft environment.
+Actual disconnect/restart recovery and workload throughput require runtime
+qualification. The worker images install `daft[postgres,audio,video]==0.7.26`,
+PyAV17 and FFmpeg at build time. CUDA also includes CuPy. Runtime startup does
+not install packages. Build smoke imports discard only BuildKit's injected
+OTel socket variables; runtime pods receive the existing collector endpoint.
+
+## GPU video frames and PostgreSQL
+
+`video_job.py` is a Kubernetes Deployment with automatic restart, independent
+of the Mac. It reads canonical pending/running enrollments without changing
+their claims. Sources with accepted pieces are left for the native continuation;
+completed videos and their model work are not repeated. The actual current
+intake, rather than an old 51-video cutoff, determines extraction work.
+
+The GPU actor requests `gpus=1`. It opens the read-only original library on the
+NVIDIA node, verifies the full source hash, and requires PyAV hardware decoding
+with software fallback disabled. Codec keyframes come from demux packet flags
+and PTS, because NVDEC's decoded-frame keyframe flags were not reliable in the
+real HEVC qualification. It retains keyframes plus 8Hz samples with rational
+timestamps and the qualified display geometry, writing JPEGs to Piglet custody.
+Provisional receipts allow a metadata retry without repeating successful decode.
+
+Daft's official PostgreSQL catalog reads the native `household_video_index`
+views, with extensions disabled and read-only transactions. Its separate output
+table is `household_video_daft.frames`: exact source version, profile, PTS,
+frame path/hash, keyframe flag, executor and GPU proof. Appends are transactional,
+receipt/PTS keys prevent duplicate retries, and connector readback must match
+every row. Piglet revalidates fresh source authority and hashes each frame before
+publication. No native outbox acknowledgments, claims, model observations or
+native completion counts are written by this supplemental pipeline.
+
+`verify_video_output.py` independently reads PG through the existing host route,
+checks every stored frame and receipt hash, and retains a verification receipt
+on Piglet. `inspect_video_inputs.py` reads the live eligible cohort.
 
 ## Retained phone video geometry
 
