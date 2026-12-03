@@ -278,8 +278,6 @@ spec:
       annotations:
         checksum/config: ab02695dc1a4a9e9a7cef4efa89e7414f4c9cfdcd83783e0d98422b9f52f98d1
     spec:
-      nodeSelector:
-        kubernetes.io/hostname: k3s-vm-still-fawn
       securityContext:
         runAsNonRoot: true
         runAsUser: 10001
