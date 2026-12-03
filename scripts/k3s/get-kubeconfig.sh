@@ -9,7 +9,7 @@
 # Host: root@pumped-piglet.maas; if that name does not resolve (VPN/corporate DNS hijack) the script falls back to the
 #      pumped-piglet address in proxmox/inventory.txt (the source of truth for host addresses).
 # Env: K3S_HOST (override the Proxmox host),
-#      K3S_VMID (default 105), K3S_API (default https://192.168.4.210:6443 = kube-vip VIP), KUBECONFIG_OUT (default ~/kubeconfig).
+#      K3S_VMID (default 105), K3S_API (default https://192.168.4.79:6443 = kube-vip VIP), KUBECONFIG_OUT (default ~/kubeconfig).
 # Existing file is kept unless --force (then backed up to <file>.bak).
 set -euo pipefail
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -22,7 +22,7 @@ if [[ -z "$HOST" ]]; then
   fi
 fi
 VMID="${K3S_VMID:-105}"
-API="${K3S_API:-https://192.168.4.210:6443}"; OUT="${KUBECONFIG_OUT:-$HOME/kubeconfig}"
+API="${K3S_API:-https://192.168.4.79:6443}"; OUT="${KUBECONFIG_OUT:-$HOME/kubeconfig}"
 if [[ -s "$OUT" && "${1:-}" != --force ]]; then
   echo "$OUT exists; verifying (use --force to refetch)"
 else
