@@ -4,10 +4,34 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
-from geometry_upgrade import validate_failure,validate_delta,selected_parent,warm_metadata,BACKEND
+from geometry_upgrade import validate_failure,validate_delta,selected_parent,warm_metadata,recovery_candidates,rebase_backend,BACKEND
 from unittest.mock import Mock
 
 class UpgradeTests(unittest.TestCase):
+    def test_retry_preserves_later_other_backend_selections(self):
+        old={'backends':{BACKEND:{'profile':'old'},'other':{'profile':'old'}},'owner':'same'}
+        new=copy.deepcopy(old);new['backends'][BACKEND]={'profile':'qualified'}
+        current=copy.deepcopy(new);current['backends']['other']={'profile':'later'}
+        before,after=rebase_backend(current,old,new,BACKEND)
+        self.assertEqual(after,current)
+        self.assertEqual(before['backends']['other'],current['backends']['other'])
+        current['owner']='changed'
+        with self.assertRaisesRegex(ValueError,'policy_or_owner_changed'):rebase_backend(current,old,new,BACKEND)
+        current['owner']='same';current['backends'][BACKEND]={'profile':'unrelated'}
+        with self.assertRaisesRegex(ValueError,'backend_selection_changed'):rebase_backend(current,old,new,BACKEND)
+    def test_selected_backend_can_recover_another_asset_without_touching_new_work(self):
+        old={'decoder':'old'};new={'decoder':'qualified'}
+        def child(state='issued',profile=old,**extra):
+            return {'backend':BACKEND,'state':state,'request':{'execution_profile':profile},**extra}
+        first={'enrollment':{'parent_claim':{'asset':'first'}},'children':[child('released')]}
+        remaining=child();second={'enrollment':{'parent_claim':{'asset':'second'}},
+            'children':[remaining,child(profile=new),child(accepted={'new_chunk':True}),child('retained_native')]}
+        state={'parents':[first,second]}
+        self.assertEqual(recovery_candidates(state,BACKEND,'second',old),[(second,remaining)])
+        self.assertEqual(recovery_candidates(state,BACKEND,None,old),[(second,remaining)])
+        self.assertEqual(recovery_candidates(state,BACKEND,'first',old),[])
+        remaining['state']='released'
+        self.assertEqual(recovery_candidates(state,BACKEND,None,old),[])
     def test_metadata_wait_retries_only_reaped_transient_failure(self):
         class NativeUnavailable(Exception):pass
         owner=Mock();pause=Mock();parent={'enrollment':{'parent_claim':{'asset':'target'}}}
