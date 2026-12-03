@@ -6,6 +6,7 @@ import subprocess
 import sys
 import time
 import re
+import argparse
 
 BACKEND='pumped-piglet-vm105/cuda'
 
@@ -99,6 +100,20 @@ def rebase_backend(current,old,new,backend):
     after['backends'][backend]=new['backends'][backend]
     return before,after
 
+def validate_replacement(config,qualification,release,disabled):
+    """Recovery cannot enable a disabled backend or invent a replacement profile."""
+    replacement=qualification['backend']
+    if (disabled not in config['backends'] or replacement not in config['backends']
+            or disabled not in config.get('disabled_backends',[]) or replacement in config.get('disabled_backends',[]) or replacement==disabled):
+        raise ValueError('disabled_recovery_scope')
+    if qualification.get('tests_passed')!=6:raise ValueError('replacement_not_qualified')
+    reference=config['backends'][replacement]['runtime'];path=Path(reference['path']);raw=path.read_bytes()
+    if path!=release/'runtime.json' or hashlib.sha256(raw).hexdigest()!=reference['sha256']:
+        raise ValueError('replacement_not_selected')
+    profile=json.loads(raw)['execution_profile']
+    if profile['code_sha256']['cricket.display_geometry']!=qualification['geometry_sha256']:
+        raise ValueError('replacement_geometry_changed')
+
 def warm_metadata(owner,parent,request,retry_seconds,sleep=time.sleep):
     """Wait for native fresh metadata before interrupting the controller."""
     while True:
@@ -109,14 +124,21 @@ def warm_metadata(owner,parent,request,retry_seconds,sleep=time.sleep):
             print(json.dumps({'state':'waiting_for_native_metadata','asset':parent['enrollment']['parent_claim']['asset'],'error':str(error)}),flush=True)
             sleep(retry_seconds)
 
-def main(release,asset=None):
+def main(release,asset=None,disabled_backend=None):
     s=Path('/var/lib/household-video/coordinator-v1');path=s/'provider-config.json'
-    old=json.loads((release/'before-config.json').read_bytes());new=json.loads((release/'prepared-config.json').read_bytes());q=json.loads((release/'qualified.json').read_bytes())
-    backend=q.get('backend',BACKEND)
-    validate_delta(old,new,q['geometry_sha256'],backend)
     current=json.loads(path.read_bytes())
+    q=json.loads((release/'qualified.json').read_bytes())
+    if disabled_backend:
+        validate_replacement(current,q,release,disabled_backend)
+        backend=disabled_backend;old=json.loads(json.dumps(current));new=json.loads(json.dumps(current))
+        release=release/'disabled-recovery'/backend.replace('/','-');release.mkdir(parents=True,exist_ok=True)
+    else:
+        old=json.loads((release/'before-config.json').read_bytes());new=json.loads((release/'prepared-config.json').read_bytes())
+        backend=q.get('backend',BACKEND)
+        validate_delta(old,new,q['geometry_sha256'],backend)
     effective=release/'effective-configs.json'
-    if effective.exists():
+    if disabled_backend:pass
+    elif effective.exists():
         saved=json.loads(effective.read_bytes());old,new=saved['old'],saved['new']
         old,new=rebase_backend(current,old,new,backend)
     else:
@@ -125,7 +147,7 @@ def main(release,asset=None):
         if current['backends'][backend]!=old['backends'][backend]:raise ValueError('backend_selection_changed')
         if {k:v for k,v in current.items() if k!='backends'}!={k:v for k,v in old.items() if k!='backends'}:raise ValueError('policy_or_owner_changed')
         prepared=new['backends'][backend];old=current;new=json.loads(json.dumps(current));new['backends'][backend]=prepared
-    if backend in current.get('disabled_backends',[]):raise ValueError('backend_disabled')
+    if backend in current.get('disabled_backends',[]) and not disabled_backend:raise ValueError('backend_disabled')
     if current not in (old,new):raise ValueError('selected_configuration_changed')
     old_profile=json.loads(Path(old['backends'][backend]['runtime']['path']).read_bytes())['execution_profile']
     snapshot=json.loads((Path(current['root'])/'schedule/scheduler.json').read_bytes())
@@ -163,10 +185,10 @@ def main(release,asset=None):
     provider=None
     try:
         if json.loads(path.read_bytes())!=current:raise ValueError('configuration_raced')
-        if not effective.exists():save(effective,{'old':old,'new':new})
+        if not disabled_backend and not effective.exists():save(effective,{'old':old,'new':new})
         journal=Path(current['root'])/'schedule/scheduler.json'
         state=json.loads(journal.read_bytes())
-        if current==old and state['binding']==binding(new):
+        if not disabled_backend and current==old and state['binding']==binding(new):
             import fcntl
             with (journal.parent/'scheduler.lock').open('a') as lock:
                 fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
@@ -213,10 +235,15 @@ def main(release,asset=None):
                 if retired.get('state') not in ('released','already_released') or retired.get('whole_source_credit')!=0:raise ValueError('recovery_not_released')
                 child.update(state='released',compute_reaped=True,cleanup=cleanup,geometry_upgrade={'receipt':str(release/(opid+'-proof.json')),'native_receipt':retired})
                 provider.scheduler._save()
-        state['binding']=binding(new)
-        save(release/'selection-intent.json',{'old_binding':binding(old),'new_binding':binding(new),'selected_state_sha256':digest(state),'observed':time.time()})
-        provider.scheduler._save();save(path,new)
-        save(release/'selected.json',{'observed':time.time(),'geometry_sha256':q['geometry_sha256'],'recovery_asset':asset,'model_signals':0,'source_copy_bytes':0,'other_service_changes':0})
+        if disabled_backend:
+            if json.loads(path.read_bytes())!=current:raise ValueError('recovery_configuration_changed')
+            save(release/'recovered.json',{'observed':time.time(),'disabled_backend':backend,
+                'qualified_replacement':q['backend'],'config_changed':False,'accepted_chunks_preserved':True,'model_signals':0})
+        else:
+            state['binding']=binding(new)
+            save(release/'selection-intent.json',{'old_binding':binding(old),'new_binding':binding(new),'selected_state_sha256':digest(state),'observed':time.time()})
+            provider.scheduler._save();save(path,new)
+            save(release/'selected.json',{'observed':time.time(),'geometry_sha256':q['geometry_sha256'],'recovery_asset':asset,'model_signals':0,'source_copy_bytes':0,'other_service_changes':0})
     finally:
         if provider is not None:provider.close()
         if warm_owner is not None:warm_owner.close()
@@ -224,4 +251,7 @@ def main(release,asset=None):
         if journal['binding']==binding(selected):subprocess.run(['systemctl','start','household-video-chunks'],check=True)
     print(json.dumps({'selected':str(release),'model_signals':0}),flush=True)
 
-if __name__=='__main__':main(Path(sys.argv[1]),sys.argv[2] if len(sys.argv)>2 else None)
+if __name__=='__main__':
+    parser=argparse.ArgumentParser();parser.add_argument('release',type=Path);parser.add_argument('asset',nargs='?')
+    parser.add_argument('--disabled-backend')
+    args=parser.parse_args();main(args.release,args.asset,args.disabled_backend)
