@@ -1,0 +1,160 @@
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: OCIRepository
+metadata:
+  name: daft-quickstart
+  namespace: claudecodeui
+spec:
+  interval: 24h
+  url: oci://ghcr.io/eventual-inc/daft/quickstart
+  ref:
+    digest: sha256:746dc596b94d91d19614c1671c41e164f0ca57a569b3674be34ce6a528ec7c11
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: household-video-daft
+  namespace: claudecodeui
+spec:
+  interval: 10m
+  timeout: 15m
+  chartRef:
+    kind: OCIRepository
+    name: daft-quickstart
+  install:
+    disableWaitForJobs: true
+  upgrade:
+    disableWaitForJobs: true
+    force: true
+  values:
+    fullnameOverride: household-video-daft
+    distributed: true
+    image: rayproject/ray:2.59.2-py311-cpu@sha256:dea01ee40be0702ad202b8e244e2005190bbde994081cc2fdbe13e4c33425272
+    monitoring:
+      enabled: false
+    head:
+      nodeSelector: &id002
+        kubernetes.io/hostname: k3s-vm-pumped-piglet-gpu
+      env: &id001
+      - &id003
+        name: OTEL_EXPORTER_OTLP_METRICS_ENDPOINT
+        value: http://photo-otel.monitoring.svc.cluster.local:4318/v1/metrics
+      - &id004
+        name: OTEL_EXPORTER_OTLP_PROTOCOL
+        value: http/protobuf
+      - &id005
+        name: OTEL_SERVICE_NAME
+        value: household-video-daft
+      - &id006
+        name: DO_NOT_TRACK
+        value: 'true'
+      - &id007
+        name: RAY_USAGE_STATS_ENABLED
+        value: '0'
+      - &id008
+        name: OMP_NUM_THREADS
+        value: '1'
+      - &id009
+        name: OPENBLAS_NUM_THREADS
+        value: '1'
+      resources:
+        requests:
+          cpu: 250m
+          memory: 1Gi
+        limits:
+          memory: 3Gi
+    worker:
+      replicas: 2
+      env: *id001
+      resources:
+        requests:
+          cpu: '1'
+          memory: 2Gi
+        limits:
+          memory: 4Gi
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+            - matchExpressions:
+              - key: kubernetes.io/hostname
+                operator: In
+                values:
+                - k3s-vm-pumped-piglet-gpu
+                - k3s-vm-still-fawn
+        podAntiAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+          - labelSelector:
+              matchLabels:
+                app.kubernetes.io/instance: household-video-daft
+                app.kubernetes.io/component: worker
+            topologyKey: kubernetes.io/hostname
+    job:
+      command:
+      - /bin/bash
+      - /bundle/kubernetes_bootstrap.sh
+      nodeSelector: *id002
+      restartPolicy: OnFailure
+      activeDeadlineSeconds: null
+      backoffLimit: 6
+      env:
+      - *id003
+      - *id004
+      - *id005
+      - *id006
+      - *id007
+      - *id008
+      - *id009
+      - name: DAFT_GCS_ADDRESS
+        value: household-video-daft-head.claudecodeui.svc.cluster.local:6379
+      resources:
+        requests:
+          cpu: 250m
+          memory: 1Gi
+        limits:
+          memory: 4Gi
+      volumeMounts:
+      - name: bundle
+        mountPath: /bundle
+        readOnly: true
+      - name: credentials
+        mountPath: /credentials
+        readOnly: true
+      - name: hostkeys
+        mountPath: /hostkeys
+        readOnly: true
+  postRenderers:
+  - kustomize:
+      patches:
+      - target:
+          kind: Job
+          name: household-video-daft-job
+        patch: "- op: add\n  path: /spec/template/spec/volumes/-\n  value:\n    name:\
+          \ bundle\n    configMap:\n      name: household-video-daft-bde6e8a9dcfe\n\
+          - op: add\n  path: /spec/template/spec/volumes/-\n  value:\n    name: credentials\n\
+          \    secret:\n      secretName: proxmox-ssh-key\n      defaultMode: 292\n\
+          - op: add\n  path: /spec/template/spec/volumes/-\n  value:\n    name: hostkeys\n\
+          \    configMap:\n      name: video-codex-hostkeys\n"
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: household-video-daft
+  namespace: claudecodeui
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/instance: household-video-daft
+  policyTypes:
+  - Ingress
+  ingress:
+  - from:
+    - podSelector:
+        matchLabels:
+          app.kubernetes.io/instance: household-video-daft
+  - from:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: monitoring
+    ports:
+    - port: 8080
+      protocol: TCP

@@ -22,6 +22,7 @@ resources:
   - video-codex-agent
   - video-index-worker
   - video-source-recovery
+  - daft
 configMapGenerator:
   - name: grafana-dashboard-group-actions
     namespace: monitoring
