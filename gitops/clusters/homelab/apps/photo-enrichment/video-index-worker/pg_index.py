@@ -143,7 +143,7 @@ class Postgres:
         return self.sql('UPDATE '+SCHEMA+'.events SET confirmed=true WHERE event='+literal(event)+' AND descriptor_sha256='+literal(pin)+' RETURNING row_to_json(events.*);')
 
     def query_asset(self, asset):
-        return self.sql("SELECT json_build_object('partition',(SELECT row_to_json(p) FROM "+SCHEMA+'.partitions p WHERE asset='+literal(asset)+"),'frames',(SELECT coalesce(json_agg(f),'[]') FROM "+SCHEMA+'.frames f WHERE asset='+literal(asset)+"),'observations',(SELECT count(*) FROM "+SCHEMA+'.observations WHERE asset='+literal(asset)+'));')
+        return self.sql("SELECT json_build_object('partition',(SELECT row_to_json(p) FROM "+SCHEMA+'.partitions p WHERE asset='+literal(asset)+"),'frames',(SELECT coalesce(json_agg(f),'[]') FROM "+SCHEMA+'.frames f WHERE asset='+literal(asset)+"),'observations',(SELECT count(*) FROM "+SCHEMA+'.observations WHERE asset='+literal(asset)+"),'frame_inventory',(SELECT json_build_object('expected',p.samples,'stored',(SELECT count(*) FROM "+SCHEMA+".frames f WHERE f.asset=p.asset),'complete',p.samples=(SELECT count(*) FROM "+SCHEMA+".frames f WHERE f.asset=p.asset),'canonical_manifest',p.manifest) FROM "+SCHEMA+'.partitions p WHERE p.asset='+literal(asset)+'));')
 
     def bootstrap(self, database, revision, digest, schema_file):
         """One-time immutable SQLite import; the old indexer remains live."""
@@ -157,10 +157,16 @@ class Postgres:
                 if tuple(v[1] for v in db.execute('PRAGMA table_info('+table+')')) != COLUMNS[table]:
                     raise ValueError('baseline_schema')
                 counts[table]=copy_rows(stream,SCHEMA+'.'+DATA[table],COLUMNS[table],db.execute('SELECT * FROM '+table))
+            # Baseline rows already carry verified retained-frame references. Do
+            # not reread every historical manifest just to duplicate metadata.
+            # Frames with no observation remain in their canonical manifest;
+            # report that coverage explicitly instead of gating index cutover.
             def frames():
-                for asset,manifest,payload_digest in db.execute('SELECT asset,manifest,payload_digest FROM partitions'):
-                    yield from frame_rows(asset,manifest,payload_digest)
+                for row in db.execute('SELECT DISTINCT asset,sample,pts,time_base,origin_pts,frame_path,frame_digest FROM observations'):
+                    yield (*row,json.dumps({'source':'verified_sqlite_snapshot','coverage':'observed_samples_only'}))
             counts['frames']=copy_rows(stream,SCHEMA+'.frame_data',COLUMNS['frames'],frames())
+            counts['frames_expected']=db.execute('SELECT coalesce(sum(samples),0) FROM partitions').fetchone()[0]
+            counts['frame_inventory']='observed_legacy_samples; canonical manifests retained'
             stream.write('INSERT INTO '+SCHEMA+'.state VALUES(1,'+literal(revision)+','+literal(digest)+','+literal(json.dumps(counts))+'::jsonb,true,now());\n')
             stream.write('COMMIT; SELECT row_to_json(s) FROM '+SCHEMA+'.state s;\n')
             result=self.run(stream)[-1]
