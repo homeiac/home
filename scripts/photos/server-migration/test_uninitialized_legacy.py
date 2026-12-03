@@ -1,7 +1,10 @@
 """A missing marker alone cannot turn an uncertain launch into a proven failure."""
 import copy
+import json
+from pathlib import Path
+import tempfile
 import unittest
-from recover_uninitialized_legacy import validate_launch,GUEST,RESET
+from recover_uninitialized_legacy import validate_launch,bookkeeping_pins,GUEST,RESET
 
 
 class Preinitialization(unittest.TestCase):
@@ -25,6 +28,15 @@ class Preinitialization(unittest.TestCase):
         with self.assertRaises(ValueError):self.verify(intent=self.intent|{'installed':{}})
     def test_observers_compile_without_any_vm_mutation_command(self):
         compile(GUEST,'guest-observer','exec');compile(RESET,'reset-receipt-observer','exec')
+    def test_session_only_is_pinned_but_any_body_or_unknown_descriptor_holds(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory);self.assertEqual(bookkeeping_pins(root),{})
+            session=root/'session.json';session.write_text(json.dumps({key:None for key in ('output_kind','peers','requested','resources','run_id','stages','topology','version','workload')}))
+            self.assertEqual(list(bookkeeping_pins(root)),[str(session)])
+            frame=root/'frame.jpg';frame.write_bytes(b'retained')
+            with self.assertRaisesRegex(ValueError,'retained_body'):bookkeeping_pins(root)
+            frame.unlink();session.write_text('{"observations":[]}')
+            with self.assertRaisesRegex(ValueError,'unrecognized_session'):bookkeeping_pins(root)
 
 
 if __name__=='__main__':unittest.main()

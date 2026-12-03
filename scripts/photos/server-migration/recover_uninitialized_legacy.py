@@ -32,6 +32,19 @@ def validate_launch(identity, installation, status, intent, exit_record, *, requ
         raise ValueError('exact_failed_preinitialization_required')
 
 
+def bookkeeping_pins(root):
+    """A preserved session descriptor is not frame/model evidence; pin it unchanged."""
+    if root.is_symlink():raise ValueError('retained_evidence_symlink')
+    paths=[p for p in root.rglob('*') if p.is_file() or p.is_symlink()] if root.exists() else []
+    session=root/'session.json'
+    if not paths:return {}
+    if paths!=[session] or session.is_symlink():raise ValueError('retained_body_evidence')
+    raw=session.read_bytes();value=json.loads(raw)
+    if not isinstance(value,dict) or set(value)!={'output_kind','peers','requested','resources','run_id','stages','topology','version','workload'}:
+        raise ValueError('unrecognized_session_bookkeeping')
+    return {str(session):hashlib.sha256(raw).hexdigest()}
+
+
 RESET=r'''import hashlib,json,pathlib,subprocess,time
 base=pathlib.Path('/var/lib/still-fawn-video-recovery');current=json.loads(subprocess.check_output(['pvesh','get','/nodes/still-fawn/qemu/108/status/current','--output-format','json'],text=True,timeout=10))
 matches=[]
@@ -124,7 +137,7 @@ def execute(apply):
                     saved={str(path):hashlib.sha256(path.read_bytes()).hexdigest() for path in files}
                     if any((base/'fleet-control'/name).exists() for name in ('expected.json','stream-upload.json','qualification.json','transfer-handoff.json')) or (base/'returned').exists():raise ValueError('later_transport_or_return_exists')
                     if len(stages)!=1 or stages[0]['stage']!='source' or stages[0]['source_version']!=claim['source_version']:raise ValueError('source_only_required')
-                    if (runtime/'evidence'/asset/hashlib.sha256(claim['source_version'].encode()).hexdigest()).exists():raise ValueError('retained_body_evidence')
+                    saved.update(bookkeeping_pins(runtime/'evidence'/asset/hashlib.sha256(claim['source_version'].encode()).hexdigest()))
                     if any(json.loads(path.read_bytes()).get('asset')==asset for path in Path(owner.context['parent_root']).glob('*/intent.json')):raise ValueError('native_parent_exists')
                     stage=stages[0];source,digest=verify_checkpoint(stage['reference'],stage['digest'],asset,claim['source_version'],json.loads(claim['source_version'])[2])
                     with source.open('rb') as stream:
