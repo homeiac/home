@@ -6,6 +6,13 @@ description: Implement, observe or tune workloads sharing CPU, accelerators, mem
 Use the [agent journey](../../../docs/guides/shared-workload-agent.md) and
 [adapter contract](../../../docs/reference/workload-adapter-contract.md). The workload
 owns execution, semantic quality and canonical data; shared scripts review evidence.
+Before new subsystem/custom pipeline implementation, require the
+[framework evaluation gate](../../../docs/reference/framework-evaluation-gate.md).
+Search beyond named vendors by capability; retain the scope-bound passing
+`check-framework-evaluation` receipt and evidence review before custom implementation.
+Reuse maintained framework capabilities and constrain custom code to proven gaps;
+unknown fit is not permission to rebuild. Routine unchanged-design repairs may reuse
+a reviewed evaluation; this gate must not interrupt healthy production.
 Before any substantive assignment or delegation, record each agent's
 [SMART goal](../../../docs/reference/smart-agent-goals.md), including managers,
 researchers, reviewers and every swarm child. Seal it with `workload.py register-goal`;

@@ -283,6 +283,12 @@ def verify_media(args: argparse.Namespace, session: dict) -> dict:
 def main() -> None:
     cli = argparse.ArgumentParser(description=__doc__)
     sub = cli.add_subparsers(dest="command", required=True)
+    frameworks = sub.add_parser("check-framework-evaluation", help="block custom implementation without scoped framework research and gap evidence")
+    frameworks.add_argument("--evaluation", type=Path, required=True)
+    frameworks.add_argument("--work-item", required=True)
+    frameworks.add_argument("--scope", required=True)
+    frameworks.add_argument("--at-ns", type=int, help="offline fixtures only; defaults to the actual clock")
+    frameworks.add_argument("--implementation-started-ns", type=int)
     goal = sub.add_parser("register-goal", help="exclusively record a SMART agent goal with the actual clock before assigned work")
     goal.add_argument("--goal", type=Path, required=True)
     goal.add_argument("--registry", type=Path, required=True)
@@ -375,7 +381,14 @@ def main() -> None:
         parser.add_argument("--session", required=True, type=Path)
     args = cli.parse_args()
     try:
-        if args.command == "register-goal":
+        if args.command == "check-framework-evaluation":
+            from framework_evaluation import check_framework_evaluation
+            raw = args.evaluation.read_bytes()
+            result = check_framework_evaluation(json.loads(raw), work_item=args.work_item,
+                scope=args.scope, at_ns=args.at_ns if args.at_ns is not None else time.time_ns(),
+                base=args.evaluation.parent, implementation_started_ns=args.implementation_started_ns)
+            result["evaluation_sha256"] = hashlib.sha256(raw).hexdigest()
+        elif args.command == "register-goal":
             from smart_goals import register_goal
             result = register_goal(json.loads(args.goal.read_text()), str(args.registry))
         elif args.command == "check-smart-goals":
