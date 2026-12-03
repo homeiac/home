@@ -68,8 +68,9 @@ def main() -> None:
                 raise ValueError("retained_frame_changed")
             row["image_bytes"] = frame
 
-        # Native Ray connection from the in-cluster driver, never the Mac.
-        ray.init(address=os.environ["DAFT_GCS_ADDRESS"], runtime_env={
+        # This Kubernetes Job is not itself a Ray node. Use the chart's Ray
+        # Client endpoint; a native GCS connection needs a local raylet.
+        ray.init(address=os.environ["RAY_ADDRESS"], runtime_env={
             "pip": PACKAGES + (["cupy-cuda12x==13.6.0"] if args.gpu else []), "working_dir": "/bundle",
             "env_vars": {key: value for key, value in os.environ.items()
                          if key.startswith("OTEL_") or key == "DO_NOT_TRACK"}})

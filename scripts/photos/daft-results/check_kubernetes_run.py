@@ -20,18 +20,29 @@ def main() -> None:
         "job": ["-n", "claudecodeui", "logs", "job/household-video-daft-job", "-c", "main", "--tail=25"],
         "gpu_allocations": ["get", "pods", "-A", "-o", "json"],
         "events": ["-n", "claudecodeui", "get", "events", "-o", "json"],
+        "gpu_node": ["get", "node", "k3s-vm-pumped-piglet-gpu", "-o", "json"],
+        "gpu_policy": ["get", "clusterpolicies.nvidia.com", "-o", "json"],
     }
     with ThreadPoolExecutor(max_workers=len(queries)) as pool:
         result = dict(zip(queries, pool.map(call, queries.values())))
-    for name in ("release", "pods", "gpu_allocations", "events"):
+    for name in ("release", "pods", "gpu_allocations", "events", "gpu_node", "gpu_policy"):
         if result[name]["exit"] == 0:
             result[name]["data"] = json.loads(result[name].pop("stdout"))
+    if "data" in result["gpu_node"]:
+        node = result["gpu_node"]["data"]
+        result["gpu_node"]["data"] = {"slots": node["status"]["allocatable"].get("nvidia.com/gpu"),
+            "replicas_label": node["metadata"]["labels"].get("nvidia.com/gpu.replicas")}
+    if "data" in result["gpu_policy"]:
+        result["gpu_policy"]["data"] = [{"name": policy["metadata"]["name"], "config": policy["spec"].get("devicePlugin", {}).get("config"), "status": policy.get("status")}
+            for policy in result["gpu_policy"]["data"]["items"]]
     if "data" in result["events"]:
         result["events"]["data"] = [{"object": event["involvedObject"]["name"], "reason": event["reason"], "message": event["message"]}
             for event in result["events"]["data"]["items"] if event["involvedObject"]["name"].startswith("household-video-daft")]
     if "data" in result["gpu_allocations"]:
         result["gpu_allocations"]["data"] = [
             {"namespace": pod["metadata"]["namespace"], "pod": pod["metadata"]["name"],
+             "uid": pod["metadata"]["uid"],
+             "restarts": {container["name"]: container["restartCount"] for container in pod["status"].get("containerStatuses", [])},
              "node": pod["spec"].get("nodeName"), "phase": pod["status"].get("phase"),
              "gpus": [(container["name"], container.get("resources", {}).get("limits", {}).get("nvidia.com/gpu"))
                       for container in pod["spec"]["containers"]]}

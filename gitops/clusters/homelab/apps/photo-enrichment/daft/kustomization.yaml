@@ -3,7 +3,7 @@ kind: Kustomization
 resources:
 - resources.yaml
 configMapGenerator:
-- name: household-video-daft-10c339caf08a
+- name: household-video-daft-ea0f0bb5b3e1
   namespace: claudecodeui
   files:
   - kubernetes_job.py
