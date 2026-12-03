@@ -5,8 +5,19 @@ from pathlib import Path
 import subprocess
 import sys
 import time
+import re
 
 BACKEND='pumped-piglet-vm105/cuda'
+
+ARCHIVED_FAILURE=r'''import hashlib,json,pathlib,subprocess,sys,uuid
+run=sys.argv[1];root=pathlib.Path('/var/tmp/evidence-job-'+run)
+request=root/'request.json';guard=root/'guard.json'
+if request.is_symlink() or guard.is_symlink() or not 0<request.stat().st_size<=1048576 or not 0<guard.stat().st_size<=4096:raise ValueError('archived_failure_extent')
+rows=subprocess.check_output(['journalctl','--no-pager','-n','100','-o','json','-u','evidence-job-'+run],text=True,timeout=10)
+print(json.dumps({'current_boot_id':uuid.UUID(pathlib.Path('/proc/sys/kernel/random/boot_id').read_text().strip()).hex,
+ 'request_sha256':hashlib.sha256(request.read_bytes()).hexdigest(),'guard':json.loads(guard.read_bytes()),
+ 'records':[{'boot':r.get('_BOOT_ID'),'invocation':r.get('_SYSTEMD_INVOCATION_ID'),'message':r.get('MESSAGE','')}
+  for line in rows.splitlines() if (r:=json.loads(line))]}))'''
 
 def digest(value):return hashlib.sha256(json.dumps(value,sort_keys=True,allow_nan=False).encode()).hexdigest()
 
@@ -29,11 +40,42 @@ def geometry_failure(log):
         'ValueError: '+reason in log.splitlines()
         for reason in ('unknown_or_non_square_pixels','unknown_sample_aspect_ratio'))
 
-def validate_failure(unit,log,proof):
-    if unit.get('ActiveState')!='failed' or unit.get('Result')!='exit-code' or unit.get('ExecMainStatus')!='1':raise ValueError('not_application_failure')
+def validate_archived_failure(unit,archive,expected,guard):
+    """Admit an exact journaled failure across reboot, never mere unit absence."""
+    if not isinstance(expected,str) or not re.fullmatch('[0-9a-f]{64}',expected):raise ValueError('archived_request_digest_required')
+    if not (unit.get('LoadState')=='not-found' and unit.get('ActiveState')=='inactive'
+            and unit.get('MainPID')=='0' and unit.get('ControlGroup')==''):
+        raise ValueError('not_rebooted_terminal_unit')
+    if not archive or archive.get('request_sha256')!=expected or archive.get('guard')!=guard:
+        raise ValueError('archived_request_or_guard_changed')
+    if (guard.get('request_sha256')!=expected or guard.get('child_waited') is not True
+            or type(guard.get('exit')) is not int or guard.get('exit')!=1 or guard.get('reason') is not None):
+        raise ValueError('archived_application_exit_missing')
+    records=archive['records'];boots={r['boot'] for r in records}
+    current=archive.get('current_boot_id','')
+    if (len(boots)!=1 or not re.fullmatch('[0-9a-f]{32}',current)
+            or any(not isinstance(b,str) or not re.fullmatch('[0-9a-f]{32}',b) or b==current for b in boots)):
+        raise ValueError('archived_boot_not_distinct')
+    errors=[i for i,r in enumerate(records) if r['message'] in (
+        'ValueError: unknown_or_non_square_pixels','ValueError: unknown_sample_aspect_ratio')]
+    if not errors:raise ValueError('archived_geometry_failure_missing')
+    index=errors[-1];invocation=records[index]['invocation']
+    if not invocation or not any('cricket/display_geometry.py' in r['message'] and r['invocation']==invocation for r in records[:index]):
+        raise ValueError('archived_geometry_invocation_missing')
+    later=[r['message'] for r in records[index+1:]]
+    if any(m.startswith('Started ') for m in later):raise ValueError('archived_later_invocation')
+    exits=[i for i,m in enumerate(later) if 'Main process exited, code=exited, status=1/FAILURE' in m]
+    if not exits or not any("Failed with result 'exit-code'." in m for m in later[exits[-1]+1:]):
+        raise ValueError('archived_systemd_exit_missing')
+
+def validate_failure(unit,log,proof,archive=None,expected=None):
     if not geometry_failure(log):raise ValueError('not_geometry_failure')
     cleanup=proof.get('cleanup',{})
     if proof.get('compute_reaped') is not True or cleanup.get('native_proof',{}).get('return_absent') is not True:raise ValueError('positive_cleanup_or_absence_missing')
+    if 'unit' in cleanup and cleanup['unit']!=unit:raise ValueError('failure_unit_changed')
+    if unit.get('ActiveState')!='failed' or unit.get('Result')!='exit-code' or unit.get('ExecMainStatus')!='1':
+        if archive is None:raise ValueError('not_application_failure')
+        validate_archived_failure(unit,archive,expected,cleanup['native_proof'].get('guard',{}))
 
 def selected_parent(parent,asset):
     """A first-video qualification releases only that exact source enrollment."""
@@ -154,14 +196,17 @@ def main(release,asset=None):
                 rt=json.loads(Path(old['backends'][backend]['runtime']['path']).read_bytes())
                 t=Transport(Target(rt['target']),Path(current['inventory']),run_id=opid)
                 unit=t.status()
-                if unit.get('ActiveState')!='failed' or unit.get('Result')!='exit-code' or unit.get('ExecMainStatus')!='1':raise ValueError('not_application_failure')
                 _,log=t.execute(['journalctl','--no-pager','-n','50','-o','cat','-u','evidence-job-'+opid])
                 log=log.decode() if isinstance(log,bytes) else log
                 if not geometry_failure(log):raise ValueError('not_geometry_failure')
+                archive=None
+                if unit.get('LoadState')=='not-found':
+                    _,raw=t.execute(['/usr/bin/python3','-c',ARCHIVED_FAILURE,opid],timeout=20)
+                    archive=json.loads(raw)
                 proof=chunk_reconcile.observe(t,request,child['request_sha256'],launch_intent=True,local_reaped=True,authority=lambda:provider.owner.observation_authority(parent['enrollment'],request))
                 cleanup=proof.get('cleanup',{})
-                validate_failure(unit,log,proof)
-                receipt={'observed':time.time(),'operation_id':opid,'request_sha256':child['request_sha256'],'failure_log_sha256':hashlib.sha256(log.encode()).hexdigest(),'cleanup':cleanup,'qualified_geometry':q}
+                validate_failure(unit,log,proof,archive,child['request_sha256'])
+                receipt={'observed':time.time(),'operation_id':opid,'request_sha256':child['request_sha256'],'failure_log_sha256':hashlib.sha256(log.encode()).hexdigest(),'cleanup':cleanup,'qualified_geometry':q,'archived_failure':archive}
                 save(release/(opid+'-proof.json'),receipt)
                 # Exact owner CAS is replayable across a lost response. No direct SQL edits.
                 retired=provider.owner('recover',{'request':request,'cleanup':cleanup})

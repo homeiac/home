@@ -8,6 +8,31 @@ from geometry_upgrade import validate_failure,validate_delta,selected_parent,war
 from unittest.mock import Mock
 
 class UpgradeTests(unittest.TestCase):
+    def test_archived_failure_requires_distinct_boot_exact_request_and_fresh_cleanup(self):
+        expected='c'*64;old_boot='a'*32;new_boot='b'*32
+        unit={'LoadState':'not-found','ActiveState':'inactive','MainPID':'0','ControlGroup':''}
+        guard={'request_sha256':expected,'child_waited':True,'exit':1,'reason':None}
+        def record(message,invocation=None):return {'boot':old_boot,'invocation':invocation,'message':message}
+        archive={'current_boot_id':new_boot,'request_sha256':expected,'guard':guard,'records':[
+            record('Started exact-unit'),record('File cricket/display_geometry.py','invocation'),
+            record('ValueError: unknown_sample_aspect_ratio','invocation'),
+            record('unit: Main process exited, code=exited, status=1/FAILURE'),
+            record("unit: Failed with result 'exit-code'.")]}
+        proof={'compute_reaped':True,'cleanup':{'unit':unit,'native_proof':{'return_absent':True,'guard':guard}}}
+        log='cricket/display_geometry.py\nValueError: unknown_sample_aspect_ratio'
+        validate_failure(unit,log,proof,archive,expected)
+        for mutation in ('same_boot','wrong_request','changed_guard','wrong_invocation','missing_exit','later_start'):
+            bad=copy.deepcopy(archive)
+            if mutation=='same_boot':bad['current_boot_id']=old_boot
+            if mutation=='wrong_request':bad['request_sha256']='d'*64
+            if mutation=='changed_guard':bad['guard']['exit']=0
+            if mutation=='wrong_invocation':bad['records'][1]['invocation']='another'
+            if mutation=='missing_exit':bad['records'].pop()
+            if mutation=='later_start':bad['records'].append(record('Started another invocation'))
+            with self.subTest(mutation=mutation),self.assertRaises(ValueError):validate_failure(unit,log,proof,bad,expected)
+        with self.assertRaises(ValueError):validate_failure(unit,log,{**proof,'compute_reaped':False},archive,expected)
+        with self.assertRaises(ValueError):validate_failure({**unit,'MainPID':'123'},log,proof,archive,expected)
+        with self.assertRaises(ValueError):validate_failure(unit,log,proof)
     def test_retry_preserves_later_other_backend_selections(self):
         old={'backends':{BACKEND:{'profile':'old'},'other':{'profile':'old'}},'owner':'same'}
         new=copy.deepcopy(old);new['backends'][BACKEND]={'profile':'qualified'}
