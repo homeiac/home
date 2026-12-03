@@ -6,6 +6,32 @@ import sqlite3
 import subprocess
 import sys
 import os
+import shlex
+
+
+def producer_images():
+    """Bind cached GPU evidence to the actual pinned container image and pod UID."""
+    command=['/var/lib/household-video/kubectl','--kubeconfig','/var/lib/household-video/kubeconfig',
+        '--request-timeout=15s','-n','claudecodeui','get','pods','-l',
+        'app.kubernetes.io/instance=household-video-daft,app.kubernetes.io/component=gpu-worker','-o','json']
+    pods=json.loads(subprocess.check_output(command,timeout=20))['items']
+    return {p['metadata']['name']:{'image':next(c['image'] for c in p['spec']['containers'] if c['name']=='ray-worker'),
+        'uid':p['metadata']['uid']} for p in pods}
+
+
+def find_saved(root,version,pins,image,live):
+    """Reuse decoder-compatible frames after management-only code changes."""
+    candidates=list(root.glob('*/receipt.json'))+list(root.glob('*/provisional.json'))
+    for path in candidates:
+        try:
+            value=json.loads(path.read_bytes())
+            actual=value.get('producer_image') or live.get(value.get('executor'),{}).get('image')
+            if value['source_version']!=version or actual!=image:continue
+            if value.get('av')!='17.0.1' or any(value.get('code_sha256',{}).get(k)!=v for k,v in pins.items()):continue
+            verify_saved(path.parent,value)
+            return path,value
+        except (OSError,ValueError,KeyError):continue
+    return None
 
 
 def verify_saved(directory, value):
@@ -29,6 +55,10 @@ def main():
         receipt=packet['receipt'];directory=Path(packet['directory'])
         if not directory.resolve().is_relative_to(Path('/var/lib/household-video-daft/keyframe-evidence')):
             raise ValueError('evidence_directory_scope')
+        environment=subprocess.check_output(['systemctl','show','household-video-index.service','--property=Environment','--value'],text=True)
+        paths=next((v.split('=',1)[1] for v in shlex.split(environment) if v.startswith('PYTHONPATH=')),None)
+        if not paths:raise ValueError('native_owner_environment_missing')
+        for path in reversed(paths.split(os.pathsep)):sys.path.insert(0,path)
         sys.path.insert(0,cfg['native_release']['path'])
         from photo_geometry.chunk_owner_client import Owner
         owner=Owner(cfg['owner'])
@@ -38,6 +68,19 @@ def main():
         finally:owner.close()
         if receipt['hardware_decode'] is not True or receipt['backend']!='cuda-nvdec':
             raise ValueError('hardware_decode_required')
+        accepted=directory/'receipt.json'
+        if accepted.exists() and not receipt.get('producer_image'):
+            prior=json.loads(accepted.read_bytes())
+            if prior.get('producer_image'):
+                if any(prior.get(k)!=receipt.get(k) for k in ('asset','source_version','frames','code_sha256')):
+                    raise ValueError('accepted_receipt_changed')
+                receipt=prior
+        if not receipt.get('producer_image'):
+            proof=producer_images().get(receipt['executor'])
+            if not proof or proof['image']!=packet['gpu_image']:raise ValueError('producer_image_not_verified')
+            receipt.update(producer_image=proof['image'],producer_pod_uid=proof['uid'],
+                custody_validator=hashlib.sha256(Path(__file__).read_bytes()).hexdigest())
+        if receipt['producer_image']!=packet['gpu_image']:raise ValueError('producer_image_changed')
         verify_saved(directory,receipt)
         for frame in receipt['frames']:
             path=directory/frame['file']
@@ -51,11 +94,12 @@ def main():
         fd=os.open(directory,os.O_RDONLY)
         try:os.fsync(fd)
         finally:os.close(fd)
-        print(json.dumps({'committed':str(directory/'receipt.json'),'sha256':hashlib.sha256(raw).hexdigest()}));return
+        print(json.dumps({'committed':str(directory/'receipt.json'),'sha256':hashlib.sha256(raw).hexdigest(),'accepted_receipt':receipt}));return
     runtime=Path(json.loads((state/'relocation/source-closed.json').read_bytes())['runtime'])
     journal=json.loads((Path(cfg['root'])/'schedule/scheduler.json').read_bytes())
     probe=Path('/var/tmp/household-video-decoder-1baa4ab43583a6c9/ffprobe')
     rows=[];seen=set();failures=[]
+    live=producer_images() if packet.get('reuse_code_sha256') else {}
     with sqlite3.connect((runtime/'queue.sqlite3').as_uri()+'?mode=ro',uri=True) as db:
         db.execute('PRAGMA query_only=ON')
         for parent in journal['parents']:
@@ -70,6 +114,12 @@ def main():
             if any(c.get('accepted') for c in parent['children']):continue
             seen.add(asset)
             source=Path(enrollment['source'])
+            source_root=Path('/var/lib/household-video-daft/keyframe-evidence')/asset/plan['source_sha256']
+            compatible=find_saved(source_root,job[1],packet['reuse_code_sha256'],packet['gpu_image'],live) if packet.get('reuse_code_sha256') else None
+            if compatible:
+                saved,value=compatible
+                rows.append({'asset':asset,'reused':True,'receipt':str(saved),'frames':len(value['frames']),'source_version':job[1]})
+                continue
             directory=Path('/var/lib/household-video-daft/keyframe-evidence')/asset/plan['source_sha256']/packet['profile']
             saved=directory/'receipt.json'
             if not saved.exists():saved=directory/'provisional.json'

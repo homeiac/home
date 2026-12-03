@@ -5,7 +5,7 @@ resources:
 - pg-database.sops.yaml
 - pg-claudecodeui.sops.yaml
 configMapGenerator:
-- name: household-video-daft-cfae54311c95
+- name: household-video-daft-efe4898d7ea8
   namespace: claudecodeui
   files:
   - video_job.py

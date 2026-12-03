@@ -66,6 +66,8 @@ def publish(receipt,retained):
             'executor':receipt['executor'],'native_accepted':False,
             'metadata':json.dumps({'frame':frame,'geometry':receipt['geometry'],
                 'source_sha256':receipt['source_sha256'],'code_sha256':receipt['code_sha256'],
+                'producer_image':receipt.get('producer_image'),'producer_pod_uid':receipt.get('producer_pod_uid'),
+                'custody_validator':receipt.get('custody_validator'),
                 'hardware_decode':receipt['hardware_decode'],'model_calls':0},sort_keys=True)})
     catalog=Catalog.from_postgres(connection(),extensions=[])
     table=catalog.get_table(TABLE)
