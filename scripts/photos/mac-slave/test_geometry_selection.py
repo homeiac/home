@@ -2,6 +2,15 @@
 import unittest
 from select_geometry import validate_profiles,validate_drained,validate_rpc
 class Selection(unittest.TestCase):
+ def test_clock_upgrade_changes_only_qualified_assembly(self):
+  old={'code_sha256':{'cricket.display_geometry':'geometry'},'assembly_sha256':'old','sample_hz':8}
+  new={**old,'assembly_sha256':'a'*64}
+  validate_profiles(old,new,'geometry','a'*64)
+  for changed in ({**new,'sample_hz':4},{**new,'assembly_sha256':'b'*64},
+                  {**new,'code_sha256':{'cricket.display_geometry':'other'}}):
+   with self.assertRaises(ValueError):validate_profiles(old,changed,'geometry','a'*64)
+  with self.assertRaises(ValueError):validate_profiles(old,new,'geometry','not-a-pin')
+  with self.assertRaises(ValueError):validate_profiles(old,new,'other','a'*64)
  def test_rpc_refresh_requires_exact_selected_immutable_server(self):
   pin='a'*64;path='/var/lib/household-video/coordinator-v1/mac-slave/releases/'+pin+'/server.py';ref={'path':path,'sha256':pin}
   validate_rpc(ref,path,pin)
