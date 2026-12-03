@@ -26,6 +26,15 @@ def validate_profiles(old, new, geometry):
         raise ValueError('unrelated_execution_profile_change')
 
 
+def validate_rpc(reference,selected,pin):
+    """A worker can use only the exact immutable server script selected on Piglet."""
+    if len(reference['sha256'])!=64 or any(c not in '0123456789abcdef' for c in reference['sha256']):
+        raise ValueError('server_rpc_digest')
+    expected='/var/lib/household-video/coordinator-v1/mac-slave/releases/'+reference['sha256']+'/server.py'
+    if reference['path']!=expected or selected!=expected or pin!=reference['sha256']:
+        raise ValueError('server_rpc_selection_changed')
+
+
 def validate_drained(state, worker, now):
     if not 0 <= now - worker['received'] <= 30 or worker['running']:
         raise ValueError('worker_not_freshly_idle')
@@ -41,6 +50,11 @@ REMOTE = r'''
 import copy,fcntl,hashlib,json,os,pathlib,subprocess,sys,time
 p=json.load(sys.stdin);root=pathlib.Path('/var/lib/household-video/coordinator-v1/mac-slave');cfgpath=root/'config.json';journal=root/'schedule/scheduler.json';unit='household-video-mac-dispatch.service'
 scope={};exec(compile(p['helpers'],'qualified-helpers','exec'),scope);digest=scope['digest'];validate_drained=scope['validate_drained'];validate_profiles=scope['validate_profiles']
+if p.get('server_rpc'):
+ import re
+ start=subprocess.check_output(['systemctl','show',unit,'-p','ExecStart','--value'],text=True)
+ selected=pathlib.Path(re.search(r'(/var/lib/household-video/coordinator-v1/mac-slave/releases/[a-f0-9]+/server.py)',start).group(1))
+ scope['validate_rpc'](p['server_rpc'],str(selected),hashlib.sha256(selected.read_bytes()).hexdigest())
 def read(path):return json.loads(path.read_bytes())
 def save(path,value):
  raw=json.dumps(value,sort_keys=True,allow_nan=False).encode();tmp=path.with_suffix('.tmp')
@@ -108,7 +122,7 @@ def main():
         raise ValueError('selected_agent_changed')
     # Compile only pure validation helpers into the server-side installer.
     import inspect
-    helpers = 'import hashlib,json\n' + '\n'.join(inspect.getsource(f) for f in (digest, validate_profiles, validate_drained))
+    helpers = 'import hashlib,json\n' + '\n'.join(inspect.getsource(f) for f in (digest, validate_profiles, validate_drained, validate_rpc))
     packet = {**receipt, 'helpers': helpers, 'action': 'select'}
     def remote(action):
         packet['action'] = action

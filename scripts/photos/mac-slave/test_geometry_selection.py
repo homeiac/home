@@ -1,7 +1,13 @@
 """Decoder handoff rejects live work, stale observations and unrelated changes."""
 import unittest
-from select_geometry import validate_profiles,validate_drained
+from select_geometry import validate_profiles,validate_drained,validate_rpc
 class Selection(unittest.TestCase):
+ def test_rpc_refresh_requires_exact_selected_immutable_server(self):
+  pin='a'*64;path='/var/lib/household-video/coordinator-v1/mac-slave/releases/'+pin+'/server.py';ref={'path':path,'sha256':pin}
+  validate_rpc(ref,path,pin)
+  for selected,actual in ((path,'b'*64),('/other/server.py',pin)):
+   with self.assertRaises(ValueError):validate_rpc(ref,selected,actual)
+  with self.assertRaises(ValueError):validate_rpc({**ref,'sha256':'../escape'},path,pin)
  def test_only_geometry_changes(self):
   old={'code_sha256':{'cricket.display_geometry':'old','model':'fixed'},'sample_hz':8};new={'code_sha256':{'cricket.display_geometry':'new','model':'fixed'},'sample_hz':8}
   validate_profiles(old,new,'new');new['sample_hz']=4

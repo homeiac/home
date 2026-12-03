@@ -1,20 +1,33 @@
 """Qualify the existing Mac runtime with only the corrected geometry module."""
 import hashlib
+import argparse
 import json
 import os
 from pathlib import Path
 import plistlib
 import shutil
 import subprocess
+import shlex
 
 def sha(path):return hashlib.sha256(path.read_bytes()).hexdigest()
 
 if __name__=='__main__':
+    parser=argparse.ArgumentParser()
+    parser.add_argument('--refresh-server-rpc',action='store_true')
+    args=parser.parse_args()
     here=Path(__file__).resolve().parent
     agent_path=Path.home()/'Library/LaunchAgents/com.panderosystems.household-video-slave.plist'
     agent_raw=agent_path.read_bytes();agent=plistlib.loads(agent_raw);old_path=Path(agent['ProgramArguments'][-1]);old_raw=old_path.read_bytes();cfg=json.loads(old_raw)
     geometry=here.parent/'server-migration/display_geometry.py';pin=sha(geometry)
-    destination=Path.home()/'Library/Application Support/household-video-slave/releases'/('geometry-'+pin)
+    rpc=None
+    if args.refresh_server_rpc:
+        from select_geometry import validate_rpc
+        server_pin=sha(here/'server.py')
+        read="import hashlib,json,pathlib,re,subprocess; s=subprocess.check_output(['systemctl','show','household-video-mac-dispatch.service','-p','ExecStart','--value'],text=True); p=pathlib.Path(re.search(r'(/var/lib/household-video/coordinator-v1/mac-slave/releases/[a-f0-9]+/server.py)',s).group(1)); print(json.dumps({'path':str(p),'sha256':hashlib.sha256(p.read_bytes()).hexdigest()}))"
+        selected=json.loads(subprocess.check_output(cfg['ssh']+[shlex.join(['/usr/bin/python3','-c',read])],text=True,timeout=20))
+        rpc={'path':'/var/lib/household-video/coordinator-v1/mac-slave/releases/'+server_pin+'/server.py','sha256':server_pin}
+        validate_rpc(rpc,selected['path'],selected['sha256'])
+    destination=Path.home()/'Library/Application Support/household-video-slave/releases'/('geometry-'+pin+('-rpc-'+rpc['sha256'][:12] if rpc else ''))
     destination.mkdir(parents=True,exist_ok=True)
     module_paths=[]
     for original in cfg['module_paths']:
@@ -42,9 +55,12 @@ if __name__=='__main__':
             if str(relative)=='cricket/display_geometry.py':continue
             if sha(path)!=sha(Path(new)/relative):raise ValueError('unrelated_module_change')
     worker=Path(agent['ProgramArguments'][1]);(destination/'worker.py').write_bytes(worker.read_bytes())
-    new={**cfg,'module_paths':module_paths,'execution_profile':profile};config=destination/'config.json';config.write_text(json.dumps(new,sort_keys=True))
+    new={**cfg,'module_paths':module_paths,'execution_profile':profile}
+    if rpc:new['server_script']=rpc['path']
+    config=destination/'config.json';config.write_text(json.dumps(new,sort_keys=True))
     new_agent={**agent,'ProgramArguments':[python,str(destination/'worker.py'),'--config',str(config)]}
     (destination/'agent.plist').write_bytes(plistlib.dumps(new_agent))
     receipt={'destination':str(destination),'old_config':str(old_path),'old_config_sha256':hashlib.sha256(old_raw).hexdigest(),'agent':str(agent_path),'agent_sha256':hashlib.sha256(agent_raw).hexdigest(),'new_config_sha256':sha(config),'geometry_sha256':pin,'profile':profile,'old_profile':cfg['execution_profile'],'tests':6}
+    if rpc:receipt['server_rpc']=rpc
     (destination/'prepared.json').write_text(json.dumps(receipt,sort_keys=True))
     Path('/private/tmp/video-mac-geometry-prepared.json').write_text(json.dumps(receipt));print(json.dumps({'destination':str(destination),'geometry':pin,'tests':6,'profile_delta':'geometry_only','services_changed':False}))

@@ -33,6 +33,15 @@ def save(path, value):
     atomic(path, value)
 
 
+def retain(path, value):
+    """An acknowledged worker receipt is immutable; identical replay needs no I/O."""
+    if path.exists():
+        if read(path)!=value:raise ValueError('worker_receipt_replay_changed')
+        return False
+    save(path,value)
+    return True
+
+
 def identity(value):
     if not isinstance(value, str) or not re.fullmatch('[a-f0-9]{32}', value):
         raise ValueError('operation_identity')
@@ -200,7 +209,7 @@ def poll(root, message):
         task = read(folder / 'task.json')
         if item['task_sha256'] != pin(task):
             raise ValueError('cache_task_changed')
-        save(folder / 'ready.json', item)
+        retain(folder / 'ready.json', item)
     for item in message['completions']:
         folder = mail / identity(item['operation_id'])
         task = read(folder / 'task.json')
@@ -214,12 +223,12 @@ def poll(root, message):
         if item.get('verified_no_return') is True:
             if (folder / 'returned.json').exists() or (folder / 'completed.json').exists():
                 raise ValueError('return_takes_precedence_over_absence')
-            save(folder / 'no-return.json', item)
+            retain(folder / 'no-return.json', item)
             continue
         # The native owner verifies the uploaded inventory before accepting it.
         if not (folder / 'returned.json').is_file() or not (folder / 'output').is_dir():
             raise ValueError('return_not_uploaded')
-        save(folder / 'completed.json', item)
+        retain(folder / 'completed.json', item)
     save(root / 'worker.json', {**message, 'received': time.time(), 'poll_id': pin(message)})
     tasks = []
     for path in sorted(mail.glob('*/task.json')):
