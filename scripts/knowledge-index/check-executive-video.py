@@ -14,7 +14,7 @@ print(json.dumps({'cutoff':cutoff,'queries':out}))
 def main():
  parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--dashboard',type=Path,required=True);args=parser.parse_args();dashboard=json.loads(args.dashboard.read_bytes());queries=[]
  for p in dashboard['panels']:
-  if p['id'] in (9101,9102,9103,9104,9106,9114,9115,9116,9117):
+  if p['id'] in (9101,9102,9103,9104,9106,9114,9115,9116,9117,9122,9123,9124,9125):
    for t in p.get('targets',[]):
     if 'household_video_' in t['expr']:queries.append([p['id'],p['title'],t['expr']])
  result=subprocess.run(['kubectl','--kubeconfig',str(Path.home()/'kubeconfig'),'-n','monitoring','exec','-i','deployment/kube-prometheus-stack-grafana','-c','grafana-sc-dashboard','--','python','-c',CODE],input=json.dumps(queries),capture_output=True,text=True)

@@ -125,8 +125,22 @@ class OverviewTest(unittest.TestCase):
         self.assertEqual(self.all[9130]["type"], "table")
         table = self.all[9130]["gridPos"]
         self.assertEqual(table["w"], 24)
-        self.assertEqual(table["y"], max(c["gridPos"]["y"] + c["gridPos"]["h"] for c in charts))
+        self.assertEqual(table["y"], max(c["gridPos"]["y"] + c["gridPos"]["h"] for c in charts)+16)
         self.assertGreaterEqual(self.all[9107]["gridPos"]["y"], table["y"] + table["h"])
+
+    def test_video_trends_use_range_queries_and_preserve_missing_samples(self):
+        for ident in (9122,9123,9124,9125):
+            p=self.all[ident]
+            self.assertEqual(p['type'],'timeseries')
+            self.assertEqual(p['fieldConfig']['defaults']['custom']['drawStyle'],'line')
+            self.assertFalse(p['fieldConfig']['defaults']['custom']['spanNulls'])
+            for t in p['targets']:
+                self.assertTrue(t['range']);self.assertFalse(t['instant'])
+                self.assertIn('household_video_',t['expr'])
+                self.assertNotIn('vector(-1)',t['expr'])
+                self.assertNotIn('vector(0)',t['expr'])
+        self.assertIn('deriv(',self.all[9124]['targets'][0]['expr'])
+        self.assertIn('window_seconds="900"',self.all[9125]['targets'][0]['expr'])
 
     def test_video_exec_uses_piglet_queue_and_separate_index(self):
         for ident in (9101,9102,9103,9104):
