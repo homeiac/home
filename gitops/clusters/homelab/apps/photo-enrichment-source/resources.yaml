@@ -1,11 +1,11 @@
-# Keep the existing controller names/inventory while promoting its source to master.
+# Keep preview inventory for rollback; only the main Flux reconciliation is active.
 apiVersion: source.toolkit.fluxcd.io/v1
 kind: GitRepository
 metadata:
   name: photo-enrichment-preview
   namespace: flux-system
 spec:
-  # Retain the old source for rollback; both reconcilers use the main artifact.
+  # Retain the old source for rollback without fetching a second artifact.
   suspend: true
   interval: 1m
   timeout: 60s
@@ -21,6 +21,8 @@ metadata:
   name: photo-enrichment-preview
   namespace: flux-system
 spec:
+  # Main flux-system already owns this path. Do not provision dashboards twice.
+  suspend: true
   interval: 1m
   timeout: 2m
   path: ./gitops/clusters/homelab/apps/photo-enrichment
