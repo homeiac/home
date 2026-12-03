@@ -75,6 +75,16 @@ Top 3 Outcomes:
 3. User sees results in Home Assistant without custom code
 ```
 
+### Define how each outcome will remain provable
+
+For every promised outcome, include the durable output/evidence, component coverage,
+normal query/readback and acceptance semantics in discovery. The implementing effort
+must generate and retain that evidence as it runs; generic job-complete counts do
+not prove keyframes, joints, semantic actions or identity coverage. Independent
+audit during implementation is separately required to challenge actual results;
+it must not become a later agent's task to reconstruct the first coverage inventory.
+Follow the [durable evidence contract](../../../docs/reference/workload-adapter-contract.md#durable-outcome-evidence-is-part-of-implementation).
+
 ### Step 2: Query OpenMemory
 
 Before researching, check if already solved:

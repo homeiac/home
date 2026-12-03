@@ -7,6 +7,12 @@
 `check-framework-evaluation` for the exact work item/scope, and retain its pinned
 receipt. Evaluate maintained frameworks beyond the tools named in the request.
 
+**Evidence is part of doing the work.** Implement the
+[durable outcome evidence contract](../reference/workload-adapter-contract.md#durable-outcome-evidence-is-part-of-implementation)
+with the producer: persist each promised component's result/coverage and a normal
+readback query. Independent audit during implementation challenges this evidence;
+it does not replace producing it or defer coverage discovery until after completion.
+
 **Before assigned work.** Record a [SMART goal](../reference/smart-agent-goals.md)
 for yourself and each delegated agent before dispatch. Register the measured
 baseline, target, scope, evaluation deadline, guardrails and verification plan;

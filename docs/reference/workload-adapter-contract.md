@@ -22,6 +22,64 @@ not an identity. Preserve other producers' accepted observations and correction
 lineage. [Media contract](../architecture/media-workload-contract.md) ·
 [Existing scene/ledger boundaries](../architecture/cricket-shared-workload-design.md)
 
+## Durable outcome evidence is part of implementation
+
+Every implementation effort owns producing and retaining evidence of its actual
+promised outcomes **as the work runs**. This is a deliverable of the effort, not a
+future audit task. Use the existing native store, manifests, test/verification
+receipts and publication records; do not introduce a second content authority or
+new evidence service merely to satisfy this contract. Scale the records to the
+change: a documentation fix may use its exact diff and validation receipts, while
+a production pipeline needs native per-result and coverage evidence.
+
+Define the evidence/readback contract with the outcome and implement it alongside
+the producer. Each required outcome must be answerable from durable records:
+
+| Record | Required meaning |
+| --- | --- |
+| Outcome and scope | Original promised behavior/quality, stable outcome ID, exact cohort/source versions, units, denominator and cutoff |
+| Component result | Separate verified success, valid empty result, failed, not applicable with reason, and unverified/missing evidence for each promised component |
+| Retained output | Native IDs, storage location and integrity/version binding, expected versus observed coverage, and authoritative acceptance/publication links |
+| Provenance | Selected code/config/model/profile and attempt, source/time coverage, actual producer/backend, fresh work versus reused or recovered work |
+| Verification | Checks actually executed, their inputs/results/time and quality limits; deployment, test success and semantic output validity remain distinct |
+| Readback | A documented query/API/script and retained example result that directly answer completion and component-coverage questions |
+
+Persist/link evidence at the native acceptance boundary or through its existing
+recoverable outbox. Preserve it across retries, lost acknowledgments, handoffs and
+restarts. If evidence publication fails, record that component as unverified or
+pending; do not claim its promised outcome complete. Recovery must reconcile the
+existing result rather than recompute successful work merely to create a receipt.
+Keep versioned corrections and prior evidence; do not overwrite history or backdate
+an observation made after the fact. Missing evidence does not invalidate unrelated
+accepted results or justify resetting their jobs.
+
+A generic `complete` counter, a model call or an empty queue is not proof of all
+promised outcomes. For a question about **completed videos**, query that completed
+cohort: report retained keyframe coverage, joints/pose coverage, semantic action
+coverage and identity coverage separately when promised. Codec keyframes and sampled
+frames are different units; pose/joints are not semantic action labels or face
+identity. Zero detections must carry proof the applicable stage ran and met its
+coverage/quality criteria. Never substitute a different backlog or unfinished-video
+recovery for evidence about the completed cohort.
+
+The implementation owner must keep a normal readback entry point usable without
+chat history, inference reruns or another agent first reconstructing what happened.
+Completion/coverage answers must cite these records and explicitly retain unknowns.
+If historical work lacks them, disclose the affected unverified claim and repair
+its evidence from native artifacts honestly; do not normalize a new audit as the
+standard way to discover what every future implementation actually delivered.
+
+### Producer evidence and independent audit are separate obligations
+
+The implementer's evidence generation/retention is required even when an independent
+reviewer exists. Independent audit **during implementation** is also required: it
+checks actual outputs, producer records, denominators and acceptance claims against
+the promised outcomes, including missing/corrupt/replayed/empty-result counterexamples.
+An author's receipt is not independent audit, and an auditor's report is not a
+substitute for the producer's queryable durable evidence. Retain both with separate
+roles/provenance. Audits should consume and challenge the evidence as it is produced,
+not become a later agent's project to assemble the first coverage inventory.
+
 ## Capture once, replay without services
 
 `observe-shared-workloads.py --registry REGISTRY.json` loads version-1 declarative
