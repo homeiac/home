@@ -1,0 +1,29 @@
+{
+  "reviewed_source_pins": {
+    "binding.py": "5ebf383ae706810564a8034e463a385747b5adb1a9f2cf033510ec7e73f907e3",
+    "qualification.py": "df3264cc160ed8b7de252d6b886df8dd82ca94e42f3a50def0c21dee116a60dd",
+    "dataset.py": "fa7cf5ae78286ee11016bef6c8f2d5ff114dad933921b8e1a8b21f614dca09cc",
+    "runner.py": "1f312e7905acbcce343fa8cf14f6e9f031755432018d79761c4eda8d74150177",
+    "classifier.py": "40e067a5f04da81858e7593de0647792b876e853e6d74253b876173e21332fa3",
+    "test_binding.py": "92986303a9ba2354cfe055a02b2ab420dd9960c4a55b91717a60064ceebd6387",
+    "prepare.py": "b8bd3ee59d0f3bd0c2a853b66c51cf7a1779e32fb0b9c73cf30eb5404fe08955",
+    "test_action_slice.py": "ade809a4489f5723c844f425724001e79cea2a2b46a3cc0636e3a06a983c82c7"
+  },
+  "independent_results": {
+    "valid_cases": 1,
+    "production_mutations": 0,
+    "model_calls": 0,
+    "stale_source_rejected": "current_native_manifest_mismatch",
+    "shifted_clock_rejected": "pg_native_observation_binding",
+    "owner_supplied_readback": {
+      "qualification_cases": 12,
+      "qualification_sha256_valid": true,
+      "verified_pg_receipts": 36,
+      "raw_response_count": 26,
+      "true_action_accuracy": null,
+      "independent_live_read": false
+    }
+  },
+  "tests_log": "test_actual_time_mapping_and_no_interpolation (test_action_slice.ContractTests.test_actual_time_mapping_and_no_interpolation) ... ok\ntest_ambiguous_caption_is_not_single_action (test_action_slice.ContractTests.test_ambiguous_caption_is_not_single_action) ... ok\ntest_attribution_and_source_bounds_remain_honest (test_action_slice.ContractTests.test_attribution_and_source_bounds_remain_honest) ... ok\ntest_bad_confidence_rejected (test_action_slice.ContractTests.test_bad_confidence_rejected) ... ok\ntest_bool_index_rejected (test_action_slice.ContractTests.test_bool_index_rejected) ... ok\ntest_caption_proxy_is_not_claimed_as_accuracy (test_action_slice.ContractTests.test_caption_proxy_is_not_claimed_as_accuracy) ... ok\ntest_context_cannot_localize (test_action_slice.ContractTests.test_context_cannot_localize) ... ok\ntest_mixed_tracks_do_not_merge (test_action_slice.ContractTests.test_mixed_tracks_do_not_merge) ... ok\ntest_no_reference_or_source_name_in_features (test_action_slice.ContractTests.test_no_reference_or_source_name_in_features) ... ok\ntest_out_of_range_bounds_rejected (test_action_slice.ContractTests.test_out_of_range_bounds_rejected) ... ok\ntest_replay_does_not_truncate_and_drift_rejected (test_action_slice.ContractTests.test_replay_does_not_truncate_and_drift_rejected) ... ok\ntest_uncertain_parent_and_torso_excluded (test_action_slice.ContractTests.test_uncertain_parent_and_torso_excluded) ... ok\ntest_wrong_model_rejected (test_action_slice.ContractTests.test_wrong_model_rejected) ... ok\ntest_wrong_pts_rejected (test_action_slice.ContractTests.test_wrong_pts_rejected) ... ok\ntest_invalid_raw_retained_replay_labelled_and_retry_distinct (test_binding.FrozenAttemptTests.test_invalid_raw_retained_replay_labelled_and_retry_distinct) ... ok\ntest_blank_digest_rejected (test_binding.NativeBindingTests.test_blank_digest_rejected) ... ok\ntest_changed_binding_file_rejected (test_binding.NativeBindingTests.test_changed_binding_file_rejected) ... ok\ntest_changed_landmarks_rejected (test_binding.NativeBindingTests.test_changed_landmarks_rejected) ... ok\ntest_coherent_shifted_pg_clock_rejected (test_binding.NativeBindingTests.test_coherent_shifted_pg_clock_rejected) ... ok\ntest_directory_synced_after_file (test_binding.NativeBindingTests.test_directory_synced_after_file) ... ok\ntest_missing_occurrence_rejected (test_binding.NativeBindingTests.test_missing_occurrence_rejected) ... ok\ntest_retry_has_distinct_identity (test_binding.NativeBindingTests.test_retry_has_distinct_identity) ... ok\ntest_stale_manifest_rejected (test_binding.NativeBindingTests.test_stale_manifest_rejected) ... ok\ntest_stale_stage_version_rejected (test_binding.NativeBindingTests.test_stale_stage_version_rejected) ... ok\ntest_track_sample_and_binding_changes_rejected (test_binding.NativeBindingTests.test_track_sample_and_binding_changes_rejected) ... ok\ntest_valid_native_projection (test_binding.NativeBindingTests.test_valid_native_projection) ... ok\n\n----------------------------------------------------------------------\nRan 26 tests in 0.121s\n\nOK\n",
+  "scope": "Independent disposable source/time/replay regression review; no independent production query or semantic accuracy certification."
+}

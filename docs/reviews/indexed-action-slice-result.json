@@ -1,0 +1,130 @@
+{
+  "version": 1,
+  "outcome": "baseline_unsuitable; input_contract_operational; target_semantic_accuracy_unestablished",
+  "dataset_sha256": "a69ffc95741bece77522606499436b9b574bb150a03a83dae547f5db7a3c2100",
+  "cases": 12,
+  "development_sources": 6,
+  "test_sources": 6,
+  "local_training_sources": 0,
+  "inference_attempts": 36,
+  "pg_receipts_verified": 36,
+  "raw_complete_responses_retained": 26,
+  "rejected_response_raw_retention_gap": 10,
+  "raw_retention_fix": "runner 1f312e7905acbcce343fa8cf14f6e9f031755432018d79761c4eda8d74150177 preserves responses before validation errors; original history is not reconstructed",
+  "input_modes": {
+    "pose_time": {
+      "attempted": 12,
+      "valid_output_contract": 12,
+      "bowling_predictions": 12
+    },
+    "context_only": {
+      "attempted": 12,
+      "valid_output_contract": 2,
+      "validation_errors": 10
+    },
+    "pose_context": {
+      "attempted": 12,
+      "valid_output_contract": 12,
+      "bowling_predictions": 12
+    }
+  },
+  "true_action_accuracy": null,
+  "independent_action_reference_labels": 0,
+  "caption_proxy_agreement_is_accuracy": false,
+  "sufficiency": {
+    "input_schema_and_native_binding": "verified for these12 frozen cases",
+    "usable_observations_per_case": [
+      11,
+      9,
+      5,
+      8,
+      7,
+      5,
+      1,
+      4,
+      14,
+      8,
+      2,
+      5
+    ],
+    "face_to_body_time_join": "not established",
+    "scene_role_to_track_time_join": "not established",
+    "conclusion": "Enough to execute this experiment; this packaging has not established sufficient context for the requested named-person/action/interval claims. This is not evidence that all indexed data is insufficient."
+  },
+  "semantic_counterexamples": [
+    {
+      "case_id": "178f096e45ed4ce2d0e37cffb4ea1a009a8ff51270d02576a7b41452be318c73",
+      "finding": "pose-only baseline asserts a bowling sequence from one observation, zero-length interval"
+    },
+    {
+      "case_id": "fb535f0996fe9b2da23e6274469a02d32744c7a219855fe6ae8666a239afb798",
+      "finding": "pose+context response claims supplied context mentions cricket; frozen caption describes a Chinese street scene"
+    }
+  ],
+  "qualification": {
+    "digest": "5ed42bfba09b4215bc991a562a3fbf8f689bff4a2c9662095ab076a0d33dbee0",
+    "qualified_cases": 12,
+    "model_calls": 0,
+    "source": {
+      "attempt": "initial",
+      "dataset": "/var/lib/household-video/coordinator-v1/action-slice/datasets/a69ffc95741bece77522606499436b9b574bb150a03a83dae547f5db7a3c2100.json",
+      "files": {
+        "binding.py": "5ebf383ae706810564a8034e463a385747b5adb1a9f2cf033510ec7e73f907e3",
+        "classifier.py": "40e067a5f04da81858e7593de0647792b876e853e6d74253b876173e21332fa3",
+        "dataset.py": "fa7cf5ae78286ee11016bef6c8f2d5ff114dad933921b8e1a8b21f614dca09cc",
+        "evidence_coverage.py": "e8faa3e3e622202038870e13cbfbe1de29e624355f2021a8dc154fd289a95b07",
+        "prepare.py": "b8bd3ee59d0f3bd0c2a853b66c51cf7a1779e32fb0b9c73cf30eb5404fe08955",
+        "qualification.py": "df3264cc160ed8b7de252d6b886df8dd82ca94e42f3a50def0c21dee116a60dd",
+        "runner.py": "b34d4cd4a61c3748a0822ce19a16a28108d1ae0b244de2bbc1999706d5500f93"
+      },
+      "freeze_only": false,
+      "qualify_only": true,
+      "source_sha256": "a0cad70eaff853f35950993ef4263f4360d5f745c014aae2b163c8f271fc42db"
+    }
+  },
+  "inference_source": {
+    "dataset": "/var/lib/household-video/coordinator-v1/action-slice/datasets/a69ffc95741bece77522606499436b9b574bb150a03a83dae547f5db7a3c2100.json",
+    "files": {
+      "classifier.py": "e02d86567cea44fab7b73814c6a288b0873844fe497c1ba50a06fe6240d35ac2",
+      "dataset.py": "6049805936bc8b67aeb497ea558b39a467b30b401e40b5e3810a22a5b9d88cc6",
+      "prepare.py": "b8bd3ee59d0f3bd0c2a853b66c51cf7a1779e32fb0b9c73cf30eb5404fe08955",
+      "runner.py": "f3840d3e3d35167503eb3ef8229d333821aafa5093d124e88d2c94c0013ae92e"
+    },
+    "freeze_only": false,
+    "source_sha256": "2b219b930557cafd5c3cfb3e82e1704371189dc3f984bed67b2eb90224b2b9c6"
+  },
+  "gpu_evidence": {
+    "api_ps_residency_bytes": [
+      4912547102
+    ],
+    "meaning": "GPU model residency captured after successful responses; not a per-kernel GPU profile"
+  },
+  "durable_server": {
+    "inference_run": "/var/lib/household-video/coordinator-v1/action-slice/runs/1796319037662614861-2b219b930557",
+    "qualification_run": "/var/lib/household-video/coordinator-v1/action-slice/runs/1796319380648745591-a0cad70eaff8",
+    "postgres_schema": "household_video_action_evaluation",
+    "tables": [
+      "datasets",
+      "predictions",
+      "qualifications"
+    ]
+  },
+  "reindex_operations": 0,
+  "video_decodes": 0,
+  "new_pose_extractions": 0,
+  "canonical_action_writes": 0,
+  "limits": [
+    "Exact content disjointness does not establish scene/near-duplicate disjointness.",
+    "Pretraining overlap is unknown.",
+    "No bowling-only caption-proxy stratum qualified; this is not a balanced action benchmark.",
+    "Whole-video caption context is path/size matched, not content-version/actor/time verified.",
+    "Single frozen attempts; original evaluation predates explicit replay counters. No inference was rerun during qualification."
+  ],
+  "synthetic_controls": {
+    "non_bowling_controls_passed": 2,
+    "attempted": 2,
+    "purpose": "Separate semantic choice check with neutral prompt; not household action accuracy",
+    "server_result": "/var/lib/household-video/coordinator-v1/action-slice-probes/6fe22a565b3e6674778048386b1cd493d014636b8cc11231c6b2fa00e580dcfb/result.json",
+    "interpretation": "Model/schema can produce unknown/other; constant bowling in the original experiment is not forced by the action enum. Prompt and input packaging remain unqualified."
+  }
+}

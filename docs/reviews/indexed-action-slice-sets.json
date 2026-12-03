@@ -1,0 +1,179 @@
+{
+  "dataset_sha256": "a69ffc95741bece77522606499436b9b574bb150a03a83dae547f5db7a3c2100",
+  "local_weight_training": false,
+  "local_training_set": [],
+  "development": [
+    {
+      "case_id": "94ee67c3cfb9b0fc2cae901c31aad0474da4fa14d66ef56ee332a1f4cafd13f5",
+      "asset": "7c904265-8fdd-41a9-afa8-862bd543d0c5",
+      "source_sha256": "1430dd130648b05ee80dce5ee2575caf9f6c0a5ecfce7403618a7e79af401add",
+      "source": "/external/gphotos/Google Photos/Photos from 2017/IMG_4302.MOV",
+      "track": "a2affcf143166168-overlap1-3",
+      "window": {
+        "after_seconds": 2.0,
+        "before_seconds": 2.0,
+        "end": 7.2072,
+        "proposal_center": 5.338666666666667,
+        "start": 3.4701333333333335
+      }
+    },
+    {
+      "case_id": "b4b940ebd6b926decc3d9a4d39af5ca27f0c0bbfc80d1cda553e5f4f29837d2c",
+      "asset": "7b33cbc1-d781-413f-abb1-7de5d8d97eb1",
+      "source_sha256": "15b823b33577d0be6d90e3c69a8cc50addc278ad79ab436328706d9c50af64bf",
+      "source": "/external/gphotos/Google Photos/Photos from 2018/283eaaef-0fd3-453e-805a-5c8ae4c44b32.mp4",
+      "track": "d4edcafd084d151d-overlap1-38",
+      "window": {
+        "after_seconds": 2.0,
+        "before_seconds": 2.0,
+        "end": 62.84,
+        "proposal_center": 62.2,
+        "start": 60.28
+      }
+    },
+    {
+      "case_id": "532b6fd2358140eeb3936b3c86abd063e83c1404038bb4d5e3ea232f15ff263f",
+      "asset": "e4c2f12e-fbd0-44d2-bfb3-57c52a301a95",
+      "source_sha256": "000238ab1b4dde9fc02455b6ee86272a22ac536f16130698ada7900193a493a9",
+      "source": "/external/gphotos/Google Photos/Photos from 2015/MVI_0201.MP4",
+      "track": "53ad008faaa7f3d1-overlap1-24",
+      "window": {
+        "after_seconds": 2.0,
+        "before_seconds": 2.0,
+        "end": 37.24,
+        "proposal_center": 35.32,
+        "start": 35.32
+      }
+    },
+    {
+      "case_id": "3015749d82da0c0b3d1a00d95abcc8e75be02251bbd987d06e3a74bd26ecb93d",
+      "asset": "e8633f02-c89f-4743-80d0-665e2020f1a6",
+      "source_sha256": "016d5bf6e586aa1e16754a531bc3215447c5bc16ad44455f40c430600ab2c270",
+      "source": "/external/gphotos/Google Photos/Photos from 2017/IMG_4570.MOV",
+      "track": "ff6b46b179a49ae5-overlap1-0",
+      "window": {
+        "after_seconds": 2.0,
+        "before_seconds": 2.0,
+        "end": 2.4024,
+        "proposal_center": 0.5338666666666667,
+        "start": 0.0
+      }
+    },
+    {
+      "case_id": "c58ee0c87c26ff46a77a4a4d7019221088942a9105706c8818696cbcc0a9b90a",
+      "asset": "be76513f-c52b-45ba-b057-678914b00ff6",
+      "source_sha256": "0ba37bfd4373bcf6403e316a544fadbb3fea699e1e4979e8e10af2b00b94707c",
+      "source": "/external/gphotos/Google Photos/Photos from 2018/ScreenRecording_11-28-2018 18-05-22.mp4",
+      "track": "8520777d119466b3-overlap1-0",
+      "window": {
+        "after_seconds": 2.0,
+        "before_seconds": 2.0,
+        "end": 5.6,
+        "proposal_center": 3.7333333333333334,
+        "start": 1.8666666666666667
+      }
+    },
+    {
+      "case_id": "a62c65a6252d3d2f0a7412ab41e0aae2b248ae43413272cdcb0d7a9a877f06f4",
+      "asset": "8d9b835b-e456-4f61-a204-81b276e04cfc",
+      "source_sha256": "26fc97e32bc749e3c0bf87d6eba1430e6a05bcd57f9feaa475ad86146a5abded",
+      "source": "/external/gphotos/Google Photos/Photos from 2018/aa2d1692-2314-48f2-a97c-0ff2c7840eec.mp4",
+      "track": "0756ffcaee461f3b-overlap1-32",
+      "window": {
+        "after_seconds": 2.0,
+        "before_seconds": 2.0,
+        "end": 26.533333333333335,
+        "proposal_center": 24.666666666666668,
+        "start": 22.8
+      }
+    }
+  ],
+  "test": [
+    {
+      "case_id": "b2a193590a9c127b68e78d70a71e19ecf7647a93011a0886b7390e725f40c9cd",
+      "asset": "d5ea8277-753d-414d-be1f-d1af347d846c",
+      "source_sha256": "269cef76a92a412d29f5418c4d458ab4202b46158d1066085427632384acd94b",
+      "source": "/external/gphotos/Google Photos/Photos from 2017/IMG_3040.MOV",
+      "track": "18f120c0b2f36c17-overlap1-0",
+      "window": {
+        "after_seconds": 2.0,
+        "before_seconds": 2.0,
+        "end": 2.135466666666667,
+        "proposal_center": 0.26693333333333336,
+        "start": 0.0
+      }
+    },
+    {
+      "case_id": "a8ddaddabf596706acaab95b211f2e2980d9a27be7c32386376a5342116e55d7",
+      "asset": "91f3d36c-b90b-4a87-9019-24f800347a07",
+      "source_sha256": "3172ed606d33b8bff9810dad0e4f80a8cb9c065505d6c07c393e407c04bf85b5",
+      "source": "/external/gphotos/Google Photos/Photos from 2017/IMG_2479.MOV",
+      "track": "3cf9566eabd1794b-overlap1-0",
+      "window": {
+        "after_seconds": 2.0,
+        "before_seconds": 2.0,
+        "end": 1.8685333333333334,
+        "proposal_center": 0.0,
+        "start": 0.0
+      }
+    },
+    {
+      "case_id": "178f096e45ed4ce2d0e37cffb4ea1a009a8ff51270d02576a7b41452be318c73",
+      "asset": "e677b384-2755-4ed6-8dee-cc72fca65b0a",
+      "source_sha256": "01d2354693ff63debba90a9983c9fbd35b6c60a9de360aa5faf6e42867ef1f3c",
+      "source": "/external/gphotos/Google Photos/Photos from 2017/IMG_2516.MOV",
+      "track": "9dc9d4ac411475b4-overlap1-26",
+      "window": {
+        "after_seconds": 2.0,
+        "before_seconds": 2.0,
+        "end": 5.6056,
+        "proposal_center": 3.7370666666666668,
+        "start": 2.9362666666666666
+      }
+    },
+    {
+      "case_id": "fb535f0996fe9b2da23e6274469a02d32744c7a219855fe6ae8666a239afb798",
+      "asset": "fc6cc749-a8fb-4ab9-87bb-6b0e9dd6e7b3",
+      "source_sha256": "03791bc9e05939998441f042504f5e847f422b0427658f922e0807c1f0bda775",
+      "source": "/external/gphotos/Google Photos/Photos from 2015/MVI_0120.MP4",
+      "track": "6aa5a3cfbf649516-overlap1-933",
+      "window": {
+        "after_seconds": 2.0,
+        "before_seconds": 2.0,
+        "end": 49.96,
+        "proposal_center": 48.68,
+        "start": 48.68
+      }
+    },
+    {
+      "case_id": "13fc7d9576877ce4f32b4a6de0e75c0528b2fa467c38a166864a5bea86b09ce9",
+      "asset": "b837cc89-17ae-4b72-8a7b-cc4ab851a4bc",
+      "source_sha256": "2d02dca22b97a3cd22203167356b5afbff87b63c03538b918e9c8c085359d8c6",
+      "source": "/external/gphotos/Google Photos/Photos from 2019/IMG_6300(1).MOV",
+      "track": "76ac6e52e0965fd0-overlap1-4",
+      "window": {
+        "after_seconds": 2.0,
+        "before_seconds": 2.0,
+        "end": 0.5338666666666667,
+        "proposal_center": 0.26693333333333336,
+        "start": 0.0
+      }
+    },
+    {
+      "case_id": "959c935b427e6c7054a6a5d9ac5fa35415edd7616a049a0b7114537e2bad5a0b",
+      "asset": "c7760036-9ae5-4c4d-8f26-0dd0cfa32004",
+      "source_sha256": "4efe80be69ad83c37ac596067b019faf84af9439756bcfbd3464972e2b1156d8",
+      "source": "/external/gphotos/Google Photos/Photos from 2017/IMG_2504.MOV",
+      "track": "01912e370857a5de-overlap1-1",
+      "window": {
+        "after_seconds": 2.0,
+        "before_seconds": 2.0,
+        "end": 1.8685333333333334,
+        "proposal_center": 0.0,
+        "start": 0.0
+      }
+    }
+  ],
+  "reference_status": "no independent per-track/time action ground truth; machine-caption keyword proxies only",
+  "pretraining_overlap": "unknown; source-content split does not establish scene/near-duplicate independence"
+}
