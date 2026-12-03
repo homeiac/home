@@ -1,45 +1,69 @@
-"""Generate a Flux-managed Grafana view of observed Daft OTLP metrics."""
+"""Generate a simple video progress view with Daft OTel execution."""
 import json
 from pathlib import Path
+import sys
 import yaml
 
 ROOT=Path(__file__).resolve().parents[3]
-DS={'type':'prometheus','uid':'prometheus'}
-SELECTOR='service_name="household-video-daft",otel_scope_name="daft.execution.distributed"'
+sys.path.insert(0,str(ROOT/'scripts/knowledge-index'))
+from enrichment_overview import native_video_query, native_video_states, native_video_metric
 
-def panel(identifier:int,title:str,expr:str,x:int,y:int,w:int,h:int,unit:str='short',kind:str='stat',description:str='') -> dict:
-    """Keep absent metrics visibly unknown and avoid mixing execution scopes."""
+DS={'type':'prometheus','uid':'prometheus'}
+
+
+def panel(identifier,title,targets,x,y,w=12,h=8,kind='timeseries',unit='short',description=''):
     return {'id':identifier,'title':title,'type':kind,'datasource':DS,
         'gridPos':{'x':x,'y':y,'w':w,'h':h},'description':description,
-        'targets':[{'refId':'A','expr':expr,'instant':kind=='stat','range':kind!='stat',
-                    'legendFormat':'{{otel_scope_query_id}} · {{node_type}} · {{node_id}}'}],
-        'fieldConfig':{'defaults':{'unit':unit,'noValue':'No observation'},'overrides':[]},
-        'options':{'reduceOptions':{'calcs':['lastNotNull'],'values':False},'legend':{'displayMode':'list','placement':'bottom'}}}
+        'targets':[{'refId':chr(65+i),'expr':expression,'legendFormat':legend,
+                    'instant':kind in ('stat','bargauge'),'range':kind=='timeseries'}
+                   for i,(expression,legend) in enumerate(targets)],
+        'fieldConfig':{'defaults':{'unit':unit,'decimals':0,'noValue':'Unavailable',
+            'custom':{'drawStyle':'line','lineWidth':2,'fillOpacity':5,'spanNulls':False}},'overrides':[]},
+        'options':{'reduceOptions':{'calcs':['lastNotNull'],'values':False},
+            'orientation':'horizontal','displayMode':'basic',
+            'legend':{'displayMode':'table','placement':'bottom','calcs':['lastNotNull']},
+            'tooltip':{'mode':'multi'}}}
 
-def main() -> None:
-    """Publish evaluation telemetry without claiming canonical video acceptance."""
-    selected=lambda name:f'{name}{{{SELECTOR}}}'
-    panels=[{'id':1,'title':'Scope and interpretation','type':'text','gridPos':{'x':0,'y':0,'w':24,'h':4},
-        'options':{'mode':'markdown','content':'Daft processing of retained household video frames. **Evaluation telemetry, not canonical video completion.** Rows and tasks are stage operations; they can include retries and repeated measurements. Existing body observations are reused. Canonical backlog, acceptance and indexing are on the [household video pipeline](/d/household-video-flow).\n\nThe driver and workers run on servers/Kubernetes. Missing metrics remain unknown. Historical counters cover the selected time range; GPU slots are logical admission slots, not reserved VRAM or compute fractions. Body/hand detections do not by themselves establish persistent joint tracks.'}}]
-    cards=[
-        ('Queries observed',f'count(count by (otel_scope_query_id) (max_over_time({selected("daft_rows_out_total")}[$__range])))','short','Distinct query IDs with output telemetry in the selected range; not videos.'),
-        ('Active tasks now',f'sum({selected("daft_task_active")})','short','Instant distributed task gauge. Missing observations are not interpreted as zero.'),
-        ('Recorded task completions',f'sum(max_over_time({selected("daft_task_completed_total")}[$__range]))','short','Per-stage counter maxima in range, including evaluation and retries; not unique accepted outputs.'),
-        ('Recorded output rows',f'sum(max_over_time({selected("daft_rows_out_total")}[$__range]))','short','Rows emitted by all distributed stages; a row can pass through multiple stages.'),
-        ('Latest telemetry scrape age',f'time() - max(max_over_time(timestamp({selected("daft_rows_out_total")})[$__range:30s]))','s','Age of the latest observed Prometheus sample. This is telemetry freshness, not a job heartbeat.'),
-        ('Piglet GPU admission slots','max(kube_node_status_allocatable{node="k3s-vm-pumped-piglet-gpu",resource="nvidia_com_gpu"})','short','Advertised NVIDIA time-slicing slots; these do not partition VRAM or guarantee compute shares.'),
-    ]
-    for i,(title,expr,unit,description) in enumerate(cards):panels.append(panel(i+2,title,expr,4*i,4,4,4,unit,description=description))
-    panels += [
-        panel(8,'Output rows by query and stage',selected('daft_rows_out_total'),0,8,12,8,kind='timeseries',description='Distributed execution scope only. Stage counts are separate from unique frames and canonical publications.'),
-        panel(9,'Execution time by query and stage',selected('daft_duration_microseconds_total')+' / 1000000',12,8,12,8,unit='s',kind='timeseries',description='Accumulated stage duration, not wall-clock duration or an end-to-end speedup claim.'),
-    ]
-    dashboard={'uid':'household-video-daft','title':'Daft · household video telemetry','schemaVersion':39,'version':1,'tags':['daft','otel','household-video'],'timezone':'browser','refresh':'30s','time':{'from':'now-6h','to':'now'},'panels':panels,
-        'links':[{'title':'Canonical video pipeline','type':'link','url':'/d/household-video-flow'},{'title':'Workload overview','type':'link','url':'/d/knowledge-index'}]}
+
+def main():
+    total=native_video_states('.*')
+    done=native_video_states('complete|reused')
+    remaining=f'({total}) - ({done})'
+    blocked=native_video_states('failed|withheld_metadata|blocked_source')
+    pending=native_video_query('index_entries','state="pending"')
+    age='time() - max('+native_video_metric('observed_timestamp_seconds')+')'
+    panels=[{'id':1,'type':'text','title':'Video progress',
+        'gridPos':{'x':0,'y':0,'w':24,'h':2},'options':{'mode':'markdown','content':
+        '**Videos:** accepted completion, including reused results. Left includes blocked/withheld videos. '
+        '**Index entries:** accepted results awaiting searchable publication. '
+        '**Daft activity:** OTel tasks, separate from completed videos. Stale data displays Unavailable.'}}]
+    cards=[('Total videos',total,'short'),('Complete',done,'short'),('Left',remaining,'short'),
+           ('Need attention',blocked,'short'),('Waiting for indexing',pending,'short'),('Data age',age,'s')]
+    for i,(title,expr,unit) in enumerate(cards):
+        panels.append(panel(i+2,title,[(expr,title)],i*4,2,4,4,'stat',unit))
+    panels.append(panel(8,'Video progress',[(done,'Complete'),(remaining,'Left'),(blocked,'Need attention')],0,6,
+        description='Unique canonical source videos. Reused results count toward completion; retries and Daft intermediate rows do not.'))
+    panels.append(panel(9,'Index progress',[(native_video_query('index_entries','state="indexed"'),'Indexed from queue'),
+        (pending,'Waiting'),(native_video_query('index_entries','state="held"'),'Held')],12,6,
+        description='Native accepted-result outbox. Indexed-from-queue excludes the pre-existing index baseline.'))
+    panels.append(panel(10,'Completed videos by backend',[(native_video_query('accepted_outputs',by='backend'),'{{backend}}')],0,14,
+        kind='bargauge',description='Verified accepted outputs attributed to their producing backend. Historical unknown attribution stays explicit. Reused outputs are included in Complete, not credited as fresh backend work.'))
+    selector='service_name="household-video-daft",otel_scope_name="daft.execution.distributed"'
+    tasks='sum by (workload_backend,node_id) (rate(daft_task_completed_total{'+selector+'}[5m])) * 60'
+    panels.append(panel(11,'Daft work distribution · tasks/min',[(tasks,'{{workload_backend}} · {{node_id}}')],12,14,
+        description='Actual distributed Daft OTel task completions by backend and executor. Includes stage operations and retries, not unique video completions.'))
+    dashboard={'uid':'household-video-daft','title':'Video processing · progress','schemaVersion':39,'version':2,
+        'tags':['daft','otel','household-video'],'timezone':'browser','refresh':'30s',
+        'time':{'from':'now-24h','to':'now'},'panels':panels,
+        'links':[{'title':'Pipeline details','type':'link','url':'/d/household-video-flow'},
+                 {'title':'Workload overview','type':'link','url':'/d/knowledge-index'}]}
+    resource={'apiVersion':'v1','kind':'ConfigMap','metadata':{'name':'grafana-dashboard-household-video-daft',
+        'namespace':'monitoring','labels':{'grafana_dashboard':'1'},'annotations':{'grafana_folder':'Homelab'}},
+        'data':{'household-video-daft.json':json.dumps(dashboard,indent=2)}}
     dest=ROOT/'gitops/clusters/homelab/apps/photo-enrichment/daft-dashboard.yaml'
-    resource={'apiVersion':'v1','kind':'ConfigMap','metadata':{'name':'grafana-dashboard-household-video-daft','namespace':'monitoring','labels':{'grafana_dashboard':'1'},'annotations':{'grafana_folder':'Homelab'}},'data':{'household-video-daft.json':json.dumps(dashboard,indent=2)}}
     dest.write_text(yaml.safe_dump(resource,sort_keys=False))
     (Path(__file__).parent/'private/dashboard.json').write_text(json.dumps(dashboard,indent=2))
     print(dest)
+
 
 if __name__=='__main__':main()
