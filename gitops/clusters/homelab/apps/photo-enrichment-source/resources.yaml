@@ -5,6 +5,8 @@ metadata:
   name: photo-enrichment-preview
   namespace: flux-system
 spec:
+  # Retain the old source for rollback; both reconcilers use the main artifact.
+  suspend: true
   interval: 1m
   timeout: 60s
   url: ssh://git@github.com/homeiac/home
@@ -26,7 +28,7 @@ spec:
   force: false
   sourceRef:
     kind: GitRepository
-    name: photo-enrichment-preview
+    name: flux-system
   decryption:
     provider: sops
     secretRef:
