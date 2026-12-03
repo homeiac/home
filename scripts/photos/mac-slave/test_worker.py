@@ -19,6 +19,19 @@ w = module('worker'); s = module('server')
 
 
 class Boundaries(unittest.TestCase):
+    def test_receipt_replay_cannot_rewrite_or_replace_completed_evidence(self):
+        with tempfile.TemporaryDirectory() as name:
+            path=Path(name)/'completed.json';value={'request_sha256':'a'*64,'cleanup':{'all_reaped':True}}
+            with patch.object(s,'save',side_effect=w.save) as save:
+                self.assertTrue(s.retain(path,value))
+                identity=path.stat().st_mtime_ns
+                self.assertFalse(s.retain(path,value))
+                self.assertEqual(save.call_count,1)
+                self.assertEqual(path.stat().st_mtime_ns,identity)
+                with self.assertRaisesRegex(ValueError,'worker_receipt_replay_changed'):
+                    s.retain(path,{**value,'request_sha256':'b'*64})
+                self.assertEqual(w.read(path),value)
+
     def test_direct_copy_sends_media_only_over_source_connection(self):
         import io
         payload=b'piglet bytes';plan={'source_version':'["/external/gphotos/video.mp4"]','source_bytes':len(payload),'source_sha256':w.hashlib.sha256(payload).hexdigest()}
