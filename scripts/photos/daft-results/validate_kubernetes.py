@@ -1,0 +1,54 @@
+"""Render the official chart with the same patches as Flux; optionally dry-run."""
+import argparse
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+
+import yaml
+
+from prepare_kubernetes import DEST, HERE
+
+
+def main() -> None:
+    """Check storage isolation and resource validity without deployment writes."""
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--server", action="store_true")
+    args = parser.parse_args()
+    documents = list(yaml.safe_load_all((DEST / "resources.yaml").read_text()))
+    release = next(doc for doc in documents if doc["kind"] == "HelmRelease")
+    output = subprocess.check_output([
+        "helm", "template", "household-video-daft", str(HERE / "private/helm/quickstart-0.1.0.tgz"),
+        "--namespace", "claudecodeui", "--values", str(HERE / "private/kubernetes-values.yaml")], text=True)
+    with tempfile.TemporaryDirectory() as temporary:
+        directory = Path(temporary)
+        (directory / "chart.yaml").write_text(output)
+        (directory / "kustomization.yaml").write_text(yaml.safe_dump({
+            "resources": ["chart.yaml"], "namespace": "claudecodeui",
+            "patches": release["spec"]["postRenderers"][0]["kustomize"]["patches"]}))
+        rendered = subprocess.check_output(["kubectl", "kustomize", str(directory)], text=True)
+    resources = list(yaml.safe_load_all(rendered))
+    job = next(doc for doc in resources if doc["kind"] == "Job")
+    assert job["spec"].get("activeDeadlineSeconds") is None, "unrequested_total_runtime_limit"
+    for resource in resources:
+        if resource["kind"] not in ("Deployment", "Job"):
+            continue
+        pod = resource["spec"]["template"]["spec"]
+        volumes = {volume["name"] for volume in pod["volumes"]}
+        for container in pod["containers"]:
+            assert "@sha256:" in container["image"], "unverified_image"
+            assert {mount["name"] for mount in container.get("volumeMounts", [])} <= volumes
+        if resource["kind"] == "Deployment":
+            assert "credentials" not in volumes, "worker_received_host_credentials"
+    target = HERE / "private/kubernetes-rendered.yaml"
+    target.write_text(rendered)
+    if args.server:
+        env = {**os.environ, "KUBECONFIG": str(Path.home() / "kubeconfig")}
+        for manifest in (target, DEST / "resources.yaml"):
+            subprocess.run(["kubectl", "--request-timeout=30s", "apply", "--dry-run=server",
+                            "-n", "claudecodeui", "-f", str(manifest)], check=True, env=env)
+    print(f"Validated {len(resources)} rendered resources: {target}")
+
+
+if __name__ == "__main__":
+    main()

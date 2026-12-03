@@ -1,0 +1,6 @@
+[tools]
+python = "3.11.15"
+
+[tasks.bootstrap]
+description = "Install Daft in a project-local isolated environment"
+run = "bash bootstrap.sh"
