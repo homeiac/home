@@ -109,10 +109,10 @@ spec:
       - target:
           kind: Job
           name: household-video-daft-job
-        patch: "- op: replace\n  path: /metadata/name\n  value: household-video-daft-job-efe4898d7ea8\n\
+        patch: "- op: replace\n  path: /metadata/name\n  value: household-video-daft-job-2cc83ad296bd\n\
           - op: add\n  path: /spec/template/spec/imagePullSecrets\n  value:\n  - name:\
           \ ghcr-credentials\n- op: add\n  path: /spec/template/spec/volumes/-\n \
-          \ value:\n    name: bundle\n    configMap:\n      name: household-video-daft-efe4898d7ea8\n\
+          \ value:\n    name: bundle\n    configMap:\n      name: household-video-daft-2cc83ad296bd\n\
           - op: add\n  path: /spec/template/spec/volumes/-\n  value:\n    name: credentials\n\
           \    secret:\n      secretName: proxmox-ssh-key\n      defaultMode: 292\n\
           - op: add\n  path: /spec/template/spec/volumes/-\n  value:\n    name: hostkeys\n\
@@ -370,7 +370,7 @@ spec:
       volumes:
       - name: bundle
         configMap:
-          name: household-video-daft-efe4898d7ea8
+          name: household-video-daft-2cc83ad296bd
       - name: credentials
         secret:
           secretName: proxmox-ssh-key

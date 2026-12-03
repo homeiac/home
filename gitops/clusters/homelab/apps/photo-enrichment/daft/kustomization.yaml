@@ -5,7 +5,7 @@ resources:
 - pg-database.sops.yaml
 - pg-claudecodeui.sops.yaml
 configMapGenerator:
-- name: household-video-daft-efe4898d7ea8
+- name: household-video-daft-2cc83ad296bd
   namespace: claudecodeui
   files:
   - video_job.py
@@ -14,6 +14,7 @@ configMapGenerator:
   - display_geometry.py
   - video_inputs.py
   - pg_results.py
+  - progress_metrics.py
   options:
     disableNameSuffixHash: true
 - name: household-video-daft-pg-4f92d28acb3b

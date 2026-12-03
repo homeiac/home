@@ -4,28 +4,19 @@ Uses Daft's official `quickstart` Helm chart in distributed mode (Ray), managed
 by the existing photo-enrichment Flux Kustomization. Chart 0.1.0 and the official
 Ray 2.59.2 Python 3.11 image are pinned by verified registry digests.
 
-The first job qualifies Kubernetes execution against previously verified real
-household frames. It checks the saved input/output and JPEG SHA256 values, reuses
-all saved body observations, runs Daft image measurements, and compares the exact
-results with the prior server run. It returns Parquet and a read-back-verified
-receipt to Piglet under `/var/lib/household-video-daft/kubernetes/`. Executor pod
-names and Ray node IDs establish where computation actually happened.
+The running video driver extracts missing codec keyframes and interval samples
+on Piglet's NVIDIA worker, retains them on Piglet, and publishes them through
+Daft's PostgreSQL connector. Daft/Ray schedules the GPU class with `gpus=1`;
+Kubernetes manages the driver, head and workers independently of the Mac.
+The image smoke Job checks the prebuilt runtime without installing packages.
 
-This qualification job makes no model calls or canonical claim/index writes.
-It does not establish remaining-video completion or temporal joint tracking.
-The CPU worker and NVIDIA worker provide the qualification topology; they are
-not a production scaling policy or a limit on the remaining video set. Neither
-the job nor worker pools assign individual videos to machines. Kubernetes places
-pods using their requests, and Daft/Ray schedules operations by declared resources.
-
-The GPU operation uses Daft's documented `@daft.cls(gpus=1)` API and CuPy to run
-an integer image reduction on retained frame bytes, checking the exact answer
-against the CPU. Its receipt records the physical GPU name and actual executor.
-The GPU image includes CUDA 12.1.1; compute, utility and video driver capabilities
-are enabled. This does not itself prove NVDEC/NVENC or accelerated video scaling;
-those require a real-video codec/geometry qualification before adoption.
-GPU qualification is a separate Kubernetes Job. The CPU job does not import
-CuPy, request a GPU, or wait for GPU/DRM qualification to finish.
+Verified on 2026-12-03: five real incomplete sources produced 117 stored frames,
+including 27 codec keyframes. All 117 PostgreSQL rows matched their complete
+receipts, stored file hashes, source versions, producing Ray node, immutable
+CUDA image and pod UID. PyAV reported hardware decoding with software fallback
+disabled. Resizing and JPEG encoding currently run on the CPU. This is useful
+supplemental indexing evidence; it does not count as native inference completion
+or establish temporal joint tracking.
 
 The GPU Operator selects a new eight-slot sharing profile for existing consumers
 and Daft. The original four-slot ConfigMap is retained for rollback.
@@ -51,8 +42,9 @@ Ray; Piglet host paths are not assumed to exist in a Kubernetes VM.
 Canonical video state and the existing indexer remain on Piglet. Derived results
 are stored separately. The chart's one-hour deadline is disabled. Kubernetes
 restarts failed driver containers; deployment controllers own the head/workers.
-Actual disconnect/restart recovery and workload throughput require runtime
-qualification. The worker images install `daft[postgres,audio,video]==0.7.26`,
+The driver reconnects through Kubernetes restart when its Ray head epoch is lost,
+and reuses source/decoder/image-compatible retained receipts after management
+updates. The worker images install `daft[postgres,audio,video]==0.7.26`,
 PyAV17 and FFmpeg at build time. CUDA also includes CuPy. Runtime startup does
 not install packages. Build smoke imports discard only BuildKit's injected
 OTel socket variables; runtime pods receive the existing collector endpoint.
@@ -148,14 +140,32 @@ bash inspect_chart.sh
 python3 inspect_image.py
 .venv/bin/python prepare_kubernetes.py
 .venv/bin/python validate_kubernetes.py --server
-.venv/bin/python -m unittest -v test_enrich.py
+.venv/bin/python -m unittest -v test_video_custody test_pg_results
 ```
 
 `prepare_kubernetes.py` generates the app under
 `gitops/clusters/homelab/apps/photo-enrichment/daft/`; source scripts live here.
 Validation renders the actual published chart with the same patches as Flux and
 uses API-server dry-run only. Persistent deployment goes through Git and Flux.
-`check_kubernetes.py` and `check_otel.py` retain private read-only status receipts.
+`check_kubernetes_run.py` records actual deployed images and driver logs.
+`check_otel_delivery.py` verifies the serving collector endpoint, transport from
+the running driver, and actual Daft measurements at the collector. The stateless
+collector can roll onto healthy nodes during node loss; Tempo/Loki storage
+placement is separate.
+
+`progress_metrics.py` exports real committed PG frame/keyframe counts and unique
+source versions through the same OTLP endpoint. These gauges identify the actual
+producer from custody receipts. Daft's built-in task counters remain separate:
+they are per-query series, and their `node_id` is a plan node, so their retained
+totals are activity evidence rather than a video completion rate or GPU identity.
+
+Run `python -m unittest test_video_custody test_pg_results` in this directory to
+exercise retained-frame corruption checks and the real PostgreSQL connector,
+including replay and the dedicated role's native-view access restrictions.
+The PG test requires PostgreSQL 16 binaries (`POSTGRES_BIN` can override their
+directory) and starts a disposable local instance. Run `verify_video_output.py`
+for independent production PG/file/image verification. It retains its receipt
+under `/var/lib/household-video-daft/verification/` on Piglet.
 
 Official references:
 

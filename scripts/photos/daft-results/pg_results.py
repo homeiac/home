@@ -5,6 +5,7 @@ completion or model observations and never acknowledge its canonical outbox.
 """
 import json
 import os
+import re
 from pathlib import Path
 from urllib.parse import quote, urlencode
 
@@ -25,14 +26,18 @@ def connection(read_only=False):
         '/'+quote(os.environ['PGDATABASE'],safe='')+'?'+urlencode(options,quote_via=quote))
 
 
-def native_frames(asset,version):
-    """Read this exact source's accepted frames through the official connector."""
+def native_frames(asset,source_sha256):
+    """Read by content hash; the projection calls that hash `source_version`.
+
+    Canonical queue fingerprints remain separate identities.
+    """
+    if not re.fullmatch('[0-9a-f]{64}',source_sha256):raise ValueError('native_source_digest_required')
     with psycopg.connect(connection(True)) as db:
         if db.execute("SELECT to_regclass('household_video_index.frames')").fetchone()[0] is None:
             return None  # Baseline publication is still in progress.
     catalog=Catalog.from_postgres(connection(True),extensions=[])
     partitions=catalog.get_table('household_video_index.partitions').read()
-    matches=partitions.where((partitions['asset']==asset)&(partitions['source_version']==version)).select('asset').to_arrow().to_pylist()
+    matches=partitions.where((partitions['asset']==asset)&(partitions['source_version']==source_sha256)).select('asset').to_arrow().to_pylist()
     if not matches:return []
     frames=catalog.get_table('household_video_index.frames').read()
     return frames.where(frames['asset']==asset).select('asset','sample','pts','time_base','frame_path','frame_digest').to_arrow().to_pylist()

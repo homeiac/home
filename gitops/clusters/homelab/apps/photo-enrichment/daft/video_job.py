@@ -15,11 +15,12 @@ import ray
 
 from gpu_video import GpuVideoFrames
 from pg_results import native_frames, prepare, publish
+from progress_metrics import export_progress
 
 
 def main():
     pins={name:hashlib.sha256(Path('/bundle',name).read_bytes()).hexdigest()
-          for name in ('gpu_video.py','display_geometry.py','video_inputs.py','video_job.py','pg_results.py')}
+          for name in ('gpu_video.py','display_geometry.py','video_inputs.py','video_job.py','pg_results.py','progress_metrics.py')}
     profile=hashlib.sha256(json.dumps({'code':pins,'av':'17.0.1','daft':daft.__version__,'hz':8},sort_keys=True).encode()).hexdigest()
     ray.init(address=os.environ['RAY_ADDRESS'],runtime_env={
         'working_dir':'/bundle',
@@ -69,7 +70,7 @@ def main():
                 directory='/var/lib/household-video-daft/keyframe-evidence/'+spec['asset']+'/'+spec['source_sha256']+'/'+profile
                 stage='native_pg_read'
                 try:
-                    accepted=native_frames(spec['asset'],spec['source_version'])
+                    accepted=native_frames(spec['asset'],spec['source_sha256'])
                     if accepted is None:
                         print(json.dumps({'state':'native_pg_baseline_pending','asset':spec['asset']}),flush=True)
                     if accepted:
@@ -113,6 +114,10 @@ def main():
                     if isinstance(error,(ray.exceptions.ActorDiedError,ray.exceptions.RaySystemError,ConnectionError)):
                         raise SystemExit('ray_execution_lost_restart_required') from None
             print(json.dumps({'state':'scan_complete','videos':len(packet['videos']),'fresh':completed,'reused':reused,'failures':failures}),flush=True)
+        try:
+            print(json.dumps({'state':'progress_metrics_exported',**export_progress()}),flush=True)
+        except Exception as error:
+            print(json.dumps({'state':'progress_metrics_retry','reason':type(error).__name__}),flush=True)
         time.sleep(120)
 
 
