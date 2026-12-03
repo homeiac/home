@@ -10,3 +10,6 @@ configMapGenerator:
       - install.py
       - selection_patch.py
       - performance_patch.py
+      - postgres_indexer.py
+      - pg_index.py
+      - postgres_schema.sql

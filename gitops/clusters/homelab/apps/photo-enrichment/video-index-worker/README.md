@@ -38,3 +38,33 @@ The phase counter resets on a service restart and Prometheus `rate` handles it.
 Run `mise exec python@3.11.15 -- python -m unittest discover -s
 gitops/clusters/homelab/apps/photo-enrichment/video-index-worker -p 'test_*.py'`.
 Fixtures are pinned native source, not household evidence or credentials.
+
+## PostgreSQL publication
+
+`postgres_indexer.py` consumes the **same native accepted-descriptor outbox** into
+`photo_enrichment.household_video_index`. The `partitions`, `observations` and
+`frames` views expose confirmed complete partitions. Event IDs fence replay;
+source version, descriptor, parent attempt and positive cleanup are revalidated.
+There is no new extraction queue and no model work in this migration.
+
+The installer runs a one-time verified SQLite baseline import as a server-owned
+systemd operation while the selected old indexer keeps draining. After PG
+preflight, only the index service crosses its normal graceful boundary. A failed
+migration leaves the original selected service intact. Per-video work hashes only
+that video's evidence/delta; it never copies or hashes the shared database.
+The old SQLite files remain the last legacy snapshot and are **not** updated by
+PG publication. `index-backend.json` explicitly selects PostgreSQL; use the PG
+views or the selected runner's `--query-asset UUID` for current search readback.
+Queries still require current source authorization; historical evidence is not an
+authorization provider or a semantic identity assertion.
+
+Target commit precedes native outbox acknowledgement. An interruption after PG
+commit or confirmation replays the same event, validates fresh native ownership,
+and acknowledges once. Unconfirmed partitions are hidden. PG credentials remain
+in the existing pod: the coordinator uses its existing TLS-validated Kubernetes
+connection to run pod-local psql. No credentials are stored in this bundle.
+
+Run the tests using the command above. Real PG tests use a disposable Unix-socket
+server from `POSTGRES_BIN` (defaults to Homebrew PostgreSQL 16); shared memory must
+be permitted. `scripts/photos/postgres-video-index-control.py stage` prepares the
+same immutable bundle/import without switching the selected index service.
