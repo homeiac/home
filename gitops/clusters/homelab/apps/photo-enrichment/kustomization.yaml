@@ -15,6 +15,7 @@ resources:
   - vpa/policies
   - immich-sync
   - gpu-maintenance
+  - still-amd-maintenance
   - immich-ocr-recovery
   - bonsai.yaml
   - caption-worker
