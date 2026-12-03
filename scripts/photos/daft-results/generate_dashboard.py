@@ -66,7 +66,48 @@ def main():
     frames='sum by (backend,executor) (household_video_daft_verified_frames) and on() '+fresh
     panels.append(panel(15,'Daft retained frames by producer',[(frames,'{{backend}} · {{executor}}')],12,22,
         kind='bargauge',description='Real PostgreSQL frame rows attributed to the GPU producer recorded in their validated receipts. Includes retained frame versions, not native completed videos.'))
-    dashboard={'uid':'household-video-daft','title':'Video processing · progress','schemaVersion':39,'version':3,
+    coverage_fresh='((max(household_video_evidence_observed_timestamp_seconds) > time() - 900) and (max(household_video_evidence_observed_timestamp_seconds) <= time() + 5))'
+    def coverage(expression):
+        return '('+expression+') and on() '+coverage_fresh
+    panels.append({'id':16,'type':'text','title':'Completed-video evidence coverage',
+        'gridPos':{'x':0,'y':30,'w':24,'h':3},'options':{'mode':'markdown','content':
+        'Only **completed/reused videos** are included below. **Frames** are retained interval samples, '
+        'not proof of codec keyframes. **Joint receipts** can contain no supported poses. '
+        '**Action receipts** contain anonymous wrist-motion candidates, not confirmed semantic actions or face identity. '
+        'Recorded = valid receipt and present referenced frames; JPEG bytes are not freshly rehashed. '
+        '**recorded_on_mac** is a retained snapshot of actual Mac custody, not a claim that Piglet has those files. '
+        'Frame basis distinguishes extraction-stage frames from retained joint samples. '
+        'Missing/invalid/ambiguous evidence remains visible in the searchable table. '
+        'Durable per-source details and receipt hashes: PostgreSQL `household_video_coverage.current_videos`; '
+        'Piglet `coordinator-v1/evidence-coverage/`. Stage digests and frame presence '
+        'are rechecked every refresh; each generation retains its original check time and '
+        'a separate observation receipt binds the latest successful recheck.'}})
+    coverage_cards=[('Completed cohort','max(household_video_evidence_completed)'),
+        ('With retained frames','sum(max by(state)(household_video_evidence_coverage{stage="frames",state=~"recorded|recorded_on_mac"}))'),
+        ('With joint receipts','sum(max by(state)(household_video_evidence_coverage{stage="joints",state=~"recorded|recorded_on_mac"}))'),
+        ('With action receipts','sum(max by(state)(household_video_evidence_coverage{stage="actions",state=~"recorded|recorded_on_mac"}))'),
+        ('With supported poses','max(household_video_evidence_positive{stage="joints"})'),
+        ('With action candidates','max(household_video_evidence_positive{stage="actions"})')]
+    for i,(title,expression) in enumerate(coverage_cards):
+        panels.append(panel(17+i,title,[(coverage(expression),title)],4*i,33,4,4,'stat'))
+    panels.append(panel(23,'Recorded evidence coverage',[(coverage('sum by(stage)(max by(stage,state)(household_video_evidence_coverage{state=~"recorded|recorded_on_mac"}))'),'{{stage}}')],0,37,
+        description='Number of completed source versions with recorded stage evidence. Missing receipts are never assumed empty.'))
+    panels.append(panel(24,'Evidence gaps by stage',[(coverage('max by(stage,state)(household_video_evidence_coverage{state!~"recorded|recorded_on_mac"})'),'{{stage}} · {{state}}')],12,37,
+        description='Completed/reused cohort only; no unfinished-video recovery counts.'))
+    table=panel(25,'Which completed videos have frames, joints and action candidates?',
+        [(coverage('max by(asset,video,frames,joints,actions,frame_basis,custody)(household_video_evidence_asset_info)'),'')],0,45,24,15,'table',
+        description='One row per completed asset, with exact stage status. Filter column values to find gaps; use asset UUID to join the durable PG record. recorded does not mean positive detections or recognized semantic actions.')
+    table['targets'][0].update(instant=True,range=False,format='table')
+    table['transformations']=[{'id':'organize','options':{'excludeByName':{'Time':True,'Value':True},
+        'indexByName':{'video':0,'asset':1,'frames':2,'joints':3,'actions':4,'frame_basis':5,'custody':6},
+        'renameByName':{'video':'Video','asset':'Asset','frames':'Frames','joints':'Joint receipt','actions':'Action candidate receipt'}}}]
+    table['options']={'showHeader':True,'cellHeight':'sm','enablePagination':True,
+        'footer':{'show':True,'reducer':['count'],'countRows':True,'fields':''}}
+    table['fieldConfig']['defaults']['custom']={'filterable':True,'align':'auto'}
+    panels.append(table)
+    panels.append(panel(26,'Oldest Mac custody snapshot age',[(coverage('time() - min(household_video_evidence_mac_checked_timestamp_seconds)'),'Mac snapshot age')],0,60,8,4,'stat','s',
+        description='Actual oldest external file-presence check used in this coverage generation. Piglet refreshes do not make a Mac snapshot newer. Mac-only evidence stays location-qualified.'))
+    dashboard={'uid':'household-video-daft','title':'Video processing · progress','schemaVersion':39,'version':4,
         'tags':['daft','otel','household-video'],'timezone':'browser','refresh':'30s',
         'time':{'from':'now-24h','to':'now'},'panels':panels,
         'links':[{'title':'Pipeline details','type':'link','url':'/d/household-video-flow'},

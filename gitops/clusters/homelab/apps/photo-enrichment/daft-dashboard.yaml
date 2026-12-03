@@ -10,7 +10,7 @@ metadata:
 data:
   household-video-daft.json: "{\n  \"uid\": \"household-video-daft\",\n  \"title\"\
     : \"Video processing \\u00b7 progress\",\n  \"schemaVersion\": 39,\n  \"version\"\
-    : 3,\n  \"tags\": [\n    \"daft\",\n    \"otel\",\n    \"household-video\"\n \
+    : 4,\n  \"tags\": [\n    \"daft\",\n    \"otel\",\n    \"household-video\"\n \
     \ ],\n  \"timezone\": \"browser\",\n  \"refresh\": \"30s\",\n  \"time\": {\n \
     \   \"from\": \"now-24h\",\n    \"to\": \"now\"\n  },\n  \"panels\": [\n    {\n\
     \      \"id\": 1,\n      \"type\": \"text\",\n      \"title\": \"Video progress\"\
@@ -396,7 +396,248 @@ data:
     : \"basic\",\n        \"legend\": {\n          \"displayMode\": \"table\",\n \
     \         \"placement\": \"bottom\",\n          \"calcs\": [\n            \"lastNotNull\"\
     \n          ]\n        },\n        \"tooltip\": {\n          \"mode\": \"multi\"\
-    \n        }\n      }\n    }\n  ],\n  \"links\": [\n    {\n      \"title\": \"\
-    Pipeline details\",\n      \"type\": \"link\",\n      \"url\": \"/d/household-video-flow\"\
-    \n    },\n    {\n      \"title\": \"Workload overview\",\n      \"type\": \"link\"\
-    ,\n      \"url\": \"/d/knowledge-index\"\n    }\n  ]\n}"
+    \n        }\n      }\n    },\n    {\n      \"id\": 16,\n      \"type\": \"text\"\
+    ,\n      \"title\": \"Completed-video evidence coverage\",\n      \"gridPos\"\
+    : {\n        \"x\": 0,\n        \"y\": 30,\n        \"w\": 24,\n        \"h\"\
+    : 3\n      },\n      \"options\": {\n        \"mode\": \"markdown\",\n       \
+    \ \"content\": \"Only **completed/reused videos** are included below. **Frames**\
+    \ are retained interval samples, not proof of codec keyframes. **Joint receipts**\
+    \ can contain no supported poses. **Action receipts** contain anonymous wrist-motion\
+    \ candidates, not confirmed semantic actions or face identity. Recorded = valid\
+    \ receipt and present referenced frames; JPEG bytes are not freshly rehashed.\
+    \ **recorded_on_mac** is a retained snapshot of actual Mac custody, not a claim\
+    \ that Piglet has those files. Frame basis distinguishes extraction-stage frames\
+    \ from retained joint samples. Missing/invalid/ambiguous evidence remains visible\
+    \ in the searchable table. Durable per-source details and receipt hashes: PostgreSQL\
+    \ `household_video_coverage.current_videos`; Piglet `coordinator-v1/evidence-coverage/`.\
+    \ Stage digests and frame presence are rechecked every refresh; each generation\
+    \ retains its original check time and a separate observation receipt binds the\
+    \ latest successful recheck.\"\n      }\n    },\n    {\n      \"id\": 17,\n  \
+    \    \"title\": \"Completed cohort\",\n      \"type\": \"stat\",\n      \"datasource\"\
+    : {\n        \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\n    \
+    \  },\n      \"gridPos\": {\n        \"x\": 0,\n        \"y\": 33,\n        \"\
+    w\": 4,\n        \"h\": 4\n      },\n      \"description\": \"\",\n      \"targets\"\
+    : [\n        {\n          \"refId\": \"A\",\n          \"expr\": \"(max(household_video_evidence_completed))\
+    \ and on() ((max(household_video_evidence_observed_timestamp_seconds) > time()\
+    \ - 900) and (max(household_video_evidence_observed_timestamp_seconds) <= time()\
+    \ + 5))\",\n          \"legendFormat\": \"Completed cohort\",\n          \"instant\"\
+    : true,\n          \"range\": false\n        }\n      ],\n      \"fieldConfig\"\
+    : {\n        \"defaults\": {\n          \"unit\": \"short\",\n          \"decimals\"\
+    : 0,\n          \"noValue\": \"Unavailable\",\n          \"custom\": {\n     \
+    \       \"drawStyle\": \"line\",\n            \"lineWidth\": 2,\n            \"\
+    fillOpacity\": 5,\n            \"spanNulls\": false\n          }\n        },\n\
+    \        \"overrides\": []\n      },\n      \"options\": {\n        \"reduceOptions\"\
+    : {\n          \"calcs\": [\n            \"lastNotNull\"\n          ],\n     \
+    \     \"values\": false\n        },\n        \"orientation\": \"horizontal\",\n\
+    \        \"displayMode\": \"basic\",\n        \"legend\": {\n          \"displayMode\"\
+    : \"table\",\n          \"placement\": \"bottom\",\n          \"calcs\": [\n \
+    \           \"lastNotNull\"\n          ]\n        },\n        \"tooltip\": {\n\
+    \          \"mode\": \"multi\"\n        }\n      }\n    },\n    {\n      \"id\"\
+    : 18,\n      \"title\": \"With retained frames\",\n      \"type\": \"stat\",\n\
+    \      \"datasource\": {\n        \"type\": \"prometheus\",\n        \"uid\":\
+    \ \"prometheus\"\n      },\n      \"gridPos\": {\n        \"x\": 4,\n        \"\
+    y\": 33,\n        \"w\": 4,\n        \"h\": 4\n      },\n      \"description\"\
+    : \"\",\n      \"targets\": [\n        {\n          \"refId\": \"A\",\n      \
+    \    \"expr\": \"(sum(max by(state)(household_video_evidence_coverage{stage=\\\
+    \"frames\\\",state=~\\\"recorded|recorded_on_mac\\\"}))) and on() ((max(household_video_evidence_observed_timestamp_seconds)\
+    \ > time() - 900) and (max(household_video_evidence_observed_timestamp_seconds)\
+    \ <= time() + 5))\",\n          \"legendFormat\": \"With retained frames\",\n\
+    \          \"instant\": true,\n          \"range\": false\n        }\n      ],\n\
+    \      \"fieldConfig\": {\n        \"defaults\": {\n          \"unit\": \"short\"\
+    ,\n          \"decimals\": 0,\n          \"noValue\": \"Unavailable\",\n     \
+    \     \"custom\": {\n            \"drawStyle\": \"line\",\n            \"lineWidth\"\
+    : 2,\n            \"fillOpacity\": 5,\n            \"spanNulls\": false\n    \
+    \      }\n        },\n        \"overrides\": []\n      },\n      \"options\":\
+    \ {\n        \"reduceOptions\": {\n          \"calcs\": [\n            \"lastNotNull\"\
+    \n          ],\n          \"values\": false\n        },\n        \"orientation\"\
+    : \"horizontal\",\n        \"displayMode\": \"basic\",\n        \"legend\": {\n\
+    \          \"displayMode\": \"table\",\n          \"placement\": \"bottom\",\n\
+    \          \"calcs\": [\n            \"lastNotNull\"\n          ]\n        },\n\
+    \        \"tooltip\": {\n          \"mode\": \"multi\"\n        }\n      }\n \
+    \   },\n    {\n      \"id\": 19,\n      \"title\": \"With joint receipts\",\n\
+    \      \"type\": \"stat\",\n      \"datasource\": {\n        \"type\": \"prometheus\"\
+    ,\n        \"uid\": \"prometheus\"\n      },\n      \"gridPos\": {\n        \"\
+    x\": 8,\n        \"y\": 33,\n        \"w\": 4,\n        \"h\": 4\n      },\n \
+    \     \"description\": \"\",\n      \"targets\": [\n        {\n          \"refId\"\
+    : \"A\",\n          \"expr\": \"(sum(max by(state)(household_video_evidence_coverage{stage=\\\
+    \"joints\\\",state=~\\\"recorded|recorded_on_mac\\\"}))) and on() ((max(household_video_evidence_observed_timestamp_seconds)\
+    \ > time() - 900) and (max(household_video_evidence_observed_timestamp_seconds)\
+    \ <= time() + 5))\",\n          \"legendFormat\": \"With joint receipts\",\n \
+    \         \"instant\": true,\n          \"range\": false\n        }\n      ],\n\
+    \      \"fieldConfig\": {\n        \"defaults\": {\n          \"unit\": \"short\"\
+    ,\n          \"decimals\": 0,\n          \"noValue\": \"Unavailable\",\n     \
+    \     \"custom\": {\n            \"drawStyle\": \"line\",\n            \"lineWidth\"\
+    : 2,\n            \"fillOpacity\": 5,\n            \"spanNulls\": false\n    \
+    \      }\n        },\n        \"overrides\": []\n      },\n      \"options\":\
+    \ {\n        \"reduceOptions\": {\n          \"calcs\": [\n            \"lastNotNull\"\
+    \n          ],\n          \"values\": false\n        },\n        \"orientation\"\
+    : \"horizontal\",\n        \"displayMode\": \"basic\",\n        \"legend\": {\n\
+    \          \"displayMode\": \"table\",\n          \"placement\": \"bottom\",\n\
+    \          \"calcs\": [\n            \"lastNotNull\"\n          ]\n        },\n\
+    \        \"tooltip\": {\n          \"mode\": \"multi\"\n        }\n      }\n \
+    \   },\n    {\n      \"id\": 20,\n      \"title\": \"With action receipts\",\n\
+    \      \"type\": \"stat\",\n      \"datasource\": {\n        \"type\": \"prometheus\"\
+    ,\n        \"uid\": \"prometheus\"\n      },\n      \"gridPos\": {\n        \"\
+    x\": 12,\n        \"y\": 33,\n        \"w\": 4,\n        \"h\": 4\n      },\n\
+    \      \"description\": \"\",\n      \"targets\": [\n        {\n          \"refId\"\
+    : \"A\",\n          \"expr\": \"(sum(max by(state)(household_video_evidence_coverage{stage=\\\
+    \"actions\\\",state=~\\\"recorded|recorded_on_mac\\\"}))) and on() ((max(household_video_evidence_observed_timestamp_seconds)\
+    \ > time() - 900) and (max(household_video_evidence_observed_timestamp_seconds)\
+    \ <= time() + 5))\",\n          \"legendFormat\": \"With action receipts\",\n\
+    \          \"instant\": true,\n          \"range\": false\n        }\n      ],\n\
+    \      \"fieldConfig\": {\n        \"defaults\": {\n          \"unit\": \"short\"\
+    ,\n          \"decimals\": 0,\n          \"noValue\": \"Unavailable\",\n     \
+    \     \"custom\": {\n            \"drawStyle\": \"line\",\n            \"lineWidth\"\
+    : 2,\n            \"fillOpacity\": 5,\n            \"spanNulls\": false\n    \
+    \      }\n        },\n        \"overrides\": []\n      },\n      \"options\":\
+    \ {\n        \"reduceOptions\": {\n          \"calcs\": [\n            \"lastNotNull\"\
+    \n          ],\n          \"values\": false\n        },\n        \"orientation\"\
+    : \"horizontal\",\n        \"displayMode\": \"basic\",\n        \"legend\": {\n\
+    \          \"displayMode\": \"table\",\n          \"placement\": \"bottom\",\n\
+    \          \"calcs\": [\n            \"lastNotNull\"\n          ]\n        },\n\
+    \        \"tooltip\": {\n          \"mode\": \"multi\"\n        }\n      }\n \
+    \   },\n    {\n      \"id\": 21,\n      \"title\": \"With supported poses\",\n\
+    \      \"type\": \"stat\",\n      \"datasource\": {\n        \"type\": \"prometheus\"\
+    ,\n        \"uid\": \"prometheus\"\n      },\n      \"gridPos\": {\n        \"\
+    x\": 16,\n        \"y\": 33,\n        \"w\": 4,\n        \"h\": 4\n      },\n\
+    \      \"description\": \"\",\n      \"targets\": [\n        {\n          \"refId\"\
+    : \"A\",\n          \"expr\": \"(max(household_video_evidence_positive{stage=\\\
+    \"joints\\\"})) and on() ((max(household_video_evidence_observed_timestamp_seconds)\
+    \ > time() - 900) and (max(household_video_evidence_observed_timestamp_seconds)\
+    \ <= time() + 5))\",\n          \"legendFormat\": \"With supported poses\",\n\
+    \          \"instant\": true,\n          \"range\": false\n        }\n      ],\n\
+    \      \"fieldConfig\": {\n        \"defaults\": {\n          \"unit\": \"short\"\
+    ,\n          \"decimals\": 0,\n          \"noValue\": \"Unavailable\",\n     \
+    \     \"custom\": {\n            \"drawStyle\": \"line\",\n            \"lineWidth\"\
+    : 2,\n            \"fillOpacity\": 5,\n            \"spanNulls\": false\n    \
+    \      }\n        },\n        \"overrides\": []\n      },\n      \"options\":\
+    \ {\n        \"reduceOptions\": {\n          \"calcs\": [\n            \"lastNotNull\"\
+    \n          ],\n          \"values\": false\n        },\n        \"orientation\"\
+    : \"horizontal\",\n        \"displayMode\": \"basic\",\n        \"legend\": {\n\
+    \          \"displayMode\": \"table\",\n          \"placement\": \"bottom\",\n\
+    \          \"calcs\": [\n            \"lastNotNull\"\n          ]\n        },\n\
+    \        \"tooltip\": {\n          \"mode\": \"multi\"\n        }\n      }\n \
+    \   },\n    {\n      \"id\": 22,\n      \"title\": \"With action candidates\"\
+    ,\n      \"type\": \"stat\",\n      \"datasource\": {\n        \"type\": \"prometheus\"\
+    ,\n        \"uid\": \"prometheus\"\n      },\n      \"gridPos\": {\n        \"\
+    x\": 20,\n        \"y\": 33,\n        \"w\": 4,\n        \"h\": 4\n      },\n\
+    \      \"description\": \"\",\n      \"targets\": [\n        {\n          \"refId\"\
+    : \"A\",\n          \"expr\": \"(max(household_video_evidence_positive{stage=\\\
+    \"actions\\\"})) and on() ((max(household_video_evidence_observed_timestamp_seconds)\
+    \ > time() - 900) and (max(household_video_evidence_observed_timestamp_seconds)\
+    \ <= time() + 5))\",\n          \"legendFormat\": \"With action candidates\",\n\
+    \          \"instant\": true,\n          \"range\": false\n        }\n      ],\n\
+    \      \"fieldConfig\": {\n        \"defaults\": {\n          \"unit\": \"short\"\
+    ,\n          \"decimals\": 0,\n          \"noValue\": \"Unavailable\",\n     \
+    \     \"custom\": {\n            \"drawStyle\": \"line\",\n            \"lineWidth\"\
+    : 2,\n            \"fillOpacity\": 5,\n            \"spanNulls\": false\n    \
+    \      }\n        },\n        \"overrides\": []\n      },\n      \"options\":\
+    \ {\n        \"reduceOptions\": {\n          \"calcs\": [\n            \"lastNotNull\"\
+    \n          ],\n          \"values\": false\n        },\n        \"orientation\"\
+    : \"horizontal\",\n        \"displayMode\": \"basic\",\n        \"legend\": {\n\
+    \          \"displayMode\": \"table\",\n          \"placement\": \"bottom\",\n\
+    \          \"calcs\": [\n            \"lastNotNull\"\n          ]\n        },\n\
+    \        \"tooltip\": {\n          \"mode\": \"multi\"\n        }\n      }\n \
+    \   },\n    {\n      \"id\": 23,\n      \"title\": \"Recorded evidence coverage\"\
+    ,\n      \"type\": \"timeseries\",\n      \"datasource\": {\n        \"type\"\
+    : \"prometheus\",\n        \"uid\": \"prometheus\"\n      },\n      \"gridPos\"\
+    : {\n        \"x\": 0,\n        \"y\": 37,\n        \"w\": 12,\n        \"h\"\
+    : 8\n      },\n      \"description\": \"Number of completed source versions with\
+    \ recorded stage evidence. Missing receipts are never assumed empty.\",\n    \
+    \  \"targets\": [\n        {\n          \"refId\": \"A\",\n          \"expr\"\
+    : \"(sum by(stage)(max by(stage,state)(household_video_evidence_coverage{state=~\\\
+    \"recorded|recorded_on_mac\\\"}))) and on() ((max(household_video_evidence_observed_timestamp_seconds)\
+    \ > time() - 900) and (max(household_video_evidence_observed_timestamp_seconds)\
+    \ <= time() + 5))\",\n          \"legendFormat\": \"{{stage}}\",\n          \"\
+    instant\": false,\n          \"range\": true\n        }\n      ],\n      \"fieldConfig\"\
+    : {\n        \"defaults\": {\n          \"unit\": \"short\",\n          \"decimals\"\
+    : 0,\n          \"noValue\": \"Unavailable\",\n          \"custom\": {\n     \
+    \       \"drawStyle\": \"line\",\n            \"lineWidth\": 2,\n            \"\
+    fillOpacity\": 5,\n            \"spanNulls\": false\n          }\n        },\n\
+    \        \"overrides\": []\n      },\n      \"options\": {\n        \"reduceOptions\"\
+    : {\n          \"calcs\": [\n            \"lastNotNull\"\n          ],\n     \
+    \     \"values\": false\n        },\n        \"orientation\": \"horizontal\",\n\
+    \        \"displayMode\": \"basic\",\n        \"legend\": {\n          \"displayMode\"\
+    : \"table\",\n          \"placement\": \"bottom\",\n          \"calcs\": [\n \
+    \           \"lastNotNull\"\n          ]\n        },\n        \"tooltip\": {\n\
+    \          \"mode\": \"multi\"\n        }\n      }\n    },\n    {\n      \"id\"\
+    : 24,\n      \"title\": \"Evidence gaps by stage\",\n      \"type\": \"timeseries\"\
+    ,\n      \"datasource\": {\n        \"type\": \"prometheus\",\n        \"uid\"\
+    : \"prometheus\"\n      },\n      \"gridPos\": {\n        \"x\": 12,\n       \
+    \ \"y\": 37,\n        \"w\": 12,\n        \"h\": 8\n      },\n      \"description\"\
+    : \"Completed/reused cohort only; no unfinished-video recovery counts.\",\n  \
+    \    \"targets\": [\n        {\n          \"refId\": \"A\",\n          \"expr\"\
+    : \"(max by(stage,state)(household_video_evidence_coverage{state!~\\\"recorded|recorded_on_mac\\\
+    \"})) and on() ((max(household_video_evidence_observed_timestamp_seconds) > time()\
+    \ - 900) and (max(household_video_evidence_observed_timestamp_seconds) <= time()\
+    \ + 5))\",\n          \"legendFormat\": \"{{stage}} \\u00b7 {{state}}\",\n   \
+    \       \"instant\": false,\n          \"range\": true\n        }\n      ],\n\
+    \      \"fieldConfig\": {\n        \"defaults\": {\n          \"unit\": \"short\"\
+    ,\n          \"decimals\": 0,\n          \"noValue\": \"Unavailable\",\n     \
+    \     \"custom\": {\n            \"drawStyle\": \"line\",\n            \"lineWidth\"\
+    : 2,\n            \"fillOpacity\": 5,\n            \"spanNulls\": false\n    \
+    \      }\n        },\n        \"overrides\": []\n      },\n      \"options\":\
+    \ {\n        \"reduceOptions\": {\n          \"calcs\": [\n            \"lastNotNull\"\
+    \n          ],\n          \"values\": false\n        },\n        \"orientation\"\
+    : \"horizontal\",\n        \"displayMode\": \"basic\",\n        \"legend\": {\n\
+    \          \"displayMode\": \"table\",\n          \"placement\": \"bottom\",\n\
+    \          \"calcs\": [\n            \"lastNotNull\"\n          ]\n        },\n\
+    \        \"tooltip\": {\n          \"mode\": \"multi\"\n        }\n      }\n \
+    \   },\n    {\n      \"id\": 25,\n      \"title\": \"Which completed videos have\
+    \ frames, joints and action candidates?\",\n      \"type\": \"table\",\n     \
+    \ \"datasource\": {\n        \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\
+    \n      },\n      \"gridPos\": {\n        \"x\": 0,\n        \"y\": 45,\n    \
+    \    \"w\": 24,\n        \"h\": 15\n      },\n      \"description\": \"One row\
+    \ per completed asset, with exact stage status. Filter column values to find gaps;\
+    \ use asset UUID to join the durable PG record. recorded does not mean positive\
+    \ detections or recognized semantic actions.\",\n      \"targets\": [\n      \
+    \  {\n          \"refId\": \"A\",\n          \"expr\": \"(max by(asset,video,frames,joints,actions,frame_basis,custody)(household_video_evidence_asset_info))\
+    \ and on() ((max(household_video_evidence_observed_timestamp_seconds) > time()\
+    \ - 900) and (max(household_video_evidence_observed_timestamp_seconds) <= time()\
+    \ + 5))\",\n          \"legendFormat\": \"\",\n          \"instant\": true,\n\
+    \          \"range\": false,\n          \"format\": \"table\"\n        }\n   \
+    \   ],\n      \"fieldConfig\": {\n        \"defaults\": {\n          \"unit\"\
+    : \"short\",\n          \"decimals\": 0,\n          \"noValue\": \"Unavailable\"\
+    ,\n          \"custom\": {\n            \"filterable\": true,\n            \"\
+    align\": \"auto\"\n          }\n        },\n        \"overrides\": []\n      },\n\
+    \      \"options\": {\n        \"showHeader\": true,\n        \"cellHeight\":\
+    \ \"sm\",\n        \"enablePagination\": true,\n        \"footer\": {\n      \
+    \    \"show\": true,\n          \"reducer\": [\n            \"count\"\n      \
+    \    ],\n          \"countRows\": true,\n          \"fields\": \"\"\n        }\n\
+    \      },\n      \"transformations\": [\n        {\n          \"id\": \"organize\"\
+    ,\n          \"options\": {\n            \"excludeByName\": {\n              \"\
+    Time\": true,\n              \"Value\": true\n            },\n            \"indexByName\"\
+    : {\n              \"video\": 0,\n              \"asset\": 1,\n              \"\
+    frames\": 2,\n              \"joints\": 3,\n              \"actions\": 4,\n  \
+    \            \"frame_basis\": 5,\n              \"custody\": 6\n            },\n\
+    \            \"renameByName\": {\n              \"video\": \"Video\",\n      \
+    \        \"asset\": \"Asset\",\n              \"frames\": \"Frames\",\n      \
+    \        \"joints\": \"Joint receipt\",\n              \"actions\": \"Action candidate\
+    \ receipt\"\n            }\n          }\n        }\n      ]\n    },\n    {\n \
+    \     \"id\": 26,\n      \"title\": \"Oldest Mac custody snapshot age\",\n   \
+    \   \"type\": \"stat\",\n      \"datasource\": {\n        \"type\": \"prometheus\"\
+    ,\n        \"uid\": \"prometheus\"\n      },\n      \"gridPos\": {\n        \"\
+    x\": 0,\n        \"y\": 60,\n        \"w\": 8,\n        \"h\": 4\n      },\n \
+    \     \"description\": \"Actual oldest external file-presence check used in this\
+    \ coverage generation. Piglet refreshes do not make a Mac snapshot newer. Mac-only\
+    \ evidence stays location-qualified.\",\n      \"targets\": [\n        {\n   \
+    \       \"refId\": \"A\",\n          \"expr\": \"(time() - min(household_video_evidence_mac_checked_timestamp_seconds))\
+    \ and on() ((max(household_video_evidence_observed_timestamp_seconds) > time()\
+    \ - 900) and (max(household_video_evidence_observed_timestamp_seconds) <= time()\
+    \ + 5))\",\n          \"legendFormat\": \"Mac snapshot age\",\n          \"instant\"\
+    : true,\n          \"range\": false\n        }\n      ],\n      \"fieldConfig\"\
+    : {\n        \"defaults\": {\n          \"unit\": \"s\",\n          \"decimals\"\
+    : 0,\n          \"noValue\": \"Unavailable\",\n          \"custom\": {\n     \
+    \       \"drawStyle\": \"line\",\n            \"lineWidth\": 2,\n            \"\
+    fillOpacity\": 5,\n            \"spanNulls\": false\n          }\n        },\n\
+    \        \"overrides\": []\n      },\n      \"options\": {\n        \"reduceOptions\"\
+    : {\n          \"calcs\": [\n            \"lastNotNull\"\n          ],\n     \
+    \     \"values\": false\n        },\n        \"orientation\": \"horizontal\",\n\
+    \        \"displayMode\": \"basic\",\n        \"legend\": {\n          \"displayMode\"\
+    : \"table\",\n          \"placement\": \"bottom\",\n          \"calcs\": [\n \
+    \           \"lastNotNull\"\n          ]\n        },\n        \"tooltip\": {\n\
+    \          \"mode\": \"multi\"\n        }\n      }\n    }\n  ],\n  \"links\":\
+    \ [\n    {\n      \"title\": \"Pipeline details\",\n      \"type\": \"link\",\n\
+    \      \"url\": \"/d/household-video-flow\"\n    },\n    {\n      \"title\": \"\
+    Workload overview\",\n      \"type\": \"link\",\n      \"url\": \"/d/knowledge-index\"\
+    \n    }\n  ]\n}"
