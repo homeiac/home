@@ -24,6 +24,9 @@ pidfile=pathlib.Path('/run/qemu-server/108.pid')
 if pidfile.exists():
  pid=pidfile.read_text().strip();out['qemu_pid']=pid
  out['qemu_journal']=subprocess.run(['journalctl','--no-pager','-n','40','_PID='+pid],text=True,capture_output=True,timeout=5).stdout
+recovery=pathlib.Path('/var/lib/still-fawn-video-recovery')
+if recovery.exists():
+ out['resume_receipts']=[json.loads(p.read_bytes()) for p in sorted(recovery.glob('resume-*/result.json'),key=lambda p:p.stat().st_mtime)[-2:]]
 print(json.dumps(out))'''
 
 if __name__=='__main__':

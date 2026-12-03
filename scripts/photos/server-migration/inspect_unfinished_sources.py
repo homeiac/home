@@ -6,7 +6,7 @@ import uuid
 from start_handoff import remote
 
 READ=r'''import hashlib,json,pathlib,sqlite3,subprocess,sys,time
-assets=json.load(sys.stdin)['assets'];s=pathlib.Path('/var/lib/household-video/coordinator-v1');runtime=pathlib.Path(json.loads((s/'relocation/source-closed.json').read_bytes())['runtime'])
+packet=json.load(sys.stdin);assets=packet['assets'];s=pathlib.Path('/var/lib/household-video/coordinator-v1');runtime=pathlib.Path(json.loads((s/'relocation/source-closed.json').read_bytes())['runtime'])
 pool=json.loads((runtime/'stage-feeder/preparation-pool.json').read_bytes()).get('jobs',{})
 cfg=json.loads((s/'provider-config.json').read_bytes());owner=json.loads(pathlib.Path(cfg['owner']['path']).read_bytes());native=json.loads(pathlib.Path(owner['config']).read_bytes())
 parent_root=pathlib.Path(native['parent_root'])
@@ -43,10 +43,14 @@ with sqlite3.connect((runtime/'queue.sqlite3').as_uri()+'?mode=ro',uri=True) as 
     value=json.loads(result.stdout);keys=('codec_name','codec_type','width','height','start_pts','duration_ts','time_base','sample_aspect_ratio','nb_frames','avg_frame_rate','r_frame_rate','duration','start_time')
     stage['streams']=[{k:v[k] for k in keys if k in v} for v in value['streams']]
     stage['format']={k:v for k,v in value['format'].items() if k in ('format_name','duration','start_time','size','probe_score')}
+   if packet.get('decode_clock'):
+    frames=subprocess.run([native['ffprobe']['path'],'-v','error',*(['-fflags','+genpts'] if packet.get('genpts') else []),'-select_streams','v:0','-show_frames',
+     '-show_entries','frame=pts,best_effort_timestamp,pkt_dts,duration,pkt_duration,key_frame','-of','json',str(source)],text=True,capture_output=True,timeout=20)
+    stage['decoded_clock']={'exit':frames.returncode,'stderr':frames.stderr,'genpts':bool(packet.get('genpts')),'frames':json.loads(frames.stdout).get('frames',[]) if frames.returncode==0 else []}
   out['sources'].append(row)
 print(json.dumps(out))'''
 
 if __name__=='__main__':
-    parser=argparse.ArgumentParser();parser.add_argument('assets',nargs='+',type=lambda v:str(uuid.UUID(v)));args=parser.parse_args()
-    result=remote('pumped-piglet',READ,{'assets':args.assets})
+    parser=argparse.ArgumentParser();parser.add_argument('assets',nargs='+',type=lambda v:str(uuid.UUID(v)));parser.add_argument('--decode-clock',action='store_true');parser.add_argument('--genpts',action='store_true');args=parser.parse_args()
+    result=remote('pumped-piglet',READ,{'assets':args.assets,'decode_clock':args.decode_clock,'genpts':args.genpts})
     Path('/private/tmp/video-unfinished-sources.json').write_text(json.dumps(result,indent=2));print(json.dumps(result))
