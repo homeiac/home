@@ -50,4 +50,8 @@ def verify(asset,require_complete=False):
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser();parser.add_argument('asset');parser.add_argument('--require-complete',action='store_true')
-    args=parser.parse_args();print(json.dumps(verify(args.asset,args.require_complete)))
+    args=parser.parse_args();result=verify(args.asset,args.require_complete)
+    # Keep the complete per-file proof in the private/local and server receipts.
+    # A long video can have thousands of paths; the CLI reports their count.
+    result['verified_pg_frame_count']=len(result.pop('verified_pg_frames'))
+    print(json.dumps(result))

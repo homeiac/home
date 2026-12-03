@@ -15,7 +15,7 @@ owner_raw=pathlib.Path(cfg['owner']['path']).read_bytes()
 if hashlib.sha256(owner_raw).hexdigest()!=cfg['owner']['sha256']:raise ValueError('owner_descriptor_pin')
 owner=json.loads(owner_raw)
 for name,pin in owner['files'].items():
- if name.endswith('.py') and any(word in name for word in ('temporal_queue','queue.py','remote_video.py','chunk_owner_context','claim','chunk_parent','scope','staged_source')):
+ if name.endswith('.py') and any(word in name for word in ('temporal_queue','queue.py','remote_video.py','chunk_owner_context','claim','chunk_parent','scope','staged_source','motion.py','whole_video.py')):
   raw=(pathlib.Path(owner['release'])/name).read_bytes()
   if hashlib.sha256(raw).hexdigest()!=pin:raise ValueError('owner_source_pin')
   out[name]={'sha256':pin,'source':raw.decode()}
