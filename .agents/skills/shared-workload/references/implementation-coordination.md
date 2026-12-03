@@ -41,6 +41,16 @@ release admission and verification. The implementer owns decisions within approv
 scope; the manager owns advancement. A fresh agent must be able to audit the current
 submission from the playbook and recorded evidence without inherited conclusions.
 
+## Evidence ownership is not delegated to the auditor
+
+The implementation owner produces and retains durable evidence of each promised
+outcome as work is performed, with component coverage and a normal query/API that
+answers completion questions without a later reconstruction project. The manager
+checks this deliverable at closure. Independent audit during implementation remains
+a separate obligation to challenge actual outputs and producer evidence. Preserve
+both records and their authorship; an auditor does not replace the evidence writer.
+Use the [native evidence contract](../../../../docs/reference/workload-adapter-contract.md#durable-outcome-evidence-is-part-of-implementation).
+
 ## Preserve independent discovery
 
 For a new workload or material change of approach, follow the playbook's

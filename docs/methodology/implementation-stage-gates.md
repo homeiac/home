@@ -55,6 +55,23 @@ records block custom implementation; a verbal "baseline checked" is insufficient
 An unchanged-design repair may reuse a reviewed evaluation through explicit impact
 review. This gate governs new implementation, not continuation of healthy production.
 
+### Required outcome-evidence completeness check
+
+G1 defines what evidence will establish every promised outcome and its coverage.
+G4 names the native evidence writer, persistence/recovery boundary and normal
+readback query/API. G5 includes tests that missing/corrupt component evidence cannot
+produce an unqualified completion claim and that retries/restarts preserve evidence.
+During implementation, independent audit checks actual results and the evidence;
+it does not take over generating the implementation's first coverage records.
+
+G7 may close an outcome only when its owner supplies its durable output/evidence
+links, exact scope/denominator, component states and successful normal readback,
+plus the separate independent assessment. The manager must verify each required
+outcome against the [evidence contract](../reference/workload-adapter-contract.md#durable-outcome-evidence-is-part-of-implementation).
+A plan for another agent to reconstruct or audit coverage later does not pass this
+check. Apply it to the affected promise without withholding unrelated accepted work
+or changing a question about completed outputs into unfinished-work recovery.
+
 ## Stage deliverables and advancement
 
 The default progression is discovery → plan → architecture → detailed design →
@@ -152,6 +169,10 @@ The manager checks this carry-forward record at the next milestone and hands it
 to any successor; another general planning document is not the exit criterion.
 
 ## Fresh-agent audit at any checkpoint
+
+This is an independent assessment of evidence the implementation already produces.
+It is not the mechanism by which the effort first creates its durable outcome or
+coverage records; those are required during implementation and at closure above.
 
 Before extending a hold, apply
 [claim-specific readiness](distributed-ai-performance.md#match-readiness-gates-to-the-claim).

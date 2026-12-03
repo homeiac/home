@@ -13,6 +13,30 @@ separate from passing synthetic regression tests.
 
 ## 0. Let the outcome determine the decomposition
 
+### Produce durable outcome evidence as part of every effort
+
+Every effort must generate and retain evidence of its promised outcomes while
+doing the work, scaled to research, implementation, deployment or recovery.
+Design the per-outcome evidence, component coverage
+and normal readback queries with the implementation, using the
+[durable outcome evidence contract](../reference/workload-adapter-contract.md#durable-outcome-evidence-is-part-of-implementation).
+A generic completed count cannot establish retained keyframes, joints, semantic
+actions or identified faces. Report each promised component in its actual units
+and completed cohort, including verified empty results and explicit unknowns.
+
+Before claiming an outcome complete, its owner must show that the durable records
+answer both completion and coverage directly, survive normal retries/restarts, and
+identify the actual result/provenance and checks performed. Missing evidence blocks
+the affected completion claim, not unrelated production. Preserve valid retained
+results; do not rerun models or dispatch unfinished work just to answer what already
+completed work delivered. A later agent should not need to reconstruct this evidence
+from chat or scattered logs as a normal completion step.
+
+Independent audit during implementation remains required and separate. The owner
+produces the evidence; the independent reviewer checks actual outcomes and challenges
+its completeness/correctness. Neither obligation replaces the other. Keep both
+records and distinguish producer verification from the independent assessment.
+
 ### Required framework evaluation before custom implementation
 
 Before designing or implementing a new pipeline, scheduler, dispatcher, retry system,
