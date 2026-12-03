@@ -1,7 +1,7 @@
 apiVersion: batch/v1
 kind: Job
 metadata:
-  name: video-index-70d1615792a4-piglet
+  name: video-index-postgres-v1
   namespace: claudecodeui
 spec:
   backoffLimit: 2
