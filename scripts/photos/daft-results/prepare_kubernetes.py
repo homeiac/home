@@ -13,7 +13,7 @@ DEST = ROOT / "gitops/clusters/homelab/apps/photo-enrichment/daft"
 def main() -> None:
     """Produce reviewable chart configuration and its source-bound job bundle."""
     DEST.mkdir(exist_ok=True)
-    files = ["kubernetes_job.py", "kubernetes_bootstrap.sh", "enrich.py"]
+    files = ["kubernetes_job.py", "kubernetes_bootstrap.sh", "enrich.py", "gpu_metrics.py"]
     pin = hashlib.sha256(b"".join((HERE / name).read_bytes() for name in files)).hexdigest()[:12]
     bundle = "household-video-daft-" + pin
     for name in files:
@@ -27,22 +27,16 @@ def main() -> None:
         {"name": "OMP_NUM_THREADS", "value": "1"},
         {"name": "OPENBLAS_NUM_THREADS", "value": "1"},
     ]
-    selector = {"kubernetes.io/hostname": "k3s-vm-pumped-piglet-gpu"}
     values = {
         "fullnameOverride": "household-video-daft", "distributed": True,
         "image": "rayproject/ray:2.59.2-py311-cpu@sha256:dea01ee40be0702ad202b8e244e2005190bbde994081cc2fdbe13e4c33425272",
         "monitoring": {"enabled": False},
-        "head": {"nodeSelector": selector, "env": env,
+        "head": {"env": env,
                  "resources": {"requests": {"cpu": "250m", "memory": "1Gi"}, "limits": {"memory": "3Gi"}}},
-        "worker": {"replicas": 2, "env": env,
-                   "resources": {"requests": {"cpu": "1", "memory": "2Gi"}, "limits": {"memory": "4Gi"}},
-                   "affinity": {
-                       "nodeAffinity": {"requiredDuringSchedulingIgnoredDuringExecution": {"nodeSelectorTerms": [{"matchExpressions": [{
-                           "key": "kubernetes.io/hostname", "operator": "In", "values": ["k3s-vm-pumped-piglet-gpu", "k3s-vm-still-fawn"]}]}]}},
-                       "podAntiAffinity": {"requiredDuringSchedulingIgnoredDuringExecution": [{"labelSelector": {"matchLabels": {
-                           "app.kubernetes.io/instance": "household-video-daft", "app.kubernetes.io/component": "worker"}}, "topologyKey": "kubernetes.io/hostname"}]}}},
+        "worker": {"replicas": 1, "env": env,
+                   "resources": {"requests": {"cpu": "1", "memory": "2Gi"}, "limits": {"memory": "4Gi"}}},
         "job": {"command": ["/bin/bash", "/bundle/kubernetes_bootstrap.sh"],
-                "nodeSelector": selector, "restartPolicy": "OnFailure", "activeDeadlineSeconds": None,
+                "restartPolicy": "OnFailure", "activeDeadlineSeconds": None,
                 "backoffLimit": 6,
                 "env": env + [{"name": "DAFT_GCS_ADDRESS", "value": "household-video-daft-head.claudecodeui.svc.cluster.local:6379"}],
                 "resources": {"requests": {"cpu": "250m", "memory": "1Gi"}, "limits": {"memory": "4Gi"}},
@@ -75,6 +69,44 @@ def main() -> None:
                       {"from": [{"podSelector": {"matchLabels": {"app.kubernetes.io/instance": "household-video-daft"}}}]},
                       {"from": [{"namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": "monitoring"}}}], "ports": [{"port": 8080, "protocol": "TCP"}]}]}},
     ]
+    # The upstream chart has one homogeneous worker pool. Add a standard Ray
+    # worker Deployment for the distinct NVIDIA resource; Kubernetes selects
+    # its node. CPU work has no GPU request and remains eligible for CPU workers.
+    labels = {"app.kubernetes.io/instance": "household-video-daft", "app.kubernetes.io/component": "gpu-worker"}
+    gpu_image = "rayproject/ray:2.59.2-py311-gpu@sha256:677cb80ace262e8a5281ac8eee4bfda0044fd491c45fa286aff8294f8e14c22d"
+    resources.append({"apiVersion": "apps/v1", "kind": "Deployment",
+        "metadata": {"name": "household-video-daft-gpu-worker", "namespace": "claudecodeui", "labels": labels},
+        "spec": {"replicas": 1, "strategy": {"type": "Recreate"}, "selector": {"matchLabels": labels},
+                 "template": {"metadata": {"labels": labels}, "spec": {
+                     "runtimeClassName": "nvidia", "automountServiceAccountToken": False,
+                     "initContainers": [{"name": "wait-for-head", "image": values["image"],
+                         "command": ["/bin/bash", "-ec", "until ray health-check --address household-video-daft-head.claudecodeui.svc.cluster.local:6379; do sleep 2; done"],
+                         "resources": {"requests": {"cpu": "100m", "memory": "256Mi"}, "limits": {"memory": "512Mi"}}}],
+                     "containers": [{"name": "ray-worker", "image": gpu_image,
+                         "command": ["/bin/bash", "-ec", "exec ray start --block --disable-usage-stats --address=household-video-daft-head.claudecodeui.svc.cluster.local:6379 --num-cpus=1 --num-gpus=1 --memory=2147483648 --object-store-memory=268435456 --metrics-export-port=8080"],
+                         "env": env + [{"name": "RAY_ADDRESS", "value": "household-video-daft-head.claudecodeui.svc.cluster.local:6379"},
+                                       {"name": "NVIDIA_DRIVER_CAPABILITIES", "value": "compute,utility,video"}],
+                         "resources": {"requests": {"cpu": "500m", "memory": "2Gi", "nvidia.com/gpu": 1},
+                                       "limits": {"memory": "4Gi", "nvidia.com/gpu": 1}},
+                         "volumeMounts": [{"name": "shm", "mountPath": "/dev/shm"}],
+                         "readinessProbe": {"exec": {"command": ["ray", "health-check"]}, "periodSeconds": 10, "timeoutSeconds": 5}}],
+                     "volumes": [{"name": "shm", "emptyDir": {"medium": "Memory", "sizeLimit": "256Mi"}}]}}}})
+    # A separate Job can wait for a GPU while the chart's CPU job completes.
+    # Neither the CPU dataflow nor its Helm readiness depends on this Job.
+    gpu_job_labels = {"app.kubernetes.io/instance": "household-video-daft", "app.kubernetes.io/component": "gpu-qualification"}
+    resources.append({"apiVersion": "batch/v1", "kind": "Job",
+        "metadata": {"name": "household-video-daft-gpu-" + pin, "namespace": "claudecodeui"},
+        "spec": {"backoffLimit": 6, "template": {"metadata": {"labels": gpu_job_labels}, "spec": {
+            "restartPolicy": "OnFailure", "automountServiceAccountToken": False,
+            "serviceAccountName": "household-video-daft",
+            "initContainers": [{"name": "wait-for-head", "image": values["image"],
+                "command": ["/bin/bash", "-ec", "until ray health-check --address household-video-daft-head.claudecodeui.svc.cluster.local:6379; do sleep 2; done"],
+                "resources": {"requests": {"cpu": "100m", "memory": "256Mi"}, "limits": {"memory": "512Mi"}}}],
+            "containers": [{"name": "main", "image": values["image"],
+                "command": ["/bin/bash", "/bundle/kubernetes_bootstrap.sh", "--gpu"],
+                "env": values["job"]["env"], "volumeMounts": values["job"]["volumeMounts"],
+                "resources": {"requests": {"cpu": "100m", "memory": "1Gi"}, "limits": {"memory": "3Gi"}}}],
+            "volumes": volumes}}}})
     (DEST / "resources.yaml").write_text(yaml.safe_dump_all(resources, sort_keys=False))
     (DEST / "kustomization.yaml").write_text(yaml.safe_dump({
         "apiVersion": "kustomize.config.k8s.io/v1beta1", "kind": "Kustomization",

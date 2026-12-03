@@ -13,6 +13,7 @@ from pathlib import Path
 import socket
 import tempfile
 import time
+import argparse
 
 
 PACKAGES = ["daft==0.7.26", "pyarrow==25.0.1", "numpy==2.3.5", "pillow==12.2.0"]
@@ -26,6 +27,9 @@ def digest(raw: bytes) -> str:
 
 def main() -> None:
     """Read existing evidence, execute Daft in pods, durably return its receipt."""
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--gpu", action="store_true")
+    args = parser.parse_args()
     import daft
     from daft.functions import decode_image
     import paramiko
@@ -66,12 +70,17 @@ def main() -> None:
 
         # Native Ray connection from the in-cluster driver, never the Mac.
         ray.init(address=os.environ["DAFT_GCS_ADDRESS"], runtime_env={
-            "pip": PACKAGES, "working_dir": "/bundle",
+            "pip": PACKAGES + (["cupy-cuda12x==13.6.0"] if args.gpu else []), "working_dir": "/bundle",
             "env_vars": {key: value for key, value in os.environ.items()
                          if key.startswith("OTEL_") or key == "DO_NOT_TRACK"}})
         daft.set_runner_ray()
         df = daft.from_pylist(rows).into_partitions(len(rows))
-        result = df.with_column("image_metrics", image_metrics(decode_image(df["image_bytes"]))).exclude("image_bytes")
+        result = df.with_column("image_metrics", image_metrics(decode_image(df["image_bytes"])))
+        if args.gpu:
+            from gpu_metrics import GpuImageMetrics
+            gpu = GpuImageMetrics()
+            result = result.with_column("gpu_metrics", gpu.measure(result["image_bytes"]))
+        result = result.exclude("image_bytes")
         output = result.to_arrow()
         actual = output.to_pylist()
 
@@ -90,6 +99,7 @@ def main() -> None:
         if normalized(actual) != normalized(prior):
             raise ValueError("kubernetes_result_differs_from_verified_reference")
         metrics = [json.loads(row["image_metrics"]) for row in actual]
+        gpu_metrics = [json.loads(row["gpu_metrics"]) for row in actual] if args.gpu else []
         receipt = {
             "driver_host": socket.gethostname(), "started": started,
             "finished": time.time(), "frames": len(actual),
@@ -97,10 +107,15 @@ def main() -> None:
             "ray": ray.__version__, "existing_body_observations": sum(row["existing_body_count"] for row in actual),
             "executor_hosts": sorted({value["hostname"] for value in metrics}),
             "executor_nodes": sorted({value.get("ray_node_id", "") for value in metrics}),
+            "gpu_devices": sorted({value["device"] for value in gpu_metrics}),
+            "gpu_executor_hosts": sorted({value["hostname"] for value in gpu_metrics}),
+            "gpu_frame_reductions": len(gpu_metrics),
+            "mode": "gpu-qualification" if args.gpu else "cpu",
             "exact_measurement_and_body_reuse_match": True,
             "canonical_acceptance": False, "model_calls": 0,
+            "code_sha256": {path.name: digest(path.read_bytes()) for path in Path("/bundle").glob("*.py")},
         }
-        run = digest(Path(__file__).read_bytes() + Path("/bundle/enrich.py").read_bytes() + inputs)
+        run = digest(json.dumps(receipt["code_sha256"], sort_keys=True).encode() + inputs)
         root = BASE + "/kubernetes"
         try:
             sftp.stat(root)

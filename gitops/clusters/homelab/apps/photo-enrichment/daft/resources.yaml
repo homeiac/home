@@ -32,28 +32,26 @@ spec:
     monitoring:
       enabled: false
     head:
-      nodeSelector: &id002
-        kubernetes.io/hostname: k3s-vm-pumped-piglet-gpu
       env: &id001
-      - &id003
+      - &id002
         name: OTEL_EXPORTER_OTLP_METRICS_ENDPOINT
         value: http://photo-otel.monitoring.svc.cluster.local:4318/v1/metrics
-      - &id004
+      - &id003
         name: OTEL_EXPORTER_OTLP_PROTOCOL
         value: http/protobuf
-      - &id005
+      - &id004
         name: OTEL_SERVICE_NAME
         value: household-video-daft
-      - &id006
+      - &id005
         name: DO_NOT_TRACK
         value: 'true'
-      - &id007
+      - &id006
         name: RAY_USAGE_STATS_ENABLED
         value: '0'
-      - &id008
+      - &id007
         name: OMP_NUM_THREADS
         value: '1'
-      - &id009
+      - &id008
         name: OPENBLAS_NUM_THREADS
         value: '1'
       resources:
@@ -63,7 +61,7 @@ spec:
         limits:
           memory: 3Gi
     worker:
-      replicas: 2
+      replicas: 1
       env: *id001
       resources:
         requests:
@@ -71,39 +69,21 @@ spec:
           memory: 2Gi
         limits:
           memory: 4Gi
-      affinity:
-        nodeAffinity:
-          requiredDuringSchedulingIgnoredDuringExecution:
-            nodeSelectorTerms:
-            - matchExpressions:
-              - key: kubernetes.io/hostname
-                operator: In
-                values:
-                - k3s-vm-pumped-piglet-gpu
-                - k3s-vm-still-fawn
-        podAntiAffinity:
-          requiredDuringSchedulingIgnoredDuringExecution:
-          - labelSelector:
-              matchLabels:
-                app.kubernetes.io/instance: household-video-daft
-                app.kubernetes.io/component: worker
-            topologyKey: kubernetes.io/hostname
     job:
       command:
       - /bin/bash
       - /bundle/kubernetes_bootstrap.sh
-      nodeSelector: *id002
       restartPolicy: OnFailure
       activeDeadlineSeconds: null
       backoffLimit: 6
       env:
+      - *id002
       - *id003
       - *id004
       - *id005
       - *id006
       - *id007
       - *id008
-      - *id009
       - name: DAFT_GCS_ADDRESS
         value: household-video-daft-head.claudecodeui.svc.cluster.local:6379
       resources:
@@ -129,7 +109,7 @@ spec:
           kind: Job
           name: household-video-daft-job
         patch: "- op: add\n  path: /spec/template/spec/volumes/-\n  value:\n    name:\
-          \ bundle\n    configMap:\n      name: household-video-daft-bde6e8a9dcfe\n\
+          \ bundle\n    configMap:\n      name: household-video-daft-10c339caf08a\n\
           - op: add\n  path: /spec/template/spec/volumes/-\n  value:\n    name: credentials\n\
           \    secret:\n      secretName: proxmox-ssh-key\n      defaultMode: 292\n\
           - op: add\n  path: /spec/template/spec/volumes/-\n  value:\n    name: hostkeys\n\
@@ -158,3 +138,171 @@ spec:
     ports:
     - port: 8080
       protocol: TCP
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: household-video-daft-gpu-worker
+  namespace: claudecodeui
+  labels: &id001
+    app.kubernetes.io/instance: household-video-daft
+    app.kubernetes.io/component: gpu-worker
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels: *id001
+  template:
+    metadata:
+      labels: *id001
+    spec:
+      runtimeClassName: nvidia
+      automountServiceAccountToken: false
+      initContainers:
+      - name: wait-for-head
+        image: rayproject/ray:2.59.2-py311-cpu@sha256:dea01ee40be0702ad202b8e244e2005190bbde994081cc2fdbe13e4c33425272
+        command:
+        - /bin/bash
+        - -ec
+        - until ray health-check --address household-video-daft-head.claudecodeui.svc.cluster.local:6379;
+          do sleep 2; done
+        resources:
+          requests:
+            cpu: 100m
+            memory: 256Mi
+          limits:
+            memory: 512Mi
+      containers:
+      - name: ray-worker
+        image: rayproject/ray:2.59.2-py311-gpu@sha256:677cb80ace262e8a5281ac8eee4bfda0044fd491c45fa286aff8294f8e14c22d
+        command:
+        - /bin/bash
+        - -ec
+        - exec ray start --block --disable-usage-stats --address=household-video-daft-head.claudecodeui.svc.cluster.local:6379
+          --num-cpus=1 --num-gpus=1 --memory=2147483648 --object-store-memory=268435456
+          --metrics-export-port=8080
+        env:
+        - name: OTEL_EXPORTER_OTLP_METRICS_ENDPOINT
+          value: http://photo-otel.monitoring.svc.cluster.local:4318/v1/metrics
+        - name: OTEL_EXPORTER_OTLP_PROTOCOL
+          value: http/protobuf
+        - name: OTEL_SERVICE_NAME
+          value: household-video-daft
+        - name: DO_NOT_TRACK
+          value: 'true'
+        - name: RAY_USAGE_STATS_ENABLED
+          value: '0'
+        - name: OMP_NUM_THREADS
+          value: '1'
+        - name: OPENBLAS_NUM_THREADS
+          value: '1'
+        - name: RAY_ADDRESS
+          value: household-video-daft-head.claudecodeui.svc.cluster.local:6379
+        - name: NVIDIA_DRIVER_CAPABILITIES
+          value: compute,utility,video
+        resources:
+          requests:
+            cpu: 500m
+            memory: 2Gi
+            nvidia.com/gpu: 1
+          limits:
+            memory: 4Gi
+            nvidia.com/gpu: 1
+        volumeMounts:
+        - name: shm
+          mountPath: /dev/shm
+        readinessProbe:
+          exec:
+            command:
+            - ray
+            - health-check
+          periodSeconds: 10
+          timeoutSeconds: 5
+      volumes:
+      - name: shm
+        emptyDir:
+          medium: Memory
+          sizeLimit: 256Mi
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: household-video-daft-gpu-10c339caf08a
+  namespace: claudecodeui
+spec:
+  backoffLimit: 6
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/instance: household-video-daft
+        app.kubernetes.io/component: gpu-qualification
+    spec:
+      restartPolicy: OnFailure
+      automountServiceAccountToken: false
+      serviceAccountName: household-video-daft
+      initContainers:
+      - name: wait-for-head
+        image: rayproject/ray:2.59.2-py311-cpu@sha256:dea01ee40be0702ad202b8e244e2005190bbde994081cc2fdbe13e4c33425272
+        command:
+        - /bin/bash
+        - -ec
+        - until ray health-check --address household-video-daft-head.claudecodeui.svc.cluster.local:6379;
+          do sleep 2; done
+        resources:
+          requests:
+            cpu: 100m
+            memory: 256Mi
+          limits:
+            memory: 512Mi
+      containers:
+      - name: main
+        image: rayproject/ray:2.59.2-py311-cpu@sha256:dea01ee40be0702ad202b8e244e2005190bbde994081cc2fdbe13e4c33425272
+        command:
+        - /bin/bash
+        - /bundle/kubernetes_bootstrap.sh
+        - --gpu
+        env:
+        - name: OTEL_EXPORTER_OTLP_METRICS_ENDPOINT
+          value: http://photo-otel.monitoring.svc.cluster.local:4318/v1/metrics
+        - name: OTEL_EXPORTER_OTLP_PROTOCOL
+          value: http/protobuf
+        - name: OTEL_SERVICE_NAME
+          value: household-video-daft
+        - name: DO_NOT_TRACK
+          value: 'true'
+        - name: RAY_USAGE_STATS_ENABLED
+          value: '0'
+        - name: OMP_NUM_THREADS
+          value: '1'
+        - name: OPENBLAS_NUM_THREADS
+          value: '1'
+        - name: DAFT_GCS_ADDRESS
+          value: household-video-daft-head.claudecodeui.svc.cluster.local:6379
+        volumeMounts:
+        - name: bundle
+          mountPath: /bundle
+          readOnly: true
+        - name: credentials
+          mountPath: /credentials
+          readOnly: true
+        - name: hostkeys
+          mountPath: /hostkeys
+          readOnly: true
+        resources:
+          requests:
+            cpu: 100m
+            memory: 1Gi
+          limits:
+            memory: 3Gi
+      volumes:
+      - name: bundle
+        configMap:
+          name: household-video-daft-10c339caf08a
+      - name: credentials
+        secret:
+          secretName: proxmox-ssh-key
+          defaultMode: 292
+      - name: hostkeys
+        configMap:
+          name: video-codex-hostkeys

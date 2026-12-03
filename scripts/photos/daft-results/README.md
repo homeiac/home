@@ -13,8 +13,32 @@ names and Ray node IDs establish where computation actually happened.
 
 This qualification job makes no model calls or canonical claim/index writes.
 It does not establish remaining-video completion or temporal joint tracking.
-Two worker replicas provide the two-node qualification topology; they are not
-a production scaling policy or a limit on the remaining video set.
+The CPU worker and NVIDIA worker provide the qualification topology; they are
+not a production scaling policy or a limit on the remaining video set. Neither
+the job nor worker pools assign individual videos to machines. Kubernetes places
+pods using their requests, and Daft/Ray schedules operations by declared resources.
+
+The GPU operation uses Daft's documented `@daft.cls(gpus=1)` API and CuPy to run
+an integer image reduction on retained frame bytes, checking the exact answer
+against the CPU. Its receipt records the physical GPU name and actual executor.
+The GPU image includes CUDA 12.1.1; compute, utility and video driver capabilities
+are enabled. This does not itself prove NVDEC/NVENC or accelerated video scaling;
+those require a real-video codec/geometry qualification before adoption.
+GPU qualification is a separate Kubernetes Job. The CPU job does not import
+CuPy, request a GPU, or wait for GPU/DRM qualification to finish.
+
+The GPU Operator selects a new eight-slot sharing profile for existing consumers
+and Daft. The original four-slot ConfigMap is retained for rollback.
+These slots share one RTX3070 and provide no separate VRAM reservation. The new
+ConfigMap reference lets the operator apply the profile without relying on an
+in-place ConfigMap update being watched. Existing workload allocations are kept.
+At preparation, live GPU usage was 417 MiB of 8192 MiB with 0–1% compute utilization.
+Kubernetes reported 995m unreserved Piglet CPU, so the new GPU worker requests 500m
+and may burst; no CPU limit or existing reservation is changed.
+
+Still Fawn's historical AMD inventory is not yet a qualified accelerator route:
+the live node currently exposes no DRM render device. No GPU/Coral passthrough
+or host driver changes are made by this workload.
 
 ## Ownership and storage
 

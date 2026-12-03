@@ -27,7 +27,7 @@ def main() -> None:
             "resources": ["chart.yaml"], "namespace": "claudecodeui",
             "patches": release["spec"]["postRenderers"][0]["kustomize"]["patches"]}))
         rendered = subprocess.check_output(["kubectl", "kustomize", str(directory)], text=True)
-    resources = list(yaml.safe_load_all(rendered))
+    resources = list(yaml.safe_load_all(rendered)) + [doc for doc in documents if doc["kind"] == "Deployment"]
     job = next(doc for doc in resources if doc["kind"] == "Job")
     assert job["spec"].get("activeDeadlineSeconds") is None, "unrequested_total_runtime_limit"
     for resource in resources:
@@ -44,9 +44,16 @@ def main() -> None:
     target.write_text(rendered)
     if args.server:
         env = {**os.environ, "KUBECONFIG": str(Path.home() / "kubeconfig")}
-        for manifest in (target, DEST / "resources.yaml"):
-            subprocess.run(["kubectl", "--request-timeout=30s", "apply", "--dry-run=server",
-                            "-n", "claudecodeui", "-f", str(manifest)], check=True, env=env)
+        # Helm force-upgrade replaces this immutable Job. Validate the new
+        # template as a creation, not an impossible in-place Job mutation.
+        validation = list(yaml.safe_load_all(rendered))
+        validation += documents
+        for document in validation:
+            document["metadata"]["name"] += "-validation"
+        check = HERE / "private/kubernetes-validation.yaml"
+        check.write_text(yaml.safe_dump_all(validation, sort_keys=False))
+        subprocess.run(["kubectl", "--request-timeout=20s", "create", "--dry-run=server",
+                        "-n", "claudecodeui", "-f", str(check)], check=True, env=env, timeout=60)
     print(f"Validated {len(resources)} rendered resources: {target}")
 
 
