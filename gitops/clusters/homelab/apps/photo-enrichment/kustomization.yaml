@@ -9,6 +9,7 @@ resources:
   - immich-wifi
   - knowledge-index-dashboard.yaml
   - household-video-flow-dashboard.yaml
+  - daft-dashboard.yaml
   - immich-observer.yaml
   - vpa
   - vpa/policies
