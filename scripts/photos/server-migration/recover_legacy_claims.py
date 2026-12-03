@@ -1,4 +1,4 @@
-"""Recover exact failed legacy requests on Chief; no model signals or media copy."""
+"""Reconcile failed migrated requests; retain results and never signal models."""
 import argparse
 from contextlib import closing
 import fcntl
@@ -10,6 +10,7 @@ import sys
 import time
 
 BACKEND='chief-horse-host/cpu'
+BACKENDS=(BACKEND,'fun-bedbug-ct112/cpu','pve-vm107/cpu','still-fawn-vm108/cpu')
 PROBE=r'''import fcntl,hashlib,json,os,pathlib,subprocess,sys,time
 p=json.loads(sys.argv[1]);root=pathlib.Path('/var/tmp/evidence-job-'+p['run_id'])
 if root.resolve()!=root or (root/'.owner').read_text()!=p['run_id']:raise ValueError('remote_owner')
@@ -43,13 +44,20 @@ finally:
  for fd in locks:os.close(fd)
 '''
 
-def validate_binding(request,identity,failure,pin):
-    """Bind historical failed execution to exactly one native legacy request."""
+def validate_identity(request, identity, pin, backend):
+    """Bind a supported selected target to the immutable migrated request."""
     run=identity['run_id']
-    if request.get('schema')!='household-temporal-remote-v1' or request.get('backend')!=BACKEND:
+    if backend not in BACKENDS or request.get('schema')!='household-temporal-remote-v1' or request.get('backend')!=backend:
         raise ValueError('legacy_backend_scope')
     if len(run)!=32 or any(c not in '0123456789abcdef' for c in run):raise ValueError('legacy_run_id')
-    for record in (identity,failure):
+    if (identity.get('request_sha256')!=pin or identity.get('root')!='/var/tmp/evidence-job-'+run
+        or identity.get('unit')!='evidence-job-'+run):raise ValueError('legacy_identity_binding')
+
+def validate_binding(request,identity,failure,pin):
+    """Validate the older full historical failure receipt when available."""
+    validate_identity(request,identity,pin,BACKEND)
+    run=identity['run_id']
+    for record in (failure,):
         if (record.get('request_sha256')!=pin or record.get('run_id')!=run or
             record.get('root')!='/var/tmp/evidence-job-'+run or record.get('unit')!='evidence-job-'+run):
             raise ValueError('legacy_identity_binding')
@@ -59,6 +67,15 @@ def validate_binding(request,identity,failure,pin):
         or failure.get('return_collected') is not False or after.get('MainPID')!='0'
         or after.get('ActiveState') not in ('failed','inactive')):
         raise ValueError('legacy_positive_failure_required')
+
+def validate_current_failure(cleanup, identity, pin):
+    """A fresh remote probe must prove failed exit, no result and no writer."""
+    phase=cleanup.get('runtime',{})
+    if (cleanup.get('run_id')!=identity['run_id'] or cleanup.get('request_sha256')!=pin
+        or cleanup.get('all_reaped') is not True or cleanup.get('remaining_pids')!=[]
+        or cleanup.get('return_absent') is not True or phase.get('phase')!='actual_video_exited'
+        or type(phase.get('exit')) is not int or phase['exit']==0):
+        raise ValueError('legacy_current_failure_required')
 
 def release_exact(db,claim,cleanup):
     """Caller holds the native short transaction; replacement and siblings fence."""
@@ -89,9 +106,7 @@ def main(apply=False):
     from photo_geometry.chunk_guard import save
     owner=Owner(cfg['owner']);q=owner.context['queue'];root=q.path.parent
     folder=s/'relocation/legacy-claim-recovery';folder.mkdir(parents=True,exist_ok=True)
-    runtime_ref=cfg['backends'][BACKEND]['runtime'];raw=Path(runtime_ref['path']).read_bytes()
-    if hashlib.sha256(raw).hexdigest()!=runtime_ref['sha256']:raise ValueError('selected_runtime_pin')
-    runtime=json.loads(raw);results=[]
+    results=[]
     try:
         with (folder/'owner.lock').open('a') as lock:
             fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
@@ -103,18 +118,27 @@ def main(apply=False):
                 request_path=base/'package/job/request.json'
                 if not request_path.exists():continue
                 request_raw=request_path.read_bytes();request=json.loads(request_raw);claim=request.get('claim',{})
-                if request.get('backend')!=BACKEND or claim.get('attempt') not in active:continue
-                row={'asset':claim['asset'],'attempt':claim['attempt'],'base':str(base),'applied':False}
+                backend=request.get('backend')
+                if backend not in BACKENDS or claim.get('attempt') not in active:continue
+                row={'asset':claim['asset'],'attempt':claim['attempt'],'backend':backend,'base':str(base),'applied':False}
                 try:
+                    if backend=='still-fawn-vm108/cpu':
+                        # Retired execution backend: observation-only approved VM route.
+                        # Never enable new jobs here; release requires the same fresh failure proof.
+                        runtime={'target':Target.STILL_FAWN.value}
+                    else:
+                        runtime_ref=cfg['backends'][backend]['runtime'];raw=Path(runtime_ref['path']).read_bytes()
+                        if hashlib.sha256(raw).hexdigest()!=runtime_ref['sha256']:raise ValueError('selected_runtime_pin')
+                        runtime=json.loads(raw)
                     identity=json.loads((base/'fleet-control/identity.json').read_bytes())
-                    failure=json.loads((base/'fleet-control/failed-unit-reconciliation.json').read_bytes())
-                    pin=hashlib.sha256(request_raw).hexdigest();validate_binding(request,identity,failure,pin)
+                    pin=hashlib.sha256(request_raw).hexdigest();validate_identity(request,identity,pin,backend)
                     if (base/'returned/return.json').exists():raise ValueError('local_return_requires_acceptance')
                     owner.context['policy_check']()
                     if owner.context['current_version'](claim['asset'])!=claim['source_version']:raise ValueError('legacy_source_changed')
                     t=Transport(Target(runtime['target']),Path(cfg['inventory']),run_id=identity['run_id'])
                     _,output=t.execute(['/usr/bin/python3','-c',PROBE,json.dumps({'run_id':identity['run_id'],'request_sha256':pin})],timeout=20)
-                    cleanup=json.loads(output);cleanup.update(base=str(base),claim=claim,migration_sha256=hashlib.sha256(migration_raw).hexdigest())
+                    cleanup=json.loads(output);validate_current_failure(cleanup,identity,pin)
+                    cleanup.update(base=str(base),claim=claim,migration_sha256=hashlib.sha256(migration_raw).hexdigest())
                     proof=folder/(claim['attempt']+'-'+str(time.time_ns())+'.json');save(proof,cleanup);row['proof']=str(proof)
                     if (s/'provider-config.json').read_bytes()!=cfg_raw or request_path.read_bytes()!=request_raw:raise ValueError('legacy_selection_changed')
                     if apply:
