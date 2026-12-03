@@ -8,6 +8,15 @@ from check_api import kubectl_command
 
 READ=r'''import json,pathlib,re,socket,subprocess
 root=pathlib.Path('/tmp/ray/session_latest/logs');out={}
+out['original_mount']=[{'source':v[0],'type':v[2]} for line in pathlib.Path('/proc/mounts').read_text().splitlines()
+ if len(v:=line.split())>2 and v[1]=='/external/gphotos']
+states=[]
+for proc in pathlib.Path('/proc').glob('[0-9]*'):
+ try:
+  lines=dict(line.split(':',1) for line in (proc/'status').read_text().splitlines() if ':' in line)
+  if 'ray' in lines['Name'].lower():states.append({'pid':proc.name,'name':lines['Name'].strip(),'state':lines['State'].strip()})
+ except OSError:pass
+out['actor_process_states']=states
 if '-head-' in socket.gethostname():
  out['pressure']={n:pathlib.Path('/proc/pressure',n).read_text() for n in ('cpu','memory','io')}
 for name in ('debug_state.txt','debug_state_gcs.txt'):

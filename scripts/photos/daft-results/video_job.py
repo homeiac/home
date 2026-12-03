@@ -54,12 +54,14 @@ def main():
                 except FileNotFoundError:
                     if parent!='/':mkdirs(parent)
                     sftp.mkdir(path,mode=0o700)
-            packet=call({'profile':profile})
+            packet=call({'profile':profile,'reuse_code_sha256':{k:pins[k] for k in ('gpu_video.py','display_geometry.py')},
+                         'gpu_image':os.environ['DAFT_GPU_IMAGE']})
             completed=reused=0;failures=[]
             for spec in packet['videos']:
                 if spec.get('reused'):
                     with sftp.open(spec['receipt'],'rb') as stream:result=json.load(stream)
-                    retained=call({'action':'commit','receipt':result,'directory':str(Path(spec['receipt']).parent)})
+                    retained=call({'action':'commit','receipt':result,'directory':str(Path(spec['receipt']).parent),'gpu_image':os.environ['DAFT_GPU_IMAGE']})
+                    result=retained.pop('accepted_receipt')
                     publication=publish(result,retained)
                     reused+=1
                     print(json.dumps({'state':'gpu_frames_reused','asset':spec['asset'],**publication}),flush=True)
@@ -92,7 +94,8 @@ def main():
                         stream.write(json.dumps(result,sort_keys=True).encode())
                     sftp.posix_rename(directory+'/provisional.partial',directory+'/provisional.json')
                     stage='source_authority'
-                    receipt=call({'action':'commit','receipt':result,'directory':directory})
+                    receipt=call({'action':'commit','receipt':result,'directory':directory,'gpu_image':os.environ['DAFT_GPU_IMAGE']})
+                    result=receipt.pop('accepted_receipt')
                     stage='postgres_append'
                     publication=publish(result,receipt)
                     completed+=1

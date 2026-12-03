@@ -109,10 +109,10 @@ spec:
       - target:
           kind: Job
           name: household-video-daft-job
-        patch: "- op: replace\n  path: /metadata/name\n  value: household-video-daft-job-cfae54311c95\n\
+        patch: "- op: replace\n  path: /metadata/name\n  value: household-video-daft-job-efe4898d7ea8\n\
           - op: add\n  path: /spec/template/spec/imagePullSecrets\n  value:\n  - name:\
           \ ghcr-credentials\n- op: add\n  path: /spec/template/spec/volumes/-\n \
-          \ value:\n    name: bundle\n    configMap:\n      name: household-video-daft-cfae54311c95\n\
+          \ value:\n    name: bundle\n    configMap:\n      name: household-video-daft-efe4898d7ea8\n\
           - op: add\n  path: /spec/template/spec/volumes/-\n  value:\n    name: credentials\n\
           \    secret:\n      secretName: proxmox-ssh-key\n      defaultMode: 292\n\
           - op: add\n  path: /spec/template/spec/volumes/-\n  value:\n    name: hostkeys\n\
@@ -347,6 +347,8 @@ spec:
             secretKeyRef:
               name: household-video-daft-pg
               key: password
+        - name: DAFT_GPU_IMAGE
+          value: ghcr.io/homeiac/household-video-daft-cuda@sha256:98397327921fc3fe4aaedb894f29eebd881d4ea339769271f19607aae26753ff
         - name: RAY_ADDRESS
           value: ray://household-video-daft-head.claudecodeui.svc.cluster.local:10001
         resources:
@@ -368,7 +370,7 @@ spec:
       volumes:
       - name: bundle
         configMap:
-          name: household-video-daft-cfae54311c95
+          name: household-video-daft-efe4898d7ea8
       - name: credentials
         secret:
           secretName: proxmox-ssh-key

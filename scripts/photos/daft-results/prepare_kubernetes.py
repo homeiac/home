@@ -62,6 +62,7 @@ def main() -> None:
         {'name':'PGPASSWORD','valueFrom':{'secretKeyRef':{'name':'household-video-daft-pg','key':'password'}}},
     ]
     driver_env=values['job']['env']+[
+        {'name':'DAFT_GPU_IMAGE','value':images['cuda']},
         {'name':'RAY_ADDRESS','value':'ray://household-video-daft-head.claudecodeui.svc.cluster.local:10001'}]
     values['job']['command']=['python','-c','import av,daft,psycopg,ray; print(daft.__version__,av.__version__,ray.__version__)']
     values['job']['env']=env
