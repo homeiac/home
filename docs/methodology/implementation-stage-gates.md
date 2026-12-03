@@ -43,6 +43,18 @@ the next implementation stage on the assumption that silence or elapsed time mea
 approval. Bounded discovery experiments need an explicit scope/authorization record;
 they are evidence activities, not permission for production implementation or rollout.
 
+### Framework evaluation gate (required)
+
+G1 includes the [framework comparison record](../reference/framework-evaluation-gate.md),
+including capability searches beyond the current architecture and official sources.
+Before G4 permits custom implementation, the implementation owner runs
+`workload.py check-framework-evaluation` for the exact work item/scope and records the
+result and evaluation SHA256 in the gate decision. The reviewer checks the cited
+sources/probes and custom-gap boundary. Missing, changed, retrospective or unproven
+records block custom implementation; a verbal "baseline checked" is insufficient.
+An unchanged-design repair may reuse a reviewed evaluation through explicit impact
+review. This gate governs new implementation, not continuation of healthy production.
+
 ## Stage deliverables and advancement
 
 The default progression is discovery → plan → architecture → detailed design →

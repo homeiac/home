@@ -22,6 +22,21 @@ Before ANY research:
 
 ---
 
+## Required framework evaluation
+
+Before recommending custom code, complete the
+[framework evaluation gate](../reference/framework-evaluation-gate.md) and deliver its
+scope-bound research record. Search by capabilities and outcomes, not only the nouns
+or vendors already present. Include maintained frameworks, current supported
+features and thin adapters; assess official APIs, integration/migration effort,
+maintenance, reuse of retained results and the actual operating constraints.
+
+A manager/implementation owner must run `workload.py check-framework-evaluation`
+before implementation and retain its pinned receipt. Missing research, unsupported
+rejections, unresolved fit and after-the-fact evaluation block custom implementation.
+A bounded discovery probe is allowed within existing authorization; it is not a
+production implementation or rollout. Existing healthy work continues independently.
+
 ## Plan-and-Execute Architecture
 
 ```

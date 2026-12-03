@@ -2,6 +2,11 @@
 
 **Request** — “Process this backfill, preserve other workloads and existing data, and measure when the whole job will finish.”
 
+**Before custom implementation.** Complete the
+[framework evaluation gate](../reference/framework-evaluation-gate.md), run
+`check-framework-evaluation` for the exact work item/scope, and retain its pinned
+receipt. Evaluate maintained frameworks beyond the tools named in the request.
+
 **Before assigned work.** Record a [SMART goal](../reference/smart-agent-goals.md)
 for yourself and each delegated agent before dispatch. Register the measured
 baseline, target, scope, evaluation deadline, guardrails and verification plan;

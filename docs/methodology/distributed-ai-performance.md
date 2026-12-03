@@ -13,6 +13,30 @@ separate from passing synthetic regression tests.
 
 ## 0. Let the outcome determine the decomposition
 
+### Required framework evaluation before custom implementation
+
+Before designing or implementing a new pipeline, scheduler, dispatcher, retry system,
+transport, storage/index layer or other material subsystem, complete the
+[framework evaluation gate](../reference/framework-evaluation-gate.md). Search by
+user outcome and required capabilities, including frameworks the user did not name;
+checking only vendors in the existing design does not satisfy this gate.
+
+Compare the current system, maintained purpose-built frameworks and a thin adapter
+before proposing replacement custom machinery. Require official documentation,
+maintenance/adoption evidence and a requirement-by-requirement fit assessment.
+Demonstrate a claimed blocker with a bounded probe or authoritative documentation;
+"not installed", "unfamiliar" and an unchecked assumption are not rejection evidence.
+Unknown fit means more discriminating discovery, not permission to build custom code.
+
+The implementation owner must run `workload.py check-framework-evaluation` against
+that work item's exact scope and retain the pinned receipt before custom work starts.
+The manager/reviewer rejects advancement without it and checks the evidence itself.
+A checker pass establishes record consistency, not that the research conclusion is true.
+Limit custom code to demonstrated gaps and explicitly reuse supported capabilities.
+An unchanged-design repair may reuse an approved evaluation with an impact review;
+a new layer hidden inside a "fix" may not. Keep production running during evaluation.
+Do not backdate records or restart running services to satisfy this documentation gate.
+
 ### Record every agent's SMART goal before work
 
 Measured **before-and-after useful outcomes** are a required acceptance metric.

@@ -19,6 +19,13 @@ Invoke `@outcome-researcher` when user asks:
 5. **Maps solutions to outcomes**
 6. **Stores findings** in OpenMemory
 
+## Required implementation gate
+
+Research must include frameworks the user did not name, searched by capability.
+Deliver the [framework evaluation record](../../../docs/reference/framework-evaluation-gate.md);
+the implementation owner runs `workload.py check-framework-evaluation` before custom
+implementation. Missing or unproven framework rejection blocks advancement.
+
 ## Key Features
 
 - **No clarifying questions** - Discovery is the agent's job
