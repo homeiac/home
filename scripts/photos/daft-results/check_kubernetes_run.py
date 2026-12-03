@@ -18,7 +18,7 @@ def main() -> None:
     queries = {
         "release": ["-n", "claudecodeui", "get", "helmrelease", "household-video-daft", "-o", "json"],
         "pods": ["-n", "claudecodeui", "get", "pods", "-l", "app.kubernetes.io/instance=household-video-daft", "-o", "json"],
-        "job": ["-n", "claudecodeui", "logs", "job/household-video-daft-job", "-c", "main", "--tail=25"],
+        "job": ["-n", "claudecodeui", "logs", "-l", "app.kubernetes.io/instance=household-video-daft,app.kubernetes.io/component=job", "-c", "main", "--tail=25"],
         "gpu_allocations": ["get", "pods", "-A", "-o", "json"],
         "events": ["-n", "claudecodeui", "get", "events", "-o", "json"],
         "gpu_node": ["get", "node", "k3s-vm-pumped-piglet-gpu", "-o", "json"],
@@ -57,7 +57,8 @@ def main() -> None:
                 for container in pod["status"].get("containerStatuses", [])]} for pod in result["pods"]["data"]["items"]]
     if "data" in result["release"]:
         result["release"]["data"] = result["release"]["data"].get("status", {})
-    if 'data' in result['events']:result['events']['data']=result['events']['data'][-5:]
+        for condition in result['release']['data'].get('conditions',[]):condition['message']=condition.get('message','')[:400]
+    if 'data' in result['events']:result['events']['data']=[{**event,'message':event['message'][:400]} for event in result['events']['data'][-5:]]
     if 'data' in result['gpu_allocations']:result['gpu_allocations']['data']=[p for p in result['gpu_allocations']['data'] if p['phase']=='Running']
     print(json.dumps(result))
 

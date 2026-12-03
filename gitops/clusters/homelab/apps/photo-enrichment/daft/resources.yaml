@@ -92,9 +92,10 @@ spec:
       - target:
           kind: Job
           name: household-video-daft-job
-        patch: "- op: add\n  path: /spec/template/spec/volumes/-\n  value:\n    name:\
-          \ bundle\n    configMap:\n      name: household-video-daft-ea0f0bb5b3e1\n\
-          - op: add\n  path: /spec/template/spec/volumes/-\n  value:\n    name: credentials\n\
+        patch: "- op: replace\n  path: /metadata/name\n  value: household-video-daft-job-ea0f0bb5b3e1\n\
+          - op: add\n  path: /spec/template/spec/volumes/-\n  value:\n    name: bundle\n\
+          \    configMap:\n      name: household-video-daft-ea0f0bb5b3e1\n- op: add\n\
+          \  path: /spec/template/spec/volumes/-\n  value:\n    name: credentials\n\
           \    secret:\n      secretName: proxmox-ssh-key\n      defaultMode: 292\n\
           - op: add\n  path: /spec/template/spec/volumes/-\n  value:\n    name: hostkeys\n\
           \    configMap:\n      name: video-codex-hostkeys\n"
