@@ -12,7 +12,7 @@ DS={'type':'prometheus','uid':'prometheus'}
 
 
 def panel(identifier,title,targets,x,y,w=12,h=8,kind='timeseries',unit='short',description=''):
-    return {'id':identifier,'title':title,'type':kind,'datasource':DS,
+    result={'id':identifier,'title':title,'type':kind,'datasource':DS,
         'gridPos':{'x':x,'y':y,'w':w,'h':h},'description':description,
         'targets':[{'refId':chr(65+i),'expr':expression,'legendFormat':legend,
                     'instant':kind in ('stat','bargauge'),'range':kind=='timeseries'}
@@ -23,6 +23,11 @@ def panel(identifier,title,targets,x,y,w=12,h=8,kind='timeseries',unit='short',d
             'orientation':'horizontal','displayMode':'basic',
             'legend':{'displayMode':'table','placement':'bottom','calcs':['lastNotNull']},
             'tooltip':{'mode':'multi'}}}
+    if kind=='bargauge':
+        # Counts compare completed work; Grafana's default red-at-80 threshold
+        # implies failure precisely when a backend has completed more work.
+        result['fieldConfig']['defaults']['color']={'mode':'fixed','fixedColor':'blue'}
+    return result
 
 
 def main():
@@ -46,8 +51,8 @@ def main():
     panels.append(panel(9,'Index progress',[(native_video_query('index_entries','state="indexed"'),'Indexed from queue'),
         (pending,'Waiting'),(native_video_query('index_entries','state="held"'),'Held')],12,6,
         description='Native accepted-result outbox. Indexed-from-queue excludes the pre-existing index baseline.'))
-    panels.append(panel(10,'Completed videos by backend',[(native_video_query('accepted_outputs',by='backend'),'{{backend}}')],0,14,
-        kind='bargauge',description='Verified accepted outputs attributed to their producing backend. Historical unknown attribution stays explicit. Reused outputs are included in Complete, not credited as fresh backend work.'))
+    panels.append(panel(10,'Native completed videos by backend',[(native_video_query('accepted_outputs',by='backend'),'{{backend}}')],0,14,
+        kind='bargauge',description='Existing native pipeline completions, including historical work; these are not Daft video completions. Colors do not indicate errors. Unknown attribution stays explicit. Reused outputs are included in Complete, not credited as fresh backend work.'))
     selector='service_name="household-video-daft",otel_scope_name="daft.execution.distributed"'
     tasks='sum by (workload_backend,node_id) (daft_task_completed_total{'+selector+'})'
     panels.append(panel(11,'Daft OTel · reported tasks',[(tasks,'{{workload_backend}} · plan {{node_id}}')],12,14,
