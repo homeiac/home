@@ -59,7 +59,6 @@ def main() -> None:
         {'name':'PGHOST','value':'postgres-postgresql.database.svc.cluster.local'},
         {'name':'PGDATABASE','value':'photo_enrichment'},
         {'name':'PGUSER','value':'postgres'},
-        {'name':'PGPASSWORD','valueFrom':{'secretKeyRef':{'name':'postgres-credentials','key':'postgres-password'}}},
     ]
     driver_env=values['job']['env']+[
         {'name':'RAY_ADDRESS','value':'ray://household-video-daft-head.claudecodeui.svc.cluster.local:10001'}]

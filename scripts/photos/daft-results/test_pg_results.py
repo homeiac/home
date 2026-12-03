@@ -8,7 +8,7 @@ import unittest
 from unittest.mock import patch
 
 import psycopg
-from pg_results import connection, native_frames, prepare, publish
+from pg_results import configure_from_server, connection, native_frames, prepare, publish
 
 PG=Path(os.environ.get('POSTGRES_BIN','/opt/homebrew/opt/postgresql@16/bin'))
 
@@ -33,6 +33,15 @@ class PostgresFrames(unittest.TestCase):
         cls.folder.cleanup()
 
     def test_real_connector_replay_and_read_only_native_views(self):
+        supplied=os.urandom(16).hex()+':\\'
+        (self.root/'pg_service.conf').write_text('[photo_pipeline]\nhost=127.0.0.1\nport='+str(self.port)+'\ndbname=postgres\nuser=postgres\n')
+        escaped=supplied.replace('\\','\\\\').replace(':','\\:')
+        (self.root/'pgpass').write_text('*:*:*:*:'+escaped+'\n')
+        class Files:
+            def open(inner,path,mode):return (self.root/Path(path).name).open(mode)
+        configure_from_server(Files())
+        self.assertEqual(os.environ['PGPASSWORD'],supplied)
+        self.assertNotIn('PGSERVICEFILE',os.environ)
         prepare()
         receipt={'asset':'test-asset','source_version':'version-1','profile':'profile-1','backend':'cuda-nvdec',
             'executor':'test-fixture','geometry':{},'source_sha256':'source','code_sha256':{},'hardware_decode':True,

@@ -3,7 +3,7 @@ kind: Kustomization
 resources:
 - resources.yaml
 configMapGenerator:
-- name: household-video-daft-87e8535993c7
+- name: household-video-daft-20556534827b
   namespace: claudecodeui
   files:
   - video_job.py

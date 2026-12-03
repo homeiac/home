@@ -18,6 +18,7 @@ def main() -> None:
     queries = {
         "release": ["-n", "claudecodeui", "get", "helmrelease", "household-video-daft", "-o", "json"],
         "pods": ["-n", "claudecodeui", "get", "pods", "-l", "app.kubernetes.io/instance=household-video-daft", "-o", "json"],
+        'deployments':['-n','claudecodeui','get','deployment','household-video-daft-head','household-video-daft-worker','household-video-daft-gpu-worker','household-video-daft-video-driver','-o','json'],
         "job": ["-n", "claudecodeui", "logs", "-l", "app.kubernetes.io/instance=household-video-daft,app.kubernetes.io/component=job", "-c", "main", "--tail=25"],
         'video_driver':['-n','claudecodeui','logs','deployment/household-video-daft-video-driver','-c','driver','--tail=15'],
         "gpu_allocations": ["get", "pods", "-A", "-o", "json"],
@@ -27,7 +28,7 @@ def main() -> None:
     }
     with ThreadPoolExecutor(max_workers=len(queries)) as pool:
         result = dict(zip(queries, pool.map(call, queries.values())))
-    for name in ("release", "pods", "gpu_allocations", "events", "gpu_node", "gpu_policy"):
+    for name in ("release", "pods", "deployments", "gpu_allocations", "events", "gpu_node", "gpu_policy"):
         if result[name]["exit"] == 0:
             result[name]["data"] = json.loads(result[name].pop("stdout"))
     if "data" in result["gpu_node"]:
@@ -60,6 +61,10 @@ def main() -> None:
     if "data" in result["release"]:
         result["release"]["data"] = result["release"]["data"].get("status", {})
         for condition in result['release']['data'].get('conditions',[]):condition['message']=condition.get('message','')[:400]
+    if 'data' in result['deployments']:
+        result['deployments']['data']=[{'name':item['metadata']['name'],'generation':item['metadata']['generation'],
+            'images':[container['image'] for container in item['spec']['template']['spec']['containers']],
+            'status':item.get('status')} for item in result['deployments']['data']['items']]
     if 'data' in result['events']:result['events']['data']=[{**event,'message':event['message'][:400]} for event in result['events']['data'][-5:]]
     if 'data' in result['gpu_allocations']:result['gpu_allocations']['data']=[p for p in result['gpu_allocations']['data'] if p['phase']=='Running']
     print(json.dumps(result))
