@@ -142,9 +142,12 @@ def execute(enrollment):
         if current['state']!='active' or current.get('hold'):raise ValueError('native_enrollment_adoption_failed')
         save(root/'result.json',{'observed':time.time(),'asset':intent['asset'],'enrollment':enrollment,'state':'native_enrollment_resumed','plan_sha256':accepted['plan_sha256'],'intervals':len(accepted['plan']['intervals']),'attempt':accepted['parent_claim']['attempt'],'generation':accepted['parent_claim']['generation'],'model_signals':0,'claim_resets':0})
     finally:
-        if provider is not None:provider.close()
-        owner.close()
-        if stopped:subprocess.run(['systemctl','start','household-video-mac-dispatch.service'],check=True)
+        try:
+            if provider is not None:provider.close()
+        finally:
+            try:owner.close()
+            finally:
+                if stopped:subprocess.run(['systemctl','start','household-video-mac-dispatch.service'],check=True)
 
 
 if __name__=='__main__':
