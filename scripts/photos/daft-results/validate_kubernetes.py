@@ -29,6 +29,8 @@ def main() -> None:
         rendered = subprocess.check_output(["kubectl", "kustomize", str(directory)], text=True)
     resources = list(yaml.safe_load_all(rendered)) + [doc for doc in documents if doc["kind"] == "Deployment"]
     job = next(doc for doc in resources if doc["kind"] == "Job")
+    job_env = {item['name']: item.get('value') for item in job['spec']['template']['spec']['containers'][0]['env']}
+    assert job_env['RAY_ADDRESS'].startswith('ray://'), 'standalone_driver_requires_ray_client'
     assert job["spec"].get("activeDeadlineSeconds") is None, "unrequested_total_runtime_limit"
     for resource in resources:
         if resource["kind"] not in ("Deployment", "Job"):

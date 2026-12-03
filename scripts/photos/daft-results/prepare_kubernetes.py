@@ -38,7 +38,7 @@ def main() -> None:
         "job": {"command": ["/bin/bash", "/bundle/kubernetes_bootstrap.sh"],
                 "restartPolicy": "OnFailure", "activeDeadlineSeconds": None,
                 "backoffLimit": 6,
-                "env": env + [{"name": "DAFT_GCS_ADDRESS", "value": "household-video-daft-head.claudecodeui.svc.cluster.local:6379"}],
+                "env": env,
                 "resources": {"requests": {"cpu": "250m", "memory": "1Gi"}, "limits": {"memory": "4Gi"}},
                 "volumeMounts": [{"name": name, "mountPath": "/" + name, "readOnly": True} for name in ("bundle", "credentials", "hostkeys")]},
     }
@@ -104,7 +104,7 @@ def main() -> None:
                 "resources": {"requests": {"cpu": "100m", "memory": "256Mi"}, "limits": {"memory": "512Mi"}}}],
             "containers": [{"name": "main", "image": values["image"],
                 "command": ["/bin/bash", "/bundle/kubernetes_bootstrap.sh", "--gpu"],
-                "env": values["job"]["env"], "volumeMounts": values["job"]["volumeMounts"],
+                "env": values["job"]["env"] + [{"name": "RAY_ADDRESS", "value": "ray://household-video-daft-head.claudecodeui.svc.cluster.local:10001"}], "volumeMounts": values["job"]["volumeMounts"],
                 "resources": {"requests": {"cpu": "100m", "memory": "1Gi"}, "limits": {"memory": "3Gi"}}}],
             "volumes": volumes}}}})
     (DEST / "resources.yaml").write_text(yaml.safe_dump_all(resources, sort_keys=False))

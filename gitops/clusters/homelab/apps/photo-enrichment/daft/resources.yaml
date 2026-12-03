@@ -33,26 +33,19 @@ spec:
       enabled: false
     head:
       env: &id001
-      - &id002
-        name: OTEL_EXPORTER_OTLP_METRICS_ENDPOINT
+      - name: OTEL_EXPORTER_OTLP_METRICS_ENDPOINT
         value: http://photo-otel.monitoring.svc.cluster.local:4318/v1/metrics
-      - &id003
-        name: OTEL_EXPORTER_OTLP_PROTOCOL
+      - name: OTEL_EXPORTER_OTLP_PROTOCOL
         value: http/protobuf
-      - &id004
-        name: OTEL_SERVICE_NAME
+      - name: OTEL_SERVICE_NAME
         value: household-video-daft
-      - &id005
-        name: DO_NOT_TRACK
+      - name: DO_NOT_TRACK
         value: 'true'
-      - &id006
-        name: RAY_USAGE_STATS_ENABLED
+      - name: RAY_USAGE_STATS_ENABLED
         value: '0'
-      - &id007
-        name: OMP_NUM_THREADS
+      - name: OMP_NUM_THREADS
         value: '1'
-      - &id008
-        name: OPENBLAS_NUM_THREADS
+      - name: OPENBLAS_NUM_THREADS
         value: '1'
       resources:
         requests:
@@ -76,16 +69,7 @@ spec:
       restartPolicy: OnFailure
       activeDeadlineSeconds: null
       backoffLimit: 6
-      env:
-      - *id002
-      - *id003
-      - *id004
-      - *id005
-      - *id006
-      - *id007
-      - *id008
-      - name: DAFT_GCS_ADDRESS
-        value: household-video-daft-head.claudecodeui.svc.cluster.local:6379
+      env: *id001
       resources:
         requests:
           cpu: 250m
@@ -109,7 +93,7 @@ spec:
           kind: Job
           name: household-video-daft-job
         patch: "- op: add\n  path: /spec/template/spec/volumes/-\n  value:\n    name:\
-          \ bundle\n    configMap:\n      name: household-video-daft-10c339caf08a\n\
+          \ bundle\n    configMap:\n      name: household-video-daft-ea0f0bb5b3e1\n\
           - op: add\n  path: /spec/template/spec/volumes/-\n  value:\n    name: credentials\n\
           \    secret:\n      secretName: proxmox-ssh-key\n      defaultMode: 292\n\
           - op: add\n  path: /spec/template/spec/volumes/-\n  value:\n    name: hostkeys\n\
@@ -228,7 +212,7 @@ spec:
 apiVersion: batch/v1
 kind: Job
 metadata:
-  name: household-video-daft-gpu-10c339caf08a
+  name: household-video-daft-gpu-ea0f0bb5b3e1
   namespace: claudecodeui
 spec:
   backoffLimit: 6
@@ -277,8 +261,8 @@ spec:
           value: '1'
         - name: OPENBLAS_NUM_THREADS
           value: '1'
-        - name: DAFT_GCS_ADDRESS
-          value: household-video-daft-head.claudecodeui.svc.cluster.local:6379
+        - name: RAY_ADDRESS
+          value: ray://household-video-daft-head.claudecodeui.svc.cluster.local:10001
         volumeMounts:
         - name: bundle
           mountPath: /bundle
@@ -298,7 +282,7 @@ spec:
       volumes:
       - name: bundle
         configMap:
-          name: household-video-daft-10c339caf08a
+          name: household-video-daft-ea0f0bb5b3e1
       - name: credentials
         secret:
           secretName: proxmox-ssh-key
