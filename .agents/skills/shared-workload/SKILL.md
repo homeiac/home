@@ -13,7 +13,7 @@ Search beyond named vendors by capability; retain the scope-bound passing
 Reuse maintained framework capabilities and constrain custom code to proven gaps;
 unknown fit is not permission to rebuild. Routine unchanged-design repairs may reuse
 a reviewed evaluation; this gate must not interrupt healthy production.
-Every implementation effort must produce and retain
+Every effort must produce and retain
 [durable outcome evidence](../../../docs/reference/workload-adapter-contract.md#durable-outcome-evidence-is-part-of-implementation)
 as it runs, with per-promised-component coverage and a normal query/readback path.
 Do not substitute generic completion counts or a later reconstruction/audit task.

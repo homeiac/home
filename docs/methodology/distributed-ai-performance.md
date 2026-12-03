@@ -15,8 +15,9 @@ separate from passing synthetic regression tests.
 
 ### Produce durable outcome evidence as part of every effort
 
-Every implementation effort must generate and retain evidence of its promised
-outcomes while doing the work. Design the per-outcome evidence, component coverage
+Every effort must generate and retain evidence of its promised outcomes while
+doing the work, scaled to research, implementation, deployment or recovery.
+Design the per-outcome evidence, component coverage
 and normal readback queries with the implementation, using the
 [durable outcome evidence contract](../reference/workload-adapter-contract.md#durable-outcome-evidence-is-part-of-implementation).
 A generic completed count cannot establish retained keyframes, joints, semantic

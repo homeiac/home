@@ -24,13 +24,16 @@ lineage. [Media contract](../architecture/media-workload-contract.md) ·
 
 ## Durable outcome evidence is part of implementation
 
-Every implementation effort owns producing and retaining evidence of its actual
-promised outcomes **as the work runs**. This is a deliverable of the effort, not a
+Every effort, including research, implementation, deployment and recovery, owns
+producing and retaining evidence of its actual promised outcomes **as the work runs**.
+This is a deliverable of the effort, not a
 future audit task. Use the existing native store, manifests, test/verification
 receipts and publication records; do not introduce a second content authority or
 new evidence service merely to satisfy this contract. Scale the records to the
-change: a documentation fix may use its exact diff and validation receipts, while
-a production pipeline needs native per-result and coverage evidence.
+change: research retains dated sources, decisions and checks; a documentation fix
+may use its exact diff and validation receipts; a production pipeline needs native
+per-result and coverage evidence. A status answer may reuse the existing readback;
+it does not require a new registry entry or another audit.
 
 Define the evidence/readback contract with the outcome and implement it alongside
 the producer. Each required outcome must be answerable from durable records:
