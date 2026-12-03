@@ -2,6 +2,9 @@ apiVersion: batch/v1
 kind: Job
 metadata:
   name: video-index-postgres-v1
+  annotations:
+    # This installer Job is recreated only when its immutable bundle changes.
+    kustomize.toolkit.fluxcd.io/force: enabled
   namespace: claudecodeui
 spec:
   backoffLimit: 2
