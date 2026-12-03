@@ -10,13 +10,31 @@ Daft's PostgreSQL connector. Daft/Ray schedules the GPU class with `gpus=1`;
 Kubernetes manages the driver, head and workers independently of the Mac.
 The image smoke Job checks the prebuilt runtime without installing packages.
 
-Verified on 2026-12-03: five real incomplete sources produced 117 stored frames,
-including 27 codec keyframes. All 117 PostgreSQL rows matched their complete
+Verified on 2026-12-03: six real incomplete sources produced 483 stored frames,
+including 69 codec keyframes. All 483 PostgreSQL rows matched their complete
 receipts, stored file hashes, source versions, producing Ray node, immutable
 CUDA image and pod UID. PyAV reported hardware decoding with software fallback
 disabled. Resizing and JPEG encoding currently run on the CPU. This is useful
 supplemental indexing evidence; it does not count as native inference completion
 or establish temporal joint tracking.
+
+The final recovered source contributed 366 GPU-decoded frames and 42 codec
+keyframes, with its native model work independently accepted and indexed. The
+AVI with a zero-duration video header also completed natively after full
+generated-PTS qualification: 452 decoded frames, 114 native samples across both
+intervals, and 57 final indexed frame files. Its qualified optional-worker
+upgrade changes only the assembly clock reader; models, geometry, binaries,
+stage contracts and the semantic processing contract remain identical.
+`mac-slave/prepare_clock.py` prepares that immutable assembly;
+`mac-slave/select_geometry.py --prepared /private/tmp/video-mac-clock-prepared.json`
+uses the existing positive-reap and scheduler-lock handoff.
+
+The remaining nine original claims belong to paused VM108. QEMU rejected a
+non-reboot resume and explicitly requires reset. The guarded reset implementation
+is committed, but no reset ran: automatic approval review requires explicit
+authorization to discard frozen guest RAM. Logical etcd backups and surviving
+voter checks are separate from passthrough-VM snapshots. Keep the nine claims
+held until recovery produces request-bound result/cleanup proof.
 
 The GPU Operator selects a new eight-slot sharing profile for existing consumers
 and Daft. The original four-slot ConfigMap is retained for rollback.
