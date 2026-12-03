@@ -21,6 +21,7 @@ def main() -> None:
     args = parser.parse_args()
     documents = list(yaml.safe_load_all((DEST / "resources.yaml").read_text()))
     release = next(doc for doc in documents if doc["kind"] == "HelmRelease")
+    assert release['spec']['upgrade'].get('force', False) is False, 'forced_replacement_breaks_existing_job_selectors'
     output = subprocess.check_output([
         "helm", "template", "household-video-daft", str(HERE / "private/helm/quickstart-0.1.0.tgz"),
         "--namespace", "claudecodeui", "--values", str(HERE / "private/kubernetes-values.yaml")], text=True)
@@ -51,8 +52,8 @@ def main() -> None:
     target.write_text(rendered)
     if args.server:
         env = {**os.environ, "KUBECONFIG": str(Path.home() / "kubeconfig")}
-        # Helm force-upgrade replaces this immutable Job. Validate the new
-        # template as a creation, not an impossible in-place Job mutation.
+        # Revision-named Jobs are created only when their bundle changes.
+        # This creation dry-run checks schema, not live Helm upgrade behavior.
         validation = list(yaml.safe_load_all(rendered))
         validation += documents
         for document in validation:

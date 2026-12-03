@@ -24,7 +24,7 @@ spec:
     disableWaitForJobs: true
   upgrade:
     disableWaitForJobs: true
-    force: true
+    force: false
   values:
     fullnameOverride: household-video-daft
     distributed: true
