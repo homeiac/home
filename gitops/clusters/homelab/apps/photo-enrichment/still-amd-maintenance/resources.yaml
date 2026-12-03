@@ -1,7 +1,7 @@
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  name: still-fawn-amd-9553ed717965
+  name: still-fawn-amd-c79689ebc752
   namespace: gpu-operator
 immutable: true
 data:
@@ -21,14 +21,14 @@ data:
     # Match the running kernel first. The image meta-package depends on matching\n\
     # extra modules for future generic kernels, preventing the observed regression.\n\
     packages=(\"linux-modules-extra-$kernel\" linux-image-generic mesa-va-drivers\
-    \ vainfo ffmpeg)\napt-get -s --no-install-recommends install \"${packages[@]}\"\
+    \ vainfo ffmpeg)\napt-get -s --no-remove --no-install-recommends install \"${packages[@]}\"\
     \ > \"$receipt/apt-plan.txt\"\ncat \"$receipt/apt-plan.txt\"\napt-get -o DPkg::Lock::Timeout=120\
-    \ --no-install-recommends install -y \"${packages[@]}\"\nmodinfo amdgpu > \"$receipt/modinfo.txt\"\
-    \nprintf 'amdgpu\\n' > /etc/modules-load.d/amdgpu.conf\nmodprobe amdgpu\ntest\
-    \ \"$(basename \"$(readlink /sys/bus/pci/devices/0000:01:00.0/driver)\")\" = amdgpu\n\
-    test -c /dev/dri/renderD128\nLIBVA_DRIVER_NAME=radeonsi vainfo --display drm --device\
-    \ /dev/dri/renderD128 > \"$receipt/vainfo.txt\" 2>&1\n# Exercise actual VAAPI\
-    \ scaling + H.264 encoding, rather than device presence.\nLIBVA_DRIVER_NAME=radeonsi\
+    \ --no-remove --no-install-recommends install -y \"${packages[@]}\"\nmodinfo amdgpu\
+    \ > \"$receipt/modinfo.txt\"\nprintf 'amdgpu\\n' > /etc/modules-load.d/amdgpu.conf\n\
+    modprobe amdgpu\ntest \"$(basename \"$(readlink /sys/bus/pci/devices/0000:01:00.0/driver)\"\
+    )\" = amdgpu\ntest -c /dev/dri/renderD128\nLIBVA_DRIVER_NAME=radeonsi vainfo --display\
+    \ drm --device /dev/dri/renderD128 > \"$receipt/vainfo.txt\" 2>&1\n# Exercise\
+    \ actual VAAPI scaling + H.264 encoding, rather than device presence.\nLIBVA_DRIVER_NAME=radeonsi\
     \ ffmpeg -hide_banner -nostdin -v error -vaapi_device /dev/dri/renderD128 \\\n\
     \  -f lavfi -i testsrc2=size=640x360:rate=10 -frames:v 10 \\\n  -vf 'format=nv12,hwupload,scale_vaapi=w=320:h=180'\
     \ -c:v h264_vaapi -y \"$receipt/vaapi-test.mp4\"\n# Decode through VAAPI with\
@@ -43,7 +43,7 @@ data:
 apiVersion: batch/v1
 kind: Job
 metadata:
-  name: still-fawn-amd-9553ed717965
+  name: still-fawn-amd-c79689ebc752
   namespace: gpu-operator
 spec:
   backoffLimit: 0
@@ -85,4 +85,4 @@ spec:
           type: Directory
       - name: code
         configMap:
-          name: still-fawn-amd-9553ed717965
+          name: still-fawn-amd-c79689ebc752

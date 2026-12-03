@@ -23,9 +23,9 @@ apt-get -o DPkg::Lock::Timeout=120 update
 # Match the running kernel first. The image meta-package depends on matching
 # extra modules for future generic kernels, preventing the observed regression.
 packages=("linux-modules-extra-$kernel" linux-image-generic mesa-va-drivers vainfo ffmpeg)
-apt-get -s --no-install-recommends install "${packages[@]}" > "$receipt/apt-plan.txt"
+apt-get -s --no-remove --no-install-recommends install "${packages[@]}" > "$receipt/apt-plan.txt"
 cat "$receipt/apt-plan.txt"
-apt-get -o DPkg::Lock::Timeout=120 --no-install-recommends install -y "${packages[@]}"
+apt-get -o DPkg::Lock::Timeout=120 --no-remove --no-install-recommends install -y "${packages[@]}"
 modinfo amdgpu > "$receipt/modinfo.txt"
 printf 'amdgpu\n' > /etc/modules-load.d/amdgpu.conf
 modprobe amdgpu
