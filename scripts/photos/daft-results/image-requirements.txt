@@ -1,0 +1,7 @@
+daft[postgres,audio,video]==0.7.26
+pyarrow==25.0.1
+numpy==2.3.5
+pillow==12.2.0
+paramiko==3.5.1
+cryptography==45.0.7
+av==17.0.1
