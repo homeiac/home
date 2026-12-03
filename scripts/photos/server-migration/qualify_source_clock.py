@@ -25,7 +25,9 @@ with source.open('rb') as stream:pin=hashlib.file_digest(stream,'sha256').hexdig
 if pin!=proof['source_sha256']:raise ValueError('source_changed')
 probe=native['ffprobe']['path'];ffmpeg=str(pathlib.Path(probe).with_name('ffmpeg'))
 def probe_json(arguments):
- return json.loads(subprocess.check_output([probe,'-v','error','-threads','1',*arguments,'-of','json',str(source)],timeout=20))
+ result=subprocess.run([probe,'-v','error','-threads','1',*arguments,'-of','json',str(source)],text=True,capture_output=True,timeout=20)
+ if result.returncode or result.stderr.strip():raise ValueError('decoder_errors_prevent_clock_qualification')
+ return json.loads(result.stdout)
 metadata=probe_json(['-select_streams','v:0','-show_streams'])['streams'][0]
 frames=probe_json(['-fflags','+genpts','-select_streams','v:0','-show_frames','-show_entries','frame=pts,duration,pkt_duration'])['frames']
 tb=Fraction(metadata['time_base']);origin=int(metadata['start_pts']);end=origin
