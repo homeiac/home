@@ -10,6 +10,7 @@ import json
 import os
 from pathlib import Path
 import plistlib
+import re
 import shlex
 import subprocess
 import time
@@ -19,9 +20,14 @@ def digest(value):
     return hashlib.sha256(json.dumps(value, sort_keys=True, allow_nan=False).encode()).hexdigest()
 
 
-def validate_profiles(old, new, geometry):
+def validate_profiles(old, new, geometry, clock_assembly=None):
     expected = json.loads(json.dumps(old))
     expected['code_sha256']['cricket.display_geometry'] = geometry
+    if clock_assembly is not None:
+        if (geometry!=old['code_sha256']['cricket.display_geometry']
+                or not re.fullmatch('[a-f0-9]{64}',clock_assembly)):
+            raise ValueError('clock_only_assembly_delta_required')
+        expected['assembly_sha256']=clock_assembly
     if new != expected:
         raise ValueError('unrelated_execution_profile_change')
 
@@ -62,7 +68,7 @@ def save(path,value):
  tmp.replace(path)
 def binding(cfg):
  return digest({'backends':{name:{'execution_profile':read(pathlib.Path(spec['runtime']['path']))['execution_profile'],'session_sha256':spec['session']['sha256']} for name,spec in cfg['backends'].items()},'processing_contract':cfg['processing_contract'],'policy':cfg['policy']})
-folder=root/'geometry-upgrades'/p['geometry_sha256'];folder.mkdir(parents=True,exist_ok=True)
+folder=root/'geometry-upgrades'/(p.get('clock_assembly_sha256') or p['geometry_sha256']);folder.mkdir(parents=True,exist_ok=True)
 if p['action']=='resume':
  cfg=read(cfgpath);rt=read(pathlib.Path(cfg['backends'][cfg['backend']]['runtime']['path']))
  if rt['execution_profile']!=p['profile'] or read(journal)['binding']!=binding(cfg):raise ValueError('selected_profile_or_binding_changed')
@@ -84,7 +90,7 @@ try:
    if state['binding']!=binding(cfg) or not (folder/'selection-intent.json').exists():raise ValueError('unqualified_existing_selection')
   else:
    if oldrt['execution_profile']!=p['old_profile']:raise ValueError('old_profile_changed')
-   validate_profiles(p['old_profile'],p['profile'],p['geometry_sha256'])
+   validate_profiles(p['old_profile'],p['profile'],p['geometry_sha256'],p.get('clock_assembly_sha256'))
    runtime={**oldrt,'execution_profile':p['profile']};runtimepath=folder/'runtime.json'
    if runtimepath.exists() and read(runtimepath)!=runtime:raise ValueError('immutable_runtime_changed')
    save(runtimepath,runtime);raw=runtimepath.read_bytes();new=copy.deepcopy(cfg)
@@ -115,14 +121,14 @@ def main():
     cfg = json.loads(config_path.read_bytes())
     if hashlib.sha256(config_path.read_bytes()).hexdigest() != receipt['new_config_sha256']:
         raise ValueError('prepared_config_pin')
-    validate_profiles(receipt['old_profile'], cfg['execution_profile'], receipt['geometry_sha256'])
+    validate_profiles(receipt['old_profile'], cfg['execution_profile'], receipt['geometry_sha256'],receipt.get('clock_assembly_sha256'))
     prepared_agent = (destination/'agent.plist').read_bytes()
     current_agent = agent_path.read_bytes()
     if current_agent != prepared_agent and hashlib.sha256(current_agent).hexdigest() != receipt['agent_sha256']:
         raise ValueError('selected_agent_changed')
     # Compile only pure validation helpers into the server-side installer.
     import inspect
-    helpers = 'import hashlib,json\n' + '\n'.join(inspect.getsource(f) for f in (digest, validate_profiles, validate_drained, validate_rpc))
+    helpers = 'import hashlib,json,re\n' + '\n'.join(inspect.getsource(f) for f in (digest, validate_profiles, validate_drained, validate_rpc))
     packet = {**receipt, 'helpers': helpers, 'action': 'select'}
     def remote(action):
         packet['action'] = action

@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 from start_handoff import remote
 
-READ=r'''import json,pathlib,sqlite3,time
+READ=r'''import hashlib,json,pathlib,sqlite3,time
 s=pathlib.Path('/var/lib/household-video/coordinator-v1');runtime=pathlib.Path(json.loads((s/'relocation/source-closed.json').read_bytes())['runtime']);asset='26d2cac8-66af-4ccd-8129-7eb615df5a00'
 with sqlite3.connect((runtime/'queue.sqlite3').as_uri()+'?mode=ro',uri=True) as db:
  db.row_factory=sqlite3.Row
@@ -17,8 +17,10 @@ with sqlite3.connect((runtime/'queue.sqlite3').as_uri()+'?mode=ro',uri=True) as 
           s/'source-recovery-receipts']
  out['ownership_directories']={str(folder):[p.name for p in folder.iterdir()] for folder in folders if folder.is_dir()}
  out['archived_claims']={}
+ out['archived_sha256']={}
  for path in (s/'queue-preflight-archived.sqlite3',s/'relocation/queue.sqlite3'):
   if path.is_file():
+   with path.open('rb') as stream:out['archived_sha256'][str(path)]=hashlib.file_digest(stream,'sha256').hexdigest()
    with sqlite3.connect(path.as_uri()+'?mode=ro',uri=True) as archive:
     archive.row_factory=sqlite3.Row
     if archive.execute("SELECT 1 FROM sqlite_master WHERE name='temporal_claims'").fetchone():
@@ -32,6 +34,22 @@ with sqlite3.connect((runtime/'queue.sqlite3').as_uri()+'?mode=ro',uri=True) as 
     if any(needle in raw for needle in needles):out['remote_matches'].append({'path':str(path),'value':json.loads(raw)})
  out['relocation_proofs']={name:json.loads((s/'relocation'/name).read_bytes()) for name in ('freeze-status.json','source-closed.json','activated.json') if (s/'relocation'/name).is_file()}
  out['migration_keys']=list(json.loads((s/'migration.json').read_bytes()))
+ migration=json.loads((s/'migration.json').read_bytes())
+ out['migration_scope']={k:v for k,v in migration.items() if k not in ('operations','legacy_returns')}
+ canonical=runtime/'evidence'/asset/hashlib.sha256(claim['source_version'].encode()).hexdigest()
+ out['canonical_evidence']={'root':str(canonical),'exists':canonical.exists(),'metadata':[]}
+ if canonical.is_dir():
+  for pattern in ('*.json','chunks/*/*.json','chunks/*/*/*.json'):
+   for path in canonical.glob(pattern):
+    if path.stat().st_size<=8*1024*1024:out['canonical_evidence']['metadata'].append({'path':str(path),'value':json.loads(path.read_bytes())})
+ out['caller_log_matches']={}
+ for path in (runtime/'native-control/consumer.stdout',runtime/'native-control/consumer.stderr',runtime/'native-control/source.stdout',runtime/'native-control/source.stderr'):
+  if path.is_file():
+   matches=[]
+   with path.open('r',errors='replace') as stream:
+    for index,line in enumerate(stream):
+     if asset in line or attempt in line:matches.append({'line':index+1,'text':line.rstrip()})
+   out['caller_log_matches'][str(path)]=matches
  for name in ('native-control','evidence'):
   folder=runtime/name
   out['ownership_directories'][str(folder)]=[p.name for p in folder.iterdir()] if folder.is_dir() else []
