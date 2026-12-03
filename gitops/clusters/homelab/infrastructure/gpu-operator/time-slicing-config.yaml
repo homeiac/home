@@ -15,3 +15,25 @@ data:
         resources:
           - name: nvidia.com/gpu
             replicas: 4
+---
+# Keep the original profile for rollback. Selecting a new ConfigMap name makes
+# the operator apply the update; it does not watch in-place content changes.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: time-slicing-config-household-video
+  namespace: gpu-operator
+data:
+  any: |-
+    version: v1
+    flags:
+      migStrategy: none
+    sharing:
+      timeSlicing:
+        renameByDefault: false
+        failRequestsGreaterThanOne: false
+        resources:
+          - name: nvidia.com/gpu
+            # Existing consumers plus headroom for Daft's GPU operations.
+            # Shared admission slots, not separate GPUs or VRAM reservations.
+            replicas: 8

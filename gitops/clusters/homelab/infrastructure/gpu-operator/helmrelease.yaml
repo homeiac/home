@@ -35,7 +35,7 @@ spec:
     devicePlugin:
       enabled: true
       config:
-        name: time-slicing-config
+        name: time-slicing-config-household-video
         default: any
     # DCGM exporter for metrics
     dcgmExporter:
