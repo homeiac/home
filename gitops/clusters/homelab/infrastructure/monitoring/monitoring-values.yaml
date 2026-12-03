@@ -97,6 +97,9 @@ alertmanager:
             require_tls: true
 
 grafana:
+  # A single SQLite volume must never have overlapping Grafana servers.
+  deploymentStrategy:
+    type: Recreate
   service:
     type: NodePort
     nodePort: 32080
@@ -130,6 +133,9 @@ grafana:
     fromAddress: g_skumar@yahoo.com
     skipVerify: false
   grafana.ini:
+    database:
+      # Local persistent SQLite: allow reads while provisioning writes.
+      wal: true
     unified_alerting:
       enabled: true
     alerting:
