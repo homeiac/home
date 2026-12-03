@@ -896,11 +896,42 @@ def top(panel, row, series, works, template):
         "3":{"text":"Disabled","color":"text"}})
     video_extra.append(dispatch)
     table_y = max(p["gridPos"]["y"] + p["gridPos"]["h"] for p in result[:9])
-    operators = operator_table(panel, works, y=table_y)
+    indexed = native_video_query("index_entries", 'state="indexed"')
+    trends = [
+        chart(series,9122,"Videos remaining over time",
+              [(native_video_states("pending|running|blocked_source"),"Unfinished videos"),
+               (native_video_states("withheld_metadata"),"Withheld videos")],
+              0,table_y,"short","Canonical Piglet video dispositions over time. Running means owned, not executing. Missing samples remain gaps.",HOME+"?viewPanel=9122"),
+        chart(series,9123,"Video index backlog over time",
+              [(native_video_query("index_entries", 'state="'+state+'"'),label)
+               for state,label in (("pending","Pending"),("indexed","Indexed from queue"),("held","Held"))],
+              12,table_y,"short","Piglet index outbox history. Indexed excludes pre-existing baseline partitions; missing samples remain gaps.",HOME+"?viewPanel=9123"),
+        chart(series,9124,"Video indexing progress · entries/min",
+              [("deriv(("+indexed+")[5m:30s]) * 60 and on() ("+indexed+")","Net indexed entries/min · 5m")],
+              0,table_y+8,"short","Five-minute slope of the canonical indexed-entry count. Negative corrections remain visible. This measures net index growth, not new video extraction; gaps are not filled with zero.",HOME+"?viewPanel=9124"),
+        chart(series,9125,"Video completions · videos/min",
+              [("sum("+native_video_query("accepted_outputs_per_second", 'window_seconds="900"', "backend")+") * 60","Accepted videos/min · 15m")],
+              12,table_y+8,"short","Original native acceptance timestamps over 15 minutes. Index replay does not add video completion credit.",HOME+"?viewPanel=9125"),
+    ]
+    for trend in trends:
+        trend['fieldConfig']['defaults']['custom'].update(drawStyle='line',lineWidth=2,fillOpacity=8,showPoints='never')
+        for target in trend['targets']:target.update(instant=False,range=True)
+    phase_scope='{job="proxmox-node-exporter",instance="pumped-piglet"}'
+    phase_current=fresh('max(household_video_index_phase_observed_timestamp_seconds'+phase_scope+')',90)
+    phase_rate='sum by(phase)(rate(household_video_index_phase_seconds_total'+phase_scope+'[5m]))'
+    phase_count='sum(rate(household_video_index_attempts_total'+phase_scope+'[5m]))'
+    phase_chart=chart(series,9126,"Indexing bottleneck · seconds per entry",
+        [(phase_rate+' / scalar('+phase_count+') and on() ('+phase_count+' > 0) and on() ('+phase_current+')','{{phase}}')],
+        0,table_y+16,'s','Exclusive measured Piglet index phases per successfully indexed entry over five minutes. Includes hashing, revision verification, delta append, query and source access. Timers are native; absent observations remain gaps.',HOME+'?viewPanel=9126')
+    phase_chart['gridPos']['w']=24
+    phase_chart['fieldConfig']['defaults']['custom'].update(drawStyle='line',lineWidth=2,showPoints='never')
+    for target in phase_chart['targets']:target.update(instant=False,range=True)
+    trends.append(phase_chart)
+    operators = operator_table(panel, works, y=table_y+24)
     extra = result[9:] + [info, limits, share] + video_extra
     for item in extra:
-        item["gridPos"]["y"] += 6 + operators["gridPos"]["h"]
-    return result[:9] + [operators] + extra
+        item["gridPos"]["y"] += 30 + operators["gridPos"]["h"]
+    return result[:9] + trends + [operators] + extra
 
 
 def prepend(layout, panel, row, series, shift, template):

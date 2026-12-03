@@ -6,8 +6,9 @@ import subprocess
 
 source = Path('/bundle/indexer.py').read_bytes()
 selection = Path('/bundle/selection_patch.py').read_bytes()
+performance = Path('/bundle/performance_patch.py').read_bytes()
 pin = hashlib.sha256(source).hexdigest()
-packet = json.dumps({'source': source.decode(), 'sha256': pin, 'selection': selection.decode(), 'selection_sha256': hashlib.sha256(selection).hexdigest()})
+packet = json.dumps({'source': source.decode(), 'sha256': pin, 'selection': selection.decode(), 'selection_sha256': hashlib.sha256(selection).hexdigest(), 'performance':performance.decode(), 'performance_sha256':hashlib.sha256(performance).hexdigest()})
 remote = r'''import hashlib,json,pathlib,shutil,subprocess,sys
 if not pathlib.Path('/var/lib/household-video/coordinator-v1/RELOCATED_ACTIVE').exists():
  print(json.dumps({'state':'waiting_for_coordinator_handoff','services_changed':False}));sys.exit(0)
@@ -18,6 +19,7 @@ root=pathlib.Path('/var/lib/household-video/coordinator-v1');target=root/'index-
 if target.exists():assert target.read_bytes()==data
 else:target.write_bytes(data);target.chmod(0o600)
 patch=p['selection'].encode();assert hashlib.sha256(patch).hexdigest()==p['selection_sha256']
+performance=p['performance'].encode();assert hashlib.sha256(performance).hexdigest()==p['performance_sha256']
 original=root/'adopter-library';pins=json.loads((original/'files.json').read_bytes());sources={name:original/name for name in pins}
 for name,expected in pins.items():
  if hashlib.sha256((original/name).read_bytes()).hexdigest()!=expected:raise ValueError('original_library_changed:'+name)
@@ -30,13 +32,14 @@ for name,expected in descriptor['files'].items():
   if hashlib.sha256(source.read_bytes()).hexdigest()!=expected:raise ValueError('native_owner_module_changed:'+name)
   relative=name[len(prefix):];sources[relative]=source;pins[relative]=expected
 manifest=json.dumps(pins,sort_keys=True).encode()
-library=root/'index-libraries'/hashlib.sha256(manifest+patch).hexdigest()
+library=root/'index-libraries'/hashlib.sha256(manifest+patch+performance).hexdigest()
 scope={};exec(compile(patch,'selection_patch.py','exec'),scope)
+optimization={};exec(compile(performance,'performance_patch.py','exec'),optimization)
 if not library.exists():
  temp=library.with_name(library.name+'.preparing');temp.mkdir(parents=True)
  for name,source in sources.items():
   destination=temp/name;destination.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(source,destination)
- module=temp/'cricket/acceptance_index.py';module.write_text(scope['patch'](module.read_text()))
+ module=temp/'cricket/acceptance_index.py';module.write_text(optimization['patch'](scope['patch'](module.read_text())))
  pins['cricket/acceptance_index.py']=hashlib.sha256(module.read_bytes()).hexdigest()
  (temp/'files.json').write_text(json.dumps(pins,sort_keys=True));temp.rename(library)
 env='/var/tmp/photo-geometry-20261129-v1/bundle/site'

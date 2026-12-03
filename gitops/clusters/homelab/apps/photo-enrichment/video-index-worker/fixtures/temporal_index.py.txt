@@ -1,0 +1,116 @@
+"""Rebuildable private temporal projection; never canonical identity/event truth.
+
+Indexes retained source/PTS/anonymous track/joint support. Query hits are evidence
+locations for subsequent analysis. Missing poses remain explicit unknowns; this
+index cannot authorize source access or infer batting, contact or delivery outcomes.
+"""
+import argparse
+from contextlib import closing
+import hashlib
+import json
+import math
+import inspect
+from pathlib import Path
+import sqlite3
+
+
+def verified(path):
+    value=json.loads(Path(path).read_text());payload=value['payload']
+    if hashlib.sha256(json.dumps(payload,sort_keys=True).encode()).hexdigest()!=value['sha256']:
+        raise ValueError('evidence_digest')
+    return payload,value['sha256']
+
+
+def motion(previous, row):
+    """Visible wrist displacement relative to torso, not a swing classifier."""
+    if previous is None:return None
+    dt=row['time']-previous['time']
+    if not 0<dt<=.4:return None
+    a,b=previous['landmarks'],row['landmarks']
+    if a is None or b is None:return None
+    required=(11,12,23,24,15,16)
+    if any(len(points)<=24 or any(len(points[i])<5 or any(not isinstance(v,(int,float)) or not math.isfinite(v) for v in points[i][:5]) for i in required) for points in (a,b)):return None
+    if any(min(points[i][3:5])<.6 for points in (a,b) for i in required):return None
+    def normalized(points,j):
+        hip=[(points[23][k]+points[24][k])/2 for k in (0,1)]
+        shoulder=[(points[11][k]+points[12][k])/2 for k in (0,1)]
+        size=math.dist(hip,shoulder)
+        if size<8:return None
+        axis=[(shoulder[k]-hip[k])/size for k in (0,1)]
+        wrist=[(points[j][k]-shoulder[k])/size for k in (0,1)]
+        return [wrist[0]*axis[1]-wrist[1]*axis[0],sum(wrist[k]*axis[k] for k in (0,1))]
+    speeds=[]
+    for joint in (15,16):
+        x,y=normalized(a,joint),normalized(b,joint)
+        if x is None or y is None:return None
+        speeds.append(math.dist(x,y)/dt)
+    return max(speeds)
+
+
+def build(receipt_path, database, *, replace_all=True):
+    receipt=json.loads(receipt_path.read_text())
+    with closing(sqlite3.connect(database)) as db,db:
+        db.executescript('''CREATE TABLE IF NOT EXISTS provenance(asset TEXT PRIMARY KEY, binding_digest TEXT, policy TEXT);
+          CREATE TABLE IF NOT EXISTS partitions(
+          asset TEXT PRIMARY KEY, source_version TEXT, evidence_key TEXT, manifest TEXT,
+          payload_digest TEXT, samples INTEGER, occurrences INTEGER, supported INTEGER, access_state TEXT);
+          CREATE TABLE IF NOT EXISTS observations(
+          asset TEXT, occurrence TEXT, sample TEXT, track TEXT, time REAL, pts INTEGER,
+          time_base TEXT, origin_pts INTEGER, binding TEXT, pose INTEGER, wrist_speed REAL,
+          frame_path TEXT, frame_digest TEXT, landmarks TEXT,
+          PRIMARY KEY(asset,occurrence));
+          CREATE INDEX IF NOT EXISTS temporal_motion ON observations(wrist_speed,asset,time);
+          CREATE INDEX IF NOT EXISTS temporal_track ON observations(asset,track,time);''')
+        # Rebuild from this exact completed-receipt set; old scope cannot linger.
+        if replace_all:
+            db.execute('DELETE FROM observations');db.execute('DELETE FROM partitions');db.execute('DELETE FROM provenance')
+        else:
+            for item in receipt['completed']:
+                for table in ('observations','partitions','provenance'):
+                    db.execute(f'DELETE FROM {table} WHERE asset=?',(item['asset'],))
+        for item in receipt['completed']:
+            payload,digest=verified(item['manifest'])
+            if payload['source_sha256']!=item['source_sha256']:raise ValueError('partition_source_binding')
+            samples={s['id']:s for s in payload['samples']}
+            derived=json.loads(Path(item['actions']).read_text())
+            if derived['evidence_key']!=payload['key']:raise ValueError('binding_lineage')
+            policy={'version':'torso-axis-wrist-v1','code_sha256':hashlib.sha256(inspect.getsource(motion).encode()).hexdigest(),'minimum_visibility_presence':.6,'minimum_torso_pixels':8,'maximum_gap_seconds':.4,'semantic_action':False}
+            db.execute('INSERT INTO provenance VALUES(?,?,?)',(item['asset'],hashlib.sha256(Path(item['actions']).read_bytes()).hexdigest(),json.dumps(policy,sort_keys=True)))
+            bindings={b['occurrence']:b for b in derived['bindings']}
+            if set(bindings)!={o['id'] for o in payload['observations']}:raise ValueError('binding_completeness')
+            previous={};supported=0
+            for raw in sorted(payload['observations'],key=lambda o:(o['time'],o['id'])):
+                bound=bindings[raw['id']];row={**raw,'track_id':bound['track_id']}
+                if bound['state']!='unique_parent':row['landmarks']=None
+                sample=samples[row['sample_id']];frame=Path(item['manifest']).parent/sample['file']
+                if hashlib.sha256(frame.read_bytes()).hexdigest()!=sample['sha256']:raise ValueError('frame_digest')
+                speed=motion(previous.get(row['track_id']),row);previous[row['track_id']]=row
+                has_pose=row['landmarks'] is not None;supported+=has_pose
+                db.execute('INSERT INTO observations VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)',(
+                    item['asset'],row['id'],sample['id'],row['track_id'],row['time'],sample['pts'],
+                    sample['time_base'],sample['origin_pts'],bound['state'],has_pose,speed,str(frame),
+                    sample['sha256'],json.dumps(row['landmarks'])))
+            db.execute('INSERT INTO partitions VALUES(?,?,?,?,?,?,?,?,?)',(
+                item['asset'],payload['source_sha256'],payload['key'],item['manifest'],digest,
+                len(samples),len(payload['observations']),supported,'historical-retained-access; current access required'))
+
+
+def query(database, minimum_speed=0.0):
+    with closing(sqlite3.connect(database.as_uri()+'?mode=ro',uri=True)) as db:
+        hits=[dict(zip(('asset','track','time','pts','time_base','wrist_speed','source_version','sample','evidence_key','manifest','frame_path','frame_digest'),row)) for row in db.execute(
+            'SELECT o.asset,track,time,pts,time_base,wrist_speed,p.source_version,o.sample,p.evidence_key,p.manifest,o.frame_path,o.frame_digest FROM observations o JOIN partitions p ON p.asset=o.asset WHERE wrist_speed>=? ORDER BY wrist_speed DESC', (minimum_speed,))]
+        total=db.execute('SELECT count(*),sum(pose),sum(wrist_speed IS NULL) FROM observations').fetchone()
+        unknown=[{'asset':a,'source_version':v,'unknown_occurrences':n,'reason':'missing_or_unusable_motion' if n else 'no_person_observations_at_profile'} for a,v,n in db.execute('SELECT p.asset,p.source_version,count(o.occurrence) FROM partitions p LEFT JOIN observations o ON p.asset=o.asset WHERE o.wrist_speed IS NULL GROUP BY p.asset,p.source_version')]
+        return {'unknown_partitions':unknown,'hits':hits,'partition_count':db.execute('SELECT count(*) FROM partitions').fetchone()[0],
+                'policy':'torso-axis-wrist-v1; confidence>=0.6; gap<=0.4s','occurrences':total[0],'pose_supported':total[1],'motion_unknown':total[2],
+                'claim':'visible normalized wrist-motion evidence only; not semantic action',
+                'access':'not an authorization provider; current source access required',
+                'unknowns_are_not_negatives':True,'model_calls':0,'video_decodes':0}
+
+
+if __name__=='__main__':
+    p=argparse.ArgumentParser();p.add_argument('--database',type=Path,required=True)
+    p.add_argument('--receipt',type=Path);p.add_argument('--min-speed',type=float,default=0)
+    a=p.parse_args()
+    if a.receipt:build(a.receipt,a.database)
+    print(json.dumps(query(a.database.resolve(),a.min_speed)))

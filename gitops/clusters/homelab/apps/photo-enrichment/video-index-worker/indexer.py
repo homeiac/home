@@ -1,5 +1,6 @@
 """Boot-persistent adapter for the existing native accepted-partition index owner."""
 import argparse
+from collections import defaultdict
 import hashlib
 import importlib.util
 import json
@@ -11,6 +12,43 @@ import sys
 import time
 
 ROOT = Path('/var/lib/household-video/coordinator-v1')
+
+
+class PhaseMetrics:
+    """Exclusive native phase costs; bounded labels, no asset IDs or data."""
+    def __init__(self, path):
+        self.path=path;self.totals=defaultdict(float);self.last=defaultdict(float)
+        self.stack=[];self.count=0;self.completed=0.0
+
+    def write(self):
+        active=self.stack[-1][0] if self.stack else 'idle'
+        lines=[f'household_video_index_phase_observed_timestamp_seconds {time.time()}',
+               f'household_video_index_last_completed_timestamp_seconds {self.completed}',
+               f'household_video_index_attempts_total {self.count}',
+               f'household_video_index_current_phase{{phase="{active}"}} 1']
+        for phase,value in sorted(self.totals.items()):
+            lines.append(f'household_video_index_phase_seconds_total{{phase="{phase}"}} {value}')
+        for phase,value in sorted(self.last.items()):
+            lines.append(f'household_video_index_phase_last_seconds{{phase="{phase}"}} {value}')
+        # Telemetry failure must not stop native acceptance or index publication.
+        try:
+            temp=self.path.with_suffix('.tmp');temp.write_text('\n'.join(lines)+'\n');temp.chmod(0o644);temp.replace(self.path)
+        except OSError:pass
+
+    def wrap(self, name, fn):
+        def call(*args,**kwargs):
+            frame=[name,0.0];self.stack.append(frame);self.write();start=time.perf_counter()
+            try:return fn(*args,**kwargs)
+            finally:
+                elapsed=time.perf_counter()-start;self.stack.pop()
+                self.last[name]+=elapsed-frame[1]
+                if self.stack:self.stack[-1][1]+=elapsed
+                self.write()
+        return call
+
+    def complete(self):
+        for name,value in self.last.items():self.totals[name]+=value
+        self.count+=1;self.completed=time.time();self.write()
 
 
 def initial_projection_guard(runtime, migration):
@@ -55,6 +93,15 @@ def main():
     args = parser.parse_args()
     owner, index = load_owner()
     runtime = owner.context['queue'].path.parent
+    if not args.check:
+        timing=PhaseMetrics(Path('/var/lib/prometheus/node-exporter/household_video_index_phases.prom'))
+        for name in ('validate_descriptor','verify_revision','append_delta','seal','expose'):
+            setattr(index,name,timing.wrap(name,getattr(index,name)))
+        for name in ('digest','checked_file'):
+            setattr(index,name,timing.wrap('hash',getattr(index,name)))
+        apply=timing.wrap('selection_commit_other',index.apply_one)
+        version=timing.wrap('source_access',owner.context['current_version'])
+        query=timing.wrap('query',index.query)
     stopped = False
     def stop(*_):
         nonlocal stopped
@@ -101,7 +148,9 @@ def main():
             while not stopped:
                 try:
                     check()
-                    result = index.apply_one(runtime, owner.context['current_version'], check=check)
+                    timing.last.clear()
+                    result = apply(runtime, version, querier=query, check=check)
+                    if result:timing.complete()
                     report('indexed' if result else 'idle', result=result)
                     if result is None:
                         time.sleep(5)
