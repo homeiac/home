@@ -1,0 +1,161 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-dashboard-household-video-daft
+  namespace: monitoring
+  labels:
+    grafana_dashboard: '1'
+  annotations:
+    grafana_folder: Homelab
+data:
+  household-video-daft.json: "{\n  \"uid\": \"household-video-daft\",\n  \"title\"\
+    : \"Daft \\u00b7 household video telemetry\",\n  \"schemaVersion\": 39,\n  \"\
+    version\": 1,\n  \"tags\": [\n    \"daft\",\n    \"otel\",\n    \"household-video\"\
+    \n  ],\n  \"timezone\": \"browser\",\n  \"refresh\": \"30s\",\n  \"time\": {\n\
+    \    \"from\": \"now-6h\",\n    \"to\": \"now\"\n  },\n  \"panels\": [\n    {\n\
+    \      \"id\": 1,\n      \"title\": \"Scope and interpretation\",\n      \"type\"\
+    : \"text\",\n      \"gridPos\": {\n        \"x\": 0,\n        \"y\": 0,\n    \
+    \    \"w\": 24,\n        \"h\": 4\n      },\n      \"options\": {\n        \"\
+    mode\": \"markdown\",\n        \"content\": \"Daft processing of retained household\
+    \ video frames. **Evaluation telemetry, not canonical video completion.** Rows\
+    \ and tasks are stage operations; they can include retries and repeated measurements.\
+    \ Existing body observations are reused. Canonical backlog, acceptance and indexing\
+    \ are on the [household video pipeline](/d/household-video-flow).\\n\\nThe driver\
+    \ and workers run on servers/Kubernetes. Missing metrics remain unknown. Historical\
+    \ counters cover the selected time range; GPU slots are logical admission slots,\
+    \ not reserved VRAM or compute fractions. Body/hand detections do not by themselves\
+    \ establish persistent joint tracks.\"\n      }\n    },\n    {\n      \"id\":\
+    \ 2,\n      \"title\": \"Queries observed\",\n      \"type\": \"stat\",\n    \
+    \  \"datasource\": {\n        \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\
+    \n      },\n      \"gridPos\": {\n        \"x\": 0,\n        \"y\": 4,\n     \
+    \   \"w\": 4,\n        \"h\": 4\n      },\n      \"description\": \"Distinct query\
+    \ IDs with output telemetry in the selected range; not videos.\",\n      \"targets\"\
+    : [\n        {\n          \"refId\": \"A\",\n          \"expr\": \"count(count\
+    \ by (otel_scope_query_id) (max_over_time(daft_rows_out_total{service_name=\\\"\
+    household-video-daft\\\",otel_scope_name=\\\"daft.execution.distributed\\\"}[$__range])))\"\
+    ,\n          \"instant\": true,\n          \"range\": false,\n          \"legendFormat\"\
+    : \"{{otel_scope_query_id}} \\u00b7 {{node_type}} \\u00b7 {{node_id}}\"\n    \
+    \    }\n      ],\n      \"fieldConfig\": {\n        \"defaults\": {\n        \
+    \  \"unit\": \"short\",\n          \"noValue\": \"No observation\"\n        },\n\
+    \        \"overrides\": []\n      },\n      \"options\": {\n        \"reduceOptions\"\
+    : {\n          \"calcs\": [\n            \"lastNotNull\"\n          ],\n     \
+    \     \"values\": false\n        },\n        \"legend\": {\n          \"displayMode\"\
+    : \"list\",\n          \"placement\": \"bottom\"\n        }\n      }\n    },\n\
+    \    {\n      \"id\": 3,\n      \"title\": \"Active tasks now\",\n      \"type\"\
+    : \"stat\",\n      \"datasource\": {\n        \"type\": \"prometheus\",\n    \
+    \    \"uid\": \"prometheus\"\n      },\n      \"gridPos\": {\n        \"x\": 4,\n\
+    \        \"y\": 4,\n        \"w\": 4,\n        \"h\": 4\n      },\n      \"description\"\
+    : \"Instant distributed task gauge. Missing observations are not interpreted as\
+    \ zero.\",\n      \"targets\": [\n        {\n          \"refId\": \"A\",\n   \
+    \       \"expr\": \"sum(daft_task_active{service_name=\\\"household-video-daft\\\
+    \",otel_scope_name=\\\"daft.execution.distributed\\\"})\",\n          \"instant\"\
+    : true,\n          \"range\": false,\n          \"legendFormat\": \"{{otel_scope_query_id}}\
+    \ \\u00b7 {{node_type}} \\u00b7 {{node_id}}\"\n        }\n      ],\n      \"fieldConfig\"\
+    : {\n        \"defaults\": {\n          \"unit\": \"short\",\n          \"noValue\"\
+    : \"No observation\"\n        },\n        \"overrides\": []\n      },\n      \"\
+    options\": {\n        \"reduceOptions\": {\n          \"calcs\": [\n         \
+    \   \"lastNotNull\"\n          ],\n          \"values\": false\n        },\n \
+    \       \"legend\": {\n          \"displayMode\": \"list\",\n          \"placement\"\
+    : \"bottom\"\n        }\n      }\n    },\n    {\n      \"id\": 4,\n      \"title\"\
+    : \"Recorded task completions\",\n      \"type\": \"stat\",\n      \"datasource\"\
+    : {\n        \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\n    \
+    \  },\n      \"gridPos\": {\n        \"x\": 8,\n        \"y\": 4,\n        \"\
+    w\": 4,\n        \"h\": 4\n      },\n      \"description\": \"Per-stage counter\
+    \ maxima in range, including evaluation and retries; not unique accepted outputs.\"\
+    ,\n      \"targets\": [\n        {\n          \"refId\": \"A\",\n          \"\
+    expr\": \"sum(max_over_time(daft_task_completed_total{service_name=\\\"household-video-daft\\\
+    \",otel_scope_name=\\\"daft.execution.distributed\\\"}[$__range]))\",\n      \
+    \    \"instant\": true,\n          \"range\": false,\n          \"legendFormat\"\
+    : \"{{otel_scope_query_id}} \\u00b7 {{node_type}} \\u00b7 {{node_id}}\"\n    \
+    \    }\n      ],\n      \"fieldConfig\": {\n        \"defaults\": {\n        \
+    \  \"unit\": \"short\",\n          \"noValue\": \"No observation\"\n        },\n\
+    \        \"overrides\": []\n      },\n      \"options\": {\n        \"reduceOptions\"\
+    : {\n          \"calcs\": [\n            \"lastNotNull\"\n          ],\n     \
+    \     \"values\": false\n        },\n        \"legend\": {\n          \"displayMode\"\
+    : \"list\",\n          \"placement\": \"bottom\"\n        }\n      }\n    },\n\
+    \    {\n      \"id\": 5,\n      \"title\": \"Recorded output rows\",\n      \"\
+    type\": \"stat\",\n      \"datasource\": {\n        \"type\": \"prometheus\",\n\
+    \        \"uid\": \"prometheus\"\n      },\n      \"gridPos\": {\n        \"x\"\
+    : 12,\n        \"y\": 4,\n        \"w\": 4,\n        \"h\": 4\n      },\n    \
+    \  \"description\": \"Rows emitted by all distributed stages; a row can pass through\
+    \ multiple stages.\",\n      \"targets\": [\n        {\n          \"refId\": \"\
+    A\",\n          \"expr\": \"sum(max_over_time(daft_rows_out_total{service_name=\\\
+    \"household-video-daft\\\",otel_scope_name=\\\"daft.execution.distributed\\\"\
+    }[$__range]))\",\n          \"instant\": true,\n          \"range\": false,\n\
+    \          \"legendFormat\": \"{{otel_scope_query_id}} \\u00b7 {{node_type}} \\\
+    u00b7 {{node_id}}\"\n        }\n      ],\n      \"fieldConfig\": {\n        \"\
+    defaults\": {\n          \"unit\": \"short\",\n          \"noValue\": \"No observation\"\
+    \n        },\n        \"overrides\": []\n      },\n      \"options\": {\n    \
+    \    \"reduceOptions\": {\n          \"calcs\": [\n            \"lastNotNull\"\
+    \n          ],\n          \"values\": false\n        },\n        \"legend\": {\n\
+    \          \"displayMode\": \"list\",\n          \"placement\": \"bottom\"\n \
+    \       }\n      }\n    },\n    {\n      \"id\": 6,\n      \"title\": \"Latest\
+    \ telemetry scrape age\",\n      \"type\": \"stat\",\n      \"datasource\": {\n\
+    \        \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\n      },\n\
+    \      \"gridPos\": {\n        \"x\": 16,\n        \"y\": 4,\n        \"w\": 4,\n\
+    \        \"h\": 4\n      },\n      \"description\": \"Age of the latest observed\
+    \ Prometheus sample. This is telemetry freshness, not a job heartbeat.\",\n  \
+    \    \"targets\": [\n        {\n          \"refId\": \"A\",\n          \"expr\"\
+    : \"time() - max(max_over_time(timestamp(daft_rows_out_total{service_name=\\\"\
+    household-video-daft\\\",otel_scope_name=\\\"daft.execution.distributed\\\"})[$__range:30s]))\"\
+    ,\n          \"instant\": true,\n          \"range\": false,\n          \"legendFormat\"\
+    : \"{{otel_scope_query_id}} \\u00b7 {{node_type}} \\u00b7 {{node_id}}\"\n    \
+    \    }\n      ],\n      \"fieldConfig\": {\n        \"defaults\": {\n        \
+    \  \"unit\": \"s\",\n          \"noValue\": \"No observation\"\n        },\n \
+    \       \"overrides\": []\n      },\n      \"options\": {\n        \"reduceOptions\"\
+    : {\n          \"calcs\": [\n            \"lastNotNull\"\n          ],\n     \
+    \     \"values\": false\n        },\n        \"legend\": {\n          \"displayMode\"\
+    : \"list\",\n          \"placement\": \"bottom\"\n        }\n      }\n    },\n\
+    \    {\n      \"id\": 7,\n      \"title\": \"Piglet GPU admission slots\",\n \
+    \     \"type\": \"stat\",\n      \"datasource\": {\n        \"type\": \"prometheus\"\
+    ,\n        \"uid\": \"prometheus\"\n      },\n      \"gridPos\": {\n        \"\
+    x\": 20,\n        \"y\": 4,\n        \"w\": 4,\n        \"h\": 4\n      },\n \
+    \     \"description\": \"Advertised NVIDIA time-slicing slots; these do not partition\
+    \ VRAM or guarantee compute shares.\",\n      \"targets\": [\n        {\n    \
+    \      \"refId\": \"A\",\n          \"expr\": \"max(kube_node_status_allocatable{node=\\\
+    \"k3s-vm-pumped-piglet-gpu\\\",resource=\\\"nvidia_com_gpu\\\"})\",\n        \
+    \  \"instant\": true,\n          \"range\": false,\n          \"legendFormat\"\
+    : \"{{otel_scope_query_id}} \\u00b7 {{node_type}} \\u00b7 {{node_id}}\"\n    \
+    \    }\n      ],\n      \"fieldConfig\": {\n        \"defaults\": {\n        \
+    \  \"unit\": \"short\",\n          \"noValue\": \"No observation\"\n        },\n\
+    \        \"overrides\": []\n      },\n      \"options\": {\n        \"reduceOptions\"\
+    : {\n          \"calcs\": [\n            \"lastNotNull\"\n          ],\n     \
+    \     \"values\": false\n        },\n        \"legend\": {\n          \"displayMode\"\
+    : \"list\",\n          \"placement\": \"bottom\"\n        }\n      }\n    },\n\
+    \    {\n      \"id\": 8,\n      \"title\": \"Output rows by query and stage\"\
+    ,\n      \"type\": \"timeseries\",\n      \"datasource\": {\n        \"type\"\
+    : \"prometheus\",\n        \"uid\": \"prometheus\"\n      },\n      \"gridPos\"\
+    : {\n        \"x\": 0,\n        \"y\": 8,\n        \"w\": 12,\n        \"h\":\
+    \ 8\n      },\n      \"description\": \"Distributed execution scope only. Stage\
+    \ counts are separate from unique frames and canonical publications.\",\n    \
+    \  \"targets\": [\n        {\n          \"refId\": \"A\",\n          \"expr\"\
+    : \"daft_rows_out_total{service_name=\\\"household-video-daft\\\",otel_scope_name=\\\
+    \"daft.execution.distributed\\\"}\",\n          \"instant\": false,\n        \
+    \  \"range\": true,\n          \"legendFormat\": \"{{otel_scope_query_id}} \\\
+    u00b7 {{node_type}} \\u00b7 {{node_id}}\"\n        }\n      ],\n      \"fieldConfig\"\
+    : {\n        \"defaults\": {\n          \"unit\": \"short\",\n          \"noValue\"\
+    : \"No observation\"\n        },\n        \"overrides\": []\n      },\n      \"\
+    options\": {\n        \"reduceOptions\": {\n          \"calcs\": [\n         \
+    \   \"lastNotNull\"\n          ],\n          \"values\": false\n        },\n \
+    \       \"legend\": {\n          \"displayMode\": \"list\",\n          \"placement\"\
+    : \"bottom\"\n        }\n      }\n    },\n    {\n      \"id\": 9,\n      \"title\"\
+    : \"Execution time by query and stage\",\n      \"type\": \"timeseries\",\n  \
+    \    \"datasource\": {\n        \"type\": \"prometheus\",\n        \"uid\": \"\
+    prometheus\"\n      },\n      \"gridPos\": {\n        \"x\": 12,\n        \"y\"\
+    : 8,\n        \"w\": 12,\n        \"h\": 8\n      },\n      \"description\": \"\
+    Accumulated stage duration, not wall-clock duration or an end-to-end speedup claim.\"\
+    ,\n      \"targets\": [\n        {\n          \"refId\": \"A\",\n          \"\
+    expr\": \"daft_duration_microseconds_total{service_name=\\\"household-video-daft\\\
+    \",otel_scope_name=\\\"daft.execution.distributed\\\"} / 1000000\",\n        \
+    \  \"instant\": false,\n          \"range\": true,\n          \"legendFormat\"\
+    : \"{{otel_scope_query_id}} \\u00b7 {{node_type}} \\u00b7 {{node_id}}\"\n    \
+    \    }\n      ],\n      \"fieldConfig\": {\n        \"defaults\": {\n        \
+    \  \"unit\": \"s\",\n          \"noValue\": \"No observation\"\n        },\n \
+    \       \"overrides\": []\n      },\n      \"options\": {\n        \"reduceOptions\"\
+    : {\n          \"calcs\": [\n            \"lastNotNull\"\n          ],\n     \
+    \     \"values\": false\n        },\n        \"legend\": {\n          \"displayMode\"\
+    : \"list\",\n          \"placement\": \"bottom\"\n        }\n      }\n    }\n\
+    \  ],\n  \"links\": [\n    {\n      \"title\": \"Canonical video pipeline\",\n\
+    \      \"type\": \"link\",\n      \"url\": \"/d/household-video-flow\"\n    },\n\
+    \    {\n      \"title\": \"Workload overview\",\n      \"type\": \"link\",\n \
+    \     \"url\": \"/d/knowledge-index\"\n    }\n  ]\n}"

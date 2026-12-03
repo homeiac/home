@@ -5,13 +5,14 @@ import os
 from pathlib import Path
 import subprocess
 import time
+from check_api import kubectl_command
 
 
 def main() -> None:
     """Retain compact live observations; pod presence alone is not completion."""
     env = {**os.environ, "KUBECONFIG": str(Path.home() / "kubeconfig")}
     def call(argv: list[str]) -> dict:
-        result = subprocess.run(["kubectl", "--request-timeout=20s", *argv], env=env,
+        result = subprocess.run(kubectl_command()+["--request-timeout=20s", *argv], env=env,
                                 capture_output=True, text=True, timeout=30)
         return {"exit": result.returncode, "stdout": result.stdout, "stderr": result.stderr}
     queries = {
@@ -56,6 +57,8 @@ def main() -> None:
                 for container in pod["status"].get("containerStatuses", [])]} for pod in result["pods"]["data"]["items"]]
     if "data" in result["release"]:
         result["release"]["data"] = result["release"]["data"].get("status", {})
+    if 'data' in result['events']:result['events']['data']=result['events']['data'][-5:]
+    if 'data' in result['gpu_allocations']:result['gpu_allocations']['data']=[p for p in result['gpu_allocations']['data'] if p['phase']=='Running']
     print(json.dumps(result))
 
 
