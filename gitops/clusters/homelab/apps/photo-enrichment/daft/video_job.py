@@ -12,7 +12,7 @@ import paramiko
 import ray
 
 from gpu_video import GpuVideoFrames
-from pg_results import native_frames, prepare, publish
+from pg_results import configure_from_server, native_frames, prepare, publish
 
 
 def main():
@@ -23,12 +23,13 @@ def main():
         'working_dir':'/bundle',
         'env_vars':{k:v for k,v in os.environ.items() if (k.startswith('OTEL_') and k!='OTEL_RESOURCE_ATTRIBUTES') or k=='DO_NOT_TRACK'}})
     daft.set_runner_ray();decoder=GpuVideoFrames()
-    prepare()
     while True:
         client=paramiko.SSHClient();client.load_host_keys('/hostkeys/known_hosts')
         client.connect('pumped-piglet.maas',username='root',key_filename='/credentials/id_ed25519',
                        allow_agent=False,look_for_keys=False,timeout=20,banner_timeout=20,auth_timeout=20)
         with client,client.open_sftp() as sftp:
+            configure_from_server(sftp)
+            prepare()
             code=Path('/bundle/video_inputs.py').read_bytes()
             remote='/var/lib/household-video-daft/video-inputs-'+pins['video_inputs.py']+'.py'
             try:

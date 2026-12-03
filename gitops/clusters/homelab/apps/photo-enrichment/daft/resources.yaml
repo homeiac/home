@@ -92,10 +92,10 @@ spec:
       - target:
           kind: Job
           name: household-video-daft-job
-        patch: "- op: replace\n  path: /metadata/name\n  value: household-video-daft-job-87e8535993c7\n\
+        patch: "- op: replace\n  path: /metadata/name\n  value: household-video-daft-job-20556534827b\n\
           - op: add\n  path: /spec/template/spec/imagePullSecrets\n  value:\n  - name:\
           \ ghcr-credentials\n- op: add\n  path: /spec/template/spec/volumes/-\n \
-          \ value:\n    name: bundle\n    configMap:\n      name: household-video-daft-87e8535993c7\n\
+          \ value:\n    name: bundle\n    configMap:\n      name: household-video-daft-20556534827b\n\
           - op: add\n  path: /spec/template/spec/volumes/-\n  value:\n    name: credentials\n\
           \    secret:\n      secretName: proxmox-ssh-key\n      defaultMode: 292\n\
           - op: add\n  path: /spec/template/spec/volumes/-\n  value:\n    name: hostkeys\n\
@@ -283,11 +283,6 @@ spec:
           value: photo_enrichment
         - name: PGUSER
           value: postgres
-        - name: PGPASSWORD
-          valueFrom:
-            secretKeyRef:
-              name: postgres-credentials
-              key: postgres-password
         - name: RAY_ADDRESS
           value: ray://household-video-daft-head.claudecodeui.svc.cluster.local:10001
         resources:
@@ -309,7 +304,7 @@ spec:
       volumes:
       - name: bundle
         configMap:
-          name: household-video-daft-87e8535993c7
+          name: household-video-daft-20556534827b
       - name: credentials
         secret:
           secretName: proxmox-ssh-key
