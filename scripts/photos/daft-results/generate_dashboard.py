@@ -49,10 +49,19 @@ def main():
     panels.append(panel(10,'Completed videos by backend',[(native_video_query('accepted_outputs',by='backend'),'{{backend}}')],0,14,
         kind='bargauge',description='Verified accepted outputs attributed to their producing backend. Historical unknown attribution stays explicit. Reused outputs are included in Complete, not credited as fresh backend work.'))
     selector='service_name="household-video-daft",otel_scope_name="daft.execution.distributed"'
-    tasks='sum by (workload_backend,node_id) (rate(daft_task_completed_total{'+selector+'}[5m])) * 60'
-    panels.append(panel(11,'Daft work distribution · tasks/min',[(tasks,'{{workload_backend}} · {{node_id}}')],12,14,
-        description='Actual distributed Daft OTel task completions by backend and executor. Includes stage operations and retries, not unique video completions.'))
-    dashboard={'uid':'household-video-daft','title':'Video processing · progress','schemaVersion':39,'version':2,
+    tasks='sum by (workload_backend,node_id) (daft_task_completed_total{'+selector+'})'
+    panels.append(panel(11,'Daft OTel · reported tasks',[(tasks,'{{workload_backend}} · plan {{node_id}}')],12,14,
+        description='Per-query completed-task counters currently retained by the collector, grouped by reporter backend and plan node. New queries start new series, so a rate would miss initial completions. Series can expire; this is activity evidence, not unique videos or physical executor identity.'))
+    fresh='((max(household_video_daft_observed_timestamp_seconds) > time() - 300) and (max(household_video_daft_observed_timestamp_seconds) <= time() + 5))'
+    for identifier,title,metric,x in ((12,'Daft videos with frames','verified_assets',0),
+        (13,'Daft retained frames','verified_frames',4),(14,'Daft codec keyframes','codec_keyframes',8)):
+        expression='sum(household_video_daft_'+metric+') and on() '+fresh
+        panels.append(panel(identifier,title,[(expression,title)],x,22,4,4,'stat',
+            description='Committed supplemental PostgreSQL evidence with durable frame custody. Separate from native inference completion; source versions and retries are explicit.'))
+    frames='sum by (backend,executor) (household_video_daft_verified_frames) and on() '+fresh
+    panels.append(panel(15,'Daft retained frames by producer',[(frames,'{{backend}} · {{executor}}')],12,22,
+        kind='bargauge',description='Real PostgreSQL frame rows attributed to the GPU producer recorded in their validated receipts. Includes retained frame versions, not native completed videos.'))
+    dashboard={'uid':'household-video-daft','title':'Video processing · progress','schemaVersion':39,'version':3,
         'tags':['daft','otel','household-video'],'timezone':'browser','refresh':'30s',
         'time':{'from':'now-24h','to':'now'},'panels':panels,
         'links':[{'title':'Pipeline details','type':'link','url':'/d/household-video-flow'},

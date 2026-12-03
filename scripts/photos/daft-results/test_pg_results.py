@@ -9,6 +9,7 @@ from unittest.mock import patch
 
 import psycopg
 from pg_results import connection, native_frames, prepare, publish
+from progress_metrics import snapshot
 
 PG=Path(os.environ.get('POSTGRES_BIN','/opt/homebrew/opt/postgresql@16/bin'))
 
@@ -46,7 +47,7 @@ class PostgresFrames(unittest.TestCase):
         with psycopg.connect(connection()) as db:
             self.assertEqual(db.execute('SELECT count(*) FROM household_video_daft.frames').fetchone()[0],1)
             db.execute('CREATE SCHEMA household_video_index')
-            db.execute("CREATE VIEW household_video_index.partitions AS SELECT 'test-asset'::text asset, 'version-1'::text source_version")
+            db.execute("CREATE VIEW household_video_index.partitions AS SELECT 'test-asset'::text asset, '"+'a'*64+"'::text source_version")
             db.execute("CREATE VIEW household_video_index.frames AS SELECT 'test-asset'::text asset,'sample'::text sample,20::bigint pts,'1/600'::text time_base,'/accepted/20.jpg'::text frame_path,'accepted-digest'::text frame_digest")
             db.execute('CREATE VIEW household_video_index.observations AS SELECT 1 AS observation')
             db.execute('CREATE TABLE household_video_index.private_data (value text)')
@@ -55,10 +56,16 @@ class PostgresFrames(unittest.TestCase):
             env={**os.environ,'PATH':str(PG)+':'+os.environ['PATH'],'DAFT_PASSWORD':supplied},stdout=subprocess.DEVNULL)
         os.environ.update(PGUSER='household_video_daft',PGPASSWORD=supplied)
         prepare()
-        self.assertEqual(native_frames('test-asset','version-1')[0]['frame_digest'],'accepted-digest')
-        self.assertEqual(native_frames('test-asset','other-version'),[])
+        self.assertEqual(native_frames('test-asset','a'*64)[0]['frame_digest'],'accepted-digest')
+        self.assertEqual(native_frames('test-asset','b'*64),[])
+        with self.assertRaisesRegex(ValueError,'native_source_digest_required'):native_frames('test-asset','queue-fingerprint')
         receipt['frames'][0]['sha256']='frame-digest'
         self.assertEqual(publish(receipt,{'sha256':'role-receipt','committed':'/test-custody/receipt.json'})['verified_frames'],1)
+        self.assertEqual(snapshot(),{'producers':[('cuda-nvdec','test-fixture',2,1,2)],'assets':1})
+        publish({**receipt,'executor':'second-worker'},{'sha256':'second-producer','committed':'/test-custody/receipt.json'})
+        counts=snapshot()
+        self.assertEqual(counts['assets'],1)  # The same source on two workers remains one video.
+        self.assertEqual(sorted(counts['producers']),[('cuda-nvdec','second-worker',1,1,1),('cuda-nvdec','test-fixture',2,1,2)])
         with psycopg.connect(connection()) as db:
             with self.assertRaises(psycopg.errors.InsufficientPrivilege):
                 db.execute('SELECT * FROM household_video_index.private_data')

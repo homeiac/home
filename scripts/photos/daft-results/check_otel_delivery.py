@@ -35,7 +35,7 @@ if __name__=='__main__':
    name=max(live,key=lambda p:p['metadata']['creationTimestamp'])['metadata']['name']
    result['driver_transport']=read(['-n','claudecodeui','exec',name,'--','python','-c',READ])
  metrics=read(['get','--raw','/api/v1/namespaces/monitoring/services/http:photo-otel:8889/proxy/metrics'])
- result['daft_metrics']={'exit':metrics['exit'],'lines':[s for s in metrics['stdout'].splitlines() if s.startswith('daft_')],
+ result['daft_metrics']={'exit':metrics['exit'],'lines':[s for s in metrics['stdout'].splitlines() if s.startswith(('daft_','household_video_daft_'))],
   'stderr':metrics['stderr']}
  (Path(__file__).parent/'private/otel-delivery.json').write_text(json.dumps(result,indent=2))
  print(json.dumps(result))

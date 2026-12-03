@@ -26,7 +26,7 @@ def main() -> None:
     source=root/'scripts/knowledge-index/read-workload-dashboard.py'
     spec=importlib.util.spec_from_file_location('dashboard_reader',source)
     reader=importlib.util.module_from_spec(spec);spec.loader.exec_module(reader)
-    p=subprocess.run(kubectl_command()+['--request-timeout=15s','-n','monitoring','exec','-i','deployment/kube-prometheus-stack-grafana','-c','grafana-sc-dashboard','--','python','-c',reader.READ],env=env,input=json.dumps(['household-video-daft',list(range(2,12)),{'__range':'24h','__range_s':'86400'},time.time()]),capture_output=True,text=True,timeout=50)
+    p=subprocess.run(kubectl_command()+['--request-timeout=15s','-n','monitoring','exec','-i','deployment/kube-prometheus-stack-grafana','-c','grafana-sc-dashboard','--','python','-c',reader.READ],env=env,input=json.dumps(['household-video-daft',list(range(2,16)),{'__range':'24h','__range_s':'86400'},time.time()]),capture_output=True,text=True,timeout=50)
     if p.returncode:raise SystemExit(p.stderr)
     data=json.loads(p.stdout)
     (Path(__file__).parent/'private/dashboard-served.json').write_text(json.dumps(data,indent=2))

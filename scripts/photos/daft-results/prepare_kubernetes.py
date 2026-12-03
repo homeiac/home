@@ -19,7 +19,7 @@ def main() -> None:
     for accelerator in ('cpu','cuda'):
         if not re.fullmatch(r'ghcr\.io/homeiac/household-video-daft-'+accelerator+r'@sha256:[0-9a-f]{64}',images[accelerator]):
             raise ValueError('immutable_worker_image_required')
-    files = ["video_job.py", "kubernetes_bootstrap.sh", "gpu_video.py", "display_geometry.py", "video_inputs.py", "pg_results.py"]
+    files = ["video_job.py", "kubernetes_bootstrap.sh", "gpu_video.py", "display_geometry.py", "video_inputs.py", "pg_results.py", "progress_metrics.py"]
     pin = hashlib.sha256(b"".join((HERE / name).read_bytes() for name in files)).hexdigest()[:12]
     bundle = "household-video-daft-" + pin
     for name in files:
