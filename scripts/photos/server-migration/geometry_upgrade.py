@@ -39,6 +39,24 @@ def selected_parent(parent,asset):
     """A first-video qualification releases only that exact source enrollment."""
     return asset is None or parent.get('enrollment',{}).get('parent_claim',{}).get('asset')==asset
 
+def recovery_candidates(state,backend,asset,old_profile):
+    """Find outstanding exact-profile claims, including after prior selection."""
+    return [(parent,child) for parent in state['parents'] if selected_parent(parent,asset)
+            for child in parent['children'] if child['backend']==backend
+            and child['state'] not in ('released','no_interval','retained_native')
+            and not child.get('accepted') and child.get('request',{}).get('execution_profile')==old_profile]
+
+def rebase_backend(current,old,new,backend):
+    """Preserve other backends' later selections when retrying this upgrade."""
+    if current['backends'][backend] not in (old['backends'][backend],new['backends'][backend]):
+        raise ValueError('backend_selection_changed')
+    if {k:v for k,v in current.items() if k!='backends'}!={k:v for k,v in old.items() if k!='backends'}:
+        raise ValueError('policy_or_owner_changed')
+    before=json.loads(json.dumps(current));after=json.loads(json.dumps(current))
+    before['backends'][backend]=old['backends'][backend]
+    after['backends'][backend]=new['backends'][backend]
+    return before,after
+
 def warm_metadata(owner,parent,request,retry_seconds,sleep=time.sleep):
     """Wait for native fresh metadata before interrupting the controller."""
     while True:
@@ -58,6 +76,7 @@ def main(release,asset=None):
     effective=release/'effective-configs.json'
     if effective.exists():
         saved=json.loads(effective.read_bytes());old,new=saved['old'],saved['new']
+        old,new=rebase_backend(current,old,new,backend)
     else:
         # Other backend upgrades can finish after this candidate was prepared.
         # Preserve their selections; require this backend and all policy unchanged.
@@ -65,8 +84,13 @@ def main(release,asset=None):
         if {k:v for k,v in current.items() if k!='backends'}!={k:v for k,v in old.items() if k!='backends'}:raise ValueError('policy_or_owner_changed')
         prepared=new['backends'][backend];old=current;new=json.loads(json.dumps(current));new['backends'][backend]=prepared
     if backend in current.get('disabled_backends',[]):raise ValueError('backend_disabled')
-    if current==new and (release/'selected.json').exists():return
     if current not in (old,new):raise ValueError('selected_configuration_changed')
+    old_profile=json.loads(Path(old['backends'][backend]['runtime']['path']).read_bytes())['execution_profile']
+    snapshot=json.loads((Path(current['root'])/'schedule/scheduler.json').read_bytes())
+    candidates=recovery_candidates(snapshot,backend,asset,old_profile)
+    if current==new and not candidates:
+        print(json.dumps({'state':'already_selected_no_failed_profile_claims','backend':backend,'asset':asset}),flush=True)
+        return
     sys.path.insert(0,current['dispatch_release']['path'])
     from photo_geometry.chunk_guard import save
     from photo_geometry import chunk_native_provider as native,chunk_reconcile
@@ -87,9 +111,8 @@ def main(release,asset=None):
     if 'KillMode=process' not in props or 'TimeoutStopUSec=infinity' not in props:raise ValueError('controller_stop_contract')
     warm_owner=None
     if asset is not None:
-        snapshot=json.loads((Path(current['root'])/'schedule/scheduler.json').read_bytes())
-        parent=next(p for p in snapshot['parents'] if selected_parent(p,asset))
-        request=next(c['request'] for c in parent['children'] if c['backend']==backend and c['state'] not in ('released','no_interval','retained_native') and not c.get('accepted'))
+        if not candidates:raise ValueError('no_matching_old_profile_claim')
+        parent,child=candidates[0];request=child['request']
         warm_owner=native.Owner(current['owner'])
         try:warm_metadata(warm_owner,parent,request,current['policy']['retry_seconds'])
         except BaseException:
@@ -120,6 +143,7 @@ def main(release,asset=None):
             if not selected_parent(parent,asset):continue
             for child in parent['children']:
                 if child['backend']!=backend or child['state'] in ('released','no_interval','retained_native') or child.get('accepted'):continue
+                if child.get('request',{}).get('execution_profile')!=old_profile:continue
                 if child.get('return_reference'):raise ValueError('retained_return_requires_acceptance')
                 request=child['request'];opid=child['operation_id']
                 # Only original-profile application failures qualify for this migration.
