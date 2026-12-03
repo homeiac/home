@@ -155,6 +155,7 @@ def collect_coverage(o, con, index, luna_dir):
 def collect_index(o, index, enrichers):
     db = os.path.join(index, "knowledge.duckdb")
     con = duckdb.connect(db, read_only=True)
+    con.execute("SET threads=1")  # Protect control-plane latency from observability scans.
     q = lambda sql, *p: con.execute(sql, list(p)).fetchall()
     for kind, n, b in q("SELECT kind, count(*), coalesce(sum(size_bytes),0) FROM gphotos_files GROUP BY 1"):
         o.add("knowledge_index_files", n, source="gphotos", kind=kind)
