@@ -312,7 +312,16 @@ def workloads():
         unavailable="Snapshot only",
         freshness_label="Plan cutoff age",
     )
-    return [geometry(), group, video, participant, face, reuse, planned, ocr, agework]
+    rough_labels=PIGLET_VIDEO+',profile=~"$rough_profile"'
+    def rough(name):return select('household_rough_'+name,rough_labels)
+    roughstamp='max('+rough('observed_timestamp_seconds')+')'
+    rough_detail_gate=' and on() ('+fresh('max('+rough('detail_observed_timestamp_seconds')+')',90)+')'
+    roughwork=Work('rough-cricket','Cricket rough enrichment','videos',
+        states('household_rough_sources',rough_labels,'complete'),states('household_rough_sources',rough_labels,'pending|running'),
+        'max('+rough('scope')+')',states('household_rough_sources',rough_labels,'blocked|failed|partial|superseded'),roughstamp,
+        'sum by(backend)('+rough('source_results_per_minute')+')'+rough_detail_gate,'sum by(backend)('+rough('source_results')+')'+rough_detail_gate,'{{backend}}',
+        '/d/household-video-daft/video-processing-progress','Frozen633 source scope; rough role/face/attribute candidates, uncalibrated confidence; sparse evidence and missing custody explicit. Source completions are distinct from clips, claims and accepted actions.')
+    return [geometry(), group, video, participant, face, reuse, planned, ocr, agework,roughwork]
 
 
 STAT_TITLES = (
@@ -944,7 +953,7 @@ def prepend(layout, panel, row, series, shift, template):
         p["id"] == 301 and p["type"] == "row"
         for p in layout
     )
-    for i, w in enumerate(works):
+    for i, w in enumerate(w for w in works if w.key!='rough-cricket'):
         if w.key == "video" and has_video_row:
             continue
         items, h = mini(
