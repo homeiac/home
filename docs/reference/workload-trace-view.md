@@ -42,6 +42,12 @@ elapsed time differs from summed parallel work: never sum overlapping children a
 end-to-end latency or accelerator occupancy. Retain clock/skew and missing-span
 limitations rather than silently repairing them.
 
+Distinguish inclusive stage duration from exclusive/self duration. Compute known
+child occupancy using the **union of child time intervals within the parent**,
+not their sum, so parallel children cannot produce negative self time. Report
+exclusive time only when child-span coverage and clocks support that calculation;
+with incomplete coverage it remains unknown. This diagnostic gap does not stop work.
+
 Client/provider request latency measures the client boundary. Remote queue,
 prefill, inference and GPU time remain unknown without bound provider evidence.
 An SDK/export probe proves only the operations in that probe, not instrumentation
