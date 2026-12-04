@@ -117,6 +117,9 @@ def main():
         'time':{'from':'now-24h','to':'now'},'panels':panels,
         'links':[{'title':'Pipeline details','type':'link','url':'/d/household-video-flow'},
                  {'title':'Workload overview','type':'link','url':'/d/knowledge-index'}]}
+    sys.path.insert(0,str(ROOT/'scripts/photos/rough-vision'))
+    from rough_dashboard import add as add_rough
+    add_rough(dashboard,detail=True)
     resource={'apiVersion':'v1','kind':'ConfigMap','metadata':{'name':'grafana-dashboard-household-video-daft',
         'namespace':'monitoring','labels':{'grafana_dashboard':'1'},'annotations':{'grafana_folder':'Homelab'}},
         'data':{'household-video-daft.json':json.dumps(dashboard,indent=2)}}

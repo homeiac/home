@@ -34,6 +34,7 @@ class Operator:
 
 # Service names are production roles. Exporter instances are never worker nodes.
 OPERATORS = {
+    'rough-cricket': Operator('Cricket rough enrichment','household-video-rough / rough Mac Daft workers','Mac MPS + ChatGPT Luna; Piglet state','videos','Candidate video sets; no canonical action credit',floor='Protected baseline workers unchanged; rough increment measured separately'),
     "geometry": Operator(
         "Photo body joints",
         "com.panderosystems.photo-geometry-producer / photo-geometry-fleet",
@@ -169,6 +170,7 @@ OPERATORS = {
 # Ownership is the durable operating role responsible for these results. The service
 # and executor are enumerated separately; an observing exporter does not own inference.
 OWNERS = {
+    'rough-cricket': 'Rough video enrichment coordinator',
     "geometry": "Photo geometry fleet",
     "video": "Household video extraction",
     "actions": "Photo group-action enrichment",
@@ -237,6 +239,11 @@ def _provider(workloads, key):
     worker = ""
     worker_unit = "Unknown"
     ttl = 180
+    if key == 'rough-cricket':
+        labels='job="proxmox-node-exporter",instance="pumped-piglet",profile=~"$rough_profile"'
+        heartbeat='household_rough_worker_timestamp_seconds{'+labels+'}'
+        worker='sum(household_rough_active{'+labels+'} and on(worker,kind,profile,job,instance) ('+fresh(heartbeat,90)+'))'
+        worker_unit='Fresh owned tasks (not processes)';ttl=90
     if key == "video":
         # Canonical claims are deliberately not called running model workers.
         worker = "sum(" + native_video_query("active_chunk_claims", by="backend") + ")"
@@ -317,6 +324,7 @@ def executive_targets(workloads, *, cumulative):
             "caption",
             "downstream",
             "reuse",
+            "rough-cricket",
         }:
             for expr, label in result_targets(w, cumulative=cumulative):
                 gate = stamp
@@ -425,7 +433,7 @@ def _state(key, stamp, remaining, worker):
         # Queue disposition remains provable when the exhausted worker stops heartbeating.
         current.append(f"max({geometry_exhausted()})*0+14")
     if worker:
-        base = {"actions": 2, "summary": 4, "video": 17}.get(key, 0)
+        base = {"actions": 2, "summary": 4, "video": 17, "rough-cricket":17}.get(key, 0)
         current.append(f"sgn(max(({worker}) >= 0)) + {base}")
     elif key == "semantic":
         measured = "max(knowledge_index_action_backfill_verified_throughput_measured)"
