@@ -7,7 +7,7 @@ mkdir -p "$MAC_ACTION_ROOT"
 python -m venv "$MAC_ACTION_ROOT/venv"
 "$MAC_ACTION_ROOT/venv/bin/python" -m pip install --disable-pip-version-check \
   torch==2.1.2 torchvision==0.16.2 numpy==1.26.4 mmcv-lite==2.1.0 mmengine==0.10.7 \
-  timm==0.9.16 importlib-metadata==8.5.0 \
+  timm==0.9.16 importlib-metadata==8.5.0 einops==0.8.0 scipy==1.11.4 \
   opencv-python-headless==4.10.0.84 Pillow==11.1.0
 "$MAC_ACTION_ROOT/venv/bin/python" - <<'PY'
 import json, torch

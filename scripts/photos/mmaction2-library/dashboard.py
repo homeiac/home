@@ -25,7 +25,8 @@ def panels(panel):
          ('sample_extent_complete', 'Sample extent complete'), ('pipeline_evidence_complete', 'Done')]], 0, 7,
         description='Unique current source receipts; explicit active result pointer prevents revision/retry duplication.'))
     output.append(panel(108, 'New pipeline · queue and blocked states',
-        [(q('max by(state)(household_mmaction_sources)'), '{{state}}')], 12, 7))
+        [(q('max by(state)(household_mmaction_sources)'), 'Actions · {{state}}'),
+         (q('max by(state)(household_mmaction_face_sources)'), 'Faces · {{state}}')], 12, 7))
     worker = panel(109, 'Live work · backend, worker, stage and source',
         [('(household_mmaction_worker_active > 0) and on(worker,backend,stage,asset) '
           '(household_mmaction_worker_observed_timestamp_seconds > time()-120)', '')], 0, 15, 24, 7, 'table',

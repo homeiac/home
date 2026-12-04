@@ -199,7 +199,12 @@ data:
     : \"\",\n      \"targets\": [\n        {\n          \"refId\": \"A\",\n      \
     \    \"expr\": \"(max by(state)(household_mmaction_sources)) and on() (max(household_mmaction_observed_timestamp_seconds)\
     \ > time()-120 and max(household_mmaction_observed_timestamp_seconds) <= time()+5)\"\
-    ,\n          \"legendFormat\": \"{{state}}\",\n          \"instant\": false,\n\
+    ,\n          \"legendFormat\": \"Actions \\u00b7 {{state}}\",\n          \"instant\"\
+    : false,\n          \"range\": true\n        },\n        {\n          \"refId\"\
+    : \"B\",\n          \"expr\": \"(max by(state)(household_mmaction_face_sources))\
+    \ and on() (max(household_mmaction_observed_timestamp_seconds) > time()-120 and\
+    \ max(household_mmaction_observed_timestamp_seconds) <= time()+5)\",\n       \
+    \   \"legendFormat\": \"Faces \\u00b7 {{state}}\",\n          \"instant\": false,\n\
     \          \"range\": true\n        }\n      ],\n      \"fieldConfig\": {\n  \
     \      \"defaults\": {\n          \"unit\": \"short\",\n          \"decimals\"\
     : 0,\n          \"noValue\": \"Unavailable\",\n          \"custom\": {\n     \

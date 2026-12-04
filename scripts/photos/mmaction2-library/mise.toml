@@ -12,4 +12,3 @@ run = "python prepare_runtime.py"
 
 [tasks.prepare-mac]
 run = "bash bootstrap_mac.sh"
-

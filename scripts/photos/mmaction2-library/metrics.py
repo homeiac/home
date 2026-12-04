@@ -16,10 +16,14 @@ def snapshot(root: Path) -> dict:
         states = dict(db.execute('SELECT status,count(*) FROM household_video_action_sources GROUP BY status').fetchall())
         records = db.execute('SELECT evidence,observed FROM household_video_current_actions').fetchall()
         oldest = db.execute("SELECT min(queued_at) FROM household_video_action_sources WHERE status='pending'").fetchone()[0]
+        face_columns = db.execute("SELECT 1 FROM information_schema.columns WHERE table_name='household_video_action_sources' AND column_name='face_status'").fetchone()
+        face_states = dict(db.execute('''SELECT CASE WHEN face_source_version=source_version THEN COALESCE(face_status,'pending') ELSE 'pending' END,count(*)
+            FROM household_video_action_sources GROUP BY 1''').fetchall()) if face_columns else {'pending': sum(states.values())}
     now = time.time()
     for state in ('pending', 'running', 'evidence_persisted', 'failed', 'blocked_custody', 'blocked_binding',
                   'blocked_withheld_metadata', 'blocked_pending', 'blocked_running', 'blocked_failed', 'blocked_reused'):
         states.setdefault(state, 0)
+    for state in ('pending', 'running', 'partial', 'complete', 'failed'): face_states.setdefault(state, 0)
     counts = Counter(); durations = defaultdict(list); workers = Counter()
     for result, observed in records:
         counts['action_evidence_persisted'] += 1
@@ -53,7 +57,7 @@ def snapshot(root: Path) -> dict:
         if face_active.get('registry') and Path(face_active['registry']).exists():
             face_active['observed'] = max(face_active['observed'], Path(face_active['registry']).stat().st_mtime)
         activities.append(face_active)
-    return {'observed': now, 'states': states, 'counts': dict(counts), 'workers': dict(workers),
+    return {'observed': now, 'states': states, 'face_states': face_states, 'counts': dict(counts), 'workers': dict(workers),
             'stage_seconds': {k: {'sum': sum(v), 'count': len(v), 'mean': sum(v)/len(v)} for k, v in durations.items() if v},
             'oldest_pending_seconds': max(0, now-oldest) if oldest else 0, 'active': active, 'activities': activities}
 
@@ -68,6 +72,7 @@ def payload(value: dict, previous: dict | None = None) -> dict:
     gauge('export_errors', value.get('export_errors', 0))
     gauge('total', sum(value['states'].values()))
     for state, count in value['states'].items(): gauge('sources', count, state=state)
+    for state, count in value.get('face_states', {}).items(): gauge('face_sources', count, state=state)
     for component, count in value['counts'].items(): gauge('coverage', count, component=component)
     for worker, count in value['workers'].items(): gauge('published', count, worker=worker, backend='cuda')
     for stage, duration in value['stage_seconds'].items(): gauge('stage_mean_seconds', duration['mean'], stage=stage)

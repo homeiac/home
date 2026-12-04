@@ -34,8 +34,23 @@ def native_face_pass(packet_json: str) -> str:
     immich_frames.kubectl = lambda deployment: [
         '/var/lib/household-video/kubectl', '--kubeconfig', '/var/lib/household-video/kubeconfig',
         '-n', 'immich-pilot', 'exec', '-i', 'deploy/'+deployment, '--']
+    original_request = immich_frames.request
+    def request_with_retry(request):
+        for attempt in range(3):
+            try:
+                return original_request(request)
+            except (RuntimeError, __import__('subprocess').TimeoutExpired) as error:
+                if str(error) != 'Immich frame bridge failed' and not isinstance(error, __import__('subprocess').TimeoutExpired):
+                    raise
+                if attempt == 2:
+                    raise
+                time.sleep(5*(attempt+1))
+    immich_frames.request = request_with_retry
     # Current Immich separates personGroupId; the API remains authoritative.
-    result = immich_frames.synchronize(packet['asset'], packet['prepared'], Path(packet['folder']))
+    try:
+        result = immich_frames.synchronize(packet['asset'], packet['prepared'], Path(packet['folder']))
+    finally:
+        immich_frames.request = original_request
     return json.dumps({**result, 'observed': time.time(), 'daft': daft.__version__, 'worker': socket.gethostname()})
 
 

@@ -67,15 +67,8 @@ def ensure(root: Path) -> dict:
     command = K+['exec', '-i', identity['pod'], '-c', 'ray-worker', '--']
     check = subprocess.run(command+['test', '-f', identity['root']+'/.archive-'+value['archive_sha256']])
     if check.returncode:
-        with (root/'runtime.tar').open('rb') as stream:
-            if hashlib.file_digest(stream, 'sha256').hexdigest() != value['archive_sha256']:
-                raise ValueError('runtime_archive_changed')
-        subprocess.run(command+['mkdir', '-p', identity['root']], check=True)
-        with (root/'runtime.tar').open('rb') as stream:
-            subprocess.run(command+['tar', '-C', identity['root'], '-xf', '-'], stdin=stream, check=True)
-        subprocess.run(command+[identity['root']+'/venv/bin/python', '-c',
-            'import torch,mmcv; from mmaction.apis import init_recognizer; assert torch.cuda.is_available()'], check=True)
-        subprocess.run(command+['touch', identity['root']+'/.archive-'+value['archive_sha256']], check=True)
+        from repair_runtime import repair
+        repair(root)
     value.update(identity=identity, observed=time.time())
     temporary = root/'result.partial'
     with temporary.open('w') as out:

@@ -33,7 +33,7 @@ print(json.dumps({'root':str(root),'code':str(code),'revision':revision,'bootstr
 
 if __name__ == '__main__':
     here = Path(__file__).resolve().parent
-    names = ('library.py', 'metrics.py', 'runtime_archive.py', 'publish_result.py', 'openlabel_actions.py',
+    names = ('library.py', 'metrics.py', 'runtime_archive.py', 'repair_runtime.py', 'publish_result.py', 'openlabel_actions.py',
              'run_pipeline.py', 'contracts.py', 'daft_stage.py', 'source_inputs.py', 'run_canary.py', 'native_faces.py', 'face_library.py')
     files = {n: (here/n).read_text() for n in names}
     shared = here.parents[1]/'knowledge-index'
