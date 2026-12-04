@@ -6,6 +6,15 @@ from pathlib import Path
 import sys
 import time
 
+# Grafana abbreviates long node titles even when the graph panel has room.
+# Keep the full stage names in saved evidence; use short, readable view labels.
+DISPLAY_TITLES = {
+    'actions': 'MMAction2 actions',
+    'context': 'Gather existing context',
+    'decision': 'Choose extra detail',
+    'save': 'Save results',
+}
+
 def json_equal(left,right):
     if type(left) in (int,float) and type(right) in (int,float):return left==right
     if type(left) is not type(right):return False
@@ -38,7 +47,7 @@ def collect(selection: dict, store) -> str:
             for index,node in enumerate(selection['nodes']):
                 ident,title=node;rownum=index//2;column=index%2 if rownum%2==0 else 1-index%2
                 state=states[ident] if valid else 'source changed'
-                emit('node',1,case=case_id,trace_id=item['trace_id'],id=ident,title=title,
+                emit('node',1,case=case_id,trace_id=item['trace_id'],id=ident,title=DISPLAY_TITLES.get(ident,title),
                      subtitle=state,fixedX=column*230-115,fixedY=rownum*110-275,nodeRadius=18)
             for source,target in selection['edges']:
                 emit('edge',1,case=case_id,id=source+'-'+target,source=source,target=target,

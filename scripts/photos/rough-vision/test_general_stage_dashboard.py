@@ -36,6 +36,9 @@ class DashboardTest(unittest.TestCase):
             text=collect(selection,store)
             self.assertIn('state="complete"} 1',text)
             self.assertIn('subtitle="completed"',text)
+            self.assertIn('title="MMAction2 actions"',text)
+            self.assertIn('title="Gather existing context"',text)
+            self.assertIn('title="Choose extra detail"',text)
             def stale(sql,args=None):return SimpleNamespace(fetchone=lambda: ('changed','b') if sql.startswith('SELECT n.') else result)
             db.execute.side_effect=stale
             text=collect(selection,store);self.assertIn('state="withheld"} 1',text)
