@@ -42,18 +42,18 @@ def panels(y=0,detail=False):
     if detail:
         result += [
           {'id':24009,'type':'nodeGraph','title':'Pipeline · declared dependencies','datasource':DS,
-           'gridPos':{'x':0,'y':y+12,'w':8,'h':18},'description':'Stage topology from the selected processing contract. These edges are declared dependencies; execution, skips, reuse and errors must be read in the selected trace. Worker/service names are attributes, not pipeline nodes.',
+           'gridPos':{'x':0,'y':y+12,'w':10,'h':24},'description':'Stage topology from the selected processing contract. These edges are declared dependencies; execution, skips, reuse and errors must be read in the selected trace. Worker/service names are attributes, not pipeline nodes.',
            'targets':[{'refId':'nodes','expr':metric('pipeline_node'),'instant':True,'format':'table'},
                       {'refId':'edges','expr':metric('pipeline_edge'),'instant':True,'format':'table'}],
-           'transformations':[{'id':'organize','filter':{'id':'byRefId','options':ref},'options':{'excludeByName':{'Time':True,'Value':True,'Value #'+ref:True,'__name__':True,'job':True,'instance':True,'profile':True},'indexByName':{},'renameByName':{}}} for ref in ('nodes','edges')],
+           'transformations':[{'id':'convertFieldType','filter':{'id':'byRefId','options':'nodes'},'options':{'conversions':[{'targetField':f,'destinationType':'number'} for f in ('fixedX','fixedY','nodeRadius')]}}]+[{'id':'organize','filter':{'id':'byRefId','options':ref},'options':{'excludeByName':{'Time':True,'Value':True,'Value #'+ref:True,'__name__':True,'job':True,'instance':True,'profile':True},'indexByName':{},'renameByName':{}}} for ref in ('nodes','edges')],
            'options':{'nodes':{'mainStatUnit':'none'},'edges':{'mainStatUnit':'none'}}},
           {'id':24010,'type':'traces','title':'Selected pipeline execution · nested waterfall','datasource':{'type':'tempo','uid':'photo-tempo'},
-           'gridPos':{'x':8,'y':y+12,'w':16,'h':18},'description':'Actual SDK spans for the selected trace ID. Expand stage children. Parallel/overlapping durations are not additive. Missing remote provider queue and GPU timing remains unknown. Default trace is the first committed source preparation with asynchronous clip enrichment; video-summary coverage remains explicit.',
+           'gridPos':{'x':10,'y':y+12,'w':14,'h':24},'description':'Actual SDK spans for the selected trace ID. Expand stage children. Parallel/overlapping durations are not additive. Missing remote provider queue and GPU timing remains unknown. Default trace is the first committed source preparation with asynchronous clip enrichment; video-summary coverage remains explicit.',
            'targets':[{'refId':'A','queryType':'traceql','query':'$rough_trace_id','datasource':{'type':'tempo','uid':'photo-tempo'}}],
-           'options':{},'links':[{'title':'Open full trace in Explore','url':'/explore?left='+quote(json.dumps({'datasource':'photo-tempo','queries':[{'refId':'A','queryType':'traceql','query':'$rough_trace_id'}],'range':{'from':'now-24h','to':'now'}})),'targetBlank':False}]},
-          {'id':24011,'type':'text','title':'Scope, confidence and tracing coverage','gridPos':{'x':0,'y':y+30,'w':24,'h':4},
+           'options':{},'links':[{'title':'Open full trace in Explore','url':'/explore?left='+quote(json.dumps({'datasource':'photo-tempo','queries':[{'refId':'A','queryType':'traceql','query':'$rough_trace_id'}],'range':{'from':'now-24h','to':'now'}})).replace('%24rough_trace_id','${rough_trace_id}'),'targetBlank':False}]},
+          {'id':24011,'type':'text','title':'Scope, confidence and tracing coverage','gridPos':{'x':0,'y':y+36,'w':24,'h':4},
            'options':{'mode':'markdown','content':notes+'\n\n**Left:** pipeline stages and declared dependencies. **Right:** actual execution selected by Trace ID. Stage and intra-stage operations share a timeline. Asynchronous children may outlive their scheduling span. Click a span for worker/backend and error attributes. Missing stages remain coverage gaps. Trace-to-logs is not yet verified for this workload.'}}]
-        h=34
+        h=40
     return result,h
 
 def add(dashboard,detail=False):
