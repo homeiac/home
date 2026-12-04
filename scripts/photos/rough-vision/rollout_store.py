@@ -459,10 +459,14 @@ def main():
                 with span('coordinator.video_join_scan'):
                     joins(root,config['profile'])
                 write_metrics(root,config['profile'])
-                from rollout_telemetry import drain
-                drain(root/'telemetry')
             except Exception as exc:
                 seal(root/'errors'/(str(time.time_ns())+'.json'),encoded({'error':type(exc).__name__,'reason':str(exc)[:200],'observed':time.time()}))
+            finally:
+                try:
+                    from rollout_telemetry import drain
+                    drain(root/'telemetry')
+                except Exception as exc:
+                    seal(root/'errors'/('telemetry-'+str(time.time_ns())+'.json'),encoded({'error':type(exc).__name__,'reason':str(exc)[:200],'observed':time.time()}))
             time.sleep(15)
     else:
         from rollout_telemetry import Telemetry
