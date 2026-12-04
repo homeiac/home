@@ -55,6 +55,10 @@ spec:
         image: grafana/tempo:3.1.0
         args:
         - -config.file=/etc/photo-observability/config.yaml
+        env:
+        # Leave room outside the Go heap under the container's hard limit.
+        - name: GOMEMLIMIT
+          value: 1600MiB
         ports:
         - name: http
           containerPort: 3200
@@ -63,10 +67,10 @@ spec:
         resources:
           requests:
             cpu: 100m
-            memory: 128Mi
+            memory: 512Mi
           limits:
             cpu: '1'
-            memory: 1Gi
+            memory: 2Gi
         securityContext:
           allowPrivilegeEscalation: false
           capabilities:
