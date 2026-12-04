@@ -23,7 +23,13 @@ SCOPE=BASE/'mmaction2-library/qualification/reviews/a7a5b01cdd90fed82f5630c49cb0
 SCHEMA='household_video_action_evaluation'
 CLOCK=None
 
-def span(name,**attrs):return CLOCK.span(name,**attrs) if CLOCK else nullcontext()
+def span(name,**attrs):
+    if not CLOCK:return nullcontext()
+    from opentelemetry import trace
+    # Intake and metrics scans have no operation context; do not create thousands
+    # of unrelated root traces for their individual SQL statements.
+    if not name.startswith('coordinator.') and not trace.get_current_span().get_span_context().is_valid:return nullcontext()
+    return CLOCK.span(name,**attrs)
 
 class TracedConnection:
     def __init__(self,db):self.db=db
@@ -85,6 +91,14 @@ def setup(db):
         WHERE t.status='complete' ''')
 
 def task(db,profile,asset,kind,scope,payload):
+    if kind=='video' and CLOCK:
+        # Admission follows this video's terminal clips; the worker continues
+        # this source trace even after the short admission span has ended.
+        with span('coordinator.video_summary_admission',carrier=payload.get('trace_context'),scope=scope):
+            return insert_task(db,profile,asset,kind,scope,{**payload,'trace_context':CLOCK.carrier()})
+    return insert_task(db,profile,asset,kind,scope,payload)
+
+def insert_task(db,profile,asset,kind,scope,payload):
     key=digest({'profile':profile,'asset':asset,'kind':kind,'scope':scope})
     db.execute(f'''INSERT INTO {SCHEMA}.rough_tasks(id,profile,asset,kind,scope,payload,status,queued,updated)
         VALUES(%s,%s,%s,%s,%s,%s::jsonb,'pending',%s,%s) ON CONFLICT(id) DO NOTHING''',
@@ -431,6 +445,8 @@ def main():
     if len(sys.argv)>2 and sys.argv[2]=='--daemon':
         import fcntl
         import threading
+        from rollout_telemetry import Telemetry
+        CLOCK=Telemetry(root/'telemetry/daemon','piglet-coordinator-daemon','piglet/cpu')
         lock=(root/'coordinator.lock').open('a');fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
         def intake():
             while True:
@@ -440,7 +456,9 @@ def main():
         threading.Thread(target=intake,daemon=True).start()
         while True:
             try:
-                joins(root,config['profile']);write_metrics(root,config['profile'])
+                with span('coordinator.video_join_scan'):
+                    joins(root,config['profile'])
+                write_metrics(root,config['profile'])
                 from rollout_telemetry import drain
                 drain(root/'telemetry')
             except Exception as exc:

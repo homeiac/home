@@ -44,6 +44,11 @@ Only incomplete preparation can enter the bounded preparation retry policy.
 `install_rollout.py` freezes a campaign. `upgrade_rollout_server.py` is specifically
 the initial idle coordinator upgrade: it refuses owned attempts and unexpected
 prior service revisions. It is not a general rolling-upgrade tool.
+`upgrade_daemon_telemetry.py` replaces only the rough coordinator's intake/join
+daemon, with a prior-service path fence and rollback. Worker inference and per-call
+API processes retain their immutable paths. Summary admission creates a real span
+on the prepared source trace and propagates its carrier into the new video task;
+background SQL outside an operation creates no unrelated root trace.
 `freeze_worker_revision.py` freezes worker-only recovery changes while preserving
 the processing producer pins. `install_mac_workers.py` installs disjoint LaunchAgents.
 These survive chat closure; login-free Mac reboot recovery is **not qualified**.
@@ -111,6 +116,14 @@ repair requests 512 MiB, allows 2 GiB and sets Go's soft limit to 1,600 MiB. Thi
 a measured initial repair, not a capacity maximum. Verify fresh serving, memory
 and restart history after adoption. No compute worker restart is required.
 See [Tempo memory guidance](https://grafana.com/docs/tempo/latest/configuration/#memory).
+
+PR #438 merged the runtime and memory repair. Fresh independent Kubernetes and
+Tempo readback verified adoption, the actual Go soft limit, and preservation of
+the earlier source trace. A later owner check saw 768 MiB and zero replacement-pod
+restarts; this short observation is not long-term stability proof. Slots three and
+four each committed a fresh clip and autonomously claimed another. No completed
+video was present at that observation. `record_rollout_milestone.py` seals fresh
+native source/task counts and per-owner completions with exact review links.
 
 Registration preceded rollout implementation, after read-only intake. Earlier thin
 slice development was not retrospectively preregistered. Independent review closes
