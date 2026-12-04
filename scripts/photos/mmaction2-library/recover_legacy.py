@@ -55,6 +55,19 @@ def save(path: Path, value: dict) -> None:
     seal(path, json.dumps(value, sort_keys=True, allow_nan=False).encode())
 
 
+def replace_state(path: Path, value: dict) -> None:
+    """Atomically update only an explicitly mutable progress/retry receipt."""
+    descriptor,temporary=tempfile.mkstemp(prefix='.'+path.name+'.',dir=path.parent)
+    try:
+        with os.fdopen(descriptor,'wb') as stream:
+            stream.write(json.dumps(value,sort_keys=True,allow_nan=False).encode());stream.flush();os.fsync(stream.fileno())
+        os.replace(temporary,path)
+        descriptor=os.open(path.parent,os.O_DIRECTORY)
+        try:os.fsync(descriptor)
+        finally:os.close(descriptor)
+    finally:Path(temporary).unlink(missing_ok=True)
+
+
 def native_check(packet: dict) -> dict:
     """Check the exact current completed claim, stage and positive reap proof."""
     runtime = Path(json.loads((STATE/'relocation/source-closed.json').read_bytes())['runtime'])
@@ -67,6 +80,10 @@ def native_check(packet: dict) -> dict:
         attempt = dict(db.execute('SELECT * FROM temporal_attempts WHERE attempt=?', (claim['attempt'],)).fetchone())
         stages = [dict(r) for r in db.execute("SELECT * FROM temporal_stages WHERE asset=? AND source_version=? AND stage='joints'",
                                             (packet['asset'], packet['source_version']))]
+        if packet.get('existing_execution'):
+            execution=[dict(r) for r in db.execute("SELECT * FROM temporal_execution WHERE asset=? AND source_version=? AND stage='joints' AND profile=?",
+                (packet['asset'],packet['source_version'],packet['stage']['profile']))]
+            if execution!=[packet['existing_execution']]:raise ValueError('existing_execution_changed')
     if job['state'] != 'complete' or job['source_version'] != packet['source_version'] or job['evidence_manifest'] != packet['item']['manifest']:
         raise ValueError('legacy_current_job_changed')
     if claim != packet['claim'] or claim['state'] != 'completed':
@@ -116,10 +133,11 @@ def main(root: Path, commit_requested: bool = False) -> None:
     before = native_check(packet)
     if sha(root/'custody.tar') != packet['archive_sha256']:
         raise ValueError('custody_archive_changed')
-    source_root = Path(packet['item']['manifest']).parent.parent.resolve()
     attempt_root = Path(packet['attempt_root']).resolve()
     expected_root = Path(packet['runtime'])/'evidence'/packet['asset']/hashlib.sha256(packet['source_version'].encode()).hexdigest()
-    if source_root != expected_root or attempt_root.name != packet['claim']['attempt'] or not attempt_root.is_relative_to(Path(packet['runtime'])/'consumer-service'):
+    allowed_receipts = ('consumer-service','renewal-0300','remote-dispatch','recovery-0300','ready-0800','remainder-0800','ready-consumer-r2-0830')
+    source_root=expected_root
+    if not Path(packet['item']['manifest']).is_relative_to(source_root) or attempt_root.name != packet['claim']['attempt'] or not any(attempt_root.is_relative_to(Path(packet['runtime'])/name) for name in allowed_receipts):
         raise ValueError('legacy_path_scope')
     with tarfile.open(root/'custody.tar', 'r:') as archive:
         members = archive.getmembers()
@@ -127,7 +145,8 @@ def main(root: Path, commit_requested: bool = False) -> None:
             raise ValueError('custody_archive_inventory')
         for member in members:
             info = packet['files'][member.name]; destination = Path(info['path'])
-            if not member.isfile() or not destination.is_absolute() or destination.resolve()!=destination or not any(destination.is_relative_to(p) for p in (source_root,attempt_root)):
+            original_origin=packet.get('existing_execution',{}).get('provenance_reference') if packet.get('existing_execution') else None
+            if not member.isfile() or not destination.is_absolute() or destination.resolve()!=destination or not (any(destination.is_relative_to(p) for p in (source_root,attempt_root)) or str(destination)==original_origin):
                 raise ValueError('custody_member_scope')
             raw = archive.extractfile(member).read()
             if hashlib.sha256(raw).hexdigest() != info['sha256']:
@@ -148,8 +167,14 @@ def main(root: Path, commit_requested: bool = False) -> None:
                           'original_execution_backend_verified':False,'new_inference':False,
                           'packet_sha256':sha(root/'packet.json'),'archive_sha256':packet['archive_sha256'],
                           'receipt_pins':{v['path']:v['sha256'] for v in packet['files'].values() if Path(v['path']).is_relative_to(attempt_root)}}}
-    save(root/'execution-origin.json', origin)
-    descriptor = prepare(root, claim, packet['stage']['profile'], packet['item'], root/'execution-origin.json', build)
+    existing=packet.get('existing_execution')
+    if existing:
+        provenance=Path(existing['provenance_reference'])
+        if sha(provenance)!=existing['provenance_sha256']:raise ValueError('existing_execution_provenance_changed')
+        save(root/'reused-execution.json',existing)
+    else:
+        provenance=root/'execution-origin.json';save(provenance,origin)
+    descriptor = prepare(root, claim, packet['stage']['profile'], packet['item'], provenance, build)
     d,pin,_ = native.validate_descriptor(descriptor)
     qualification = {'descriptor':str(descriptor),'descriptor_sha256':pin,'event':d['event'],
                      'asset':packet['asset'],'retained_files':len(packet['files']),'new_inference':False}
@@ -173,4 +198,8 @@ def main(root: Path, commit_requested: bool = False) -> None:
 
 if __name__ == '__main__':
     parser=argparse.ArgumentParser();parser.add_argument('root',type=Path);parser.add_argument('--commit',action='store_true')
-    args=parser.parse_args();main(args.root,args.commit)
+    args=parser.parse_args()
+    try:main(args.root,args.commit)
+    except Exception as error:
+        save(args.root/('failure-'+str(time.time_ns())+'.json'),{'observed':time.time(),'error':type(error).__name__,'detail':str(error)[:1000]})
+        raise

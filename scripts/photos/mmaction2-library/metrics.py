@@ -11,11 +11,46 @@ from source_inputs import database
 from runtime_archive import K, ready_worker
 
 
+def summarize(result: dict) -> dict:
+    """Retain compact metrics, never poses, scores, faces or frame bodies."""
+    face=result['native_face_coverage'];complete=face['selected_frames']==face['total_frames'] and face.get('native_progress',{}).get('complete',False)
+    execution=result.get('daft_execution',{})
+    counts={'action_evidence_persisted':1,'sample_extent_complete':int(result['coverage']['extent_complete']),
+        'native_faces_complete':int(complete),'pipeline_evidence_complete':int(complete and result['coverage']['extent_complete']),
+        'native_face_frames':face['selected_frames'] if face.get('native_progress',{}).get('complete') else 0,
+        'frames':result['coverage']['samples'],'native_faces':len(result['faces']),
+        'eligible_model_outputs':result['publication_counts']['eligible_model_outputs']}
+    durations={'queue_wait':{'sum':execution.get('queue_wait_seconds',0),'count':1},
+        'pose_track':{'sum':result['timings']['pose_track_face_seconds'],'count':1}}
+    for head in ('ntu60','ucf101'):
+        values=[w['models'][head]['seconds'] for w in result['windows'] if head in w.get('models',{})]
+        if values:durations[head]={'sum':sum(values),'count':len(values)}
+    return {'counts':counts,'worker':execution.get('worker','unknown'),'stage_seconds':durations}
+
+
+def current_summaries(db, root: Path) -> list[dict]:
+    """Cache only derived scalars by immutable digest; refresh current selection every poll."""
+    path=root/'metrics-summary-cache.json'
+    try:cache=json.loads(path.read_bytes())
+    except (OSError,ValueError):cache={}
+    current={}
+    for digest,asset,observed in db.execute('SELECT digest,asset,observed FROM household_video_current_actions').fetchall():
+        if digest in cache:
+            current[digest]=cache[digest];continue
+        result=db.execute('SELECT evidence FROM household_video_action_results WHERE digest=%s',(digest,)).fetchone()[0]
+        first=db.execute("""SELECT min(observed) FROM household_video_action_results
+            WHERE asset=%s AND evidence->>'raw_output_sha256'=%s""",(asset,result['raw_output_sha256'])).fetchone()[0]
+        current[digest]={'asset':asset,'first_published':first if first is not None else observed,**summarize(result)}
+    if current!=cache:
+        temporary=path.with_suffix('.partial');temporary.write_text(json.dumps(current,sort_keys=True));temporary.replace(path)
+    return list(current.values())
+
+
 def snapshot(root: Path) -> dict:
     with database() as db:
         db.execute('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY')
         states = dict(db.execute('SELECT status,count(*) FROM household_video_action_sources GROUP BY status').fetchall())
-        records = db.execute('SELECT evidence,observed FROM household_video_current_actions').fetchall()
+        records = current_summaries(db,root)
         oldest = db.execute("SELECT min(queued_at) FROM household_video_action_sources WHERE status='pending'").fetchone()[0]
         face_columns = db.execute("SELECT 1 FROM information_schema.columns WHERE table_name='household_video_action_sources' AND column_name='face_status'").fetchone()
         face_states = dict(db.execute('''SELECT CASE WHEN face_source_version=source_version THEN COALESCE(face_status,'pending') ELSE 'pending' END,count(*)
@@ -25,25 +60,11 @@ def snapshot(root: Path) -> dict:
                   'blocked_withheld_metadata', 'blocked_pending', 'blocked_running', 'blocked_failed', 'blocked_reused'):
         states.setdefault(state, 0)
     for state in ('pending', 'running', 'partial', 'complete', 'failed'): face_states.setdefault(state, 0)
-    counts = Counter(); durations = defaultdict(list); workers = Counter()
-    for result, observed in records:
-        counts['action_evidence_persisted'] += 1
-        counts['sample_extent_complete'] += int(result['coverage']['extent_complete'])
-        face = result['native_face_coverage']
-        face_complete = face['selected_frames'] == face['total_frames'] and face.get('native_progress', {}).get('complete', False)
-        counts['native_faces_complete'] += int(face_complete)
-        counts['pipeline_evidence_complete'] += int(face_complete and result['coverage']['extent_complete'])
-        counts['native_face_frames'] += face['selected_frames'] if face.get('native_progress', {}).get('complete') else 0
-        counts['frames'] += result['coverage']['samples']
-        counts['native_faces'] += len(result['faces'])
-        counts['eligible_model_outputs'] += result['publication_counts']['eligible_model_outputs']
-        counts['published_last_hour'] += int(observed > now-3600)
-        execution = result.get('daft_execution', {})
-        workers[execution.get('worker', 'unknown')] += 1
-        durations['queue_wait'].append(execution.get('queue_wait_seconds', 0))
-        durations['pose_track'].append(result['timings']['pose_track_face_seconds'])
-        for head in ('ntu60', 'ucf101'):
-            durations[head].extend(w['models'][head]['seconds'] for w in result['windows'] if head in w.get('models', {}))
+    counts = Counter(); durations = defaultdict(Counter); workers = Counter()
+    for result in records:
+        counts.update(result['counts']);counts['published_last_hour']+=int(result['first_published']>now-3600)
+        workers[result['worker']]+=1
+        for stage,values in result['stage_seconds'].items():durations[stage].update(values)
     for key in ('action_evidence_persisted', 'sample_extent_complete', 'native_faces_complete', 'pipeline_evidence_complete',
                 'native_face_frames', 'frames', 'native_faces', 'eligible_model_outputs', 'published_last_hour'):
         counts.setdefault(key, 0)
@@ -57,9 +78,15 @@ def snapshot(root: Path) -> dict:
         face_active = json.loads((root/'face-active.json').read_bytes())
         if face_active.get('registry') and Path(face_active['registry']).exists():
             face_active['observed'] = max(face_active['observed'], Path(face_active['registry']).stat().st_mtime)
+            registry=json.loads(Path(face_active['registry']).read_bytes())
+            face_active['frames_uploaded']=len(registry['frames'])
+            face_active['frames_detected']=sum(f['state']=='detected' for f in registry['frames'])
+            face_active['frames_total']=next((r['counts']['frames'] for r in records if r['asset']==face_active.get('asset')),0)
         activities.append(face_active)
+    custody=root.parent/'custody/active.json'
+    if custody.exists():activities.append(json.loads(custody.read_bytes()))
     return {'observed': now, 'states': states, 'face_states': face_states, 'counts': dict(counts), 'workers': dict(workers),
-            'stage_seconds': {k: {'sum': sum(v), 'count': len(v), 'mean': sum(v)/len(v)} for k, v in durations.items() if v},
+            'stage_seconds': {k: {**v,'mean':v['sum']/v['count']} for k,v in durations.items() if v['count']},
             'oldest_pending_seconds': max(0, now-oldest) if oldest else 0, 'active': active, 'activities': activities}
 
 
@@ -89,6 +116,8 @@ def payload(value: dict, previous: dict | None = None) -> dict:
     for active in value.get('activities', [value['active']]):
         gauge('worker_active', int(active.get('stage') not in ('idle', 'not_started')), **labels(active))
         gauge('worker_observed_timestamp_seconds', active.get('observed', 0), **labels(active))
+        for field in ('frame','frames','window','windows','frames_uploaded','frames_detected','frames_total'):
+            if field in active:gauge('worker_items',active[field],component=field,**labels(active))
     return {'resourceMetrics': [{'resource': {'attributes': [{'key': 'service.name', 'value': {'stringValue': 'household-mmaction'}}]},
         'scopeMetrics': [{'scope': {'name': 'household.mmaction.evidence', 'version': '1'}, 'metrics': metrics}]}]}
 

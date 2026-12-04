@@ -31,6 +31,7 @@ def build_scene(result: dict) -> dict:
         objects[uid] = {'name': face['face_id'], 'type': 'face_detection', 'object_data': {'text': [
             text('face_id', face['face_id']), text('face_namespace', face['namespace']),
             text('identity_status', face['identity_status']), text('body_link_status', face['body_link']['status']),
+            text('geometry_status',face.get('geometry_status','in_bounds')),
             text('person_id', face['person_id'] or 'unresolved')]}}
         # Face-only frames also retain coordinates, even without a body match.
         index = next(s['frame_index'] for s in result['frame_inventory'] if s['sample_id'] == face['sample_id'])

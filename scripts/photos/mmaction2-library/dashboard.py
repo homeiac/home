@@ -38,7 +38,7 @@ def panels(panel):
     output.append(worker)
     output.append(panel(110, 'Action receipt throughput · trailing hour',
         [(coverage('published_last_hour'), 'Published source receipts / trailing hour')], 0, 22,
-        description='Count of current unique source receipts published in the trailing hour; this is not a cumulative counter rate.'))
+        description='First persisted publication of each current action execution in the trailing hour. Later face indexing does not count as another action execution.'))
     output.append(panel(111, 'Stage cost · mean of retained execution evidence',
         [(q('max by(stage)(household_mmaction_stage_mean_seconds)'), '{{stage}}')], 12, 22, unit='s',
         description='Queue wait and pose/track are per source; NTU/UCF are per actor window. Different denominators are intentional; these are historical means over current receipts.'))

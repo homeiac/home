@@ -1,6 +1,7 @@
 """Keep native Immich face instances distinct, even before a person is recognized."""
 
 import json
+import math
 from pathlib import Path
 from uuid import UUID
 
@@ -15,7 +16,7 @@ def identifier(value: str) -> str:
     return str(parsed)
 
 
-def normalize(faces: list[dict]) -> list[dict]:
+def normalize(faces: list[dict], *, preserve_native_geometry: bool = False) -> list[dict]:
     """Retain every returned face, including faces with no person or name."""
     result, seen = [], set()
     for face in faces:
@@ -24,6 +25,9 @@ def normalize(faces: list[dict]) -> list[dict]:
             raise ValueError("Duplicate native face ID in a frame")
         seen.add(face_id)
         width, height = face["imageWidth"], face["imageHeight"]
+        native_box=[face[k] for k in ('boundingBoxX1','boundingBoxY1','boundingBoxX2','boundingBoxY2')]
+        if not all(isinstance(v,(int,float)) and math.isfinite(v) for v in (width,height,*native_box)) or width<=0 or height<=0 or native_box[2]<=native_box[0] or native_box[3]<=native_box[1]:
+            raise ValueError("Invalid native face coordinates")
         coords = box(
             [
                 face["boundingBoxX1"] / width,
@@ -32,8 +36,11 @@ def normalize(faces: list[dict]) -> list[dict]:
                 (face["boundingBoxY2"] - face["boundingBoxY1"]) / height,
             ]
         )
-        if coords is None:
+        geometry_status='in_bounds' if coords is not None else 'out_of_bounds'
+        if coords is None and not preserve_native_geometry:
             raise ValueError("Invalid native face coordinates")
+        if coords is None:
+            coords=[native_box[0]/width,native_box[1]/height,(native_box[2]-native_box[0])/width,(native_box[3]-native_box[1])/height]
         person = face.get("person") or {}
         result.append(
             {
@@ -43,6 +50,8 @@ def normalize(faces: list[dict]) -> list[dict]:
                 "face_box": coords,
             }
         )
+        if preserve_native_geometry:
+            result[-1].update(native_box_pixels=native_box,native_image_extent=[width,height],geometry_status=geometry_status)
     return result
 
 

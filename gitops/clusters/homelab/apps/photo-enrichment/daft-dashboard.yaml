@@ -244,14 +244,15 @@ data:
     ,\n      \"datasource\": {\n        \"type\": \"prometheus\",\n        \"uid\"\
     : \"prometheus\"\n      },\n      \"gridPos\": {\n        \"x\": 0,\n        \"\
     y\": 22,\n        \"w\": 12,\n        \"h\": 8\n      },\n      \"description\"\
-    : \"Count of current unique source receipts published in the trailing hour; this\
-    \ is not a cumulative counter rate.\",\n      \"targets\": [\n        {\n    \
-    \      \"refId\": \"A\",\n          \"expr\": \"(max(household_mmaction_coverage{component=\\\
-    \"published_last_hour\\\"})) and on() (max(household_mmaction_observed_timestamp_seconds)\
-    \ > time()-120 and max(household_mmaction_observed_timestamp_seconds) <= time()+5)\"\
-    ,\n          \"legendFormat\": \"Published source receipts / trailing hour\",\n\
-    \          \"instant\": false,\n          \"range\": true\n        }\n      ],\n\
-    \      \"fieldConfig\": {\n        \"defaults\": {\n          \"unit\": \"short\"\
+    : \"First persisted publication of each current action execution in the trailing\
+    \ hour. Later face indexing does not count as another action execution.\",\n \
+    \     \"targets\": [\n        {\n          \"refId\": \"A\",\n          \"expr\"\
+    : \"(max(household_mmaction_coverage{component=\\\"published_last_hour\\\"}))\
+    \ and on() (max(household_mmaction_observed_timestamp_seconds) > time()-120 and\
+    \ max(household_mmaction_observed_timestamp_seconds) <= time()+5)\",\n       \
+    \   \"legendFormat\": \"Published source receipts / trailing hour\",\n       \
+    \   \"instant\": false,\n          \"range\": true\n        }\n      ],\n    \
+    \  \"fieldConfig\": {\n        \"defaults\": {\n          \"unit\": \"short\"\
     ,\n          \"decimals\": 0,\n          \"noValue\": \"Unavailable\",\n     \
     \     \"custom\": {\n            \"drawStyle\": \"line\",\n            \"lineWidth\"\
     : 2,\n            \"fillOpacity\": 5,\n            \"spanNulls\": false\n    \

@@ -31,6 +31,9 @@ def native_face_pass(packet_json: str) -> str:
     """Let Immich issue IDs; the existing adapter owns upload and native readback."""
     packet = json.loads(packet_json)
     from cricket import immich_frames
+    from cricket.face_context import normalize
+    original_normalize=immich_frames.normalize
+    immich_frames.normalize=lambda faces:normalize(faces,preserve_native_geometry=True)
     immich_frames.kubectl = lambda deployment: [
         '/var/lib/household-video/kubectl', '--kubeconfig', '/var/lib/household-video/kubeconfig',
         '-n', 'immich-pilot', 'exec', '-i', 'deploy/'+deployment, '--']
@@ -51,6 +54,7 @@ def native_face_pass(packet_json: str) -> str:
         result = immich_frames.synchronize(packet['asset'], packet['prepared'], Path(packet['folder']))
     finally:
         immich_frames.request = original_request
+        immich_frames.normalize = original_normalize
     return json.dumps({**result, 'observed': time.time(), 'daft': daft.__version__, 'worker': socket.gethostname()})
 
 
@@ -99,12 +103,16 @@ def main(root: Path) -> None:
                     'sample_id': sample['id'], 'pts': sample['pts'], 'time_base': sample['time_base'],
                     'origin_pts': sample['origin_pts'], 'time': sample['time'], 'source_sha256': spec['source_sha256'],
                     'geometry': sample['geometry'], 'frame_sha256': sample['sha256'],
-                    'frame_asset': frame['frame_asset'], 'box': [x*width, y*height, (x+w)*width, (y+h)*height],
+                    'frame_asset': frame['frame_asset'], 'box': face.get('native_box_pixels',[x*width,y*height,(x+w)*width,(y+h)*height]),
+                    'native_image_extent':face.get('native_image_extent',[width,height]),
+                    'geometry_status':face.get('geometry_status','in_bounds'),
                     'score': None, 'confidence_status': 'not_exposed_by_native_api',
                     'identity_status': 'native_person_reference' if face['person_id'] else 'unresolved',
                     'provenance': {'registry_sha256': hashlib.sha256(registry_path.read_bytes()).hexdigest(),
                                    'frame_key': frame['key'], 'native_state': frame['state']}}
-            item['body_link'] = face_link(item, result['observations'])
+            if item['native_image_extent']!=[width,height]:raise ValueError('native_face_extent_mismatch')
+            item['body_link'] = face_link(item, result['observations'] if item['geometry_status']=='in_bounds' else [])
+            if item['geometry_status']!='in_bounds':item['body_link'].update(status='unlinked_invalid_native_geometry',reason='native_box_out_of_bounds; original coordinates retained')
             native.append(item)
     receipt = {'asset': spec['asset'], 'source_version': spec['source_version'], 'source_sha256': spec['source_sha256'],
                'profile': spec['profile'], 'binding_digest': spec['binding_digest'], 'faces': native,

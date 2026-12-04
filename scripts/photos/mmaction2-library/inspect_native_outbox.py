@@ -6,7 +6,7 @@ import subprocess
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]/'server-migration'))
 from start_handoff import remote
 
-READ = r'''import json,pathlib,sqlite3,sys
+READ = r'''import hashlib,json,pathlib,sqlite3,sys
 p=json.load(sys.stdin);root=pathlib.Path('/var/lib/household-video/coordinator-v1')
 runtime=pathlib.Path(json.loads((root/'relocation/source-closed.json').read_bytes())['runtime'])
 out={'runtime':str(runtime)}
@@ -20,6 +20,10 @@ with sqlite3.connect((runtime/'queue.sqlite3').as_uri()+'?mode=ro',uri=True) as 
  out['attempts']=[dict(r) for r in db.execute('SELECT * FROM temporal_attempts WHERE attempt IN (SELECT attempt FROM temporal_claims WHERE asset=?)',(p['asset'],))]
  out['execution']=[dict(r) for r in db.execute('SELECT * FROM temporal_execution WHERE asset=?',(p['asset'],))]
 out['descriptor_custody']={r['descriptor']:pathlib.Path(r['descriptor']).is_file() for r in out['outbox'] if 'descriptor' in r}
+out['execution_custody']={}
+for row in out['execution']:
+ path=pathlib.Path(row['provenance_reference'])
+ out['execution_custody'][str(path)]=hashlib.file_digest(path.open('rb'),'sha256').hexdigest() if path.is_file() else None
 if p.get('code'):
  sys.path.insert(0,p['code']);from source_inputs import database
  with database() as db:
