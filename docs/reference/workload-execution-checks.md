@@ -105,6 +105,21 @@ the user's reference for readability, labels, legends and meaningful unavailable
 states. Also verify native counts and datasource queries. Layout success alone
 cannot certify these other acceptance claims.
 
+## Pipeline trace drill-down acceptance
+
+The overview must link to the required
+[pipeline DAG and nested execution waterfall](workload-trace-view.md#required-deterministic-acceptance).
+Apply its selection binding, exact trace-ID backend readback, parent/link and
+stage coverage checks, DAG comparison and rendered-waterfall verification. Keep
+source/checker fixtures, deployment, served-backend proof and visual proof separate.
+The left graph represents pipeline stages, not merely services. Preserve the
+six-card/two-chart layout above; append or link the detail view.
+
+`check-dashboard-layout` does not implement these trace checks. Retain explicit
+trace verification evidence alongside the existing layout receipt; fail the
+affected trace-view claim on missing evidence rather than claiming the layout
+checker certified propagation or stopping useful production.
+
 ## Regression checks
 
 The [video receipt adapter](../../scripts/perf/video_execution_adapter.py) maps the

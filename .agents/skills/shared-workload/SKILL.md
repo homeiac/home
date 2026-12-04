@@ -45,6 +45,14 @@ checks to the selected runner and report unimplemented adapter adoption honestly
 `workload.py check-dashboard-layout --dashboard ... --row-title ...` checks each
 workload's six summary cards and two backend charts against the requested layout.
 Require served JSON checks plus visual reference comparison; mini rows do not qualify.
+Require the [pipeline DAG and execution waterfall](../../../docs/reference/workload-trace-view.md)
+as an executive-row drill-down while preserving the six-card/two-chart overview.
+Graph pipeline stages/dependencies, not service names; retain actual SDK parent/link
+context across workers and publication, nested operations, parallel branches,
+attempts/errors and unknown provider timing. Check exact trace-ID backend readback
+and a rendered expanded waterfall separately; neither aggregate durations nor a
+layout-check pass proves this. Keep partial instrumentation/visual gaps explicit,
+private content out of spans, and authorized production moving.
 The executive overview must include every registered workload, its actual node/backend
 and service/worker, accountable owner, native-unit rate, backlog/state and freshness.
 Require a deterministic inventory-to-served coverage check; missing metrics stay

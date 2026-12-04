@@ -1091,6 +1091,23 @@ flowchart LR
 
 This is the adapter contract for new work. Propagate the parent context to a separate writer. A retry gets a fresh attempt span. Store trace and asset IDs in private evidence; export bounded metric labels. [Field dictionary](../reference/workload-telemetry.md)
 
+### Required pipeline graph and execution waterfall
+
+Deliver the [pipeline graph and execution waterfall](../reference/workload-trace-view.md)
+as a discoverable executive-row drill-down. The left view is the selected pipeline's
+stage/dependency DAG; the right is a selected video/clip/task/attempt's nested
+execution spans on a shared time axis. Services and workers are attributes, not
+replacement pipeline stages. Preserve the six-card/two-chart overview below.
+
+Require real SDK context propagation across process/worker/publication boundaries,
+intra-stage child spans, causal links for asynchronous attempts, visible fan-out,
+fan-in, retries and errors, and honest unknown provider timing. Never manufacture
+a synchronous chain or sum overlapping durations as end-to-end time. Acceptance
+requires exact trace-ID served-backend readback **and** an expanded rendered
+waterfall, plus stage-DAG relationship verification. An intake/export probe or
+layout check alone cannot prove full-pipeline adoption; retain partial coverage
+and missing views explicitly while authorized production continues.
+
 ### Required workload dashboard
 
 Every workload must have a discoverable section in the shared dashboard or a linked

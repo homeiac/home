@@ -17,6 +17,18 @@ Applies to new adapters using `scripts/perf/workload.py review`. The two archive
 
 A retry keeps its logical job identity and gets a new span ID. A new trace for an asynchronous handoff can carry a span link. The GPU rule uses direct parent-child spans within one trace. [OTLP JSON encoding](https://opentelemetry.io/docs/specs/otlp/#json-protobuf-encoding) · [W3C Trace Context](https://www.w3.org/TR/trace-context/#traceparent-header)
 
+For the required [pipeline DAG and execution waterfall](workload-trace-view.md),
+retain opaque logical-job, source-version, clip/task and attempt joins in private
+trace/evidence attributes; each retry needs its own attempt identity. Capture and
+extract actual SDK context at coordinator/queue/Daft-worker/subprocess/publisher
+handoffs and nest measured intra-stage operations. Use span links where async
+causality crosses traces; do not invent parentage to make a tidy waterfall.
+Stage IDs define pipeline nodes; service, host, worker and backend attributes
+identify their actual executors. Preserve parallel elapsed time, errors, unknown
+remote queue/GPU splits and missing-stage coverage. No prompts, media bytes or
+credentials in span attributes. Exact backend trace readback and actual rendered
+waterfall evidence are required separately from aggregate metrics and layout checks.
+
 ## Metric names and labels
 
 | OTLP instrument | Type and unit | Measurement boundary |
