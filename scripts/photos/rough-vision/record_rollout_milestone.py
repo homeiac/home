@@ -32,12 +32,15 @@ if __name__=='__main__':
  c=json.loads(a.config.read_bytes());result=remote('pumped-piglet',READ,c)
  base=Path(__file__).resolve().parents[1]/'daft-results/private/rough-vision/rollout'
  reviewer=Path('/Users/kumagopa/code/home/.worktrees/action-comparison-recovery/recovery')
- names=['first-rough-rollout-clip-independent-live-pg.json','rollout-source-join-independent-live-pg.json','tempo-memory-commit-independent-review.json']
+ names=['first-rough-rollout-clip-independent-live-pg.json','rollout-source-join-independent-live-pg.json','tempo-memory-commit-independent-review.json',
+  'tempo-live-adoption/1796406149893440000/summary.json','daemon-join-review/f0e76cc0b194365b2bb03b2b09ceb23d8d671c87ee98fdb9aed4d9d9b02feabd/review.json']
  result['independent_evidence']=[{'path':str(reviewer/n),'sha256':pin(reviewer/n)} for n in names if (reviewer/n).exists()]
  result['config']={'path':str(a.config.resolve()),'sha256':pin(a.config)}
  result['dashboard']=json.loads((base/'latest-dashboard-summary.json').read_bytes())
  result['browser_verification']={'basis':'owner actual browser interaction, not independent screenshot review','dashboard_version':7,'exact_trace':'05d938ccc27768ab0a7696bdbea647e7','centered_graph_and_expanded_waterfall_observed':True,'exact_explore_link_observed':True}
- result['claims']={'campaign_complete':False,'calibrated':False,'accepted_actions':0,'login_free_reboot_qualified':False,'provider_internal_timings':'unknown','daemon_join_instrumentation':'open'}
+ joins=sorted((base/'join-readbacks').glob('*/summary.json'))
+ result['join_trace']=None if not joins else {'path':str(joins[-1]),'sha256':pin(joins[-1]),'readback':json.loads(joins[-1].read_bytes())}
+ result['claims']={'campaign_complete':False,'calibrated':False,'accepted_actions':0,'login_free_reboot_qualified':False,'provider_internal_timings':'unknown','video_summary_admission_runtime_verified':bool(result['join_trace'] and result['join_trace']['readback']['summary_admission_observed'])}
  result['merged_prs']=[434,436,437,438]
  out=base/'milestones'/str(time.time_ns())/'outcome.json';seal(out,encoded(result))
  print(json.dumps({'path':str(out),'sha256':pin(out),'observed':result['observed'],'status':result['status'],'by_owner':result['by_owner'],'video_outputs':result['video_outputs'],'task_errors':result['task_errors']},indent=2))
