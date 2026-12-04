@@ -35,6 +35,7 @@ class Operator:
 # Service names are production roles. Exporter instances are never worker nodes.
 OPERATORS = {
     'rough-cricket': Operator('Cricket rough enrichment','household-video-rough / rough Mac Daft workers','Mac MPS + ChatGPT Luna; Piglet state','videos','Candidate video sets; no canonical action credit',floor='Protected baseline workers unchanged; rough increment measured separately'),
+    'general-thin': Operator('General video thin slice','Finite Daft stage adapter; Piglet evaluation index','Mac CPU / saved results; Piglet publication','videos','Closed four-example evaluation; no new model requests or production dispatch',floor='Existing workers unchanged'),
     "geometry": Operator(
         "Photo body joints",
         "com.panderosystems.photo-geometry-producer / photo-geometry-fleet",
@@ -171,6 +172,7 @@ OPERATORS = {
 # and executor are enumerated separately; an observing exporter does not own inference.
 OWNERS = {
     'rough-cricket': 'Rough video enrichment coordinator',
+    'general-thin': 'Rough video implementation owner',
     "geometry": "Photo geometry fleet",
     "video": "Household video extraction",
     "actions": "Photo group-action enrichment",
@@ -239,6 +241,9 @@ def _provider(workloads, key):
     worker = ""
     worker_unit = "Unknown"
     ttl = 180
+    if key == 'general-thin':
+        worker='sum(household_general_thin_active_tasks{job="proxmox-node-exporter",instance="pumped-piglet",scope="general-stages-four-videos"})'
+        worker_unit='Active tasks in closed finite test';ttl=90
     if key == 'rough-cricket':
         labels='job="proxmox-node-exporter",instance="pumped-piglet",profile=~"$rough_profile"'
         heartbeat='household_rough_worker_timestamp_seconds{'+labels+'}'
@@ -325,6 +330,7 @@ def executive_targets(workloads, *, cumulative):
             "downstream",
             "reuse",
             "rough-cricket",
+            "general-thin",
         }:
             for expr, label in result_targets(w, cumulative=cumulative):
                 gate = stamp

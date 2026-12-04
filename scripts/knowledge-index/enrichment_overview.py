@@ -321,7 +321,15 @@ def workloads():
         'max('+rough('scope')+')',states('household_rough_sources',rough_labels,'blocked|failed|partial|superseded'),roughstamp,
         'sum by(backend)('+rough('source_results_per_minute')+')'+rough_detail_gate,'sum by(backend)('+rough('source_results')+')'+rough_detail_gate,'{{backend}}',
         '/d/household-video-daft/video-processing-progress','Frozen633 source scope; rough role/face/attribute candidates, uncalibrated confidence; sparse evidence and missing custody explicit. Source completions are distinct from clips, claims and accepted actions.')
-    return [geometry(), group, video, participant, face, reuse, planned, ocr, agework,roughwork]
+    def general(name):return select('household_general_thin_'+name,PIGLET_VIDEO+',scope="general-stages-four-videos"')
+    generalwork=Work('general-thin','General video thin slice','videos',
+        'sum('+select('household_general_thin_sources',PIGLET_VIDEO+',scope="general-stages-four-videos",state="complete"')+')',
+        'sum('+select('household_general_thin_sources',PIGLET_VIDEO+',scope="general-stages-four-videos",state="pending"')+')',
+        'max('+general('scope')+')','sum('+select('household_general_thin_sources',PIGLET_VIDEO+',scope="general-stages-four-videos",state="withheld"')+')',
+        'max('+general('observed_timestamp_seconds')+')','sum by(backend)('+general('results_per_minute')+')',
+        'sum by(backend)('+general('results')+')','{{backend}}','/d/household-video-daft?var-general_case=case-3',
+        'Closed four-video evaluation; saved generic outputs and specialist evidence reused. Separate from the633campaign. General scaling off.',unavailable='Closed test')
+    return [geometry(), group, video, participant, face, reuse, planned, ocr, agework,roughwork,generalwork]
 
 
 STAT_TITLES = (
@@ -953,7 +961,7 @@ def prepend(layout, panel, row, series, shift, template):
         p["id"] == 301 and p["type"] == "row"
         for p in layout
     )
-    for i, w in enumerate(w for w in works if w.key!='rough-cricket'):
+    for i, w in enumerate(w for w in works if w.key not in ('rough-cricket','general-thin')):
         if w.key == "video" and has_video_row:
             continue
         items, h = mini(

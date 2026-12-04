@@ -4,6 +4,11 @@ from pathlib import Path
 from PIL import Image,ImageDraw,ImageChops
 from rollout_io import pin
 
+def validate_observation_sample(row,sample):
+ """A native row must belong to the actual image panel, not another sample."""
+ if row['sample_id']!=sample['id'] or row['time']!=sample['time']:
+  raise ValueError('observation_panel_sample_time')
+
 def validate(root):
  root=Path(root);inp=json.loads((root/'input.json').read_bytes());native=json.loads((root/'native-input.json').read_bytes());spec=native['spec']
  if pin(root/'native-input.json')!=inp['native_input_sha256'] or any(inp[k]!=spec[k] for k in ('asset','source_version','source_sha256','binding_digest')):raise ValueError('native_input_binding')
@@ -26,6 +31,7 @@ def validate(root):
   for r in p['observations']:
    source=old.get(r['id'])
    if not source or any(r[k]!=source[k] for k in ('box','confidence','sample_id','time')) or r['frame_index']!=i or r['track'] not in inp['track_map']:raise ValueError('observation_binding')
+   validate_observation_sample(r,s)
    if 'source_track' in r and inp['track_map'][r['track']]!=r['source_track']:raise ValueError('track_alias')
    if 'track' in source and inp['track_map'][r['track']]!=source['track']:raise ValueError('saved_track_binding')
    if 'xy' in source and any(r[k]!=source[k] for k in ('xy','scores','geometry','frame_sha256','pts')):raise ValueError('saved_pose_binding')
