@@ -1,0 +1,164 @@
+{
+  "version": 1,
+  "work_item": "mmaction2-library",
+  "scope": "upstream-tracked-action-stage",
+  "evaluated_at_ns": 1796355413113614000,
+  "requirements": [
+    "pose_tracking",
+    "temporal_action",
+    "native_provenance",
+    "durable_dispatch",
+    "observability"
+  ],
+  "searches": [
+    {
+      "query": "maintained person pose tracking temporal action recognition pipeline PostgreSQL OTel video MMAction2 MMPose Ultralytics",
+      "requirements": [
+        "pose_tracking",
+        "temporal_action",
+        "native_provenance",
+        "durable_dispatch",
+        "observability"
+      ],
+      "evidence": {
+        "path": "framework-research.md",
+        "sha256": "ead54ee172dd56fe3274410a1596bbf4a91c08262875024990ee8677be13fb4c"
+      }
+    }
+  ],
+  "candidates": [
+    {
+      "id": "current",
+      "kind": "existing",
+      "coverage": {
+        "pose_tracking": "gap",
+        "temporal_action": "gap",
+        "native_provenance": "supported",
+        "durable_dispatch": "supported",
+        "observability": "supported"
+      },
+      "evidence": {
+        "path": "framework-research.md",
+        "sha256": "ead54ee172dd56fe3274410a1596bbf4a91c08262875024990ee8677be13fb4c"
+      },
+      "adoption_cost": "Reuse current runtimes and interfaces; thin integration only",
+      "maintenance": "Pinned maintained public upstream plus repository-owned adapters",
+      "rejection_reason": "Failed numeric-pose classifier and no reliable actor timeline"
+    },
+    {
+      "id": "mmaction2",
+      "kind": "framework",
+      "coverage": {
+        "pose_tracking": "gap",
+        "temporal_action": "supported",
+        "native_provenance": "gap",
+        "durable_dispatch": "gap",
+        "observability": "gap"
+      },
+      "evidence": {
+        "path": "framework-research.md",
+        "sha256": "ead54ee172dd56fe3274410a1596bbf4a91c08262875024990ee8677be13fb4c"
+      },
+      "adoption_cost": "Reuse current runtimes and interfaces; thin integration only",
+      "maintenance": "Pinned maintained public upstream plus repository-owned adapters",
+      "official_sources": [
+        "https://github.com/open-mmlab/mmaction2/blob/main/demo/README.md"
+      ]
+    },
+    {
+      "id": "ultralytics",
+      "kind": "framework",
+      "coverage": {
+        "pose_tracking": "supported",
+        "temporal_action": "gap",
+        "native_provenance": "gap",
+        "durable_dispatch": "gap",
+        "observability": "gap"
+      },
+      "evidence": {
+        "path": "framework-research.md",
+        "sha256": "ead54ee172dd56fe3274410a1596bbf4a91c08262875024990ee8677be13fb4c"
+      },
+      "adoption_cost": "Reuse current runtimes and interfaces; thin integration only",
+      "maintenance": "Pinned maintained public upstream plus repository-owned adapters",
+      "official_sources": [
+        "https://docs.ultralytics.com/modes/track/"
+      ]
+    },
+    {
+      "id": "mmpose",
+      "kind": "framework",
+      "coverage": {
+        "pose_tracking": "unknown",
+        "temporal_action": "gap",
+        "native_provenance": "gap",
+        "durable_dispatch": "gap",
+        "observability": "gap"
+      },
+      "evidence": {
+        "path": "framework-research.md",
+        "sha256": "ead54ee172dd56fe3274410a1596bbf4a91c08262875024990ee8677be13fb4c"
+      },
+      "adoption_cost": "Reuse current runtimes and interfaces; thin integration only",
+      "maintenance": "Pinned maintained public upstream plus repository-owned adapters",
+      "official_sources": [
+        "https://mmpose.readthedocs.io/en/latest/user_guides/inference.html"
+      ],
+      "rejection_reason": "Generic inference alone does not supply temporal recognizer; selected pose+tracker interface is more direct for first activation"
+    },
+    {
+      "id": "adapter",
+      "kind": "custom",
+      "coverage": {
+        "pose_tracking": "gap",
+        "temporal_action": "gap",
+        "native_provenance": "supported",
+        "durable_dispatch": "supported",
+        "observability": "supported"
+      },
+      "evidence": {
+        "path": "framework-research.md",
+        "sha256": "ead54ee172dd56fe3274410a1596bbf4a91c08262875024990ee8677be13fb4c"
+      },
+      "adoption_cost": "Reuse current runtimes and interfaces; thin integration only",
+      "maintenance": "Pinned maintained public upstream plus repository-owned adapters"
+    }
+  ],
+  "selected": "adapter",
+  "selection_reason": "Reuse upstream pose tracker and temporal model; add only current native provenance, dispatch and telemetry bindings",
+  "reuse": [
+    "current",
+    "mmaction2",
+    "ultralytics"
+  ],
+  "custom_work": [
+    {
+      "requirement": "native_provenance",
+      "framework": "mmaction2",
+      "reason": "Native household authority/PG/OTel interfaces absent from upstream demos; existing repository integration reused",
+      "evidence": {
+        "path": "framework-research.md",
+        "sha256": "ead54ee172dd56fe3274410a1596bbf4a91c08262875024990ee8677be13fb4c"
+      }
+    },
+    {
+      "requirement": "durable_dispatch",
+      "framework": "mmaction2",
+      "reason": "Native household authority/PG/OTel interfaces absent from upstream demos; existing repository integration reused",
+      "evidence": {
+        "path": "framework-research.md",
+        "sha256": "ead54ee172dd56fe3274410a1596bbf4a91c08262875024990ee8677be13fb4c"
+      }
+    },
+    {
+      "requirement": "observability",
+      "framework": "mmaction2",
+      "reason": "Native household authority/PG/OTel interfaces absent from upstream demos; existing repository integration reused",
+      "evidence": {
+        "path": "framework-research.md",
+        "sha256": "ead54ee172dd56fe3274410a1596bbf4a91c08262875024990ee8677be13fb4c"
+      }
+    }
+  ],
+  "revisit_when": "Upstream compatibility, actor continuity or throughput does not meet observed production scope; use qualified existing outputs rather than rebuild"
+}
