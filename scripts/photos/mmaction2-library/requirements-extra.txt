@@ -1,0 +1,9 @@
+# Isolated successor reads the qualified base packages; never upgrades that base.
+ultralytics==8.3.40
+ultralytics-thop==2.0.12
+lapx==0.5.11
+scenedetect==0.6.7.1
+click==8.1.8
+psutil==6.1.1
+py-cpuinfo==9.0.0
+

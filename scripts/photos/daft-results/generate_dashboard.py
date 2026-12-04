@@ -107,7 +107,12 @@ def main():
     panels.append(table)
     panels.append(panel(26,'Oldest Mac custody snapshot age',[(coverage('time() - min(household_video_evidence_mac_checked_timestamp_seconds)'),'Mac snapshot age')],0,60,8,4,'stat','s',
         description='Actual oldest external file-presence check used in this coverage generation. Piglet refreshes do not make a Mac snapshot newer. Mac-only evidence stays location-qualified.'))
-    dashboard={'uid':'household-video-daft','title':'Video processing · progress','schemaVersion':39,'version':4,
+    sys.path.insert(0,str(ROOT/'scripts/photos/mmaction2-library'))
+    from dashboard import panels as action_panels
+    for existing in panels:
+        existing['gridPos']['y'] += 36
+    panels = action_panels(panel) + panels
+    dashboard={'uid':'household-video-daft','title':'Video processing · progress','schemaVersion':39,'version':5,
         'tags':['daft','otel','household-video'],'timezone':'browser','refresh':'30s',
         'time':{'from':'now-24h','to':'now'},'panels':panels,
         'links':[{'title':'Pipeline details','type':'link','url':'/d/household-video-flow'},
@@ -117,6 +122,7 @@ def main():
         'data':{'household-video-daft.json':json.dumps(dashboard,indent=2)}}
     dest=ROOT/'gitops/clusters/homelab/apps/photo-enrichment/daft-dashboard.yaml'
     dest.write_text(yaml.safe_dump(resource,sort_keys=False))
+    (Path(__file__).parent/'private').mkdir(exist_ok=True)
     (Path(__file__).parent/'private/dashboard.json').write_text(json.dumps(dashboard,indent=2))
     print(dest)
 

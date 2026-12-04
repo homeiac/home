@@ -10,24 +10,377 @@ metadata:
 data:
   household-video-daft.json: "{\n  \"uid\": \"household-video-daft\",\n  \"title\"\
     : \"Video processing \\u00b7 progress\",\n  \"schemaVersion\": 39,\n  \"version\"\
-    : 4,\n  \"tags\": [\n    \"daft\",\n    \"otel\",\n    \"household-video\"\n \
+    : 5,\n  \"tags\": [\n    \"daft\",\n    \"otel\",\n    \"household-video\"\n \
     \ ],\n  \"timezone\": \"browser\",\n  \"refresh\": \"30s\",\n  \"time\": {\n \
     \   \"from\": \"now-24h\",\n    \"to\": \"now\"\n  },\n  \"panels\": [\n    {\n\
-    \      \"id\": 1,\n      \"type\": \"text\",\n      \"title\": \"Video progress\"\
-    ,\n      \"gridPos\": {\n        \"x\": 0,\n        \"y\": 0,\n        \"w\":\
-    \ 24,\n        \"h\": 2\n      },\n      \"options\": {\n        \"mode\": \"\
-    markdown\",\n        \"content\": \"**Videos:** accepted completion, including\
-    \ reused results. Left includes blocked/withheld videos. **Index entries:** accepted\
-    \ results awaiting searchable publication. **Daft activity:** OTel tasks, separate\
-    \ from completed videos. Stale data displays Unavailable.\"\n      }\n    },\n\
-    \    {\n      \"id\": 2,\n      \"title\": \"Total videos\",\n      \"type\":\
-    \ \"stat\",\n      \"datasource\": {\n        \"type\": \"prometheus\",\n    \
-    \    \"uid\": \"prometheus\"\n      },\n      \"gridPos\": {\n        \"x\": 0,\n\
-    \        \"y\": 2,\n        \"w\": 4,\n        \"h\": 4\n      },\n      \"description\"\
+    \      \"id\": 100,\n      \"type\": \"text\",\n      \"title\": \"NEW \\u00b7\
+    \ actor actions and native faces\",\n      \"gridPos\": {\n        \"x\": 0,\n\
+    \        \"y\": 0,\n        \"w\": 24,\n        \"h\": 3\n      },\n      \"options\"\
+    : {\n        \"mode\": \"markdown\",\n        \"content\": \"**Done** requires\
+    \ current PostgreSQL/OpenLABEL receipts, complete retained-frame face indexing\
+    \ with actual Immich IDs, and retained samples covering the video extent without\
+    \ gaps over 750 ms. This is sampled evidence, not every frame. Model scores are\
+    \ **unreviewed candidates**, not verified actions, cricket roles or people. All\
+    \ videos remain in Total, including withheld metadata and missing custody. Historical\
+    \ extraction is shown separately below.\"\n      }\n    },\n    {\n      \"id\"\
+    : 101,\n      \"title\": \"All videos\",\n      \"type\": \"stat\",\n      \"\
+    datasource\": {\n        \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\
+    \n      },\n      \"gridPos\": {\n        \"x\": 0,\n        \"y\": 3,\n     \
+    \   \"w\": 4,\n        \"h\": 4\n      },\n      \"description\": \"\",\n    \
+    \  \"targets\": [\n        {\n          \"refId\": \"A\",\n          \"expr\"\
+    : \"(max(household_mmaction_total)) and on() (max(household_mmaction_observed_timestamp_seconds)\
+    \ > time()-120 and max(household_mmaction_observed_timestamp_seconds) <= time()+5)\"\
+    ,\n          \"legendFormat\": \"All videos\",\n          \"instant\": true,\n\
+    \          \"range\": false\n        }\n      ],\n      \"fieldConfig\": {\n \
+    \       \"defaults\": {\n          \"unit\": \"short\",\n          \"decimals\"\
+    : 0,\n          \"noValue\": \"Unavailable\",\n          \"custom\": {\n     \
+    \       \"drawStyle\": \"line\",\n            \"lineWidth\": 2,\n            \"\
+    fillOpacity\": 5,\n            \"spanNulls\": false\n          },\n          \"\
+    color\": {\n            \"mode\": \"fixed\",\n            \"fixedColor\": \"blue\"\
+    \n          }\n        },\n        \"overrides\": []\n      },\n      \"options\"\
+    : {\n        \"reduceOptions\": {\n          \"calcs\": [\n            \"lastNotNull\"\
+    \n          ],\n          \"values\": false\n        },\n        \"orientation\"\
+    : \"horizontal\",\n        \"displayMode\": \"basic\",\n        \"legend\": {\n\
+    \          \"displayMode\": \"table\",\n          \"placement\": \"bottom\",\n\
+    \          \"calcs\": [\n            \"lastNotNull\"\n          ]\n        },\n\
+    \        \"tooltip\": {\n          \"mode\": \"multi\"\n        }\n      }\n \
+    \   },\n    {\n      \"id\": 102,\n      \"title\": \"Done \\u00b7 sampled evidence\"\
+    ,\n      \"type\": \"stat\",\n      \"datasource\": {\n        \"type\": \"prometheus\"\
+    ,\n        \"uid\": \"prometheus\"\n      },\n      \"gridPos\": {\n        \"\
+    x\": 4,\n        \"y\": 3,\n        \"w\": 4,\n        \"h\": 4\n      },\n  \
+    \    \"description\": \"\",\n      \"targets\": [\n        {\n          \"refId\"\
+    : \"A\",\n          \"expr\": \"(max(household_mmaction_coverage{component=\\\"\
+    pipeline_evidence_complete\\\"})) and on() (max(household_mmaction_observed_timestamp_seconds)\
+    \ > time()-120 and max(household_mmaction_observed_timestamp_seconds) <= time()+5)\"\
+    ,\n          \"legendFormat\": \"Done \\u00b7 sampled evidence\",\n          \"\
+    instant\": true,\n          \"range\": false\n        }\n      ],\n      \"fieldConfig\"\
+    : {\n        \"defaults\": {\n          \"unit\": \"short\",\n          \"decimals\"\
+    : 0,\n          \"noValue\": \"Unavailable\",\n          \"custom\": {\n     \
+    \       \"drawStyle\": \"line\",\n            \"lineWidth\": 2,\n            \"\
+    fillOpacity\": 5,\n            \"spanNulls\": false\n          },\n          \"\
+    color\": {\n            \"mode\": \"fixed\",\n            \"fixedColor\": \"blue\"\
+    \n          }\n        },\n        \"overrides\": []\n      },\n      \"options\"\
+    : {\n        \"reduceOptions\": {\n          \"calcs\": [\n            \"lastNotNull\"\
+    \n          ],\n          \"values\": false\n        },\n        \"orientation\"\
+    : \"horizontal\",\n        \"displayMode\": \"basic\",\n        \"legend\": {\n\
+    \          \"displayMode\": \"table\",\n          \"placement\": \"bottom\",\n\
+    \          \"calcs\": [\n            \"lastNotNull\"\n          ]\n        },\n\
+    \        \"tooltip\": {\n          \"mode\": \"multi\"\n        }\n      }\n \
+    \   },\n    {\n      \"id\": 103,\n      \"title\": \"Remaining\",\n      \"type\"\
+    : \"stat\",\n      \"datasource\": {\n        \"type\": \"prometheus\",\n    \
+    \    \"uid\": \"prometheus\"\n      },\n      \"gridPos\": {\n        \"x\": 8,\n\
+    \        \"y\": 3,\n        \"w\": 4,\n        \"h\": 4\n      },\n      \"description\"\
     : \"\",\n      \"targets\": [\n        {\n          \"refId\": \"A\",\n      \
-    \    \"expr\": \"sum(max by(state)(household_video_jobs{job=\\\"proxmox-node-exporter\\\
-    \",instance=\\\"pumped-piglet\\\",state=~\\\".*\\\"}) and on() (max(household_video_queue_available{job=\\\
-    \"proxmox-node-exporter\\\",instance=\\\"pumped-piglet\\\"}) == 1) and on() (((max(household_video_observed_timestamp_seconds{job=\\\
+    \    \"expr\": \"((max(household_mmaction_total)) and on() (max(household_mmaction_observed_timestamp_seconds)\
+    \ > time()-120 and max(household_mmaction_observed_timestamp_seconds) <= time()+5))\
+    \ - ((max(household_mmaction_coverage{component=\\\"pipeline_evidence_complete\\\
+    \"})) and on() (max(household_mmaction_observed_timestamp_seconds) > time()-120\
+    \ and max(household_mmaction_observed_timestamp_seconds) <= time()+5))\",\n  \
+    \        \"legendFormat\": \"Remaining\",\n          \"instant\": true,\n    \
+    \      \"range\": false\n        }\n      ],\n      \"fieldConfig\": {\n     \
+    \   \"defaults\": {\n          \"unit\": \"short\",\n          \"decimals\": 0,\n\
+    \          \"noValue\": \"Unavailable\",\n          \"custom\": {\n          \
+    \  \"drawStyle\": \"line\",\n            \"lineWidth\": 2,\n            \"fillOpacity\"\
+    : 5,\n            \"spanNulls\": false\n          },\n          \"color\": {\n\
+    \            \"mode\": \"fixed\",\n            \"fixedColor\": \"blue\"\n    \
+    \      }\n        },\n        \"overrides\": []\n      },\n      \"options\":\
+    \ {\n        \"reduceOptions\": {\n          \"calcs\": [\n            \"lastNotNull\"\
+    \n          ],\n          \"values\": false\n        },\n        \"orientation\"\
+    : \"horizontal\",\n        \"displayMode\": \"basic\",\n        \"legend\": {\n\
+    \          \"displayMode\": \"table\",\n          \"placement\": \"bottom\",\n\
+    \          \"calcs\": [\n            \"lastNotNull\"\n          ]\n        },\n\
+    \        \"tooltip\": {\n          \"mode\": \"multi\"\n        }\n      }\n \
+    \   },\n    {\n      \"id\": 104,\n      \"title\": \"Blocked / failed\",\n  \
+    \    \"type\": \"stat\",\n      \"datasource\": {\n        \"type\": \"prometheus\"\
+    ,\n        \"uid\": \"prometheus\"\n      },\n      \"gridPos\": {\n        \"\
+    x\": 12,\n        \"y\": 3,\n        \"w\": 4,\n        \"h\": 4\n      },\n \
+    \     \"description\": \"\",\n      \"targets\": [\n        {\n          \"refId\"\
+    : \"A\",\n          \"expr\": \"(sum(household_mmaction_sources{state=~\\\"blocked_.*|failed\\\
+    \"})) and on() (max(household_mmaction_observed_timestamp_seconds) > time()-120\
+    \ and max(household_mmaction_observed_timestamp_seconds) <= time()+5)\",\n   \
+    \       \"legendFormat\": \"Blocked / failed\",\n          \"instant\": true,\n\
+    \          \"range\": false\n        }\n      ],\n      \"fieldConfig\": {\n \
+    \       \"defaults\": {\n          \"unit\": \"short\",\n          \"decimals\"\
+    : 0,\n          \"noValue\": \"Unavailable\",\n          \"custom\": {\n     \
+    \       \"drawStyle\": \"line\",\n            \"lineWidth\": 2,\n            \"\
+    fillOpacity\": 5,\n            \"spanNulls\": false\n          },\n          \"\
+    color\": {\n            \"mode\": \"fixed\",\n            \"fixedColor\": \"blue\"\
+    \n          }\n        },\n        \"overrides\": []\n      },\n      \"options\"\
+    : {\n        \"reduceOptions\": {\n          \"calcs\": [\n            \"lastNotNull\"\
+    \n          ],\n          \"values\": false\n        },\n        \"orientation\"\
+    : \"horizontal\",\n        \"displayMode\": \"basic\",\n        \"legend\": {\n\
+    \          \"displayMode\": \"table\",\n          \"placement\": \"bottom\",\n\
+    \          \"calcs\": [\n            \"lastNotNull\"\n          ]\n        },\n\
+    \        \"tooltip\": {\n          \"mode\": \"multi\"\n        }\n      }\n \
+    \   },\n    {\n      \"id\": 105,\n      \"title\": \"Action receipts\",\n   \
+    \   \"type\": \"stat\",\n      \"datasource\": {\n        \"type\": \"prometheus\"\
+    ,\n        \"uid\": \"prometheus\"\n      },\n      \"gridPos\": {\n        \"\
+    x\": 16,\n        \"y\": 3,\n        \"w\": 4,\n        \"h\": 4\n      },\n \
+    \     \"description\": \"\",\n      \"targets\": [\n        {\n          \"refId\"\
+    : \"A\",\n          \"expr\": \"(max(household_mmaction_coverage{component=\\\"\
+    action_evidence_persisted\\\"})) and on() (max(household_mmaction_observed_timestamp_seconds)\
+    \ > time()-120 and max(household_mmaction_observed_timestamp_seconds) <= time()+5)\"\
+    ,\n          \"legendFormat\": \"Action receipts\",\n          \"instant\": true,\n\
+    \          \"range\": false\n        }\n      ],\n      \"fieldConfig\": {\n \
+    \       \"defaults\": {\n          \"unit\": \"short\",\n          \"decimals\"\
+    : 0,\n          \"noValue\": \"Unavailable\",\n          \"custom\": {\n     \
+    \       \"drawStyle\": \"line\",\n            \"lineWidth\": 2,\n            \"\
+    fillOpacity\": 5,\n            \"spanNulls\": false\n          },\n          \"\
+    color\": {\n            \"mode\": \"fixed\",\n            \"fixedColor\": \"blue\"\
+    \n          }\n        },\n        \"overrides\": []\n      },\n      \"options\"\
+    : {\n        \"reduceOptions\": {\n          \"calcs\": [\n            \"lastNotNull\"\
+    \n          ],\n          \"values\": false\n        },\n        \"orientation\"\
+    : \"horizontal\",\n        \"displayMode\": \"basic\",\n        \"legend\": {\n\
+    \          \"displayMode\": \"table\",\n          \"placement\": \"bottom\",\n\
+    \          \"calcs\": [\n            \"lastNotNull\"\n          ]\n        },\n\
+    \        \"tooltip\": {\n          \"mode\": \"multi\"\n        }\n      }\n \
+    \   },\n    {\n      \"id\": 106,\n      \"title\": \"Observation age\",\n   \
+    \   \"type\": \"stat\",\n      \"datasource\": {\n        \"type\": \"prometheus\"\
+    ,\n        \"uid\": \"prometheus\"\n      },\n      \"gridPos\": {\n        \"\
+    x\": 20,\n        \"y\": 3,\n        \"w\": 4,\n        \"h\": 4\n      },\n \
+    \     \"description\": \"\",\n      \"targets\": [\n        {\n          \"refId\"\
+    : \"A\",\n          \"expr\": \"time()-max(household_mmaction_observed_timestamp_seconds)\"\
+    ,\n          \"legendFormat\": \"Observation age\",\n          \"instant\": true,\n\
+    \          \"range\": false\n        }\n      ],\n      \"fieldConfig\": {\n \
+    \       \"defaults\": {\n          \"unit\": \"s\",\n          \"decimals\": 0,\n\
+    \          \"noValue\": \"Unavailable\",\n          \"custom\": {\n          \
+    \  \"drawStyle\": \"line\",\n            \"lineWidth\": 2,\n            \"fillOpacity\"\
+    : 5,\n            \"spanNulls\": false\n          },\n          \"color\": {\n\
+    \            \"mode\": \"fixed\",\n            \"fixedColor\": \"blue\"\n    \
+    \      }\n        },\n        \"overrides\": []\n      },\n      \"options\":\
+    \ {\n        \"reduceOptions\": {\n          \"calcs\": [\n            \"lastNotNull\"\
+    \n          ],\n          \"values\": false\n        },\n        \"orientation\"\
+    : \"horizontal\",\n        \"displayMode\": \"basic\",\n        \"legend\": {\n\
+    \          \"displayMode\": \"table\",\n          \"placement\": \"bottom\",\n\
+    \          \"calcs\": [\n            \"lastNotNull\"\n          ]\n        },\n\
+    \        \"tooltip\": {\n          \"mode\": \"multi\"\n        }\n      }\n \
+    \   },\n    {\n      \"id\": 107,\n      \"title\": \"New pipeline \\u00b7 persisted\
+    \ components\",\n      \"type\": \"timeseries\",\n      \"datasource\": {\n  \
+    \      \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\n      },\n\
+    \      \"gridPos\": {\n        \"x\": 0,\n        \"y\": 7,\n        \"w\": 12,\n\
+    \        \"h\": 8\n      },\n      \"description\": \"Unique current source receipts;\
+    \ explicit active result pointer prevents revision/retry duplication.\",\n   \
+    \   \"targets\": [\n        {\n          \"refId\": \"A\",\n          \"expr\"\
+    : \"(max(household_mmaction_coverage{component=\\\"action_evidence_persisted\\\
+    \"})) and on() (max(household_mmaction_observed_timestamp_seconds) > time()-120\
+    \ and max(household_mmaction_observed_timestamp_seconds) <= time()+5)\",\n   \
+    \       \"legendFormat\": \"Action receipts\",\n          \"instant\": false,\n\
+    \          \"range\": true\n        },\n        {\n          \"refId\": \"B\"\
+    ,\n          \"expr\": \"(max(household_mmaction_coverage{component=\\\"native_faces_complete\\\
+    \"})) and on() (max(household_mmaction_observed_timestamp_seconds) > time()-120\
+    \ and max(household_mmaction_observed_timestamp_seconds) <= time()+5)\",\n   \
+    \       \"legendFormat\": \"Native face coverage complete\",\n          \"instant\"\
+    : false,\n          \"range\": true\n        },\n        {\n          \"refId\"\
+    : \"C\",\n          \"expr\": \"(max(household_mmaction_coverage{component=\\\"\
+    sample_extent_complete\\\"})) and on() (max(household_mmaction_observed_timestamp_seconds)\
+    \ > time()-120 and max(household_mmaction_observed_timestamp_seconds) <= time()+5)\"\
+    ,\n          \"legendFormat\": \"Sample extent complete\",\n          \"instant\"\
+    : false,\n          \"range\": true\n        },\n        {\n          \"refId\"\
+    : \"D\",\n          \"expr\": \"(max(household_mmaction_coverage{component=\\\"\
+    pipeline_evidence_complete\\\"})) and on() (max(household_mmaction_observed_timestamp_seconds)\
+    \ > time()-120 and max(household_mmaction_observed_timestamp_seconds) <= time()+5)\"\
+    ,\n          \"legendFormat\": \"Done\",\n          \"instant\": false,\n    \
+    \      \"range\": true\n        }\n      ],\n      \"fieldConfig\": {\n      \
+    \  \"defaults\": {\n          \"unit\": \"short\",\n          \"decimals\": 0,\n\
+    \          \"noValue\": \"Unavailable\",\n          \"custom\": {\n          \
+    \  \"drawStyle\": \"line\",\n            \"lineWidth\": 2,\n            \"fillOpacity\"\
+    : 5,\n            \"spanNulls\": false\n          }\n        },\n        \"overrides\"\
+    : []\n      },\n      \"options\": {\n        \"reduceOptions\": {\n         \
+    \ \"calcs\": [\n            \"lastNotNull\"\n          ],\n          \"values\"\
+    : false\n        },\n        \"orientation\": \"horizontal\",\n        \"displayMode\"\
+    : \"basic\",\n        \"legend\": {\n          \"displayMode\": \"table\",\n \
+    \         \"placement\": \"bottom\",\n          \"calcs\": [\n            \"lastNotNull\"\
+    \n          ]\n        },\n        \"tooltip\": {\n          \"mode\": \"multi\"\
+    \n        }\n      }\n    },\n    {\n      \"id\": 108,\n      \"title\": \"New\
+    \ pipeline \\u00b7 queue and blocked states\",\n      \"type\": \"timeseries\"\
+    ,\n      \"datasource\": {\n        \"type\": \"prometheus\",\n        \"uid\"\
+    : \"prometheus\"\n      },\n      \"gridPos\": {\n        \"x\": 12,\n       \
+    \ \"y\": 7,\n        \"w\": 12,\n        \"h\": 8\n      },\n      \"description\"\
+    : \"\",\n      \"targets\": [\n        {\n          \"refId\": \"A\",\n      \
+    \    \"expr\": \"(max by(state)(household_mmaction_sources)) and on() (max(household_mmaction_observed_timestamp_seconds)\
+    \ > time()-120 and max(household_mmaction_observed_timestamp_seconds) <= time()+5)\"\
+    ,\n          \"legendFormat\": \"{{state}}\",\n          \"instant\": false,\n\
+    \          \"range\": true\n        }\n      ],\n      \"fieldConfig\": {\n  \
+    \      \"defaults\": {\n          \"unit\": \"short\",\n          \"decimals\"\
+    : 0,\n          \"noValue\": \"Unavailable\",\n          \"custom\": {\n     \
+    \       \"drawStyle\": \"line\",\n            \"lineWidth\": 2,\n            \"\
+    fillOpacity\": 5,\n            \"spanNulls\": false\n          }\n        },\n\
+    \        \"overrides\": []\n      },\n      \"options\": {\n        \"reduceOptions\"\
+    : {\n          \"calcs\": [\n            \"lastNotNull\"\n          ],\n     \
+    \     \"values\": false\n        },\n        \"orientation\": \"horizontal\",\n\
+    \        \"displayMode\": \"basic\",\n        \"legend\": {\n          \"displayMode\"\
+    : \"table\",\n          \"placement\": \"bottom\",\n          \"calcs\": [\n \
+    \           \"lastNotNull\"\n          ]\n        },\n        \"tooltip\": {\n\
+    \          \"mode\": \"multi\"\n        }\n      }\n    },\n    {\n      \"id\"\
+    : 109,\n      \"title\": \"Live work \\u00b7 backend, worker, stage and source\"\
+    ,\n      \"type\": \"table\",\n      \"datasource\": {\n        \"type\": \"prometheus\"\
+    ,\n        \"uid\": \"prometheus\"\n      },\n      \"gridPos\": {\n        \"\
+    x\": 0,\n        \"y\": 15,\n        \"w\": 24,\n        \"h\": 7\n      },\n\
+    \      \"description\": \"Worker-generated progress or actual native face registry\
+    \ updates. Stale activity is excluded; an empty table is not proof the service\
+    \ is healthy. Observation age and export errors remain visible.\",\n      \"targets\"\
+    : [\n        {\n          \"refId\": \"A\",\n          \"expr\": \"(household_mmaction_worker_active\
+    \ > 0) and on(worker,backend,stage,asset) (household_mmaction_worker_observed_timestamp_seconds\
+    \ > time()-120)\",\n          \"legendFormat\": \"\",\n          \"instant\":\
+    \ true,\n          \"range\": false,\n          \"format\": \"table\"\n      \
+    \  }\n      ],\n      \"fieldConfig\": {\n        \"defaults\": {\n          \"\
+    unit\": \"short\",\n          \"decimals\": 0,\n          \"noValue\": \"Unavailable\"\
+    ,\n          \"custom\": {\n            \"drawStyle\": \"line\",\n           \
+    \ \"lineWidth\": 2,\n            \"fillOpacity\": 5,\n            \"spanNulls\"\
+    : false\n          }\n        },\n        \"overrides\": []\n      },\n      \"\
+    options\": {\n        \"showHeader\": true,\n        \"cellHeight\": \"sm\"\n\
+    \      },\n      \"transformations\": [\n        {\n          \"id\": \"organize\"\
+    ,\n          \"options\": {\n            \"excludeByName\": {\n              \"\
+    Time\": true,\n              \"Value\": true\n            },\n            \"indexByName\"\
+    : {\n              \"backend\": 0,\n              \"worker\": 1,\n           \
+    \   \"stage\": 2,\n              \"asset\": 3\n            }\n          }\n  \
+    \      }\n      ]\n    },\n    {\n      \"id\": 110,\n      \"title\": \"Action\
+    \ receipt throughput \\u00b7 trailing hour\",\n      \"type\": \"timeseries\"\
+    ,\n      \"datasource\": {\n        \"type\": \"prometheus\",\n        \"uid\"\
+    : \"prometheus\"\n      },\n      \"gridPos\": {\n        \"x\": 0,\n        \"\
+    y\": 22,\n        \"w\": 12,\n        \"h\": 8\n      },\n      \"description\"\
+    : \"Count of current unique source receipts published in the trailing hour; this\
+    \ is not a cumulative counter rate.\",\n      \"targets\": [\n        {\n    \
+    \      \"refId\": \"A\",\n          \"expr\": \"(max(household_mmaction_coverage{component=\\\
+    \"published_last_hour\\\"})) and on() (max(household_mmaction_observed_timestamp_seconds)\
+    \ > time()-120 and max(household_mmaction_observed_timestamp_seconds) <= time()+5)\"\
+    ,\n          \"legendFormat\": \"Published source receipts / trailing hour\",\n\
+    \          \"instant\": false,\n          \"range\": true\n        }\n      ],\n\
+    \      \"fieldConfig\": {\n        \"defaults\": {\n          \"unit\": \"short\"\
+    ,\n          \"decimals\": 0,\n          \"noValue\": \"Unavailable\",\n     \
+    \     \"custom\": {\n            \"drawStyle\": \"line\",\n            \"lineWidth\"\
+    : 2,\n            \"fillOpacity\": 5,\n            \"spanNulls\": false\n    \
+    \      }\n        },\n        \"overrides\": []\n      },\n      \"options\":\
+    \ {\n        \"reduceOptions\": {\n          \"calcs\": [\n            \"lastNotNull\"\
+    \n          ],\n          \"values\": false\n        },\n        \"orientation\"\
+    : \"horizontal\",\n        \"displayMode\": \"basic\",\n        \"legend\": {\n\
+    \          \"displayMode\": \"table\",\n          \"placement\": \"bottom\",\n\
+    \          \"calcs\": [\n            \"lastNotNull\"\n          ]\n        },\n\
+    \        \"tooltip\": {\n          \"mode\": \"multi\"\n        }\n      }\n \
+    \   },\n    {\n      \"id\": 111,\n      \"title\": \"Stage cost \\u00b7 mean\
+    \ of retained execution evidence\",\n      \"type\": \"timeseries\",\n      \"\
+    datasource\": {\n        \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\
+    \n      },\n      \"gridPos\": {\n        \"x\": 12,\n        \"y\": 22,\n   \
+    \     \"w\": 12,\n        \"h\": 8\n      },\n      \"description\": \"Queue wait\
+    \ and pose/track are per source; NTU/UCF are per actor window. Different denominators\
+    \ are intentional; these are historical means over current receipts.\",\n    \
+    \  \"targets\": [\n        {\n          \"refId\": \"A\",\n          \"expr\"\
+    : \"(max by(stage)(household_mmaction_stage_mean_seconds)) and on() (max(household_mmaction_observed_timestamp_seconds)\
+    \ > time()-120 and max(household_mmaction_observed_timestamp_seconds) <= time()+5)\"\
+    ,\n          \"legendFormat\": \"{{stage}}\",\n          \"instant\": false,\n\
+    \          \"range\": true\n        }\n      ],\n      \"fieldConfig\": {\n  \
+    \      \"defaults\": {\n          \"unit\": \"s\",\n          \"decimals\": 0,\n\
+    \          \"noValue\": \"Unavailable\",\n          \"custom\": {\n          \
+    \  \"drawStyle\": \"line\",\n            \"lineWidth\": 2,\n            \"fillOpacity\"\
+    : 5,\n            \"spanNulls\": false\n          }\n        },\n        \"overrides\"\
+    : []\n      },\n      \"options\": {\n        \"reduceOptions\": {\n         \
+    \ \"calcs\": [\n            \"lastNotNull\"\n          ],\n          \"values\"\
+    : false\n        },\n        \"orientation\": \"horizontal\",\n        \"displayMode\"\
+    : \"basic\",\n        \"legend\": {\n          \"displayMode\": \"table\",\n \
+    \         \"placement\": \"bottom\",\n          \"calcs\": [\n            \"lastNotNull\"\
+    \n          ]\n        },\n        \"tooltip\": {\n          \"mode\": \"multi\"\
+    \n        }\n      }\n    },\n    {\n      \"id\": 112,\n      \"title\": \"Oldest\
+    \ pending source wait\",\n      \"type\": \"stat\",\n      \"datasource\": {\n\
+    \        \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\n      },\n\
+    \      \"gridPos\": {\n        \"x\": 0,\n        \"y\": 30,\n        \"w\": 6,\n\
+    \        \"h\": 4\n      },\n      \"description\": \"\",\n      \"targets\":\
+    \ [\n        {\n          \"refId\": \"A\",\n          \"expr\": \"(max(household_mmaction_oldest_pending_seconds))\
+    \ and on() (max(household_mmaction_observed_timestamp_seconds) > time()-120 and\
+    \ max(household_mmaction_observed_timestamp_seconds) <= time()+5)\",\n       \
+    \   \"legendFormat\": \"Pending wait\",\n          \"instant\": true,\n      \
+    \    \"range\": false\n        }\n      ],\n      \"fieldConfig\": {\n       \
+    \ \"defaults\": {\n          \"unit\": \"s\",\n          \"decimals\": 0,\n  \
+    \        \"noValue\": \"Unavailable\",\n          \"custom\": {\n            \"\
+    drawStyle\": \"line\",\n            \"lineWidth\": 2,\n            \"fillOpacity\"\
+    : 5,\n            \"spanNulls\": false\n          },\n          \"color\": {\n\
+    \            \"mode\": \"fixed\",\n            \"fixedColor\": \"blue\"\n    \
+    \      }\n        },\n        \"overrides\": []\n      },\n      \"options\":\
+    \ {\n        \"reduceOptions\": {\n          \"calcs\": [\n            \"lastNotNull\"\
+    \n          ],\n          \"values\": false\n        },\n        \"orientation\"\
+    : \"horizontal\",\n        \"displayMode\": \"basic\",\n        \"legend\": {\n\
+    \          \"displayMode\": \"table\",\n          \"placement\": \"bottom\",\n\
+    \          \"calcs\": [\n            \"lastNotNull\"\n          ]\n        },\n\
+    \        \"tooltip\": {\n          \"mode\": \"multi\"\n        }\n      }\n \
+    \   },\n    {\n      \"id\": 113,\n      \"title\": \"Actual Immich faces indexed\"\
+    ,\n      \"type\": \"stat\",\n      \"datasource\": {\n        \"type\": \"prometheus\"\
+    ,\n        \"uid\": \"prometheus\"\n      },\n      \"gridPos\": {\n        \"\
+    x\": 6,\n        \"y\": 30,\n        \"w\": 6,\n        \"h\": 4\n      },\n \
+    \     \"description\": \"\",\n      \"targets\": [\n        {\n          \"refId\"\
+    : \"A\",\n          \"expr\": \"(max(household_mmaction_coverage{component=\\\"\
+    native_faces\\\"})) and on() (max(household_mmaction_observed_timestamp_seconds)\
+    \ > time()-120 and max(household_mmaction_observed_timestamp_seconds) <= time()+5)\"\
+    ,\n          \"legendFormat\": \"Native face IDs\",\n          \"instant\": true,\n\
+    \          \"range\": false\n        }\n      ],\n      \"fieldConfig\": {\n \
+    \       \"defaults\": {\n          \"unit\": \"short\",\n          \"decimals\"\
+    : 0,\n          \"noValue\": \"Unavailable\",\n          \"custom\": {\n     \
+    \       \"drawStyle\": \"line\",\n            \"lineWidth\": 2,\n            \"\
+    fillOpacity\": 5,\n            \"spanNulls\": false\n          },\n          \"\
+    color\": {\n            \"mode\": \"fixed\",\n            \"fixedColor\": \"blue\"\
+    \n          }\n        },\n        \"overrides\": []\n      },\n      \"options\"\
+    : {\n        \"reduceOptions\": {\n          \"calcs\": [\n            \"lastNotNull\"\
+    \n          ],\n          \"values\": false\n        },\n        \"orientation\"\
+    : \"horizontal\",\n        \"displayMode\": \"basic\",\n        \"legend\": {\n\
+    \          \"displayMode\": \"table\",\n          \"placement\": \"bottom\",\n\
+    \          \"calcs\": [\n            \"lastNotNull\"\n          ]\n        },\n\
+    \        \"tooltip\": {\n          \"mode\": \"multi\"\n        }\n      }\n \
+    \   },\n    {\n      \"id\": 114,\n      \"title\": \"Native face frames indexed\"\
+    ,\n      \"type\": \"stat\",\n      \"datasource\": {\n        \"type\": \"prometheus\"\
+    ,\n        \"uid\": \"prometheus\"\n      },\n      \"gridPos\": {\n        \"\
+    x\": 12,\n        \"y\": 30,\n        \"w\": 6,\n        \"h\": 4\n      },\n\
+    \      \"description\": \"\",\n      \"targets\": [\n        {\n          \"refId\"\
+    : \"A\",\n          \"expr\": \"(max(household_mmaction_coverage{component=\\\"\
+    native_face_frames\\\"})) and on() (max(household_mmaction_observed_timestamp_seconds)\
+    \ > time()-120 and max(household_mmaction_observed_timestamp_seconds) <= time()+5)\"\
+    ,\n          \"legendFormat\": \"Frames including zero faces\",\n          \"\
+    instant\": true,\n          \"range\": false\n        }\n      ],\n      \"fieldConfig\"\
+    : {\n        \"defaults\": {\n          \"unit\": \"short\",\n          \"decimals\"\
+    : 0,\n          \"noValue\": \"Unavailable\",\n          \"custom\": {\n     \
+    \       \"drawStyle\": \"line\",\n            \"lineWidth\": 2,\n            \"\
+    fillOpacity\": 5,\n            \"spanNulls\": false\n          },\n          \"\
+    color\": {\n            \"mode\": \"fixed\",\n            \"fixedColor\": \"blue\"\
+    \n          }\n        },\n        \"overrides\": []\n      },\n      \"options\"\
+    : {\n        \"reduceOptions\": {\n          \"calcs\": [\n            \"lastNotNull\"\
+    \n          ],\n          \"values\": false\n        },\n        \"orientation\"\
+    : \"horizontal\",\n        \"displayMode\": \"basic\",\n        \"legend\": {\n\
+    \          \"displayMode\": \"table\",\n          \"placement\": \"bottom\",\n\
+    \          \"calcs\": [\n            \"lastNotNull\"\n          ]\n        },\n\
+    \        \"tooltip\": {\n          \"mode\": \"multi\"\n        }\n      }\n \
+    \   },\n    {\n      \"id\": 115,\n      \"title\": \"Telemetry export errors\"\
+    ,\n      \"type\": \"stat\",\n      \"datasource\": {\n        \"type\": \"prometheus\"\
+    ,\n        \"uid\": \"prometheus\"\n      },\n      \"gridPos\": {\n        \"\
+    x\": 18,\n        \"y\": 30,\n        \"w\": 6,\n        \"h\": 4\n      },\n\
+    \      \"description\": \"\",\n      \"targets\": [\n        {\n          \"refId\"\
+    : \"A\",\n          \"expr\": \"max(household_mmaction_export_errors)\",\n   \
+    \       \"legendFormat\": \"Errors\",\n          \"instant\": true,\n        \
+    \  \"range\": false\n        }\n      ],\n      \"fieldConfig\": {\n        \"\
+    defaults\": {\n          \"unit\": \"short\",\n          \"decimals\": 0,\n  \
+    \        \"noValue\": \"Unavailable\",\n          \"custom\": {\n            \"\
+    drawStyle\": \"line\",\n            \"lineWidth\": 2,\n            \"fillOpacity\"\
+    : 5,\n            \"spanNulls\": false\n          },\n          \"color\": {\n\
+    \            \"mode\": \"fixed\",\n            \"fixedColor\": \"blue\"\n    \
+    \      }\n        },\n        \"overrides\": []\n      },\n      \"options\":\
+    \ {\n        \"reduceOptions\": {\n          \"calcs\": [\n            \"lastNotNull\"\
+    \n          ],\n          \"values\": false\n        },\n        \"orientation\"\
+    : \"horizontal\",\n        \"displayMode\": \"basic\",\n        \"legend\": {\n\
+    \          \"displayMode\": \"table\",\n          \"placement\": \"bottom\",\n\
+    \          \"calcs\": [\n            \"lastNotNull\"\n          ]\n        },\n\
+    \        \"tooltip\": {\n          \"mode\": \"multi\"\n        }\n      }\n \
+    \   },\n    {\n      \"id\": 1,\n      \"type\": \"text\",\n      \"title\": \"\
+    Video progress\",\n      \"gridPos\": {\n        \"x\": 0,\n        \"y\": 36,\n\
+    \        \"w\": 24,\n        \"h\": 2\n      },\n      \"options\": {\n      \
+    \  \"mode\": \"markdown\",\n        \"content\": \"**Videos:** accepted completion,\
+    \ including reused results. Left includes blocked/withheld videos. **Index entries:**\
+    \ accepted results awaiting searchable publication. **Daft activity:** OTel tasks,\
+    \ separate from completed videos. Stale data displays Unavailable.\"\n      }\n\
+    \    },\n    {\n      \"id\": 2,\n      \"title\": \"Total videos\",\n      \"\
+    type\": \"stat\",\n      \"datasource\": {\n        \"type\": \"prometheus\",\n\
+    \        \"uid\": \"prometheus\"\n      },\n      \"gridPos\": {\n        \"x\"\
+    : 0,\n        \"y\": 38,\n        \"w\": 4,\n        \"h\": 4\n      },\n    \
+    \  \"description\": \"\",\n      \"targets\": [\n        {\n          \"refId\"\
+    : \"A\",\n          \"expr\": \"sum(max by(state)(household_video_jobs{job=\\\"\
+    proxmox-node-exporter\\\",instance=\\\"pumped-piglet\\\",state=~\\\".*\\\"}) and\
+    \ on() (max(household_video_queue_available{job=\\\"proxmox-node-exporter\\\"\
+    ,instance=\\\"pumped-piglet\\\"}) == 1) and on() (((max(household_video_observed_timestamp_seconds{job=\\\
     \"proxmox-node-exporter\\\",instance=\\\"pumped-piglet\\\"})) > time() - 90) and\
     \ ((max(household_video_observed_timestamp_seconds{job=\\\"proxmox-node-exporter\\\
     \",instance=\\\"pumped-piglet\\\"})) <= time() + 5)))\",\n          \"legendFormat\"\
@@ -47,7 +400,7 @@ data:
     \          \"mode\": \"multi\"\n        }\n      }\n    },\n    {\n      \"id\"\
     : 3,\n      \"title\": \"Complete\",\n      \"type\": \"stat\",\n      \"datasource\"\
     : {\n        \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\n    \
-    \  },\n      \"gridPos\": {\n        \"x\": 4,\n        \"y\": 2,\n        \"\
+    \  },\n      \"gridPos\": {\n        \"x\": 4,\n        \"y\": 38,\n        \"\
     w\": 4,\n        \"h\": 4\n      },\n      \"description\": \"\",\n      \"targets\"\
     : [\n        {\n          \"refId\": \"A\",\n          \"expr\": \"sum(max by(state)(household_video_jobs{job=\\\
     \"proxmox-node-exporter\\\",instance=\\\"pumped-piglet\\\",state=~\\\"complete|reused\\\
@@ -72,7 +425,7 @@ data:
     \          \"mode\": \"multi\"\n        }\n      }\n    },\n    {\n      \"id\"\
     : 4,\n      \"title\": \"Left\",\n      \"type\": \"stat\",\n      \"datasource\"\
     : {\n        \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\n    \
-    \  },\n      \"gridPos\": {\n        \"x\": 8,\n        \"y\": 2,\n        \"\
+    \  },\n      \"gridPos\": {\n        \"x\": 8,\n        \"y\": 38,\n        \"\
     w\": 4,\n        \"h\": 4\n      },\n      \"description\": \"\",\n      \"targets\"\
     : [\n        {\n          \"refId\": \"A\",\n          \"expr\": \"(sum(max by(state)(household_video_jobs{job=\\\
     \"proxmox-node-exporter\\\",instance=\\\"pumped-piglet\\\",state=~\\\".*\\\"})\
@@ -103,8 +456,8 @@ data:
     \n        }\n      }\n    },\n    {\n      \"id\": 5,\n      \"title\": \"Need\
     \ attention\",\n      \"type\": \"stat\",\n      \"datasource\": {\n        \"\
     type\": \"prometheus\",\n        \"uid\": \"prometheus\"\n      },\n      \"gridPos\"\
-    : {\n        \"x\": 12,\n        \"y\": 2,\n        \"w\": 4,\n        \"h\":\
-    \ 4\n      },\n      \"description\": \"\",\n      \"targets\": [\n        {\n\
+    : {\n        \"x\": 12,\n        \"y\": 38,\n        \"w\": 4,\n        \"h\"\
+    : 4\n      },\n      \"description\": \"\",\n      \"targets\": [\n        {\n\
     \          \"refId\": \"A\",\n          \"expr\": \"sum(max by(state)(household_video_jobs{job=\\\
     \"proxmox-node-exporter\\\",instance=\\\"pumped-piglet\\\",state=~\\\"failed|withheld_metadata|blocked_source\\\
     \"}) and on() (max(household_video_queue_available{job=\\\"proxmox-node-exporter\\\
@@ -129,7 +482,7 @@ data:
     : 6,\n      \"title\": \"Waiting for indexing\",\n      \"type\": \"stat\",\n\
     \      \"datasource\": {\n        \"type\": \"prometheus\",\n        \"uid\":\
     \ \"prometheus\"\n      },\n      \"gridPos\": {\n        \"x\": 16,\n       \
-    \ \"y\": 2,\n        \"w\": 4,\n        \"h\": 4\n      },\n      \"description\"\
+    \ \"y\": 38,\n        \"w\": 4,\n        \"h\": 4\n      },\n      \"description\"\
     : \"\",\n      \"targets\": [\n        {\n          \"refId\": \"A\",\n      \
     \    \"expr\": \"max(household_video_index_entries{job=\\\"proxmox-node-exporter\\\
     \",instance=\\\"pumped-piglet\\\",state=\\\"pending\\\"}) and on() (max(household_video_queue_available{job=\\\
@@ -154,7 +507,7 @@ data:
     \   },\n    {\n      \"id\": 7,\n      \"title\": \"Data age\",\n      \"type\"\
     : \"stat\",\n      \"datasource\": {\n        \"type\": \"prometheus\",\n    \
     \    \"uid\": \"prometheus\"\n      },\n      \"gridPos\": {\n        \"x\": 20,\n\
-    \        \"y\": 2,\n        \"w\": 4,\n        \"h\": 4\n      },\n      \"description\"\
+    \        \"y\": 38,\n        \"w\": 4,\n        \"h\": 4\n      },\n      \"description\"\
     : \"\",\n      \"targets\": [\n        {\n          \"refId\": \"A\",\n      \
     \    \"expr\": \"time() - max(household_video_observed_timestamp_seconds{job=\\\
     \"proxmox-node-exporter\\\",instance=\\\"pumped-piglet\\\"})\",\n          \"\
@@ -175,7 +528,7 @@ data:
     : 8,\n      \"title\": \"Video progress\",\n      \"type\": \"timeseries\",\n\
     \      \"datasource\": {\n        \"type\": \"prometheus\",\n        \"uid\":\
     \ \"prometheus\"\n      },\n      \"gridPos\": {\n        \"x\": 0,\n        \"\
-    y\": 6,\n        \"w\": 12,\n        \"h\": 8\n      },\n      \"description\"\
+    y\": 42,\n        \"w\": 12,\n        \"h\": 8\n      },\n      \"description\"\
     : \"Unique canonical source videos. Reused results count toward completion; retries\
     \ and Daft intermediate rows do not.\",\n      \"targets\": [\n        {\n   \
     \       \"refId\": \"A\",\n          \"expr\": \"sum(max by(state)(household_video_jobs{job=\\\
@@ -222,7 +575,7 @@ data:
     \n        }\n      }\n    },\n    {\n      \"id\": 9,\n      \"title\": \"Index\
     \ progress\",\n      \"type\": \"timeseries\",\n      \"datasource\": {\n    \
     \    \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\n      },\n  \
-    \    \"gridPos\": {\n        \"x\": 12,\n        \"y\": 6,\n        \"w\": 12,\n\
+    \    \"gridPos\": {\n        \"x\": 12,\n        \"y\": 42,\n        \"w\": 12,\n\
     \        \"h\": 8\n      },\n      \"description\": \"Native accepted-result outbox.\
     \ Indexed-from-queue excludes the pre-existing index baseline.\",\n      \"targets\"\
     : [\n        {\n          \"refId\": \"A\",\n          \"expr\": \"max(household_video_index_entries{job=\\\
@@ -263,7 +616,7 @@ data:
     \   }\n      }\n    },\n    {\n      \"id\": 10,\n      \"title\": \"Native completed\
     \ videos by backend\",\n      \"type\": \"bargauge\",\n      \"datasource\": {\n\
     \        \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\n      },\n\
-    \      \"gridPos\": {\n        \"x\": 0,\n        \"y\": 14,\n        \"w\": 12,\n\
+    \      \"gridPos\": {\n        \"x\": 0,\n        \"y\": 50,\n        \"w\": 12,\n\
     \        \"h\": 8\n      },\n      \"description\": \"Existing native pipeline\
     \ completions, including historical work; these are not Daft video completions.\
     \ Colors do not indicate errors. Unknown attribution stays explicit. Reused outputs\
@@ -291,7 +644,7 @@ data:
     : 11,\n      \"title\": \"Daft OTel \\u00b7 reported tasks\",\n      \"type\"\
     : \"timeseries\",\n      \"datasource\": {\n        \"type\": \"prometheus\",\n\
     \        \"uid\": \"prometheus\"\n      },\n      \"gridPos\": {\n        \"x\"\
-    : 12,\n        \"y\": 14,\n        \"w\": 12,\n        \"h\": 8\n      },\n  \
+    : 12,\n        \"y\": 50,\n        \"w\": 12,\n        \"h\": 8\n      },\n  \
     \    \"description\": \"Per-query completed-task counters currently retained by\
     \ the collector, grouped by reporter backend and plan node. New queries start\
     \ new series, so a rate would miss initial completions. Series can expire; this\
@@ -315,7 +668,7 @@ data:
     \   },\n    {\n      \"id\": 12,\n      \"title\": \"Daft videos with frames\"\
     ,\n      \"type\": \"stat\",\n      \"datasource\": {\n        \"type\": \"prometheus\"\
     ,\n        \"uid\": \"prometheus\"\n      },\n      \"gridPos\": {\n        \"\
-    x\": 0,\n        \"y\": 22,\n        \"w\": 4,\n        \"h\": 4\n      },\n \
+    x\": 0,\n        \"y\": 58,\n        \"w\": 4,\n        \"h\": 4\n      },\n \
     \     \"description\": \"Committed supplemental PostgreSQL evidence with durable\
     \ frame custody. Separate from native inference completion; source versions and\
     \ retries are explicit.\",\n      \"targets\": [\n        {\n          \"refId\"\
@@ -339,7 +692,7 @@ data:
     \   },\n    {\n      \"id\": 13,\n      \"title\": \"Daft retained frames\",\n\
     \      \"type\": \"stat\",\n      \"datasource\": {\n        \"type\": \"prometheus\"\
     ,\n        \"uid\": \"prometheus\"\n      },\n      \"gridPos\": {\n        \"\
-    x\": 4,\n        \"y\": 22,\n        \"w\": 4,\n        \"h\": 4\n      },\n \
+    x\": 4,\n        \"y\": 58,\n        \"w\": 4,\n        \"h\": 4\n      },\n \
     \     \"description\": \"Committed supplemental PostgreSQL evidence with durable\
     \ frame custody. Separate from native inference completion; source versions and\
     \ retries are explicit.\",\n      \"targets\": [\n        {\n          \"refId\"\
@@ -363,7 +716,7 @@ data:
     \   },\n    {\n      \"id\": 14,\n      \"title\": \"Daft codec keyframes\",\n\
     \      \"type\": \"stat\",\n      \"datasource\": {\n        \"type\": \"prometheus\"\
     ,\n        \"uid\": \"prometheus\"\n      },\n      \"gridPos\": {\n        \"\
-    x\": 8,\n        \"y\": 22,\n        \"w\": 4,\n        \"h\": 4\n      },\n \
+    x\": 8,\n        \"y\": 58,\n        \"w\": 4,\n        \"h\": 4\n      },\n \
     \     \"description\": \"Committed supplemental PostgreSQL evidence with durable\
     \ frame custody. Separate from native inference completion; source versions and\
     \ retries are explicit.\",\n      \"targets\": [\n        {\n          \"refId\"\
@@ -387,7 +740,7 @@ data:
     \   },\n    {\n      \"id\": 15,\n      \"title\": \"Daft retained frames by producer\"\
     ,\n      \"type\": \"bargauge\",\n      \"datasource\": {\n        \"type\": \"\
     prometheus\",\n        \"uid\": \"prometheus\"\n      },\n      \"gridPos\": {\n\
-    \        \"x\": 12,\n        \"y\": 22,\n        \"w\": 12,\n        \"h\": 8\n\
+    \        \"x\": 12,\n        \"y\": 58,\n        \"w\": 12,\n        \"h\": 8\n\
     \      },\n      \"description\": \"Real PostgreSQL frame rows attributed to the\
     \ GPU producer recorded in their validated receipts. Includes retained frame versions,\
     \ not native completed videos.\",\n      \"targets\": [\n        {\n         \
@@ -410,7 +763,7 @@ data:
     \n          ]\n        },\n        \"tooltip\": {\n          \"mode\": \"multi\"\
     \n        }\n      }\n    },\n    {\n      \"id\": 16,\n      \"type\": \"text\"\
     ,\n      \"title\": \"Completed-video evidence coverage\",\n      \"gridPos\"\
-    : {\n        \"x\": 0,\n        \"y\": 30,\n        \"w\": 24,\n        \"h\"\
+    : {\n        \"x\": 0,\n        \"y\": 66,\n        \"w\": 24,\n        \"h\"\
     : 3\n      },\n      \"options\": {\n        \"mode\": \"markdown\",\n       \
     \ \"content\": \"Only **completed/reused videos** are included below. **Frames**\
     \ are retained interval samples, not proof of codec keyframes. **Joint receipts**\
@@ -427,7 +780,7 @@ data:
     \ latest successful recheck.\"\n      }\n    },\n    {\n      \"id\": 17,\n  \
     \    \"title\": \"Completed cohort\",\n      \"type\": \"stat\",\n      \"datasource\"\
     : {\n        \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\n    \
-    \  },\n      \"gridPos\": {\n        \"x\": 0,\n        \"y\": 33,\n        \"\
+    \  },\n      \"gridPos\": {\n        \"x\": 0,\n        \"y\": 69,\n        \"\
     w\": 4,\n        \"h\": 4\n      },\n      \"description\": \"\",\n      \"targets\"\
     : [\n        {\n          \"refId\": \"A\",\n          \"expr\": \"(max(household_video_evidence_completed))\
     \ and on() ((max(household_video_evidence_observed_timestamp_seconds) > time()\
@@ -449,7 +802,7 @@ data:
     \   },\n    {\n      \"id\": 18,\n      \"title\": \"With retained frames\",\n\
     \      \"type\": \"stat\",\n      \"datasource\": {\n        \"type\": \"prometheus\"\
     ,\n        \"uid\": \"prometheus\"\n      },\n      \"gridPos\": {\n        \"\
-    x\": 4,\n        \"y\": 33,\n        \"w\": 4,\n        \"h\": 4\n      },\n \
+    x\": 4,\n        \"y\": 69,\n        \"w\": 4,\n        \"h\": 4\n      },\n \
     \     \"description\": \"\",\n      \"targets\": [\n        {\n          \"refId\"\
     : \"A\",\n          \"expr\": \"(sum(max by(state)(household_video_evidence_coverage{stage=\\\
     \"frames\\\",state=~\\\"recorded|recorded_on_mac\\\"}))) and on() ((max(household_video_evidence_observed_timestamp_seconds)\
@@ -471,7 +824,7 @@ data:
     \n        }\n      }\n    },\n    {\n      \"id\": 19,\n      \"title\": \"With\
     \ joint receipts\",\n      \"type\": \"stat\",\n      \"datasource\": {\n    \
     \    \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\n      },\n  \
-    \    \"gridPos\": {\n        \"x\": 8,\n        \"y\": 33,\n        \"w\": 4,\n\
+    \    \"gridPos\": {\n        \"x\": 8,\n        \"y\": 69,\n        \"w\": 4,\n\
     \        \"h\": 4\n      },\n      \"description\": \"\",\n      \"targets\":\
     \ [\n        {\n          \"refId\": \"A\",\n          \"expr\": \"(sum(max by(state)(household_video_evidence_coverage{stage=\\\
     \"joints\\\",state=~\\\"recorded|recorded_on_mac\\\"}))) and on() ((max(household_video_evidence_observed_timestamp_seconds)\
@@ -493,7 +846,7 @@ data:
     \n        }\n      }\n    },\n    {\n      \"id\": 20,\n      \"title\": \"With\
     \ action receipts\",\n      \"type\": \"stat\",\n      \"datasource\": {\n   \
     \     \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\n      },\n \
-    \     \"gridPos\": {\n        \"x\": 12,\n        \"y\": 33,\n        \"w\": 4,\n\
+    \     \"gridPos\": {\n        \"x\": 12,\n        \"y\": 69,\n        \"w\": 4,\n\
     \        \"h\": 4\n      },\n      \"description\": \"\",\n      \"targets\":\
     \ [\n        {\n          \"refId\": \"A\",\n          \"expr\": \"(sum(max by(state)(household_video_evidence_coverage{stage=\\\
     \"actions\\\",state=~\\\"recorded|recorded_on_mac\\\"}))) and on() ((max(household_video_evidence_observed_timestamp_seconds)\
@@ -515,7 +868,7 @@ data:
     \n        }\n      }\n    },\n    {\n      \"id\": 21,\n      \"title\": \"With\
     \ supported poses\",\n      \"type\": \"stat\",\n      \"datasource\": {\n   \
     \     \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\n      },\n \
-    \     \"gridPos\": {\n        \"x\": 16,\n        \"y\": 33,\n        \"w\": 4,\n\
+    \     \"gridPos\": {\n        \"x\": 16,\n        \"y\": 69,\n        \"w\": 4,\n\
     \        \"h\": 4\n      },\n      \"description\": \"\",\n      \"targets\":\
     \ [\n        {\n          \"refId\": \"A\",\n          \"expr\": \"(max(household_video_evidence_positive{stage=\\\
     \"joints\\\"})) and on() ((max(household_video_evidence_observed_timestamp_seconds)\
@@ -537,7 +890,7 @@ data:
     \n        }\n      }\n    },\n    {\n      \"id\": 22,\n      \"title\": \"With\
     \ action candidates\",\n      \"type\": \"stat\",\n      \"datasource\": {\n \
     \       \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\n      },\n\
-    \      \"gridPos\": {\n        \"x\": 20,\n        \"y\": 33,\n        \"w\":\
+    \      \"gridPos\": {\n        \"x\": 20,\n        \"y\": 69,\n        \"w\":\
     \ 4,\n        \"h\": 4\n      },\n      \"description\": \"\",\n      \"targets\"\
     : [\n        {\n          \"refId\": \"A\",\n          \"expr\": \"(max(household_video_evidence_positive{stage=\\\
     \"actions\\\"})) and on() ((max(household_video_evidence_observed_timestamp_seconds)\
@@ -559,7 +912,7 @@ data:
     \n        }\n      }\n    },\n    {\n      \"id\": 23,\n      \"title\": \"Recorded\
     \ evidence coverage\",\n      \"type\": \"timeseries\",\n      \"datasource\"\
     : {\n        \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\n    \
-    \  },\n      \"gridPos\": {\n        \"x\": 0,\n        \"y\": 37,\n        \"\
+    \  },\n      \"gridPos\": {\n        \"x\": 0,\n        \"y\": 73,\n        \"\
     w\": 12,\n        \"h\": 8\n      },\n      \"description\": \"Number of completed\
     \ source versions with recorded stage evidence. Missing receipts are never assumed\
     \ empty.\",\n      \"targets\": [\n        {\n          \"refId\": \"A\",\n  \
@@ -582,7 +935,7 @@ data:
     : 24,\n      \"title\": \"Evidence gaps by stage\",\n      \"type\": \"timeseries\"\
     ,\n      \"datasource\": {\n        \"type\": \"prometheus\",\n        \"uid\"\
     : \"prometheus\"\n      },\n      \"gridPos\": {\n        \"x\": 12,\n       \
-    \ \"y\": 37,\n        \"w\": 12,\n        \"h\": 8\n      },\n      \"description\"\
+    \ \"y\": 73,\n        \"w\": 12,\n        \"h\": 8\n      },\n      \"description\"\
     : \"Completed/reused cohort only; no unfinished-video recovery counts.\",\n  \
     \    \"targets\": [\n        {\n          \"refId\": \"A\",\n          \"expr\"\
     : \"(max by(stage,state)(household_video_evidence_coverage{state!~\\\"recorded|recorded_on_mac\\\
@@ -604,7 +957,7 @@ data:
     \   },\n    {\n      \"id\": 25,\n      \"title\": \"Which completed videos have\
     \ frames, joints and action candidates?\",\n      \"type\": \"table\",\n     \
     \ \"datasource\": {\n        \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\
-    \n      },\n      \"gridPos\": {\n        \"x\": 0,\n        \"y\": 45,\n    \
+    \n      },\n      \"gridPos\": {\n        \"x\": 0,\n        \"y\": 81,\n    \
     \    \"w\": 24,\n        \"h\": 15\n      },\n      \"description\": \"One row\
     \ per completed asset, with exact stage status. Filter column values to find gaps;\
     \ use asset UUID to join the durable PG record. recorded does not mean positive\
@@ -635,7 +988,7 @@ data:
     \     \"id\": 26,\n      \"title\": \"Oldest Mac custody snapshot age\",\n   \
     \   \"type\": \"stat\",\n      \"datasource\": {\n        \"type\": \"prometheus\"\
     ,\n        \"uid\": \"prometheus\"\n      },\n      \"gridPos\": {\n        \"\
-    x\": 0,\n        \"y\": 60,\n        \"w\": 8,\n        \"h\": 4\n      },\n \
+    x\": 0,\n        \"y\": 96,\n        \"w\": 8,\n        \"h\": 4\n      },\n \
     \     \"description\": \"Actual oldest external file-presence check used in this\
     \ coverage generation. Piglet refreshes do not make a Mac snapshot newer. Mac-only\
     \ evidence stays location-qualified.\",\n      \"targets\": [\n        {\n   \

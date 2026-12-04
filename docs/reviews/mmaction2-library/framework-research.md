@@ -1,0 +1,30 @@
+# MMAction2 library pipeline reuse review (2026-12-03)
+
+Outcome: persist person-localized timestamped action candidates for the household video inventory, with autonomous server execution and OTel/Grafana progress. Existing canonical jobs, frames, pose receipts and index remain authoritative and running.
+
+Official sources read before implementation:
+- https://github.com/open-mmlab/mmaction2/blob/main/demo/README.md : skeleton demo composes detector/pose/recognizer; long-video inference outputs successive-window predictions; basic skeleton demo produces one clip class and does not establish persistent actor tracks.
+- https://docs.ultralytics.com/modes/track/ : pose models support track mode with maintained ByteTrack/BoT-SORT and persistent IDs. Reuse this implementation, not custom association.
+- https://mmpose.readthedocs.io/en/latest/user_guides/inference.html : MMPoseInferencer composes detector and pose on images/videos and persists predictions. Its generic inference interface alone does not supply this household PG dispatch/provenance contract.
+
+Alternatives assessed:
+1. Existing numeric-pose Ollama action experiment: source binding and receipts reusable; semantic model failed and no maintained tracker/whole-library execution. Do not promote.
+2. Pure MMAction2 demo_skeleton: supported detection/pose/clip recognition, not sufficient for actor-local timeline; do not mislabel clip recognition as temporal localization.
+3. MMAction2 + maintained Ultralytics pose tracking: selected upstream composition. ByteTrack is anonymous within-source tracking, never family identity. PoseC3D recognizes COCO17 windows. Native checkpoint vocabulary kept intact: NTU60 household classes and UCF101 cricket classes; scores uncalibrated and experimental, not certified action truth.
+4. Existing Ray/Daft/Kubernetes/PG/OTel: reuse worker host, original read-only media mount, native PG, collector and Flux deployment. No new scheduler framework or queue authority. An additive per-source result ledger and adapter translate current source identities into upstream calls; they do not replace native video completion/index authority.
+
+Demonstrated integration gaps: upstream model demos do not implement this repository's source-version/job authority, durable household PG result relations, original-PTS/receipt custody or OTel executive progress contract. Thin adapters only for these contracts. Existing per-source processing can resume from durable stage/result receipts; no custom detector, pose network, tracker or action model.
+
+Quality limits: tracker IDs can switch; retain per-frame boxes/poses/confidence and report anonymous tracking status. Classification window extents are input supports, not certified action boundaries. Sparse reused observations must be labelled sparse; full raw pipeline processes actual source frames when required. Failed/withheld/unavailable inputs remain in denominator. Model execution success differs from accepted semantic accuracy.
+
+First qualification must verify actual model/runtime/checkpoint pins, source content and native source-version, PTS, multiple-person tracks, full score inventory, persisted PG readback and continued baseline. Current runtime setup is owned by Daft chat; reuse the isolated environment after their handoff. No package installation or service interruption is a capability gap.
+
+Clean-chat verification (2026-12-03, before integration): pinned ByteTrack 8.3.40 source and default YAML, PoseC3D config at the specified MMAction2 revision, and PySceneDetect 0.6.7.1 wheel were retrieved into `/private/tmp/mmaction2-evidence/upstream/`; manifest records exact source URLs/hashes and retrieval clock. ByteTrack.update accepts scored XYWH detections and returns the original detection index plus a derived track ID. This supports retained NanoDet detections without a new association algorithm. Retained OpenCV-Zoo MediaPipe39 poses require an explicit COCO17 anatomical projection and visibility/presence confidence; they are not native COCO detector predictions. Invalid/missing pose frames require separately recorded fallback detection+pose, not invented observations. No prior native track ID will be overwritten.
+
+PoseC3D's pinned config uses 17 heatmap channels, `use_score=True`, 48-frame UniformSampleFrames, ten test clips plus mirrored heatmaps. We will preserve its inference configuration and bound each window to exact observed sample indices/PTS. Nearest-observation resampling for VFR must record duplicates and residuals; repeated samples are not new evidence. Class-score vectors remain upstream uncalibrated candidates, with exact full class inventories. Window support intervals are not inferred action boundaries.
+
+PySceneDetect ContentDetector can process supplied images directly. Use its cut decisions, and explicit time-gap/geometry boundaries, to reset upstream ByteTrack; no custom scene or tracking model. Sampled cuts can miss an intervening edit and track continuity remains a candidate, never stable identity. Limit actor windows to consecutive tracked observations and split any missing detection rather than bridge an unseen actor.
+
+License inventory: pinned Ultralytics code is AGPL-3.0, PySceneDetect BSD-3-Clause, MMAction2 Apache-2.0. Preserve fetched notices with runtime artifacts and integration source availability. These are recorded upstream declarations, not a claim that all separately downloaded datasets/checkpoints carry the same license. Model source and checkpoint provenance remain explicit; no redistribution of private household media or credentials.
+
+Read-only current native probe: 4,483 jobs (4,042 complete, 5 reused, 1 pending, 4 running, 431 withheld_metadata). Original paths are not host-mounted at their VM namespace names; retained frame custody on Piglet was confirmed for the five inspected manifests. Use verified retained frames first and keep absent/withheld inputs visible; do not invent hostPath mappings or infer full custody from counts. Existing PG index and coverage schemas are present; no OpenLABEL album table was found by the schema probe.
