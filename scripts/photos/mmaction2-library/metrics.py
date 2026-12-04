@@ -5,6 +5,7 @@ from pathlib import Path
 import subprocess
 import sys
 import time
+import urllib.request
 
 from source_inputs import database
 from runtime_archive import K, ready_worker
@@ -101,11 +102,20 @@ def main(root: Path) -> None:
             value['export_errors'] = errors
             if previous:
                 for state in previous['states']: value['states'].setdefault(state, 0)
-            pod = ready_worker()['metadata']['name']
-            # Existing in-cluster route, mounted credentials remain in their existing owners.
-            code = 'import sys,urllib.request; data=sys.stdin.buffer.read(); request=urllib.request.Request("http://photo-otel.monitoring.svc.cluster.local:4318/v1/metrics",data=data,headers={"Content-Type":"application/json"}); print(urllib.request.urlopen(request,timeout=15).status)'
-            subprocess.run(K+['exec', '-i', pod, '-c', 'ray-worker', '--', 'python', '-c', code],
-                           input=json.dumps(payload(value, previous)), text=True, check=True, capture_output=True, timeout=35)
+            encoded = json.dumps(payload(value, previous)).encode()
+            request = urllib.request.Request('https://photo-otel.app.home.panderosystems.com/v1/metrics',
+                data=encoded, headers={'Content-Type': 'application/json'})
+            try:
+                with urllib.request.urlopen(request, timeout=15) as response:
+                    if response.status != 200: raise ValueError('otlp_http_status')
+                value['transport'] = 'existing_private_traefik_https'
+            except (OSError, ValueError):
+                pod = ready_worker()['metadata']['name']
+                # Existing fallback route; credentials remain in their current owners.
+                code = 'import sys,urllib.request; data=sys.stdin.buffer.read(); request=urllib.request.Request("http://photo-otel.monitoring.svc.cluster.local:4318/v1/metrics",data=data,headers={"Content-Type":"application/json"}); print(urllib.request.urlopen(request,timeout=15).status)'
+                subprocess.run(K+['exec', '-i', pod, '-c', 'ray-worker', '--', 'python', '-c', code],
+                               input=encoded, check=True, capture_output=True, timeout=35)
+                value['transport'] = 'existing_worker_otlp_route'
             tmp = root/'metrics.partial'; tmp.write_text(json.dumps(value, sort_keys=True)); tmp.replace(root/'metrics.json')
             previous = value
         except Exception as error:

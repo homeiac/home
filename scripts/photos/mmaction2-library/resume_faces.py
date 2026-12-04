@@ -14,6 +14,7 @@ retained=[]
 for path in (root/'face-runs').glob('*/error.json'):
  destination=path.with_name('error-retained-'+str(time.time_ns())+'.json');path.rename(destination);retained.append(str(destination))
 subprocess.run(['systemctl','start','household-mmaction-faces.service'],check=True,timeout=20)
+subprocess.run(['systemctl','restart','household-mmaction-metrics.service'],check=True,timeout=20)
 print(json.dumps({'retained_errors':retained,'source_claim_mutations':0,'frame_id_reset':False}))'''
 
 if __name__ == '__main__':

@@ -19,4 +19,5 @@ if __name__ == '__main__':
     path.write_text(json.dumps(result, indent=2))
     for query, response in result['queries'].items():
         print(json.dumps({'query': query, 'status': response['status'], 'series': len(response['data']['result']),
-            'values': [{'metric': r['metric'], 'value': r['value']} for r in response['data']['result']]}))
+            'values': [{'metric': {k:v for k,v in r['metric'].items() if k in ('__name__','component','state','stage','worker','backend','asset','kind','queue')},
+                        'value': r['value']} for r in response['data']['result']]}))
