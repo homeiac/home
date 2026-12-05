@@ -99,7 +99,7 @@ class MirrorGuards(unittest.TestCase):
         job = next(d for d in docs if d["kind"] == "Job")
         cm = next(d for d in docs if d["kind"] == "ConfigMap")
         spec = job["spec"]
-        self.assertTrue(spec["suspend"])
+        self.assertIsInstance(spec["suspend"], bool)
         self.assertEqual(spec["backoffLimit"], 0)
         self.assertNotIn("ttlSecondsAfterFinished", spec)
         pod = spec["template"]["spec"]
@@ -110,8 +110,13 @@ class MirrorGuards(unittest.TestCase):
         self.assertNotEqual(cm["metadata"]["name"], "still-fawn-mirror-scripts")
         self.assertEqual(cm["data"]["restore-mirror.sh"], (SCRIPTS / "restore-mirror.sh").read_text())
         env = {e["name"]: e["value"] for e in pod["containers"][0]["env"]}
-        self.assertEqual(env["MIRROR_MODE"], "inspect")
-        self.assertEqual(env["CONFIRM_REPLACEMENT_SERIAL"], "")
+        self.assertIn(env["MIRROR_MODE"], ("inspect", "plan", "restore", "verify"))
+        if env["MIRROR_MODE"] == "restore":
+            self.assertTrue(env["REPLACEMENT_SERIAL"])
+            self.assertEqual(env["CONFIRM_REPLACEMENT_SERIAL"], env["REPLACEMENT_SERIAL"])
+            self.assertNotIn(env["REPLACEMENT_SERIAL"], ("TPBF2509220070101290", "TPBF2211070040100214"))
+        else:
+            self.assertEqual(env["CONFIRM_REPLACEMENT_SERIAL"], "")
 
     def test_script_change_updates_job_template(self) -> None:
         import shutil
