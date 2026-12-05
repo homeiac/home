@@ -42,7 +42,7 @@ def emit_topology(emit, states: dict | None = None) -> None:
 
 def add(dashboard: dict, stat_panel, detail: bool = True) -> dict:
     """Put the same library executive summary on both existing dashboards."""
-    from generate_health_dashboard import GATE, metric
+    from generate_health_dashboard import BASE, GATE, metric
     from rough_dashboard import panels as rough_panels
 
     def live(name: str, labels: str = '') -> str:
@@ -50,19 +50,35 @@ def add(dashboard: dict, stat_panel, detail: bool = True) -> dict:
 
     row = {'id':24200,'type':'row','title':'Executive summary · library rough indexing',
            'collapsed':False,'gridPos':{'x':0,'y':0,'w':24,'h':1},'panels':[]}
-    overview = [row]
-    for index, (title, state) in enumerate((
-            ('Videos registered', None), ('Whole videos saved', 'complete'),
-            ('Waiting for preparation', 'pending'), ('Videos processing', 'running'),
-            ('Blocked videos', 'blocked'), ('Videos remaining', 'not_complete'))):
-        selected = live('videos', 'state!="complete"' if state=='not_complete' else
-                        f'state="{state}"' if state else '')
-        total = f'sum({live("videos")})'
-        query = f'(sum({selected}) or (0 * {total}))' if state else total
-        panel_id = 24210 if state=='not_complete' else 24201+index
-        column = {'not_complete':2, 'pending':3, 'running':4, 'blocked':5}.get(state,index)
-        overview.append(stat_panel(panel_id,title,[(query+GATE,title)],column*4,1,
-                                   4,4,'stat',unit='locale',
+    def video_count(selector: str = '', offset: str = '') -> str:
+        total = f'sum({live("videos")}{offset})'
+        if not selector:
+            return total
+        return f'(sum({live("videos", selector)}{offset}) or (0 * {total}))'
+
+    runnable = video_count('state=~"pending|running"') + GATE
+    complete = 'state="complete"'
+    past_stamp = f'max(video_enrichment_health_observed_timestamp_seconds{{{BASE}}} offset 15m)'
+    past_up = f'max(video_enrichment_health_up{{{BASE}}} offset 15m)'
+    past_gate = (f' and on() (({past_stamp}) > time()-900-120 and '
+                 f'({past_stamp}) <= time()-900+5 and ({past_up}) == 1)')
+    past = video_count(complete, ' offset 15m') + past_gate
+    saved_in_window = f'(({video_count(complete) + GATE}) - ({past}))'
+    eta = f'((900 * ({runnable})) / ({saved_in_window} > 0)) or (({runnable}) == 0)'
+    overview = [row, stat_panel(
+        24212,'Runnable queue ETA',[(eta,'')],0,1,4,4,'stat',unit='s',
+        description=('Time to finish waiting and processing videos at the measured whole-video save rate '
+                     'over the last 15 minutes. Blocked videos are excluded and shown separately. '
+                     'Unavailable when metrics are stale or no net new videos were saved.'))]
+    for panel_id, title, selector, x, width in (
+            (24201, 'Videos registered', '', 4, 3),
+            (24202, 'Whole videos saved', complete, 7, 4),
+            (24210, 'Videos remaining', 'state!="complete"', 11, 4),
+            (24203, 'Waiting for preparation', 'state="pending"', 15, 3),
+            (24204, 'Videos processing', 'state="running"', 18, 3),
+            (24205, 'Blocked videos', 'state="blocked"', 21, 3)):
+        overview.append(stat_panel(panel_id,title,[(video_count(selector)+GATE,title)],x,1,
+                                   width,4,'stat',unit='locale',
                                    description='Unique videos. Remaining includes blocked videos.'))
     rate = live('library_stage_tasks_saved_per_minute')+GATE
     host = stat_panel(24206,'Who is doing what · saved tasks/min',[(rate,'')],
