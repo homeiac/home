@@ -2,6 +2,7 @@
 import unittest
 from monitor_enrichment import metrics
 from generate_health_dashboard import dashboard
+from library_pipeline import EDGES, NODES, PROFILE, add
 
 class HealthTests(unittest.TestCase):
     def test_failed_read_does_not_publish_healthy_queue(self):
@@ -33,5 +34,21 @@ class HealthTests(unittest.TestCase):
         self.assertEqual(hosts['type'], 'table')
         self.assertIn('Live task claims', hosts['targets'][0]['expr'])
         self.assertIn('Videos using saved Mac poses', hosts['targets'][0]['expr'])
+
+    def test_library_graph_and_hosts_do_not_select_a_trace(self):
+        def stat(panel_id, title, targets, x, y, w, h, kind, **kwargs):
+            return {'id':panel_id,'title':title,'targets':targets,'gridPos':{'y':y}}
+
+        view = {'panels': [], 'templating': {'list': [{'name':'rough_trace_id'}]}}
+        add(view, stat)
+        host, graph = (next(panel for panel in view['panels'] if panel['id'] == i)
+                       for i in (24206, 24207))
+        for target in [*host['targets'], *graph['targets']]:
+            self.assertIn(PROFILE, target['expr'])
+            self.assertNotIn('$', target['expr'])
+            self.assertNotIn('trace_id', target['expr'])
+        self.assertEqual(graph['type'], 'nodeGraph')
+        nodes = dict(NODES)
+        self.assertTrue(all(a in nodes and b in nodes for a, b in EDGES))
 
 if __name__=='__main__':unittest.main()

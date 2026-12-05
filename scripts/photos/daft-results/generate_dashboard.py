@@ -112,7 +112,7 @@ def main():
     for existing in panels:
         existing['gridPos']['y'] += 36
     panels = action_panels(panel) + panels
-    dashboard={'uid':'household-video-daft','title':'Video processing · progress','schemaVersion':39,'version':5,
+    dashboard={'uid':'household-video-daft','title':'Video processing · progress','schemaVersion':39,'version':10,
         'tags':['daft','otel','household-video'],'timezone':'browser','refresh':'30s',
         'time':{'from':'now-24h','to':'now'},'panels':panels,
         'links':[{'title':'Pipeline details','type':'link','url':'/d/household-video-flow'},
@@ -122,6 +122,8 @@ def main():
     add_rough(dashboard,detail=True)
     from general_stage_dashboard import add as add_general
     add_general(dashboard,detail=True)
+    from library_pipeline import add as add_library
+    add_library(dashboard,panel)
     resource={'apiVersion':'v1','kind':'ConfigMap','metadata':{'name':'grafana-dashboard-household-video-daft',
         'namespace':'monitoring','labels':{'grafana_dashboard':'1'},'annotations':{'grafana_folder':'Homelab'}},
         'data':{'household-video-daft.json':json.dumps(dashboard,indent=2)}}
