@@ -7,7 +7,7 @@ import tempfile
 import unittest
 
 from PIL import Image
-from render_saved_tracking import render_frame, scopes, validate, write_gif, transcript_segments, transcript_html
+from render_saved_tracking import render_frame, scopes, validate, write_gif, transcript_segments, transcript_html, face_identity_labels
 
 
 class SavedTrackingTests(unittest.TestCase):
@@ -66,6 +66,19 @@ class SavedTrackingTests(unittest.TestCase):
     def test_missing_transcript_is_explicit(self):
         self.assertEqual(transcript_segments({'scope':{'start':0,'end':1}}),[])
         self.assertIn('No saved transcript',transcript_html([]))
+
+    def test_native_person_group_survives_frame_and_body_track_changes(self):
+        faces=[{'face_id':str(i),'frame_asset':str(i),'time':i//2,'box':[i%2*20,0,i%2*20+10,10],'geometry':{'output':[100,100]}} for i in range(6)]
+        live=[{'face_id':f['face_id'],'frame_asset':f['frame_asset'],'box':f['box'],'image_extent':[100,100],
+               'person_id':'person-'+str(int(f['face_id'])%2)} for f in faces]
+        data={'asset':'asset','faces':faces};snapshot={'asset':'asset','observed':1,'links':live}
+        labels=face_identity_labels(data,snapshot)
+        self.assertEqual([labels[str(i)]['number'] for i in range(6)],[1,2,1,2,1,2])
+        snapshot['links'][0]['box']=[0,0,11,10]
+        with self.assertRaises(ValueError):face_identity_labels(data,snapshot)
+
+    def test_missing_person_link_never_invents_identity(self):
+        self.assertEqual(face_identity_labels({'asset':'a','faces':[]},None),{})
 
 
 if __name__=='__main__':unittest.main()

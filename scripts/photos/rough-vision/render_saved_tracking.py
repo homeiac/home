@@ -120,8 +120,29 @@ def validate(data: dict) -> None:
         if row['frame_sha256']!=sample['sha256']:raise ValueError('overlay_frame_hash')
         if not math.isclose(row['time'],sample['time'],abs_tol=1e-6):raise ValueError('overlay_time')
 
+def face_identity_labels(data: dict, snapshot: dict | None) -> dict:
+    """Number native person groups once per video, never per chunk or body track."""
+    if snapshot is None:return {}
+    if snapshot['asset']!=data['asset']:raise ValueError('face_identity_asset')
+    links={r['face_id']:r for r in snapshot['links']}
+    if len(links)!=len(snapshot['links']):raise ValueError('duplicate_live_face')
+    people={};labels={}
+    for face in sorted(data['faces'],key=lambda f:(f['time'],f['box'][0],f['face_id'])):
+        live=links.get(face['face_id'])
+        if live is None:continue
+        # Legacy normalized boxes were rounded before conversion to pixels.
+        same_box=len(live['box'])==len(face['box'])==4 and all(math.isclose(a,b,rel_tol=0,abs_tol=.001) for a,b in zip(live['box'],face['box']))
+        if live['frame_asset']!=face['frame_asset'] or not same_box or live['image_extent']!=face['geometry']['output']:
+            raise ValueError('live_face_geometry_binding')
+        person=live.get('person_id')
+        if person:
+            people.setdefault(person,len(people)+1)
+            labels[face['face_id']]={'label':f'Face {people[person]}','number':people[person],
+                'person_id':person,'basis':'live_immich_person_group','observed':snapshot['observed']}
+    return labels
+
 def render_frame(sample: dict, observations: list, faces: list, path: Path,
-                 labels: dict, width: int = 432) -> Image.Image:
+                 labels: dict, width: int = 432, face_labels: dict | None = None) -> Image.Image:
     """Draw only saved boxes and joints in the retained frame's pixel space."""
     raw=path.read_bytes()
     if hashlib.sha256(raw).hexdigest()!=sample['sha256']:raise ValueError('local_frame_hash')
@@ -150,13 +171,14 @@ def render_frame(sample: dict, observations: list, faces: list, path: Path,
         l,t,r,b=row['box'];w,h=frame.size
         if not 0<=l<r<=w or not 0<=t<b<=h:continue
         draw.rectangle((l,t,r,b),outline='#42eaff',width=4)
-        draw.text((l,max(0,t-20)),'face',fill='#42eaff',font=font,stroke_width=2,stroke_fill='black')
+        label=(face_labels or {}).get(row['face_id'],{}).get('label','Face ?')
+        draw.text((l,max(0,t-24)),label,fill='#42eaff',font=ImageFont.load_default(size=20),stroke_width=2,stroke_fill='black')
     height=round(frame.height*width/frame.width)
     frame=frame.resize((width,height),Image.Resampling.LANCZOS)
     output=Image.new('RGB',(width,height+72),'#101827');output.paste(frame,(0,72))
     draw=ImageDraw.Draw(output);font=ImageFont.load_default(size=14)
     draw.text((10,7),f"{sample['time']:.3f}s | saved sample",fill='white',font=font)
-    draw.text((10,29),'Color: body track + pose | Cyan: saved face',fill='#cbd5e1',font=font)
+    draw.text((10,29),'Color: body + pose | Cyan: Immich face identity',fill='#cbd5e1',font=font)
     draw.text((10,50),'Sampled evidence; no interpolated motion',fill='#cbd5e1',font=font)
     return output
 
@@ -189,6 +211,7 @@ def main() -> None:
     parser.add_argument('--output',required=True,type=Path)
     parser.add_argument('--offline',action='store_true')
     parser.add_argument('--report-only',action='store_true',help='With --offline, refresh text without rendering animations again')
+    parser.add_argument('--face-links',type=Path,help='Private live Immich snapshot from inspect_saved_face_identity.py')
     args=parser.parse_args();os.umask(0o077)
     if args.report_only and not args.offline:parser.error('--report-only requires --offline')
     root=args.output.resolve();root.mkdir(parents=True,exist_ok=True,mode=0o700)
@@ -210,6 +233,11 @@ def main() -> None:
                 (frames/(sample['sha256']+'.jpg')).write_bytes(base64.b64decode(value['bytes']))
     if data['asset']!=args.asset or descriptions['asset']!=args.asset:raise ValueError('asset_mismatch')
     validate(data)
+    identity_path=args.face_links or root/'face-identities.json'
+    identity_snapshot=json.loads(identity_path.read_bytes()) if identity_path.is_file() else None
+    face_labels=face_identity_labels(data,identity_snapshot)
+    if args.report_only and json.loads((root/'report.json').read_bytes()).get('face_labels',{})!=face_labels:
+        raise ValueError('face_labels_changed_rerender_required')
     selected=scopes(descriptions)
     for row in selected:
         shared=row['result']['shared']
@@ -219,7 +247,7 @@ def main() -> None:
     if not args.report_only:
         for sample in data['samples']:
             rendered.append(render_frame(sample,[r for r in data['observations'] if r['sample_id']==sample['id']],
-                [r for r in data['faces'] if r['sample_id']==sample['id']],frames/(sample['sha256']+'.jpg'),labels))
+                [r for r in data['faces'] if r['sample_id']==sample['id']],frames/(sample['sha256']+'.jpg'),labels,face_labels=face_labels))
         rendered[0].save(root/'first-frame.png');rendered[len(rendered)//2].save(root/'middle-frame.png')
         # Quantize each saved sample once, then reuse it across overlapping chunks.
         rendered=[frame.quantize(colors=256) for frame in rendered]
@@ -245,7 +273,8 @@ def main() -> None:
         'search_coverage_videos':descriptions['coverage_videos'],'frames':frame_count,'faces':len(data['faces']),
         'observations':len(data['observations']),'anonymous_tracks':len(labels),
         'track_labels':labels,'scopes':entries,'saved_review_notes':sorted({a['reason'] for a in reviews}),
-        'new_model_calls':0,'policy':'Saved samples at source-time intervals; no interpolation. Joints shown only with saved score >= 0.5. Face boxes are frame-local; track IDs do not establish identity.'}
+        'face_labels':face_labels,'distinct_face_people':len({r['person_id'] for r in face_labels.values()}),
+        'new_model_calls':0,'policy':'Saved samples at source-time intervals; no interpolation. Joints shown only with saved score >= 0.5. Numbered faces use native Immich person groups, consistently across all chunks; body tracks are separate. Face ? means no verified person link was supplied.'}
     save_json(root/'report.json',report)
     whole=next(e for e in entries if e['id']=='video')
     (root/'transcript.txt').write_text('Saved automatic transcript (verbatim, may contain recognition errors).\nAssociation: path/alias + file-size hint; speaker unverified.\n\n'+
@@ -257,9 +286,11 @@ def main() -> None:
         media=f'<video controls loop playsinline preload="metadata" src="{entry["video"]}"></video>' if entry['video'] else f'<img loading="lazy" src="{entry["animation"]}" alt="Saved tracking animation">'
         cards.append(f'<section><h2>{esc(title)} · {entry["start"]:.2f}–{entry["end"]:.2f}s</h2><p>{esc(entry["description"])}</p>{media}<p>{entry["samples"]} saved samples. {esc(entry["coverage_caveat"])}</p>{transcript_html(entry["transcript_segments"])}</section>')
     note=' '.join(report['saved_review_notes'])
+    identity_note=(f'{report["distinct_face_people"]} Immich people; {len(face_labels)} linked face detections. Face numbers are shared by the whole video and every chunk.'
+                   if face_labels else 'No person-link snapshot supplied; face identities remain unknown.')
     page='<!doctype html><meta charset="utf-8"><title>Saved video tracking review</title><style>body{background:#101827;color:#e5e7eb;font:17px system-ui;max-width:1100px;margin:40px auto;padding:20px}a{color:#67e8f9}main{display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:24px}section{background:#1e293b;border-radius:16px;padding:20px}img,video{width:100%;max-width:432px}h2{font-size:20px}p{line-height:1.6}</style>'
     page+='<style>td{vertical-align:top;padding:7px;border-bottom:1px solid #475569}td:first-child{white-space:nowrap;font-size:13px}table{width:100%}</style>'
-    page+=f'<h1>Saved video + chunk tracking</h1><p><a href="{report["immich_url"]}">Open original video in Immich</a> · <a href="transcript.txt">Full timestamped transcript</a></p><p>{esc(report["policy"])}</p><p>Descriptions below are saved model suggestions, not confirmed facts. Review note: {esc(note)}</p><p>{frame_count} retained frames; {len(entries)-1} overlapping chunks. Query coverage: {report["search_coverage_videos"]} videos with current whole-video descriptions.</p><main>'+''.join(cards)+'</main>'
+    page+=f'<h1>Saved video + chunk tracking</h1><p><a href="{report["immich_url"]}">Open original video in Immich</a> · <a href="transcript.txt">Full timestamped transcript</a></p><p>{esc(report["policy"])}</p><p>{esc(identity_note)}</p><p>Descriptions below are saved model suggestions, not confirmed facts. Review note: {esc(note)}</p><p>{frame_count} retained frames; {len(entries)-1} overlapping chunks. Query coverage: {report["search_coverage_videos"]} videos with current whole-video descriptions.</p><main>'+''.join(cards)+'</main>'
     (root/'index.html').write_text(page)
     print(json.dumps({'report':str(root/'index.html'),'animation':str(root/'whole-video.gif'),'chunks':len(entries)-1,'frames':frame_count,'transcript_segments':len(whole['transcript_segments']),'new_model_calls':0},indent=2))
 
