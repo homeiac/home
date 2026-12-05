@@ -1,8 +1,8 @@
 """Run a frozen Daft task in the existing signed-in Piglet pod.
 
-Stages code and a plan under its persistent volume. It neither copies credentials
-nor changes the stopped agent's control files. Saved files survive disconnect;
-this finite launcher is not a persistent worker supervisor.
+Stages code and a plan under its persistent volume. An optional detached worker
+continues in the current pod after client disconnect; it needs relaunch on pod
+replacement. The stopped agent's control files are left alone.
 """
 import argparse,base64,hashlib,json,subprocess,time
 from pathlib import Path
@@ -24,9 +24,22 @@ for name,data in p['files'].items():
 print(json.dumps({'root':str(root),'revision':p['revision']}))
 '''
 
+DETACH = r'''
+import json, pathlib, subprocess, sys
+packet = json.load(sys.stdin)
+output = pathlib.Path(packet['output'])
+output.mkdir(parents=True, exist_ok=True, mode=0o700)
+with (output / 'worker.log').open('xb') as log:
+    child = subprocess.Popen(packet['command'], stdin=subprocess.DEVNULL,
+                             stdout=log, stderr=log, start_new_session=True)
+print(json.dumps({'pid':child.pid, 'log':str(output / 'worker.log')}))
+'''
+
 def main():
     parser=argparse.ArgumentParser();parser.add_argument('--plan',type=Path,required=True)
-    parser.add_argument('--output',type=Path,required=True);args=parser.parse_args()
+    parser.add_argument('--output',type=Path,required=True)
+    parser.add_argument('--detach',action='store_true')
+    args=parser.parse_args()
     repo=Path(__file__).resolve().parents[3];plan=json.loads(args.plan.read_bytes())
     if plan['physical_host']!='Piglet' or not plan['output'].startswith('/state/rough-general/attempts/'):
         raise ValueError('piglet_plan_required')
@@ -47,9 +60,17 @@ def main():
              'physical_host':'Piglet','plan_sha256':hashlib.sha256(args.plan.read_bytes()).hexdigest()}
     seal(args.output/'deployment.json',encoded(receipt))
     python='/state/rough-general/runtime/daft-0.7.26-otel-1.45.2/venv/bin/python'
-    command=prefix+['env','PATH=/state/bin:/usr/local/bin:/usr/bin:/bin','HOME=/state/home',
+    command=['env','PATH=/state/bin:/usr/local/bin:/usr/bin:/bin','HOME=/state/home',
         'CODEX_HOME=/state/implementer/.codex',python,root+'/scripts/photos/rough-vision/general_scale_worker.py',root+'/worker-plan.json']
-    start=time.monotonic();run=subprocess.run(command,capture_output=True,text=True,timeout=1100)
+    if args.detach:
+        launched=subprocess.run(prefix+['python3','-c',DETACH],
+            input=json.dumps({'command':command, 'output':plan['output']}),
+            capture_output=True,text=True,check=True,timeout=30)
+        result=json.loads(launched.stdout)
+        seal(args.output/'detached.json',encoded(result))
+        print(json.dumps(result))
+        return
+    start=time.monotonic();run=subprocess.run(prefix+command,capture_output=True,text=True,timeout=1100)
     seal(args.output/'execution.json',encoded({'exit':run.returncode,'stdout':run.stdout,'stderr':run.stderr,'seconds':time.monotonic()-start}))
     print(json.dumps({'exit':run.returncode,'root':root,'output':str(args.output),'stdout':run.stdout[-4000:]}))
     if run.returncode:raise RuntimeError('piglet_worker_failed_see_receipt')

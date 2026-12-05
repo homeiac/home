@@ -10,7 +10,7 @@ import socket
 import sqlite3
 import threading
 import time
-from contextlib import contextmanager
+from contextlib import closing, contextmanager
 from opentelemetry import trace, propagate
 from opentelemetry.sdk.resources import Resource
 from opentelemetry.sdk.trace import TracerProvider
@@ -32,12 +32,12 @@ class Journal(SpanExporter):
     def __init__(self,path):
         self.path=Path(path);self.path.parent.mkdir(parents=True,exist_ok=True)
         self.lock=threading.Lock()
-        with sqlite3.connect(self.path) as db:
+        with closing(sqlite3.connect(self.path)) as db, db:
             db.execute('PRAGMA journal_mode=WAL')
             db.execute('CREATE TABLE IF NOT EXISTS spans(id TEXT PRIMARY KEY, trace_id TEXT, name TEXT, start_ns INTEGER,end_ns INTEGER,packet TEXT,protobuf BLOB,delivered INTEGER DEFAULT 0)')
             db.execute('CREATE INDEX IF NOT EXISTS spans_pending ON spans(delivered,start_ns)')
     def export(self,spans):
-        with self.lock,sqlite3.connect(self.path,timeout=30) as db:
+        with self.lock, closing(sqlite3.connect(self.path, timeout=30)) as db, db:
             db.execute('PRAGMA synchronous=FULL')
             for span in spans:
                 packet=encode_spans([span]);doc=MessageToDict(packet);fix_ids(doc)
@@ -71,7 +71,7 @@ class Telemetry:
         import urllib.request
         endpoint=os.environ.get('OTEL_EXPORTER_OTLP_ENDPOINT','https://photo-otel.app.home.panderosystems.com').rstrip('/')+'/v1/traces'
         delivered=0;errors=[]
-        with sqlite3.connect(self.journal.path,timeout=30) as db:
+        with closing(sqlite3.connect(self.journal.path, timeout=30)) as db, db:
             rows=db.execute('SELECT id,protobuf FROM spans WHERE delivered=0 ORDER BY start_ns LIMIT 1000').fetchall()
             # Batch serialized real SDK spans in one request using the same proto.
             from opentelemetry.proto.collector.trace.v1.trace_service_pb2 import ExportTraceServiceRequest
@@ -100,7 +100,7 @@ def drain(root,budget_seconds=20):
     for i,path in enumerate(paths):
         out['journals']+=1
         try:
-            with sqlite3.connect(path,timeout=5) as db:
+            with closing(sqlite3.connect(path, timeout=5)) as db:
                 pending=db.execute('SELECT count(*) FROM spans WHERE delivered=0').fetchone()[0]
             while pending and time.monotonic()-started<budget_seconds:
                 result=Telemetry.flush(SimpleNamespace(journal=SimpleNamespace(path=path)))

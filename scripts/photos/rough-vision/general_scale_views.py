@@ -15,7 +15,7 @@ def request_identity(root: Path) -> dict:
     return {'files':{n:pin(root/n) for n in names},'model_requested':'gpt-6-luna','reasoning_effort':'high'}
 
 
-def render(inp: dict, frame_root: Path, output: Path) -> dict:
+def render(inp: dict, frame_root: Path | None, output: Path) -> dict:
     """Build only this scope's source-bound panels; no other chunk enters the images."""
     from PIL import Image, ImageDraw
     images=[]
@@ -24,7 +24,8 @@ def render(inp: dict, frame_root: Path, output: Path) -> dict:
         tiles=[]
         for panel in selected:
             sample=panel['sample'];index=panel['frame_index']
-            path=frame_root/f'frame-{index:08d}.jpg'
+            path = (frame_root / f'frame-{index:08d}.jpg' if frame_root is not None
+                    else Path(sample['retained_path']))
             if pin(path)!=sample['sha256']:
                 raise ValueError('retained_frame_changed')
             image=Image.open(path).convert('RGB')
