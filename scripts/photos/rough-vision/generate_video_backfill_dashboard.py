@@ -50,6 +50,12 @@ def dashboard() -> dict:
         panel(title,'sum by(backend) ('+metric(name,'stage="general_video"')+')'+gate,
               i*12,5,12,8,'timeseries',unit,'{{backend}} · coordinator',
               'Actual execution host from committed task receipts; unknown remains unknown. Each source-current whole-video summary counts once. Rate is commits in the trailing 15 minutes divided by 15. Skips, chunks and face repairs are excluded. Provider inference runs remotely; this is not local GPU throughput.')
+        if name=='saved':
+            panels[-1]['targets'].append({'refId':'B','expr':value('videos','state="refreshed"'),
+                'instant':False,'range':True,'legendFormat':'All backends · unique videos'})
+            panels[-1]['fieldConfig']['overrides'].append({
+                'matcher':{'id':'byName','options':'All backends · unique videos'},
+                'properties':[{'id':'custom.lineWidth','value':3}]})
     panel('Chunk descriptions saved per minute by backend',
           'sum by(backend) ('+metric('saved_per_minute','stage="general_chunk"')+')'+gate,
           0,13,12,7,'timeseries','suffix: chunks/min','{{backend}} · coordinator',
