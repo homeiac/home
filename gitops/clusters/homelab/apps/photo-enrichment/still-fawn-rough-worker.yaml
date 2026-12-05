@@ -1,0 +1,145 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: video-rough-still-fawn
+  namespace: claudecodeui
+data:
+  page.py: "\"\"\"Render exact retained witnesses, including on the K3s Daft worker.\"\
+    \"\"\nimport base64\nimport hashlib\nimport io\nimport json\nimport os\nimport\
+    \ sys\n\n\ndef draw_page(items: list[dict]) -> bytes:\n    \"\"\"Check original\
+    \ bytes and draw the existing unscaled contact page.\"\"\"\n    from PIL import\
+    \ Image, ImageDraw\n\n    if not 1 <= len(items) <= 4:\n        raise ValueError('page_size')\n\
+    \    tiles = []\n    for item in items:\n        raw = base64.b64decode(item['jpeg'],\
+    \ validate=True)\n        sample = item['sample']\n        if hashlib.sha256(raw).hexdigest()\
+    \ != sample['sha256']:\n            raise ValueError('retained_frame_changed')\n\
+    \        with Image.open(io.BytesIO(raw)) as source:\n            if list(source.size)\
+    \ != sample['geometry']['output']:\n                raise ValueError('retained_frame_geometry')\n\
+    \            image = source.convert('RGB')\n        draw = ImageDraw.Draw(image)\n\
+    \        for row in item['observations']:\n            draw.rectangle(row['box'],\
+    \ outline='yellow', width=2)\n            draw.text((row['box'][0], max(0, row['box'][1]-12)),\
+    \ row['track'],\n                      fill='yellow', stroke_width=1, stroke_fill='black')\n\
+    \        tile = Image.new('RGB', (image.width, image.height+35), 'white')\n  \
+    \      tile.paste(image, (0,35))\n        ImageDraw.Draw(tile).text((8,8), f'F{item[\"\
+    frame_index\"]} | {sample[\"time\"]:.3f}s', fill='black')\n        tiles.append(tile)\n\
+    \    width, height = max(t.width for t in tiles), max(t.height for t in tiles)\n\
+    \    page = Image.new('RGB', (width*2, height*2), '#dddddd')\n    for i, tile\
+    \ in enumerate(tiles):\n        page.paste(tile, ((i%2)*width, (i//2)*height))\n\
+    \    stream = io.BytesIO()\n    page.save(stream, format='PNG')\n    return stream.getvalue()\n\
+    \n\ndef main() -> None:\n    \"\"\"Run one page through Daft on the pinned Still-Fawn\
+    \ pod.\"\"\"\n    import daft\n\n    if os.environ.get('WORKER_NODE') != 'k3s-vm-still-fawn':\n\
+    \        raise ValueError('wrong_worker_node')\n    raw = sys.stdin.buffer.read(8\
+    \ * 1024 * 1024 + 1)\n    if not raw or len(raw) > 8 * 1024 * 1024:\n        raise\
+    \ ValueError('page_request_size')\n\n    @daft.func(return_dtype=daft.DataType.string(),\
+    \ max_retries=1)\n    def page(packet: str) -> str:\n        return base64.b64encode(draw_page(json.loads(packet))).decode()\n\
+    \n    frame = daft.from_pylist([{'packet':raw.decode()}])\n    result = frame.select(page(frame['packet']).alias('png')).to_arrow().to_pylist()[0]\n\
+    \    print(json.dumps({**result, 'physical_host':'Still-Fawn', 'engine':'Daft',\n\
+    \                      'input_sha256':hashlib.sha256(raw).hexdigest()}))\n\n\n\
+    if __name__ == '__main__':\n    main()\n"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: video-rough-still-fawn
+  namespace: claudecodeui
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: video-rough-still-fawn
+  template:
+    metadata:
+      labels:
+        app: video-rough-still-fawn
+    spec:
+      nodeSelector:
+        kubernetes.io/hostname: k3s-vm-still-fawn
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1001
+        runAsGroup: 1001
+        fsGroup: 1001
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+      - name: install
+        image: python:3.11.15-slim-bookworm@sha256:d29f48a31a8b408ed19272ca1e7b10ebae13b240a27e862d3d4217c528e2e0c3
+        command:
+        - python
+        - -m
+        - pip
+        - install
+        - --disable-pip-version-check
+        - --no-cache-dir
+        - '--only-binary=:all:'
+        - --target
+        - /runtime
+        - daft==0.7.26
+        - Pillow==11.1.0
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+        volumeMounts:
+        - name: runtime
+          mountPath: /runtime
+        resources:
+          requests:
+            cpu: 100m
+            memory: 128Mi
+          limits:
+            cpu: '1'
+            memory: 512Mi
+      containers:
+      - name: worker
+        image: python:3.11.15-slim-bookworm@sha256:d29f48a31a8b408ed19272ca1e7b10ebae13b240a27e862d3d4217c528e2e0c3
+        command:
+        - python
+        - -c
+        - import time; time.sleep(10**9)
+        env:
+        - name: PYTHONPATH
+          value: /runtime
+        - name: DAFT_NUM_THREADS
+          value: '1'
+        - name: WORKER_NODE
+          valueFrom:
+            fieldRef:
+              fieldPath: spec.nodeName
+        readinessProbe:
+          exec:
+            command:
+            - test
+            - -r
+            - /runtime/daft/__init__.py
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+          readOnlyRootFilesystem: true
+        volumeMounts:
+        - name: runtime
+          mountPath: /runtime
+          readOnly: true
+        - name: code
+          mountPath: /code
+          readOnly: true
+        - name: tmp
+          mountPath: /tmp
+        resources:
+          requests:
+            cpu: 150m
+            memory: 192Mi
+          limits:
+            cpu: '1'
+            memory: 768Mi
+      volumes:
+      - name: runtime
+        emptyDir: {}
+      - name: tmp
+        emptyDir: {}
+      - name: code
+        configMap:
+          name: video-rough-still-fawn

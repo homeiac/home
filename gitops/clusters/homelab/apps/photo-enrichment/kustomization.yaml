@@ -18,6 +18,7 @@ resources:
   - immich-sync
   - gpu-maintenance
   - still-amd-maintenance
+  - still-fawn-rough-worker.yaml
   - immich-ocr-recovery
   - bonsai.yaml
   - caption-worker
