@@ -8,17 +8,19 @@ metadata:
   annotations:
     grafana_folder: Homelab
 data:
-  video-face-backfill.json: '{"panels": [{"collapsed": false, "gridPos": {"h": 1,
-    "w": 24, "x": 0, "y": 0}, "id": 1, "panels": [], "title": "Executive summary \u00b7
-    retained-frame face backfill", "type": "row"}, {"datasource": {"type": "prometheus",
-    "uid": "prometheus"}, "description": "Runnable retained frames divided by the
-    recent verified native completion pace. Held frames are excluded. ETA appears
-    after at least five minutes of observations and five completions.", "fieldConfig":
-    {"defaults": {"color": {"fixedColor": "blue", "mode": "fixed"}, "custom": {"drawStyle":
-    "line", "lineWidth": 2, "spanNulls": false}, "noValue": "Waiting for evidence",
-    "unit": "s"}, "overrides": []}, "gridPos": {"h": 4, "w": 4, "x": 0, "y": 1}, "id":
-    2, "options": {"colorMode": "value", "graphMode": "none", "reduceOptions": {"calcs":
-    ["lastNotNull"]}}, "targets": [{"expr": "max(video_face_backfill_eta_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"})
+  video-face-backfill.json: '{"links": [{"title": "Face batch traces", "type": "link",
+    "url": "/explore?left=%7B%22datasource%22%3A%20%22photo-tempo%22%2C%20%22queries%22%3A%20%5B%7B%22refId%22%3A%20%22A%22%2C%20%22queryType%22%3A%20%22traceql%22%2C%20%22query%22%3A%20%22%7B%20resource.service.name%20%3D%20%5C%22household-video-face-backfill%5C%22%20%7D%22%7D%5D%2C%20%22range%22%3A%20%7B%22from%22%3A%20%22now-3h%22%2C%20%22to%22%3A%20%22now%22%7D%7D"}],
+    "panels": [{"collapsed": false, "gridPos": {"h": 1, "w": 24, "x": 0, "y": 0},
+    "id": 1, "panels": [], "title": "Executive summary \u00b7 retained-frame face
+    backfill", "type": "row"}, {"datasource": {"type": "prometheus", "uid": "prometheus"},
+    "description": "Runnable retained frames divided by the recent verified native
+    completion pace. Held frames are excluded. ETA appears after at least five minutes
+    of observations and five newly uploaded frames reach verified native completion.",
+    "fieldConfig": {"defaults": {"color": {"fixedColor": "blue", "mode": "fixed"},
+    "custom": {"drawStyle": "line", "lineWidth": 2, "spanNulls": false}, "noValue":
+    "Waiting for evidence", "unit": "s"}, "overrides": []}, "gridPos": {"h": 4, "w":
+    4, "x": 0, "y": 1}, "id": 2, "options": {"colorMode": "value", "graphMode": "none",
+    "reduceOptions": {"calcs": ["lastNotNull"]}}, "targets": [{"expr": "max(video_face_backfill_eta_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"})
     and on() (max(video_face_backfill_observed_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"})
     > time()-180 and max(video_face_backfill_observed_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"})
     <= time()+5)", "instant": true, "legendFormat": "{{backend}}", "range": false,
