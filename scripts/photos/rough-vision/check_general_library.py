@@ -10,7 +10,8 @@ from rollout_io import seal
 
 
 READ = r"""
-import json, pathlib, sys, time
+from collections import Counter
+import hashlib, json, pathlib, sys, time
 p = json.load(sys.stdin)
 sys.path.insert(0, str(pathlib.Path(p['server_script']).parent))
 import rollout_store as store
@@ -27,7 +28,23 @@ with database() as db:
                           JOIN {store.SCHEMA}.rough_attempts a ON a.lease=t.lease
                           WHERE profile=%s AND t.status IN ('running','complete')
                           GROUP BY 1,2,3 ORDER BY 1,2,3''', (profile,)).fetchall()
-print(json.dumps({'checked_at': time.time(), 'sources':counts,'tasks':tasks,'workers':workers}))
+    prepared = db.execute(f'''
+        SELECT t.asset,a.receipt->'preparation'->'summary'->>'parent',
+               a.receipt->'preparation'->>'parent_digest'
+        FROM {store.SCHEMA}.rough_tasks t
+        JOIN {store.SCHEMA}.rough_attempts a ON a.lease=t.lease
+        WHERE profile=%s AND kind='general_prepare' AND t.status='complete'
+        ORDER BY t.updated DESC LIMIT 20
+    ''', (profile,)).fetchall()
+tracking = Counter()
+for asset, path, digest in prepared:
+    raw = pathlib.Path(path).read_bytes()
+    packet = json.loads(raw)
+    if packet['asset'] != asset or hashlib.sha256(raw).hexdigest() != digest:
+        raise ValueError('prepared_parent_identity')
+    tracking[packet['tracking']['method']] += 1
+print(json.dumps({'checked_at': time.time(), 'sources':counts,'tasks':tasks,'workers':workers,
+                  'recent_preparation_tracking':tracking}))
 """
 
 
