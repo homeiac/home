@@ -1,6 +1,8 @@
 """Inspect Immich's native face backlog and the shared Piglet GPU."""
+import argparse
 import json
 from pathlib import Path
+import re
 import subprocess
 
 READ = r"""
@@ -22,9 +24,36 @@ console.log(JSON.stringify({queues,job_names:Object.keys(JobName).filter(name=>/
 """
 
 
+def millcores(quantity: str) -> int:
+    return int(quantity[:-1]) if quantity.endswith('m') else int(float(quantity)*1000)
+
+
+def candidate_capacity(base: list[str], node: str) -> dict:
+    """Compare scheduler reservations with the existing ML pod's CPU request."""
+    payload = json.loads(subprocess.check_output(base+['get','node',node,'-o','json'],text=True,timeout=15))
+    detail = subprocess.check_output(base+['describe','node',node],text=True,timeout=15)
+    allocated = detail.split('Allocated resources:',1)[1]
+    reserved = millcores(re.search(r'^\s+cpu\s+(\S+)',allocated,re.MULTILINE)[1])
+    allocatable = millcores(payload['status']['allocatable']['cpu'])
+    deployment = json.loads(subprocess.check_output(base+['-n','immich-pilot','get','deployment',
+        'immich-machine-learning','-o','json'],text=True,timeout=15))
+    containers = deployment['spec']['template']['spec']['containers']
+    requested = sum(millcores(c.get('resources',{}).get('requests',{}).get('cpu','0')) for c in containers)
+    return {'node':node,'allocatable_millicores':allocatable,'reserved_millicores':reserved,
+            'remaining_millicores':allocatable-reserved,'ml_request_millicores':requested,
+            'cpu_request_fits':allocatable-reserved>=requested}
+
+
 def main() -> None:
     """Print queue counts and hardware utilization without job payloads."""
-    base = ['kubectl','--kubeconfig',str(Path.home()/'kubeconfig'),'-n','immich-pilot']
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--candidate-node', help='Read the candidate node CPU reservation and compare it to Immich ML')
+    args = parser.parse_args()
+    kubectl = ['kubectl','--kubeconfig',str(Path.home()/'kubeconfig')]
+    if args.candidate_node:
+        print(json.dumps(candidate_capacity(kubectl,args.candidate_node),indent=2))
+        return
+    base = kubectl+['-n','immich-pilot']
     queues = subprocess.check_output(base+['exec','-i','deploy/immich-server','--','node',
         '--input-type=module','-'],input=READ,text=True,timeout=25)
     gpu = subprocess.run(base+['exec','deploy/immich-server','--','nvidia-smi',
