@@ -40,8 +40,9 @@ def main() -> None:
                 'volumeMounts':[{'name':'runtime','mountPath':'/runtime','readOnly':True},
                                 {'name':'code','mountPath':'/code','readOnly':True},
                                 {'name':'tmp','mountPath':'/tmp'}],
-                'resources':{'requests':{'cpu':'500m','memory':'192Mi'},
-                             'limits':{'cpu':'2','memory':'768Mi'}}}],
+                # Concurrent Daft execs share the worker's CPU and memory limits.
+                'resources':{'requests':{'cpu':'500m','memory':'512Mi'},
+                             'limits':{'cpu':'3','memory':'2560Mi'}}}],
             'volumes':[{'name':'runtime','emptyDir':{}},{'name':'tmp','emptyDir':{}},
                        {'name':'code','configMap':{'name':NAME}}],
          }}}}
