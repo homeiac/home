@@ -6,6 +6,7 @@ resources:
   - enrichment-health-alerts.yaml
   - enrichment-health-dashboard.yaml
   - video-backfill-dashboard.yaml
+  - video-face-backfill-dashboard.yaml
   - dashboard.yaml
   - immich-pilot
   - immich-pet-tagger

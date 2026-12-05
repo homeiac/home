@@ -1,0 +1,73 @@
+"""Provision a separate retained-frame face dashboard with the shared layout."""
+import argparse
+import json
+from pathlib import Path
+
+import yaml
+
+UID = 'video-face-backfill'
+ROW = 'Executive summary · retained-frame face backfill'
+
+
+def metric(name: str) -> str:
+    """Select the face worker's single exported histogram-free series family."""
+    return 'video_face_backfill_'+name+'{job="proxmox-node-exporter",instance="pumped-piglet"}'
+
+
+def dashboard() -> dict:
+    """Use the worker's observed completion and backlog for the face workload."""
+    clock = 'max('+metric('observed_timestamp_seconds')+')'
+    gate = f' and on() ({clock} > time()-180 and {clock} <= time()+5)'
+    panels = [{'id':1, 'type':'row', 'title':ROW, 'collapsed':False,
+               'gridPos':{'x':0,'y':0,'w':24,'h':1}, 'panels':[]}]
+    cards = [
+        ('Face backfill ETA','eta_seconds','s','Runnable retained frames divided by the recent verified native completion pace. Held frames are excluded. ETA appears after at least five minutes of observations and five completions.'),
+        ('Videos in inventory','inventory_videos','short','All registered videos. Videos without retained frames are awaiting upstream input.'),
+        ('Videos with retained frames','videos_with_frames','short','Source-current videos eligible for the retained-frame backfill. GPS is independent.'),
+        ('Frames verified','completed_frames','short','Source-bound frames with native detection and recognition evidence. Includes reused results and verified zero-face frames.'),
+        ('Frames remaining','remaining_frames','short','Retained frames awaiting verified native completion, including held frames.'),
+        ('Frames held','held_frames','short','Remaining frames in videos held for a retry or blocked by source or native queue errors.'),
+    ]
+    charts = [
+        ('Results saved per minute by backend · frames','frames_per_minute','suffix: frames/min','Unique source-bound native completions per minute in the recent window.'),
+        ('Results saved by backend','saved_frames','suffix: frames','Source-current frames durably completed since this face backfill started.'),
+    ]
+    for index, (title, name, unit, description) in enumerate(cards+charts):
+        chart = index >= len(cards)
+        position = {'x':(index-len(cards))*12,'y':5,'w':12,'h':8} if chart else {'x':index*4,'y':1,'w':4,'h':4}
+        panels.append({
+            'id':index+2, 'type':'timeseries' if chart else 'stat', 'title':title,
+            'datasource':{'type':'prometheus','uid':'prometheus'}, 'gridPos':position,
+            'description':description,
+            'targets':[{'refId':'A','expr':('max by(backend) ' if chart else 'max')+'('+metric(name)+')'+gate,
+                        'instant':not chart,'range':chart,'legendFormat':'{{backend}}'}],
+            'fieldConfig':{'defaults':{'unit':unit,'noValue':'Waiting for evidence' if index==0 else 'Unknown',
+                'color':{'mode':'palette-classic'} if chart else {'mode':'fixed','fixedColor':'blue'},
+                'custom':{'drawStyle':'line','lineWidth':2,'spanNulls':False}},'overrides':[]},
+            'options':{'legend':{'displayMode':'table','placement':'bottom'},'tooltip':{'mode':'multi'}} if chart
+                else {'reduceOptions':{'calcs':['lastNotNull']},'colorMode':'value','graphMode':'none'},
+        })
+    panels.append({'id':10,'type':'text','title':'Scope and completion',
+        'gridPos':{'x':0,'y':13,'w':24,'h':5},'options':{'mode':'markdown','content':
+        'The live scope grows as the video index retains new frames. Piglet runs Daft and hands off to the '
+        'native Immich queues. PostgreSQL records frame and face IDs bound to the exact source and sample. '
+        'Immich can complete recognition and leave a detected face without a person match. A zero-face frame '
+        'requires a native detection completion marker.\n\n'
+        '[GPS description backfill](/d/video-gps-face-backfill) · [Video library overview](/d/household-video-daft)'}})
+    return {'uid':UID,'title':'Video face backfill','schemaVersion':39,'refresh':'30s','timezone':'browser',
+            'tags':['video','face','Daft','backfill'],'time':{'from':'now-3h','to':'now'},'panels':panels}
+
+
+def main() -> None:
+    """Write the Grafana sidecar ConfigMap."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--output',type=Path,required=True)
+    args = parser.parse_args()
+    config = {'apiVersion':'v1','kind':'ConfigMap','metadata':{'name':'video-face-backfill-dashboard',
+        'namespace':'monitoring','labels':{'grafana_dashboard':'1'},'annotations':{'grafana_folder':'Homelab'}},
+        'data':{UID+'.json':json.dumps(dashboard(),sort_keys=True)}}
+    args.output.write_text(yaml.safe_dump(config,sort_keys=False))
+
+
+if __name__ == '__main__':
+    main()
