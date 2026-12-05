@@ -7,6 +7,7 @@ import argparse
 from contextlib import AbstractContextManager
 import hashlib
 import json
+import os
 from pathlib import Path
 import select
 import shlex
@@ -77,11 +78,17 @@ class Client(AbstractContextManager):
             raise RuntimeError('server_not_ready')
 
     def _read(self) -> dict:
-        if not select.select([self.process.stdout], [], [], self.response_timeout)[0]:
-            raise TimeoutError('server_response_unknown_retry_same_operation')
-        line = self.process.stdout.readline()
-        if not line:
-            raise RuntimeError('server_connection_closed_outcome_unknown')
+        deadline = time.monotonic() + self.response_timeout
+        pending = getattr(self, '_pending', b'')
+        while b'\n' not in pending:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0 or not select.select([self.process.stdout], [], [], remaining)[0]:
+                raise TimeoutError('server_response_unknown_retry_same_operation')
+            part = os.read(self.process.stdout.fileno(), 65536)
+            if not part:
+                raise RuntimeError('server_connection_closed_outcome_unknown')
+            pending += part
+        line, self._pending = pending.split(b'\n', 1)
         return json.loads(line)
 
     def call(self, op: str, **request) -> dict:

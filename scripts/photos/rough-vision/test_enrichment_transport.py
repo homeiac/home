@@ -31,6 +31,16 @@ class Transport(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError,'correlation'):client.call('read',operation_id='id')
         self.assertFalse(client.usable)
 
+    def test_partial_response_still_has_deadline(self):
+        client=self.client('import sys,time\nsys.stdin.readline();sys.stdout.write("{");sys.stdout.flush();time.sleep(1)')
+        with self.assertRaises(TimeoutError):client.call('read',operation_id='id')
+        self.assertFalse(client.usable)
+
+    def test_valid_correlated_response(self):
+        client=self.client('import sys,json\nr=json.loads(sys.stdin.readline());print(json.dumps({"ok":True,"request_id":r["request_id"],"result":"saved"}),flush=True)')
+        self.assertEqual(client.call('read',operation_id='id')['result'],'saved')
+        client.__exit__(None,None,None)
+
     def test_operation_is_retained_before_unknown_reply(self):
         from publish_enrichment_stages import publish
         telemetry=ModuleType('opentelemetry');telemetry.propagate=SimpleNamespace(inject=lambda _:None)
