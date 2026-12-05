@@ -12,6 +12,7 @@ spec:
     metadata:
       labels:
         app: immich-machine-learning-still-fawn
+        household-video/face-ml-fleet: enabled
     spec:
       automountServiceAccountToken: false
       nodeSelector:
@@ -74,6 +75,19 @@ metadata:
 spec:
   selector:
     app: immich-machine-learning-still-fawn
+  ports:
+    - name: http
+      port: 3003
+      targetPort: http
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: immich-face-ml-fleet
+  namespace: immich-pilot
+spec:
+  selector:
+    household-video/face-ml-fleet: enabled
   ports:
     - name: http
       port: 3003
