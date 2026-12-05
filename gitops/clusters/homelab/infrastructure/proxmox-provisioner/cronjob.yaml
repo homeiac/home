@@ -13,6 +13,9 @@ spec:
       backoffLimit: 2
       activeDeadlineSeconds: 300
       template:
+        metadata:
+          labels:
+            homelab.panderosystems.com/cronjob: proxmox-provisioner-still-fawn
         spec:
           restartPolicy: OnFailure
           imagePullSecrets:

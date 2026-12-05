@@ -1,0 +1,78 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: fleet-vpa-recommender
+  namespace: kube-system
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels: {app: fleet-vpa-recommender}
+  template:
+    metadata:
+      labels: {app: fleet-vpa-recommender}
+    spec:
+      serviceAccountName: fleet-vpa-recommender
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: recommender
+          image: registry.k8s.io/autoscaling/vpa-recommender:1.7.3@sha256:3b207e6e719e8a88b96b5777afa6f6fb261e73669fa39f487c04560d85bf2e7d
+          args: [--recommender-name=homelab-fleet, --leader-elect=false]
+          resources:
+            requests: {cpu: 50m, memory: 256Mi}
+            limits: {cpu: 300m, memory: 768Mi}
+          livenessProbe:
+            httpGet: {path: /health-check, port: 8942}
+            initialDelaySeconds: 10
+          readinessProbe:
+            httpGet: {path: /health-check, port: 8942}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: renderer-vpa-updater
+  namespace: kube-system
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels: {app: renderer-vpa-updater}
+  template:
+    metadata:
+      labels: {app: renderer-vpa-updater}
+    spec:
+      serviceAccountName: renderer-vpa-updater
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: updater
+          image: registry.k8s.io/autoscaling/vpa-updater:1.7.3@sha256:666e5fe1b933c85c0bc01dfca9cd7fac93bcc5618072e32d6bece16b77e39d14
+          args:
+            - --vpa-object-namespace=claudecodeui
+            - --leader-elect=false
+            - --feature-gates=InPlace=true
+            - --use-admission-controller-status=false
+            - --in-place-skip-disruption-budget=true
+          resources:
+            requests: {cpu: 50m, memory: 256Mi}
+            limits: {cpu: 200m, memory: 512Mi}
+          livenessProbe:
+            httpGet: {path: /health-check, port: 8943}
+            initialDelaySeconds: 10
+          readinessProbe:
+            httpGet: {path: /health-check, port: 8943}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}

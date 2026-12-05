@@ -17,6 +17,7 @@ resources:
   - immich-observer.yaml
   - vpa
   - vpa/policies
+  - vpa-fleet
   - immich-sync
   - gpu-maintenance
   - still-amd-maintenance
