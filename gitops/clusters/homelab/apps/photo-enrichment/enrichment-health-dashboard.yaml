@@ -55,11 +55,12 @@ data:
     false, "legendFormat": "{{profile}} / {{stage}} / {{state}}", "range": true, "refId": "A"}], "title": "Task states by
     stage", "type": "timeseries"}, {"datasource": {"type": "prometheus", "uid": "prometheus"}, "description": "Live claims
     show where tasks are running. Saved Mac poses count each video once per selected profile once a chunk using those poses
-    has been saved.", "fieldConfig": {"defaults": {"noValue": "Unknown", "unit": "short"}, "overrides": []}, "gridPos": {"h":
-    7, "w": 24, "x": 0, "y": 8}, "id": 8, "options": {"showHeader": true, "sortBy": [{"desc": false, "displayName": "Host"}]},
-    "targets": [{"expr": "(label_replace(sum by (physical_host) (video_enrichment_health_owned_tasks{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",profile=~\"$profile\"}),
+    has been saved. The Still-Fawn row counts saved clip evidence.", "fieldConfig": {"defaults": {"noValue": "Unknown", "unit":
+    "short"}, "overrides": []}, "gridPos": {"h": 7, "w": 24, "x": 0, "y": 8}, "id": 8, "options": {"showHeader": true, "sortBy":
+    [{"desc": false, "displayName": "Host"}]}, "targets": [{"expr": "(label_replace(sum by (physical_host) (video_enrichment_health_owned_tasks{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",profile=~\"$profile\"}),
     \"work\", \"Live task claims\", \"physical_host\", \".+\") or label_replace(sum by (physical_host) (video_enrichment_health_videos_using_mac_pose{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",profile=~\"$profile\"}),
-    \"work\", \"Videos using saved Mac poses\", \"physical_host\", \".+\")) and on() ((max(video_enrichment_health_observed_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}))
+    \"work\", \"Videos using saved Mac poses\", \"physical_host\", \".+\") or label_replace(sum by (physical_host) (video_enrichment_health_still_fawn_clips_rendered{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",profile=~\"$profile\"}),
+    \"work\", \"Clips with evidence rendered\", \"physical_host\", \".+\")) and on() ((max(video_enrichment_health_observed_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}))
     > time()-120 and (max(video_enrichment_health_observed_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}))
     <= time()+5 and max(video_enrichment_health_up{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) == 1)", "format":
     "table", "instant": true, "legendFormat": "", "range": false, "refId": "A"}], "title": "Worker hosts and contributions",

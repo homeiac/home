@@ -33,6 +33,7 @@ def dashboard():
     host_series = [
         ('Live task claims', metric('owned_tasks')),
         ('Videos using saved Mac poses', metric('videos_using_mac_pose')),
+        ('Clips with evidence rendered', metric('still_fawn_clips_rendered')),
     ]
     host_query = ' or '.join(
         f'label_replace(sum by (physical_host) ({series}), "work", "{name}", "physical_host", ".+")'
@@ -40,7 +41,8 @@ def dashboard():
     )
     hosts = panel('Worker hosts and contributions', '('+host_query+')'+GATE,0,8,24,7,'table')
     hosts['description'] = ('Live claims show where tasks are running. Saved Mac poses count each video once '
-                            'per selected profile once a chunk using those poses has been saved.')
+                            'per selected profile once a chunk using those poses has been saved. '
+                            'The Still-Fawn row counts saved clip evidence.')
     hosts['targets'][0].update(format='table')
     hosts['options'] = {'showHeader':True,'sortBy':[{'displayName':'Host','desc':False}]}
     hosts['transformations'] = [{'id':'organize','options':{

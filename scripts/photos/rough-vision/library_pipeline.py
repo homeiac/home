@@ -23,52 +23,65 @@ EDGES = (
 )
 
 
-def emit_topology(emit) -> None:
-    """Emit declarations independently of spans, attempts or saved examples."""
+def emit_topology(emit, states: dict | None = None) -> None:
+    """Pair the declared graph with fresh status from the workload queue."""
+    palette = {'Running':'#3274d9','Queued':'#e0b400','Recently saved':'#299c46',
+               'Waiting':'#808080','Optional':'#9170b8','Blocked':'#e02f44'}
     for index, (identifier, title) in enumerate(NODES):
         row, column = divmod(index, 2)
         if row % 2:
             column = 1 - column
+        state = (states or {}).get(identifier,'Waiting')
         emit('pipeline_node', 1, profile=PROFILE, id=identifier, title=title,
-             subtitle='Pipeline stage', fixedX=column * 290 - 145,
+             subtitle=state, color=palette[state], fixedX=column * 290 - 145,
              fixedY=row * 96 - 240, nodeRadius=18)
     for source, target in EDGES:
         emit('pipeline_edge', 1, profile=PROFILE, id=f'{source}-{target}',
              source=source, target=target)
 
 
-def add(dashboard: dict, stat_panel) -> None:
-    """Reuse the existing Node Graph and consolidated host panel on Video Processing."""
-    from generate_health_dashboard import GATE, dashboard as health_dashboard, metric
+def add(dashboard: dict, stat_panel, detail: bool = True) -> dict:
+    """Put the same library executive summary on both existing dashboards."""
+    from generate_health_dashboard import GATE, metric
     from rough_dashboard import panels as rough_panels
 
     def live(name: str, labels: str = '') -> str:
         return metric(name, labels).replace('profile=~"$profile"', f'profile="{PROFILE}"')
 
-    row = {'id':24200,'type':'row','title':'Library rough indexing · live rollout',
+    row = {'id':24200,'type':'row','title':'Executive summary · library rough indexing',
            'collapsed':False,'gridPos':{'x':0,'y':0,'w':24,'h':1},'panels':[]}
     overview = [row]
     for index, (title, state) in enumerate((
             ('Videos registered', None), ('Whole videos saved', 'complete'),
             ('Waiting for preparation', 'pending'), ('Videos processing', 'running'),
-            ('Blocked videos', 'blocked'))):
-        selected = live('videos', f'state="{state}"' if state else '')
+            ('Blocked videos', 'blocked'), ('Videos remaining', 'not_complete'))):
+        selected = live('videos', 'state!="complete"' if state=='not_complete' else
+                        f'state="{state}"' if state else '')
         total = f'sum({live("videos")})'
         query = f'(sum({selected}) or (0 * {total}))' if state else total
-        overview.append(stat_panel(24201+index,title,[(query+GATE,title)],index*4,1,
-                                   4,4,'stat',description='Unique videos in this library rollout.'))
-    host = deepcopy(next(p for p in health_dashboard()['panels'] if p['id'] == 8))
-    host['id'] = 24206
-    host['gridPos'] = {'x':0,'y':5,'w':24,'h':7}
-    host['targets'][0]['expr'] = host['targets'][0]['expr'].replace(
-        'profile=~"$profile"', f'profile="{PROFILE}"')
+        panel_id = 24210 if state=='not_complete' else 24201+index
+        column = {'not_complete':2, 'pending':3, 'running':4, 'blocked':5}.get(state,index)
+        overview.append(stat_panel(panel_id,title,[(query+GATE,title)],column*4,1,
+                                   4,4,'stat',description='Unique videos. Remaining includes blocked videos.'))
+    rate = live('library_stage_tasks_saved_per_minute')+GATE
+    host = stat_panel(24206,'Who is doing what · saved tasks/min',[(rate,'')],
+                      0,5,24,7,'table',
+                      description='Actual saves over the last 15 minutes. Each row identifies one host and step.')
+    host['targets'][0].update(instant=True,range=False,format='table')
+    host['fieldConfig']['defaults']['decimals']=2
+    host['options']={'showHeader':True,'sortBy':[{'displayName':'Host','desc':False}]}
+    host['transformations']=[{'id':'organize','options':{
+        'excludeByName':{k:True for k in ('Time','__name__','job','instance','profile')},
+        'indexByName':{'physical_host':0,'work':1,'Value':2},
+        'renameByName':{'physical_host':'Host','work':'Step','Value':'Tasks/min'},
+    }}]
     overview.append(host)
     claims = stat_panel(24208,'Tasks saved per minute by host',
                         [(live('library_host_tasks_saved_per_minute') + GATE,'{{physical_host}}')],
-                        0,12,24,8,'timeseries',unit='suffix: tasks/min',
+                        0,12,12,8,'timeseries',unit='suffix: tasks/min',
                         description=('Rolling 15-minute average. Piglet saves clip and summary tasks. '
                                      'Mac saves pose and tracking preparations for matching library video versions. '
-                                     'Still-Fawn shows zero when it has no completed tasks. '
+                                     'Still-Fawn saves rendered clip evidence. '
                                      'Whole-video totals are shown separately above.'))
     claims['fieldConfig']['defaults']['custom']['lineWidth'] = 2
     claims['fieldConfig']['defaults']['custom']['showPoints'] = 'always'
@@ -84,21 +97,38 @@ def add(dashboard: dict, stat_panel) -> None:
     overview.append(claims)
     saved = stat_panel(24209,'Total library videos saved by host',
                        [(live('videos_saved_by_host')+GATE,'{{physical_host}}')],
-                       0,20,24,8,'timeseries',unit='suffix: videos',
+                       12,12,12,8,'timeseries',unit='suffix: videos',
                        description=('Each video is credited once to the host that ran and saved its final '
                                     'summary. Clip, pose and tracking work has its own task chart.'))
     saved['fieldConfig']['defaults']['custom']['lineInterpolation'] = 'stepAfter'
     saved['fieldConfig']['overrides'] = deepcopy(claims['fieldConfig']['overrides'])
     overview.append(saved)
+    height = 20
+    if not detail:
+        for panel in dashboard['panels']:
+            panel['gridPos']['y'] += height
+        dashboard['panels'] = overview + dashboard['panels']
+        return dashboard
+    blockers = stat_panel(24211,'What is blocking the remaining videos',
+                          [(live('library_video_queue_reasons')+GATE,'')],
+                          0,20,24,7,'table',description='Blocked, failed or withheld source videos by reason.')
+    blockers['targets'][0].update(instant=True,range=False,format='table')
+    blockers['options']={'showHeader':True,'sortBy':[{'displayName':'Videos','desc':True}]}
+    blockers['transformations']=[{'id':'organize','options':{
+        'excludeByName':{k:True for k in ('Time','__name__','job','instance','profile','state')},
+        'renameByName':{'reason':'Reason','Value':'Videos'},
+    }}]
+    overview.append(blockers)
     graph = deepcopy(next(p for p in rough_panels(detail=True)[0] if p['id'] == 24009))
     graph.update(id=24207,title='How library rough indexing works',
-                 gridPos={'x':0,'y':28,'w':24,'h':24},
-                 description=('Declared workflow for all library videos. This graph stays the same '
-                              'when you select an individual execution trace. Saved evidence and '
-                              'compatible extra details are used where available.'))
+                 gridPos={'x':0,'y':27,'w':24,'h':24},
+                 description=('Live, color-coded status from the library queue and recent saves. '
+                              'Blue is running, yellow is queued, green is recently saved, gray is waiting, '
+                              'red is blocked and purple is optional. Applies to the whole workload.'))
     for target, series in zip(graph['targets'], ('pipeline_node','pipeline_edge')):
-        target['expr'] = live(series)
+        target['expr'] = live(series)+GATE
     overview.append(graph)
     for panel in dashboard['panels']:
-        panel['gridPos']['y'] += 52
+        panel['gridPos']['y'] += 51
     dashboard['panels'] = overview + dashboard['panels']
+    return dashboard

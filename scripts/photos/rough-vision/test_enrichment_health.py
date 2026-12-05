@@ -37,7 +37,7 @@ class HealthTests(unittest.TestCase):
 
     def test_library_graph_and_hosts_do_not_select_a_trace(self):
         def stat(panel_id, title, targets, x, y, w, h, kind, **kwargs):
-            return {'id':panel_id,'title':title,'targets':targets,'gridPos':{'y':y},
+            return {'id':panel_id,'title':title,'targets':[{'expr':e} for e,_ in targets],'gridPos':{'y':y},
                     'fieldConfig':{'defaults':{'custom':{}}}}
 
         view = {'panels': [], 'templating': {'list': [{'name':'rough_trace_id'}]}}
