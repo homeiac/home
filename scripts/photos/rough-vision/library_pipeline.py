@@ -68,7 +68,7 @@ def add(dashboard: dict, stat_panel, detail: bool = True) -> dict:
     overview = [row, stat_panel(
         24212,'Runnable queue ETA',[(eta,'')],0,1,4,4,'stat',unit='s',
         description=('Time to finish waiting and processing videos at the measured whole-video save rate '
-                     'over the last 15 minutes. Blocked videos are excluded and shown separately. '
+                     'over the last 15 minutes. Videos that need source prep are counted separately. '
                      'Unavailable when metrics are stale or no net new videos were saved.'))]
     for panel_id, title, selector, x, width in (
             (24201, 'Videos registered', '', 4, 3),
@@ -76,10 +76,10 @@ def add(dashboard: dict, stat_panel, detail: bool = True) -> dict:
             (24210, 'Videos remaining', 'state!="complete"', 11, 4),
             (24203, 'Waiting for preparation', 'state="pending"', 15, 3),
             (24204, 'Videos processing', 'state="running"', 18, 3),
-            (24205, 'Blocked videos', 'state="blocked"', 21, 3)):
+            (24205, 'Needs source prep', 'state="blocked"', 21, 3)):
         overview.append(stat_panel(panel_id,title,[(video_count(selector)+GATE,title)],x,1,
                                    width,4,'stat',unit='locale',
-                                   description='Unique videos. Remaining includes blocked videos.'))
+                                   description='Unique videos. Remaining includes videos that need source prep.'))
     rate = live('library_stage_tasks_saved_per_minute')+GATE
     host = stat_panel(24206,'Who is doing what · saved tasks/min',[(rate,'')],
                       0,5,24,8,'table',
@@ -126,9 +126,9 @@ def add(dashboard: dict, stat_panel, detail: bool = True) -> dict:
             panel['gridPos']['y'] += height
         dashboard['panels'] = overview + dashboard['panels']
         return dashboard
-    blockers = stat_panel(24211,'What is blocking the remaining videos',
+    blockers = stat_panel(24211,'Why videos need source prep',
                           [(live('library_video_queue_reasons')+GATE,'')],
-                          0,21,24,7,'table',description='Blocked, failed or withheld source videos by reason.')
+                          0,21,24,7,'table',description='Reasons videos need more source preparation before rough indexing can continue.')
     blockers['targets'][0].update(instant=True,range=False,format='table')
     blockers['options']={'showHeader':True,'sortBy':[{'displayName':'Videos','desc':True}]}
     blockers['transformations']=[{'id':'organize','options':{

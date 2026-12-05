@@ -36,7 +36,7 @@ def main():
 
     dashboard = {
         'uid':'household-video-daft','title':'Video processing · progress',
-        'schemaVersion':39,'version':16,'timezone':'America/Los_Angeles','refresh':'30s',
+        'schemaVersion':39,'version':17,'timezone':'America/Los_Angeles','refresh':'30s',
         'tags':['daft','video','rough-indexing'],'time':{'from':'now-24h','to':'now'},
         'panels':[],
         'links':[
