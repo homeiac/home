@@ -1,0 +1,5 @@
+{
+  "rough_indexing_enabled": true,
+  "legacy_enrichment_enabled": false,
+  "reason": "Only rough indexing is authorized; retain existing evidence without running legacy Daft extraction, MMAction classification, or face backfill."
+}

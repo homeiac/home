@@ -62,7 +62,7 @@ spec:
         limits:
           memory: 3Gi
     worker:
-      replicas: 1
+      replicas: 0
       env: *id001
       resources:
         requests:
@@ -109,7 +109,8 @@ spec:
       - target:
           kind: Job
           name: household-video-daft-job
-        patch: "- op: replace\n  path: /metadata/name\n  value: household-video-daft-job-2cc83ad296bd\n\
+        patch: "- op: add\n  path: /spec/suspend\n  value: true\n- op: replace\n \
+          \ path: /metadata/name\n  value: household-video-daft-job-2cc83ad296bd\n\
           - op: add\n  path: /spec/template/spec/imagePullSecrets\n  value:\n  - name:\
           \ ghcr-credentials\n- op: add\n  path: /spec/template/spec/volumes/-\n \
           \ value:\n    name: bundle\n    configMap:\n      name: household-video-daft-2cc83ad296bd\n\
@@ -129,10 +130,11 @@ spec:
       - target:
           kind: Deployment
           name: household-video-daft-head
-        patch: "- op: replace\n  path: /spec/template/spec/containers/0/args/0\n \
-          \ value: ulimit -n 65536; exec ray start --head --block --disable-usage-stats\
-          \ --include-dashboard=false\n    --dashboard-agent-listen-port=52365 --memory=2147483648\
-          \ --object-store-memory=268435456\n    --metrics-export-port=8080 --num-cpus=0\n"
+        patch: "- op: add\n  path: /spec/replicas\n  value: 0\n- op: replace\n  path:\
+          \ /spec/template/spec/containers/0/args/0\n  value: ulimit -n 65536; exec\
+          \ ray start --head --block --disable-usage-stats --include-dashboard=false\n\
+          \    --dashboard-agent-listen-port=52365 --memory=2147483648 --object-store-memory=268435456\n\
+          \    --metrics-export-port=8080 --num-cpus=0\n"
       - target:
           kind: Deployment
         patch: "- op: replace\n  path: /spec/template/spec/containers/0/readinessProbe/periodSeconds\n\
@@ -173,7 +175,7 @@ metadata:
     app.kubernetes.io/instance: household-video-daft
     app.kubernetes.io/component: gpu-worker
 spec:
-  replicas: 1
+  replicas: 0
   strategy:
     type: Recreate
   selector:
@@ -273,7 +275,7 @@ metadata:
   name: household-video-daft-video-driver
   namespace: claudecodeui
 spec:
-  replicas: 1
+  replicas: 0
   strategy:
     type: RollingUpdate
     rollingUpdate:

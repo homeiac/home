@@ -14,6 +14,8 @@ DEST = ROOT / "gitops/clusters/homelab/apps/photo-enrichment/daft"
 
 def main() -> None:
     """Produce reviewable chart configuration and its source-bound job bundle."""
+    policy = json.loads((HERE.parent / "workload-policy.json").read_text())
+    replicas = int(policy["legacy_enrichment_enabled"])
     DEST.mkdir(exist_ok=True)
     images=json.loads((HERE/'image-pins.json').read_text())
     for accelerator in ('cpu','cuda'):
@@ -41,7 +43,7 @@ def main() -> None:
         "monitoring": {"enabled": False},
         "head": {"nodeSelector": {"kubernetes.io/hostname": "k3s-vm-pumped-piglet-gpu"}, "env": env,
                  "resources": {"requests": {"cpu": "500m", "memory": "2Gi"}, "limits": {"memory": "3Gi"}}},
-        "worker": {"replicas": 1, "env": env,
+        "worker": {"replicas": replicas, "env": env,
                    "resources": {"requests": {"cpu": "1", "memory": "1Gi"}, "limits": {"memory": "4Gi"}}},
         "job": {"command": ["/bin/bash", "/bundle/kubernetes_bootstrap.sh"],
                 "restartPolicy": "OnFailure", "activeDeadlineSeconds": None,
@@ -77,7 +79,7 @@ def main() -> None:
     values['worker']['affinity']=healthy_affinity
     # Jobs have immutable pod templates. A bundle-specific name lets Helm
     # create the corrected job and retire the prior evaluation cleanly.
-    patch = [{"op": "replace", "path": "/metadata/name", "value": "household-video-daft-job-" + pin}]
+    patch = [{"op": "add", "path": "/spec/suspend", "value": not bool(replicas)}, {"op": "replace", "path": "/metadata/name", "value": "household-video-daft-job-" + pin}]
     patch.append({'op':'add','path':'/spec/template/spec/imagePullSecrets','value':[{'name':'ghcr-credentials'}]})
     patch += [{"op": "add", "path": "/spec/template/spec/volumes/-", "value": value} for value in volumes]
     resources = [
@@ -101,7 +103,7 @@ def main() -> None:
                       'patch':yaml.safe_dump([{'op':'replace','path':'/spec/strategy','value':{
                           'type':'RollingUpdate','rollingUpdate':{'maxSurge':0,'maxUnavailable':1}}}],sort_keys=False)}, {
                       'target':{'kind':'Deployment','name':'household-video-daft-head'},
-                      'patch':yaml.safe_dump([{'op':'replace','path':'/spec/template/spec/containers/0/args/0',
+                      'patch':yaml.safe_dump([{'op':'add','path':'/spec/replicas','value':replicas}, {'op':'replace','path':'/spec/template/spec/containers/0/args/0',
                           'value':'ulimit -n 65536; exec ray start --head --block --disable-usage-stats --include-dashboard=false --dashboard-agent-listen-port=52365 --memory=2147483648 --object-store-memory=268435456 --metrics-export-port=8080 --num-cpus=0'}],sort_keys=False)}, {
                       'target':{'kind':'Deployment'},'patch':yaml.safe_dump([
                           {'op':'replace','path':'/spec/template/spec/containers/0/readinessProbe/periodSeconds','value':10},
@@ -124,7 +126,7 @@ def main() -> None:
              if entry['name']=='OTEL_RESOURCE_ATTRIBUTES' else entry for entry in env]
     resources.append({"apiVersion": "apps/v1", "kind": "Deployment",
         "metadata": {"name": "household-video-daft-gpu-worker", "namespace": "claudecodeui", "labels": labels},
-        "spec": {"replicas": 1, "strategy": {"type": "Recreate"}, "selector": {"matchLabels": labels},
+        "spec": {"replicas": replicas, "strategy": {"type": "Recreate"}, "selector": {"matchLabels": labels},
                  "template": {"metadata": {"labels": labels,'annotations':{'household-video/head-node':values['head']['nodeSelector']['kubernetes.io/hostname']}}, "spec": {
                      'imagePullSecrets':[{'name':'ghcr-credentials'}],
                      "runtimeClassName": "nvidia", "automountServiceAccountToken": False,
@@ -147,7 +149,7 @@ def main() -> None:
     driver_labels={'app.kubernetes.io/instance':'household-video-daft','app.kubernetes.io/component':'video-driver'}
     resources.append({'apiVersion':'apps/v1','kind':'Deployment',
         'metadata':{'name':'household-video-daft-video-driver','namespace':'claudecodeui'},
-        'spec':{'replicas':1,'strategy':{'type':'RollingUpdate','rollingUpdate':{'maxSurge':1,'maxUnavailable':0}},'selector':{'matchLabels':driver_labels},
+        'spec':{'replicas':replicas,'strategy':{'type':'RollingUpdate','rollingUpdate':{'maxSurge':1,'maxUnavailable':0}},'selector':{'matchLabels':driver_labels},
             'template':{'metadata':{'labels':driver_labels,'annotations':{'household-video/head-node':values['head']['nodeSelector']['kubernetes.io/hostname']}},'spec':{
                 'affinity':healthy_affinity,
                 'automountServiceAccountToken':False,'imagePullSecrets':[{'name':'ghcr-credentials'}],
