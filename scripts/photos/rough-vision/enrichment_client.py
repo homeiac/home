@@ -66,7 +66,13 @@ class Client(AbstractContextManager):
         self.lock = threading.Lock()
         self.usable = True
         self.response_timeout = 45
-        self.command = ssh('pumped-piglet') + [shlex.join([config['server_python'], release['root'] + '/enrichment_server.py'])]
+        entrypoint = release.get('entrypoint','enrichment_server.py')
+        if entrypoint not in ('enrichment_server.py','general_scale_server.py'):
+            raise ValueError('unregistered_server_entrypoint')
+        command = [config['server_python'], release['root'] + '/' + entrypoint]
+        if entrypoint == 'general_scale_server.py':
+            command += ['--config',release['root']+'/general-config.json']
+        self.command = ssh('pumped-piglet') + [shlex.join(command)]
         self.process = subprocess.Popen(self.command, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                         stderr=subprocess.PIPE, text=True, bufsize=1)
         try:

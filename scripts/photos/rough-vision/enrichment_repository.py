@@ -147,7 +147,8 @@ class Repository:
         sha = digest(p)
         receipt = {'run': run, 'video_id': video, 'version_id': version, 'request_digest': sha,
                    'results': len(p['results']), 'chunks': len(p['chunks']), 'scopes': len(p['results']) // 2,
-                   'publication_state': 'saved', 'new_model_calls': 0, 'scale': False}
+                   'publication_state': 'saved', 'new_model_calls': p.get('new_model_calls', 0),
+                   'scale': p.get('scale', False)}
         with self.span('database.transaction_and_commit'), self.db.transaction(), self.db.pipeline():
             self.db.execute("SET LOCAL lock_timeout='3s'")
             # Serialize identical operation IDs with the existing PK. A concurrent

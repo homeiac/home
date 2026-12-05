@@ -1,0 +1,57 @@
+"""Run a frozen Daft task in the existing signed-in Piglet pod.
+
+Stages code and a plan under its persistent volume. It neither copies credentials
+nor changes the stopped agent's control files. Saved files survive disconnect;
+this finite launcher is not a persistent worker supervisor.
+"""
+import argparse,base64,hashlib,json,subprocess,time
+from pathlib import Path
+from enrichment_repository import encoded,digest
+from rollout_io import seal
+
+STAGE=r'''
+import base64,hashlib,json,os,pathlib,sys
+p=json.load(sys.stdin);root=pathlib.Path('/state/rough-general/releases')/p['revision']
+for name,data in p['files'].items():
+ relative=pathlib.PurePosixPath(name)
+ if relative.is_absolute() or '..' in relative.parts:raise ValueError('bundle_path')
+ path=root/name;raw=base64.b64decode(data,validate=True)
+ if hashlib.sha256(raw).hexdigest()!=p['hashes'][name]:raise ValueError('bundle_hash')
+ path.parent.mkdir(parents=True,exist_ok=True)
+ if path.exists() and path.read_bytes()!=raw:raise ValueError('immutable_worker_bundle')
+ if not path.exists():
+  with path.open('xb') as f:f.write(raw);f.flush();os.fsync(f.fileno())
+print(json.dumps({'root':str(root),'revision':p['revision']}))
+'''
+
+def main():
+    parser=argparse.ArgumentParser();parser.add_argument('--plan',type=Path,required=True)
+    parser.add_argument('--output',type=Path,required=True);args=parser.parse_args()
+    repo=Path(__file__).resolve().parents[3];plan=json.loads(args.plan.read_bytes())
+    if plan['physical_host']!='Piglet' or not plan['output'].startswith('/state/rough-general/attempts/'):
+        raise ValueError('piglet_plan_required')
+    files={str(Path('scripts/photos/rough-vision')/name):Path(__file__).with_name(name).read_bytes() for name in (
+        'general_scale_worker.py','enrichment_client.py','enrichment_repository.py','general_scale_telemetry.py',
+        'rollout_io.py','rollout_contract.py','rollout_telemetry.py','subscription_adapter.py')}
+    for name in ('scripts/photos/server-migration/start_handoff.py','proxmox/inventory.txt'):files[name]=(repo/name).read_bytes()
+    files['worker-plan.json']=encoded(plan)
+    hashes={n:hashlib.sha256(raw).hexdigest() for n,raw in files.items()};revision=digest(hashes)
+    cmd=['kubectl','--kubeconfig',str(Path.home()/'kubeconfig')]
+    pods=json.loads(subprocess.check_output(cmd+['get','pods','-n','claudecodeui','-l','app=video-codex-agent','-o','json'],text=True))['items']
+    pods=[p for p in pods if p['spec'].get('nodeName')=='k3s-vm-pumped-piglet-gpu' and p['status']['phase']=='Running']
+    if len(pods)!=1:raise ValueError('one_piglet_pod_required')
+    pod=pods[0]['metadata']['name'];prefix=cmd+['exec','-i','-n','claudecodeui',pod,'-c','implementer','--']
+    staged=subprocess.run(prefix+['python3','-c',STAGE],input=json.dumps({'revision':revision,'hashes':hashes,'files':{n:base64.b64encode(raw).decode() for n,raw in files.items()}}),capture_output=True,text=True,check=True,timeout=60)
+    root=json.loads(staged.stdout)['root']
+    receipt={'root':root,'revision':revision,'files':hashes,'pod':pod,'pod_uid':pods[0]['metadata']['uid'],
+             'physical_host':'Piglet','plan_sha256':hashlib.sha256(args.plan.read_bytes()).hexdigest()}
+    seal(args.output/'deployment.json',encoded(receipt))
+    python='/state/rough-general/runtime/daft-0.7.26-otel-1.45.2/venv/bin/python'
+    command=prefix+['env','PATH=/state/bin:/usr/local/bin:/usr/bin:/bin','HOME=/state/home',
+        'CODEX_HOME=/state/implementer/.codex',python,root+'/scripts/photos/rough-vision/general_scale_worker.py',root+'/worker-plan.json']
+    start=time.monotonic();run=subprocess.run(command,capture_output=True,text=True,timeout=1100)
+    seal(args.output/'execution.json',encoded({'exit':run.returncode,'stdout':run.stdout,'stderr':run.stderr,'seconds':time.monotonic()-start}))
+    print(json.dumps({'exit':run.returncode,'root':root,'output':str(args.output),'stdout':run.stdout[-4000:]}))
+    if run.returncode:raise RuntimeError('piglet_worker_failed_see_receipt')
+
+if __name__=='__main__':main()
