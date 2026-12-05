@@ -10,7 +10,7 @@ metadata:
 data:
   household-video-daft.json: "{\n  \"uid\": \"household-video-daft\",\n  \"title\"\
     : \"Video processing \\u00b7 progress\",\n  \"schemaVersion\": 39,\n  \"version\"\
-    : 14,\n  \"timezone\": \"America/Los_Angeles\",\n  \"refresh\": \"30s\",\n  \"\
+    : 15,\n  \"timezone\": \"America/Los_Angeles\",\n  \"refresh\": \"30s\",\n  \"\
     tags\": [\n    \"daft\",\n    \"video\",\n    \"rough-indexing\"\n  ],\n  \"time\"\
     : {\n    \"from\": \"now-24h\",\n    \"to\": \"now\"\n  },\n  \"panels\": [\n\
     \    {\n      \"id\": 24200,\n      \"type\": \"row\",\n      \"title\": \"Executive\
@@ -31,11 +31,11 @@ data:
     \"pumped-piglet\\\"}) == 1)\",\n          \"legendFormat\": \"Videos registered\"\
     ,\n          \"instant\": true,\n          \"range\": false\n        }\n     \
     \ ],\n      \"fieldConfig\": {\n        \"defaults\": {\n          \"unit\": \"\
-    short\",\n          \"decimals\": 0,\n          \"noValue\": \"Unavailable\",\n\
-    \          \"custom\": {\n            \"drawStyle\": \"line\",\n            \"\
-    lineWidth\": 2,\n            \"fillOpacity\": 5,\n            \"spanNulls\": false\n\
-    \          },\n          \"color\": {\n            \"mode\": \"fixed\",\n    \
-    \        \"fixedColor\": \"blue\"\n          }\n        },\n        \"overrides\"\
+    locale\",\n          \"decimals\": 0,\n          \"noValue\": \"Unavailable\"\
+    ,\n          \"custom\": {\n            \"drawStyle\": \"line\",\n           \
+    \ \"lineWidth\": 2,\n            \"fillOpacity\": 5,\n            \"spanNulls\"\
+    : false\n          },\n          \"color\": {\n            \"mode\": \"fixed\"\
+    ,\n            \"fixedColor\": \"blue\"\n          }\n        },\n        \"overrides\"\
     : []\n      },\n      \"options\": {\n        \"reduceOptions\": {\n         \
     \ \"calcs\": [\n            \"lastNotNull\"\n          ],\n          \"values\"\
     : false\n        },\n        \"orientation\": \"horizontal\",\n        \"displayMode\"\
@@ -59,11 +59,11 @@ data:
     \"pumped-piglet\\\"}) == 1)\",\n          \"legendFormat\": \"Whole videos saved\"\
     ,\n          \"instant\": true,\n          \"range\": false\n        }\n     \
     \ ],\n      \"fieldConfig\": {\n        \"defaults\": {\n          \"unit\": \"\
-    short\",\n          \"decimals\": 0,\n          \"noValue\": \"Unavailable\",\n\
-    \          \"custom\": {\n            \"drawStyle\": \"line\",\n            \"\
-    lineWidth\": 2,\n            \"fillOpacity\": 5,\n            \"spanNulls\": false\n\
-    \          },\n          \"color\": {\n            \"mode\": \"fixed\",\n    \
-    \        \"fixedColor\": \"blue\"\n          }\n        },\n        \"overrides\"\
+    locale\",\n          \"decimals\": 0,\n          \"noValue\": \"Unavailable\"\
+    ,\n          \"custom\": {\n            \"drawStyle\": \"line\",\n           \
+    \ \"lineWidth\": 2,\n            \"fillOpacity\": 5,\n            \"spanNulls\"\
+    : false\n          },\n          \"color\": {\n            \"mode\": \"fixed\"\
+    ,\n            \"fixedColor\": \"blue\"\n          }\n        },\n        \"overrides\"\
     : []\n      },\n      \"options\": {\n        \"reduceOptions\": {\n         \
     \ \"calcs\": [\n            \"lastNotNull\"\n          ],\n          \"values\"\
     : false\n        },\n        \"orientation\": \"horizontal\",\n        \"displayMode\"\
@@ -87,11 +87,11 @@ data:
     \"pumped-piglet\\\"}) == 1)\",\n          \"legendFormat\": \"Waiting for preparation\"\
     ,\n          \"instant\": true,\n          \"range\": false\n        }\n     \
     \ ],\n      \"fieldConfig\": {\n        \"defaults\": {\n          \"unit\": \"\
-    short\",\n          \"decimals\": 0,\n          \"noValue\": \"Unavailable\",\n\
-    \          \"custom\": {\n            \"drawStyle\": \"line\",\n            \"\
-    lineWidth\": 2,\n            \"fillOpacity\": 5,\n            \"spanNulls\": false\n\
-    \          },\n          \"color\": {\n            \"mode\": \"fixed\",\n    \
-    \        \"fixedColor\": \"blue\"\n          }\n        },\n        \"overrides\"\
+    locale\",\n          \"decimals\": 0,\n          \"noValue\": \"Unavailable\"\
+    ,\n          \"custom\": {\n            \"drawStyle\": \"line\",\n           \
+    \ \"lineWidth\": 2,\n            \"fillOpacity\": 5,\n            \"spanNulls\"\
+    : false\n          },\n          \"color\": {\n            \"mode\": \"fixed\"\
+    ,\n            \"fixedColor\": \"blue\"\n          }\n        },\n        \"overrides\"\
     : []\n      },\n      \"options\": {\n        \"reduceOptions\": {\n         \
     \ \"calcs\": [\n            \"lastNotNull\"\n          ],\n          \"values\"\
     : false\n        },\n        \"orientation\": \"horizontal\",\n        \"displayMode\"\
@@ -115,11 +115,11 @@ data:
     \"pumped-piglet\\\"}) == 1)\",\n          \"legendFormat\": \"Videos processing\"\
     ,\n          \"instant\": true,\n          \"range\": false\n        }\n     \
     \ ],\n      \"fieldConfig\": {\n        \"defaults\": {\n          \"unit\": \"\
-    short\",\n          \"decimals\": 0,\n          \"noValue\": \"Unavailable\",\n\
-    \          \"custom\": {\n            \"drawStyle\": \"line\",\n            \"\
-    lineWidth\": 2,\n            \"fillOpacity\": 5,\n            \"spanNulls\": false\n\
-    \          },\n          \"color\": {\n            \"mode\": \"fixed\",\n    \
-    \        \"fixedColor\": \"blue\"\n          }\n        },\n        \"overrides\"\
+    locale\",\n          \"decimals\": 0,\n          \"noValue\": \"Unavailable\"\
+    ,\n          \"custom\": {\n            \"drawStyle\": \"line\",\n           \
+    \ \"lineWidth\": 2,\n            \"fillOpacity\": 5,\n            \"spanNulls\"\
+    : false\n          },\n          \"color\": {\n            \"mode\": \"fixed\"\
+    ,\n            \"fixedColor\": \"blue\"\n          }\n        },\n        \"overrides\"\
     : []\n      },\n      \"options\": {\n        \"reduceOptions\": {\n         \
     \ \"calcs\": [\n            \"lastNotNull\"\n          ],\n          \"values\"\
     : false\n        },\n        \"orientation\": \"horizontal\",\n        \"displayMode\"\
@@ -143,11 +143,11 @@ data:
     \"pumped-piglet\\\"}) == 1)\",\n          \"legendFormat\": \"Blocked videos\"\
     ,\n          \"instant\": true,\n          \"range\": false\n        }\n     \
     \ ],\n      \"fieldConfig\": {\n        \"defaults\": {\n          \"unit\": \"\
-    short\",\n          \"decimals\": 0,\n          \"noValue\": \"Unavailable\",\n\
-    \          \"custom\": {\n            \"drawStyle\": \"line\",\n            \"\
-    lineWidth\": 2,\n            \"fillOpacity\": 5,\n            \"spanNulls\": false\n\
-    \          },\n          \"color\": {\n            \"mode\": \"fixed\",\n    \
-    \        \"fixedColor\": \"blue\"\n          }\n        },\n        \"overrides\"\
+    locale\",\n          \"decimals\": 0,\n          \"noValue\": \"Unavailable\"\
+    ,\n          \"custom\": {\n            \"drawStyle\": \"line\",\n           \
+    \ \"lineWidth\": 2,\n            \"fillOpacity\": 5,\n            \"spanNulls\"\
+    : false\n          },\n          \"color\": {\n            \"mode\": \"fixed\"\
+    ,\n            \"fixedColor\": \"blue\"\n          }\n        },\n        \"overrides\"\
     : []\n      },\n      \"options\": {\n        \"reduceOptions\": {\n         \
     \ \"calcs\": [\n            \"lastNotNull\"\n          ],\n          \"values\"\
     : false\n        },\n        \"orientation\": \"horizontal\",\n        \"displayMode\"\
@@ -171,11 +171,11 @@ data:
     \"pumped-piglet\\\"}) == 1)\",\n          \"legendFormat\": \"Videos remaining\"\
     ,\n          \"instant\": true,\n          \"range\": false\n        }\n     \
     \ ],\n      \"fieldConfig\": {\n        \"defaults\": {\n          \"unit\": \"\
-    short\",\n          \"decimals\": 0,\n          \"noValue\": \"Unavailable\",\n\
-    \          \"custom\": {\n            \"drawStyle\": \"line\",\n            \"\
-    lineWidth\": 2,\n            \"fillOpacity\": 5,\n            \"spanNulls\": false\n\
-    \          },\n          \"color\": {\n            \"mode\": \"fixed\",\n    \
-    \        \"fixedColor\": \"blue\"\n          }\n        },\n        \"overrides\"\
+    locale\",\n          \"decimals\": 0,\n          \"noValue\": \"Unavailable\"\
+    ,\n          \"custom\": {\n            \"drawStyle\": \"line\",\n           \
+    \ \"lineWidth\": 2,\n            \"fillOpacity\": 5,\n            \"spanNulls\"\
+    : false\n          },\n          \"color\": {\n            \"mode\": \"fixed\"\
+    ,\n            \"fixedColor\": \"blue\"\n          }\n        },\n        \"overrides\"\
     : []\n      },\n      \"options\": {\n        \"reduceOptions\": {\n         \
     \ \"calcs\": [\n            \"lastNotNull\"\n          ],\n          \"values\"\
     : false\n        },\n        \"orientation\": \"horizontal\",\n        \"displayMode\"\
@@ -186,7 +186,7 @@ data:
     Who is doing what \\u00b7 saved tasks/min\",\n      \"type\": \"table\",\n   \
     \   \"datasource\": {\n        \"type\": \"prometheus\",\n        \"uid\": \"\
     prometheus\"\n      },\n      \"gridPos\": {\n        \"x\": 0,\n        \"y\"\
-    : 5,\n        \"w\": 24,\n        \"h\": 7\n      },\n      \"description\": \"\
+    : 5,\n        \"w\": 24,\n        \"h\": 8\n      },\n      \"description\": \"\
     Actual saves over the last 15 minutes. Each row identifies one host and step.\"\
     ,\n      \"targets\": [\n        {\n          \"refId\": \"A\",\n          \"\
     expr\": \"video_enrichment_health_library_stage_tasks_saved_per_minute{job=\\\"\
@@ -208,21 +208,22 @@ data:
     \    {\n          \"id\": \"organize\",\n          \"options\": {\n          \
     \  \"excludeByName\": {\n              \"Time\": true,\n              \"__name__\"\
     : true,\n              \"job\": true,\n              \"instance\": true,\n   \
-    \           \"profile\": true\n            },\n            \"indexByName\": {\n\
-    \              \"physical_host\": 0,\n              \"work\": 1,\n           \
-    \   \"Value\": 2\n            },\n            \"renameByName\": {\n          \
-    \    \"physical_host\": \"Host\",\n              \"work\": \"Step\",\n       \
-    \       \"Value\": \"Tasks/min\"\n            }\n          }\n        }\n    \
-    \  ]\n    },\n    {\n      \"id\": 24208,\n      \"title\": \"Tasks saved per\
-    \ minute by host\",\n      \"type\": \"timeseries\",\n      \"datasource\": {\n\
-    \        \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\n      },\n\
-    \      \"gridPos\": {\n        \"x\": 0,\n        \"y\": 12,\n        \"w\": 12,\n\
-    \        \"h\": 8\n      },\n      \"description\": \"Rolling 15-minute average.\
-    \ Piglet saves clip and summary tasks. Mac saves pose and tracking preparations\
-    \ for matching library video versions. Still-Fawn saves rendered clip evidence.\
-    \ Whole-video totals are shown separately above.\",\n      \"targets\": [\n  \
-    \      {\n          \"refId\": \"A\",\n          \"expr\": \"video_enrichment_health_library_host_tasks_saved_per_minute{job=\\\
-    \"proxmox-node-exporter\\\",instance=\\\"pumped-piglet\\\",profile=\\\"general-daft-library-v1\\\
+    \           \"profile\": true,\n              \"hostname\": true\n           \
+    \ },\n            \"indexByName\": {\n              \"physical_host\": 0,\n  \
+    \            \"work\": 1,\n              \"Value\": 2\n            },\n      \
+    \      \"renameByName\": {\n              \"physical_host\": \"Host\",\n     \
+    \         \"work\": \"Step\",\n              \"Value\": \"Tasks/min\"\n      \
+    \      }\n          }\n        }\n      ]\n    },\n    {\n      \"id\": 24208,\n\
+    \      \"title\": \"Tasks saved per minute by host\",\n      \"type\": \"timeseries\"\
+    ,\n      \"datasource\": {\n        \"type\": \"prometheus\",\n        \"uid\"\
+    : \"prometheus\"\n      },\n      \"gridPos\": {\n        \"x\": 0,\n        \"\
+    y\": 13,\n        \"w\": 12,\n        \"h\": 8\n      },\n      \"description\"\
+    : \"Rolling 15-minute average. Piglet saves clip and summary tasks. Mac saves\
+    \ pose and tracking preparations for matching library video versions. Still-Fawn\
+    \ saves rendered clip evidence. Whole-video totals are shown separately above.\"\
+    ,\n      \"targets\": [\n        {\n          \"refId\": \"A\",\n          \"\
+    expr\": \"video_enrichment_health_library_host_tasks_saved_per_minute{job=\\\"\
+    proxmox-node-exporter\\\",instance=\\\"pumped-piglet\\\",profile=\\\"general-daft-library-v1\\\
     \"} and on() ((max(video_enrichment_health_observed_timestamp_seconds{job=\\\"\
     proxmox-node-exporter\\\",instance=\\\"pumped-piglet\\\"})) > time()-120 and (max(video_enrichment_health_observed_timestamp_seconds{job=\\\
     \"proxmox-node-exporter\\\",instance=\\\"pumped-piglet\\\"})) <= time()+5 and\
@@ -266,7 +267,7 @@ data:
     : 24209,\n      \"title\": \"Total library videos saved by host\",\n      \"type\"\
     : \"timeseries\",\n      \"datasource\": {\n        \"type\": \"prometheus\",\n\
     \        \"uid\": \"prometheus\"\n      },\n      \"gridPos\": {\n        \"x\"\
-    : 12,\n        \"y\": 12,\n        \"w\": 12,\n        \"h\": 8\n      },\n  \
+    : 12,\n        \"y\": 13,\n        \"w\": 12,\n        \"h\": 8\n      },\n  \
     \    \"description\": \"Each video is credited once to the host that ran and saved\
     \ its final summary. Clip, pose and tracking work has its own task chart.\",\n\
     \      \"targets\": [\n        {\n          \"refId\": \"A\",\n          \"expr\"\
@@ -315,7 +316,7 @@ data:
     : 24211,\n      \"title\": \"What is blocking the remaining videos\",\n      \"\
     type\": \"table\",\n      \"datasource\": {\n        \"type\": \"prometheus\"\
     ,\n        \"uid\": \"prometheus\"\n      },\n      \"gridPos\": {\n        \"\
-    x\": 0,\n        \"y\": 20,\n        \"w\": 24,\n        \"h\": 7\n      },\n\
+    x\": 0,\n        \"y\": 21,\n        \"w\": 24,\n        \"h\": 7\n      },\n\
     \      \"description\": \"Blocked, failed or withheld source videos by reason.\"\
     ,\n      \"targets\": [\n        {\n          \"refId\": \"A\",\n          \"\
     expr\": \"video_enrichment_health_library_video_queue_reasons{job=\\\"proxmox-node-exporter\\\
@@ -337,21 +338,22 @@ data:
     \   {\n          \"id\": \"organize\",\n          \"options\": {\n           \
     \ \"excludeByName\": {\n              \"Time\": true,\n              \"__name__\"\
     : true,\n              \"job\": true,\n              \"instance\": true,\n   \
-    \           \"profile\": true,\n              \"state\": true\n            },\n\
-    \            \"renameByName\": {\n              \"reason\": \"Reason\",\n    \
-    \          \"Value\": \"Videos\"\n            }\n          }\n        }\n    \
-    \  ]\n    },\n    {\n      \"id\": 24207,\n      \"type\": \"nodeGraph\",\n  \
-    \    \"title\": \"How library rough indexing works\",\n      \"datasource\": {\n\
-    \        \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\n      },\n\
-    \      \"gridPos\": {\n        \"x\": 0,\n        \"y\": 27,\n        \"w\": 24,\n\
-    \        \"h\": 24\n      },\n      \"description\": \"Live, color-coded status\
-    \ from the library queue and recent saves. Blue is running, yellow is queued,\
-    \ green is recently saved, gray is waiting, red is blocked and purple is optional.\
-    \ Applies to the whole workload.\",\n      \"targets\": [\n        {\n       \
-    \   \"refId\": \"nodes\",\n          \"expr\": \"video_enrichment_health_pipeline_node{job=\\\
-    \"proxmox-node-exporter\\\",instance=\\\"pumped-piglet\\\",profile=\\\"general-daft-library-v1\\\
-    \"} and on() ((max(video_enrichment_health_observed_timestamp_seconds{job=\\\"\
-    proxmox-node-exporter\\\",instance=\\\"pumped-piglet\\\"})) > time()-120 and (max(video_enrichment_health_observed_timestamp_seconds{job=\\\
+    \           \"profile\": true,\n              \"state\": true,\n             \
+    \ \"hostname\": true\n            },\n            \"renameByName\": {\n      \
+    \        \"reason\": \"Reason\",\n              \"Value\": \"Videos\"\n      \
+    \      }\n          }\n        }\n      ]\n    },\n    {\n      \"id\": 24207,\n\
+    \      \"type\": \"nodeGraph\",\n      \"title\": \"How library rough indexing\
+    \ works\",\n      \"datasource\": {\n        \"type\": \"prometheus\",\n     \
+    \   \"uid\": \"prometheus\"\n      },\n      \"gridPos\": {\n        \"x\": 0,\n\
+    \        \"y\": 28,\n        \"w\": 24,\n        \"h\": 24\n      },\n      \"\
+    description\": \"Live, color-coded status from the library queue and recent saves.\
+    \ Blue is running, yellow is queued, green is recently saved, gray is waiting,\
+    \ red is blocked and purple is optional. Applies to the whole workload.\",\n \
+    \     \"targets\": [\n        {\n          \"refId\": \"nodes\",\n          \"\
+    expr\": \"video_enrichment_health_pipeline_node{job=\\\"proxmox-node-exporter\\\
+    \",instance=\\\"pumped-piglet\\\",profile=\\\"general-daft-library-v1\\\"} and\
+    \ on() ((max(video_enrichment_health_observed_timestamp_seconds{job=\\\"proxmox-node-exporter\\\
+    \",instance=\\\"pumped-piglet\\\"})) > time()-120 and (max(video_enrichment_health_observed_timestamp_seconds{job=\\\
     \"proxmox-node-exporter\\\",instance=\\\"pumped-piglet\\\"})) <= time()+5 and\
     \ max(video_enrichment_health_up{job=\\\"proxmox-node-exporter\\\",instance=\\\
     \"pumped-piglet\\\"}) == 1)\",\n          \"instant\": true,\n          \"format\"\
@@ -391,11 +393,11 @@ data:
     \          \"mainStatUnit\": \"none\"\n        }\n      }\n    },\n    {\n   \
     \   \"id\": 24000,\n      \"type\": \"row\",\n      \"title\": \"Cricket rough\
     \ enrichment \\u00b7 633 videos\",\n      \"collapsed\": false,\n      \"gridPos\"\
-    : {\n        \"x\": 0,\n        \"y\": 51,\n        \"w\": 24,\n        \"h\"\
+    : {\n        \"x\": 0,\n        \"y\": 52,\n        \"w\": 24,\n        \"h\"\
     : 1\n      },\n      \"panels\": []\n    },\n    {\n      \"id\": 24001,\n   \
     \   \"type\": \"stat\",\n      \"title\": \"Items complete or reused\",\n    \
     \  \"datasource\": {\n        \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\
-    \n      },\n      \"gridPos\": {\n        \"x\": 0,\n        \"y\": 52,\n    \
+    \n      },\n      \"gridPos\": {\n        \"x\": 0,\n        \"y\": 53,\n    \
     \    \"w\": 4,\n        \"h\": 4\n      },\n      \"description\": \"Frozen 633-video\
     \ album. Counts are unique rough candidate video sets, not accepted actions, claims\
     \ or model calls. Missing custody remains blocked. Confidence is an uncalibrated\
@@ -423,7 +425,7 @@ data:
     \ \"id\": 24002,\n      \"type\": \"stat\",\n      \"title\": \"Items queued /\
     \ running\",\n      \"datasource\": {\n        \"type\": \"prometheus\",\n   \
     \     \"uid\": \"prometheus\"\n      },\n      \"gridPos\": {\n        \"x\":\
-    \ 4,\n        \"y\": 52,\n        \"w\": 4,\n        \"h\": 4\n      },\n    \
+    \ 4,\n        \"y\": 53,\n        \"w\": 4,\n        \"h\": 4\n      },\n    \
     \  \"description\": \"Frozen 633-video album. Counts are unique rough candidate\
     \ video sets, not accepted actions, claims or model calls. Missing custody remains\
     \ blocked. Confidence is an uncalibrated model self-assessment. Sparse retained\
@@ -450,7 +452,7 @@ data:
     \ \"id\": 24003,\n      \"type\": \"stat\",\n      \"title\": \"Stage completion\"\
     ,\n      \"datasource\": {\n        \"type\": \"prometheus\",\n        \"uid\"\
     : \"prometheus\"\n      },\n      \"gridPos\": {\n        \"x\": 8,\n        \"\
-    y\": 52,\n        \"w\": 4,\n        \"h\": 4\n      },\n      \"description\"\
+    y\": 53,\n        \"w\": 4,\n        \"h\": 4\n      },\n      \"description\"\
     : \"Frozen 633-video album. Counts are unique rough candidate video sets, not\
     \ accepted actions, claims or model calls. Missing custody remains blocked. Confidence\
     \ is an uncalibrated model self-assessment. Sparse retained source evidence; no\
@@ -482,7 +484,7 @@ data:
     \ \"id\": 24004,\n      \"type\": \"stat\",\n      \"title\": \"Failed or withheld\"\
     ,\n      \"datasource\": {\n        \"type\": \"prometheus\",\n        \"uid\"\
     : \"prometheus\"\n      },\n      \"gridPos\": {\n        \"x\": 12,\n       \
-    \ \"y\": 52,\n        \"w\": 4,\n        \"h\": 4\n      },\n      \"description\"\
+    \ \"y\": 53,\n        \"w\": 4,\n        \"h\": 4\n      },\n      \"description\"\
     : \"Frozen 633-video album. Counts are unique rough candidate video sets, not\
     \ accepted actions, claims or model calls. Missing custody remains blocked. Confidence\
     \ is an uncalibrated model self-assessment. Sparse retained source evidence; no\
@@ -509,7 +511,7 @@ data:
     \ \"id\": 24005,\n      \"type\": \"stat\",\n      \"title\": \"Time to drain\
     \ queue\",\n      \"datasource\": {\n        \"type\": \"prometheus\",\n     \
     \   \"uid\": \"prometheus\"\n      },\n      \"gridPos\": {\n        \"x\": 16,\n\
-    \        \"y\": 52,\n        \"w\": 4,\n        \"h\": 4\n      },\n      \"description\"\
+    \        \"y\": 53,\n        \"w\": 4,\n        \"h\": 4\n      },\n      \"description\"\
     : \"Frozen 633-video album. Counts are unique rough candidate video sets, not\
     \ accepted actions, claims or model calls. Missing custody remains blocked. Confidence\
     \ is an uncalibrated model self-assessment. Sparse retained source evidence; no\
@@ -547,7 +549,7 @@ data:
     \ \"id\": 24006,\n      \"type\": \"stat\",\n      \"title\": \"Last durable progress\"\
     ,\n      \"datasource\": {\n        \"type\": \"prometheus\",\n        \"uid\"\
     : \"prometheus\"\n      },\n      \"gridPos\": {\n        \"x\": 20,\n       \
-    \ \"y\": 52,\n        \"w\": 4,\n        \"h\": 4\n      },\n      \"description\"\
+    \ \"y\": 53,\n        \"w\": 4,\n        \"h\": 4\n      },\n      \"description\"\
     : \"Frozen 633-video album. Counts are unique rough candidate video sets, not\
     \ accepted actions, claims or model calls. Missing custody remains blocked. Confidence\
     \ is an uncalibrated model self-assessment. Sparse retained source evidence; no\
@@ -574,7 +576,7 @@ data:
     \ \"id\": 24007,\n      \"type\": \"timeseries\",\n      \"title\": \"Videos saved\
     \ per minute\",\n      \"datasource\": {\n        \"type\": \"prometheus\",\n\
     \        \"uid\": \"prometheus\"\n      },\n      \"gridPos\": {\n        \"x\"\
-    : 0,\n        \"y\": 56,\n        \"w\": 12,\n        \"h\": 7\n      },\n   \
+    : 0,\n        \"y\": 57,\n        \"w\": 12,\n        \"h\": 7\n      },\n   \
     \   \"description\": \"Frozen 633-video album. Counts are unique rough candidate\
     \ video sets, not accepted actions, claims or model calls. Missing custody remains\
     \ blocked. Confidence is an uncalibrated model self-assessment. Sparse retained\
@@ -602,7 +604,7 @@ data:
     \      \"type\": \"timeseries\",\n      \"title\": \"Total videos saved by host\"\
     ,\n      \"datasource\": {\n        \"type\": \"prometheus\",\n        \"uid\"\
     : \"prometheus\"\n      },\n      \"gridPos\": {\n        \"x\": 12,\n       \
-    \ \"y\": 56,\n        \"w\": 12,\n        \"h\": 7\n      },\n      \"description\"\
+    \ \"y\": 57,\n        \"w\": 12,\n        \"h\": 7\n      },\n      \"description\"\
     : \"Frozen 633-video album. Counts are unique rough candidate video sets, not\
     \ accepted actions, claims or model calls. Missing custody remains blocked. Confidence\
     \ is an uncalibrated model self-assessment. Sparse retained source evidence; no\

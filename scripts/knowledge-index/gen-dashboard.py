@@ -1510,7 +1510,7 @@ def dashboard():
                                  "refresh": 2, "multi": True, "includeAll": True, "allValue": ".*",
                                  "current": {"text": "All", "value": "$__all"}, "options": []},
                                 *[_textbox(n, l, v) for n, l, v in TEXTBOXES]]},
-        "title": "Knowledge Index", "uid": "knowledge-index", "version": 5,
+        "title": "Knowledge Index", "uid": "knowledge-index", "version": 6,
     }))
     result['timezone'] = 'America/Los_Angeles'
     def library_panel(identifier, title, targets, x, y, w, h, kind, unit='short', description=''):
