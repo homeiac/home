@@ -5,7 +5,7 @@ metadata:
   name: ollama-vpa-recommender
   namespace: kube-system
 spec:
-  replicas: 1
+  replicas: 0  # Ollama is intentionally disabled.
   selector:
     matchLabels:
       app: ollama-vpa-recommender
@@ -104,7 +104,7 @@ metadata:
   name: ollama-vpa-updater
   namespace: kube-system
 spec:
-  replicas: 1
+  replicas: 0  # Ollama is intentionally disabled.
   selector:
     matchLabels:
       app: ollama-vpa-updater

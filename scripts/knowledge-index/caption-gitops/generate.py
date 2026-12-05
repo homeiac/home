@@ -23,6 +23,13 @@ def resources() -> list[dict]:
     bundle['dispatch-policy.json'] = (HERE.parent / 'bonsai-dispatch-policy.json').read_text()
     for name in ('export-metrics.py', 'caption_completion.py'):
         bundle[name] = (HERE.parent / name).read_text()
+    # Disabling work must not deploy unrelated pending model/catalog changes.
+    existing = OUT / 'resources.yaml'
+    if not json.loads(bundle['config.json'])['enabled'] and existing.exists():
+        previous = next(r for r in yaml.safe_load_all(existing.read_text()) if r['kind'] == 'ConfigMap')
+        disabled_config = bundle['config.json']
+        bundle = json.loads(previous['data']['bundle.json'])
+        bundle['config.json'] = disabled_config
     raw = json.dumps(bundle, sort_keys=True)
     revision = hashlib.sha256(raw.encode()).hexdigest()[:12]
     cm = 'caption-worker-' + revision
@@ -54,7 +61,7 @@ def resources() -> list[dict]:
         {'apiVersion': 'batch/v1', 'kind': 'Job', 'metadata': {'name': cm, 'namespace': 'monitoring'}, 'spec': job},
         {'apiVersion': 'batch/v1', 'kind': 'CronJob',
          'metadata': {'name': 'caption-worker-reconcile', 'namespace': 'monitoring'},
-         'spec': {'schedule': '*/5 * * * *', 'concurrencyPolicy': 'Forbid', 'startingDeadlineSeconds': 240,
+         'spec': {'suspend': not json.loads(bundle['config.json'])['enabled'], 'schedule': '*/5 * * * *', 'concurrencyPolicy': 'Forbid', 'startingDeadlineSeconds': 240,
                   'successfulJobsHistoryLimit': 1, 'failedJobsHistoryLimit': 2, 'jobTemplate': {'spec': job}}},
     ]
 

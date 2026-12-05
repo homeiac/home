@@ -14,6 +14,7 @@ resources[1]['metadata']['name']=name
 resources[1]['spec']['activeDeadlineSeconds']=360
 resources[2]['spec']['jobTemplate']['spec']['activeDeadlineSeconds']=360
 resources[2]['metadata']['name']='audio-worker-reconcile'
+resources[2]['spec']['suspend']=not json.loads(bundle['audio-config.json'])['enabled']
 for pod in [resources[1]['spec']['template'],resources[2]['spec']['jobTemplate']['spec']['template']]:
  pod['metadata']['labels']['app']='audio-worker-installer'
  pod['spec']['volumes'][0]['configMap']['name']=name

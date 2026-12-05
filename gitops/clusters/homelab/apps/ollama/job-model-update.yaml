@@ -6,6 +6,7 @@ metadata:
   annotations:
     description: "Pull new Ollama model and remove old one via HTTP API"
 spec:
+  suspend: true  # Rough indexing has exclusive workload priority.
   ttlSecondsAfterFinished: 86400
   backoffLimit: 2
   activeDeadlineSeconds: 600
