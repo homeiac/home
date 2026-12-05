@@ -4,7 +4,9 @@ This follows the existing [ConfigMap + SSH blog](../../../../../docs/blog/2026-0
 
 The canonical script lives in `deploy/scripts/restore-mirror.sh`. Kustomize generates a ConfigMap from the script files. Its content hash changes the Job's pod template when code changes. The dedicated `still-fawn-mirror-deploy` Flux Kustomization has `force: true`, so Flux can recreate the immutable Job. The root Kustomization includes that child reconciler, not the Job directly.
 
-The initial Job is **suspended and read-only (`inspect`)**. The replacement identity is intentionally unset until hardware inspection. No restore has run.
+The initial Job was **suspended and read-only (`inspect`)** until the user installed the replacement. After boot, inspection confirmed the survivor remained and the failed disk had been replaced by `ata-P3-2TB_9C61027520081`. The Git history records each approved execution phase; check `deploy/job.yaml` for the current phase.
+
+December 4 result: 116G resilvered in 8 minutes 14 seconds with zero errors. Both mirror members are ONLINE and both EFI partitions contain verified boot files. The committed mode is now `verify`, with write confirmation cleared. Booting from the replacement alone remains untested.
 
 ## Execution through Git
 
@@ -23,8 +25,10 @@ For every commit, follow repository secret scanning and issue-reference rules. D
 - No `ttlSecondsAfterFinished`: garbage collection would let Flux recreate the Job.
 - `backoffLimit: 0` and `restartPolicy: Never`: no automatic Pod retry for a failed operation. Kubernetes still cannot guarantee exactly-once external side effects.
 - A host-side `flock` prevents overlapping restore invocations. Exact topology and blank-disk checks refuse a destructive repeat, including after partial completion.
+- Boot setup and verification wait up to 30 seconds for that lock; monitoring queries use a nonblocking lock and skip EFI inspection when maintenance is active. `proxmox-boot-tool status` itself mounts EFI partitions, so it must not overlap synchronization.
 - A changed script ConfigMap or pod template can recreate the Job under `force: true`. Keep restore enabled only for the reviewed operation, then return to verify.
 - If the SSH connection drops, do not infer success or blindly retry. Inspect the pool and boot configuration. A partial restore deliberately needs recovery based on its actual state.
+- If the mirror is already attached and the new ESP is confirmed FAT, use the separate `finish-boot` mode with the matching serial confirmation. It validates the exact mirror, permits an active resilver, refreshes udev metadata, initializes boot files, and removes stale boot UUID entries after saving a configuration copy. It never partitions, formats, or attaches a device. Return to `verify` and clear the write confirmation afterwards.
 - `wait: false` lets the suspended Job exist without holding the parent reconciliation unready. Flux Ready means manifests applied; **Job Complete and its logs** determine operation success.
 
 ## Transport and prerequisites

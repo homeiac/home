@@ -63,8 +63,14 @@
 # local          /var/lib/vz  active (iso, vztmpl, backup, images, rootdir, snippets)
 
 [storage:still-fawn]
-# Physical: 2x T-FORCE 2TB SATA SSD (sda + sdb)
-# rpool          1.86T total  209G used  1.65T free  ONLINE  mirror-0 (both SSDs)
+# Updated live: 2026-12-04 after physical replacement and completed resilver.
+# Physical: T-FORCE 2TB + P3-2TB SATA SSDs.
+# rpool          1.86T total  115G used  1.75T free  ONLINE  mirror-0 (both SSDs)
+# Survivor: TPBF2509220070101290-part3 (sda3 at verification).
+# Replacement: 9C61027520081-part3 (sdb3); 116G resilvered in 00:08:14, zero errors.
+# Removed failed disk: TPBF2211070040100214 (no longer connected).
+# UEFI ESPs: 30A6-CF5B (survivor), 1D77-C83C (replacement), kernel 6.8.12-9-pve.
+# Boot files verified; booting from the replacement alone has not been tested.
 # local-zfs      rpool/data   active (images, rootdir)
 # local          /var/lib/vz  active
 

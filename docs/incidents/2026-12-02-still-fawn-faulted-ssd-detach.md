@@ -76,3 +76,13 @@ Both scripts passed `bash -n`. The detach guard intentionally refuses a repeat
 operation now that the pool no longer has the reviewed two-member mirror.
 Inventory was updated to reflect the single active SSD. Replacement with a
 healthy member is needed to restore mirror redundancy.
+
+## Follow-up — December 4, 2026
+
+The failed disk was physically replaced by P3-2TB serial `9C61027520081`.
+The survivor remained installed. A Flux-managed SSH Job restored the mirror;
+116G resilvered in 8 minutes 14 seconds with zero errors. Both members are
+ONLINE and both EFI partitions have synchronized boot files. See the
+[replacement and recovery record](../blog/2026-12-04-still-fawn-mirror-disk-replacement.md)
+for the preflight fixes, boot synchronization recovery, and remaining physical
+boot-failover test.

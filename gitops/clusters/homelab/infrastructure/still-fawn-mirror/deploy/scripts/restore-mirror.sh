@@ -44,7 +44,8 @@ export LC_ALL=C
 if [[ "$mode" == restore || "$mode" == finish-boot || "$mode" == verify ]]; then
   command -v flock >/dev/null || fail 'Missing flock'
   exec 9>/run/lock/still-fawn-mirror-restore.lock
-  flock -n 9 || fail 'Another restoration is running'
+  # A brief status query may own the lock; wait without overlapping its ESP mounts.
+  flock -w 30 9 || fail 'Another maintenance operation held the lock for over 30 seconds'
 fi
 source_serial=TPBF2509220070101290
 failed_serial=TPBF2211070040100214
