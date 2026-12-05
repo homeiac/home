@@ -18,7 +18,8 @@ for kind in ('faces','descriptions'):
   if done.exists():
    v=json.loads(done.read_bytes());counts[kind+'/'+v['status']]+=1
   elif list(folder.glob('failure-*.json')):
-   v=json.loads(sorted(folder.glob('failure-*.json'))[-1].read_bytes());counts[kind+'/needs_review']+=1;failed.append(v)
+   v=json.loads(sorted(folder.glob('failure-*.json'))[-1].read_bytes());counts[kind+'/needs_review']+=1
+   log=folder/'worker.log';v['log_tail']=log.read_text()[-1800:] if log.exists() else '';failed.append(v)
   else:counts[kind+'/running']+=1
   if kind=='faces' and not (folder/'identity-sync.json').exists():
    log=folder/'worker.log';details.append({'asset':folder.name,'log_tail':log.read_text()[-1100:] if log.exists() else ''})
