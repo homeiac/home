@@ -130,10 +130,10 @@ spec:
           mountPath: /tmp
         resources:
           requests:
-            cpu: 150m
+            cpu: 500m
             memory: 192Mi
           limits:
-            cpu: '1'
+            cpu: '2'
             memory: 768Mi
       volumes:
       - name: runtime

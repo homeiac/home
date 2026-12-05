@@ -40,8 +40,8 @@ def main() -> None:
                 'volumeMounts':[{'name':'runtime','mountPath':'/runtime','readOnly':True},
                                 {'name':'code','mountPath':'/code','readOnly':True},
                                 {'name':'tmp','mountPath':'/tmp'}],
-                'resources':{'requests':{'cpu':'150m','memory':'192Mi'},
-                             'limits':{'cpu':'1','memory':'768Mi'}}}],
+                'resources':{'requests':{'cpu':'500m','memory':'192Mi'},
+                             'limits':{'cpu':'2','memory':'768Mi'}}}],
             'volumes':[{'name':'runtime','emptyDir':{}},{'name':'tmp','emptyDir':{}},
                        {'name':'code','configMap':{'name':NAME}}],
          }}}}
