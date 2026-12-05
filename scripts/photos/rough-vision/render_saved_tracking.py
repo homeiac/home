@@ -78,6 +78,35 @@ def scopes(value: dict) -> list[dict]:
         selected.setdefault(scope['id'],row)
     return sorted(selected.values(),key=lambda r:(r['kind']!='video',r['result']['scope']['start']))
 
+def transcript_segments(result: dict) -> list[dict]:
+    """Reuse verbatim ASR segments overlapping a scope, without speaker guesses."""
+    scope=result['scope'];segments=[]
+    for audio in (result.get('shared',{}).get('context') or {}).get('saved_audio',[]):
+        raw=audio.get('transcript') or []
+        rows=json.loads(raw) if isinstance(raw,str) else raw
+        for index,row in enumerate(rows):
+            segments.append({**row,'id':f'{audio["id"]}-s{index}',
+                'source_job':audio['id'],'audio_hash':audio.get('audio_hash'),
+                'binding':'saved_transcript_path_alias_size_hint','speaker_track':None})
+    if not segments:
+        segments=scope.get('audio_summary',{}).get('segments',[])
+    unique={}
+    for segment in segments:
+        start,end=segment['start'],segment['end']
+        if not all(isinstance(n,(int,float)) and math.isfinite(n) for n in (start,end)) or end<start:
+            raise ValueError('transcript_time')
+        # Keep original segment boundaries/text; overlapping chunks may repeat it.
+        if end>scope['start'] and start<scope['end']:
+            key=(segment.get('source_job'),segment.get('audio_hash'),start,end,segment['text'])
+            unique.setdefault(key,segment)
+    return sorted(unique.values(),key=lambda s:(s['start'],s['end']))
+
+def transcript_html(segments: list[dict]) -> str:
+    """Render stored text only as escaped data, never HTML or instructions."""
+    if not segments:return '<h3>Saved audio transcript</h3><p>No saved transcript segments for this interval.</p>'
+    rows=''.join(f'<tr><td>{s["start"]:.2f}–{s["end"]:.2f}s</td><td>{html.escape(s["text"])}</td></tr>' for s in segments)
+    return '<h3>Saved audio transcript</h3><p>Automatic transcription, verbatim and uncorrected. Associated by path/alias and file size; exact audio binding and speaker identity are unverified. Segments may cross chunk boundaries.</p><table><tbody>'+rows+'</tbody></table>'
+
 def validate(data: dict) -> None:
     """Refuse mismatched source, pixel coordinates, clocks, or frame hashes."""
     sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'mmaction2-library'))
@@ -159,7 +188,9 @@ def main() -> None:
     parser.add_argument('--asset',required=True,type=lambda s:str(UUID(s)))
     parser.add_argument('--output',required=True,type=Path)
     parser.add_argument('--offline',action='store_true')
+    parser.add_argument('--report-only',action='store_true',help='With --offline, refresh text without rendering animations again')
     args=parser.parse_args();os.umask(0o077)
+    if args.report_only and not args.offline:parser.error('--report-only requires --offline')
     root=args.output.resolve();root.mkdir(parents=True,exist_ok=True,mode=0o700)
     frames=root/'frames';frames.mkdir(exist_ok=True,mode=0o700)
     if args.offline:
@@ -185,40 +216,52 @@ def main() -> None:
         if any(shared[k]!=data[k] for k in ('asset','source_sha256','binding_digest')):raise ValueError('description_binding')
     labels={t:(f'T{i+1}',COLORS[i%len(COLORS)]) for i,t in enumerate(sorted({r['track'] for r in data['observations']}))}
     rendered=[]
-    for sample in data['samples']:
-        rendered.append(render_frame(sample,[r for r in data['observations'] if r['sample_id']==sample['id']],
-            [r for r in data['faces'] if r['sample_id']==sample['id']],frames/(sample['sha256']+'.jpg'),labels))
-    rendered[0].save(root/'first-frame.png');rendered[len(rendered)//2].save(root/'middle-frame.png')
-    # Quantize each saved sample once, then reuse it across overlapping chunks.
-    rendered=[frame.quantize(colors=256) for frame in rendered]
+    if not args.report_only:
+        for sample in data['samples']:
+            rendered.append(render_frame(sample,[r for r in data['observations'] if r['sample_id']==sample['id']],
+                [r for r in data['faces'] if r['sample_id']==sample['id']],frames/(sample['sha256']+'.jpg'),labels))
+        rendered[0].save(root/'first-frame.png');rendered[len(rendered)//2].save(root/'middle-frame.png')
+        # Quantize each saved sample once, then reuse it across overlapping chunks.
+        rendered=[frame.quantize(colors=256) for frame in rendered]
+    frame_count=len(data['samples'])
     entries=[]
     for index,row in enumerate(selected):
         scope=row['result']['scope'];indices=[i for i,s in enumerate(data['samples']) if scope['start']-1e-6<=s['time']<=scope['end']+1e-6]
         if not indices:raise ValueError('empty_scope')
         name='whole-video.gif' if row['kind']=='video' else f'chunk-{index:02d}.gif'
-        write_gif(root/name,[rendered[i] for i in indices],[data['samples'][i]['time'] for i in indices])
-        video=encode_video(root/name)
+        if args.report_only:
+            if not (root/name).is_file():raise ValueError('existing_animation_required')
+            video=(root/name).with_suffix('.mp4')
+            if not video.is_file():video=None
+        else:
+            write_gif(root/name,[rendered[i] for i in indices],[data['samples'][i]['time'] for i in indices])
+            video=encode_video(root/name)
         entries.append({'id':scope['id'],'start':scope['start'],'end':scope['end'],
             'description':scope['description']['value'],'coverage_caveat':scope['coverage_caveat'],
-            'samples':len(indices),'animation':name,'video':video.name if video else None,'run':row['run']})
+            'samples':len(indices),'animation':name,'video':video.name if video else None,'run':row['run'],
+            'transcript_segments':transcript_segments(row['result'])})
     reviews=[a for row in descriptions['results'] for a in row['result'].get('review_annotations',[])]
     report={'asset':args.asset,'immich_url':'https://immich.app.home.panderosystems.com/photos/'+args.asset,
-        'search_coverage_videos':descriptions['coverage_videos'],'frames':len(rendered),'faces':len(data['faces']),
+        'search_coverage_videos':descriptions['coverage_videos'],'frames':frame_count,'faces':len(data['faces']),
         'observations':len(data['observations']),'anonymous_tracks':len(labels),
         'track_labels':labels,'scopes':entries,'saved_review_notes':sorted({a['reason'] for a in reviews}),
         'new_model_calls':0,'policy':'Saved samples at source-time intervals; no interpolation. Joints shown only with saved score >= 0.5. Face boxes are frame-local; track IDs do not establish identity.'}
     save_json(root/'report.json',report)
+    whole=next(e for e in entries if e['id']=='video')
+    (root/'transcript.txt').write_text('Saved automatic transcript (verbatim, may contain recognition errors).\nAssociation: path/alias + file-size hint; speaker unverified.\n\n'+
+        '\n'.join(f'{s["start"]:.2f}–{s["end"]:.2f}s  {s["text"]}' for s in whole['transcript_segments'])+'\n')
     esc=html.escape
     cards=[]
     for entry in entries:
         title='Whole video' if entry['id']=='video' else entry['id']
         media=f'<video controls loop playsinline preload="metadata" src="{entry["video"]}"></video>' if entry['video'] else f'<img loading="lazy" src="{entry["animation"]}" alt="Saved tracking animation">'
-        cards.append(f'<section><h2>{esc(title)} · {entry["start"]:.2f}–{entry["end"]:.2f}s</h2><p>{esc(entry["description"])}</p>{media}<p>{entry["samples"]} saved samples. {esc(entry["coverage_caveat"])}</p></section>')
+        cards.append(f'<section><h2>{esc(title)} · {entry["start"]:.2f}–{entry["end"]:.2f}s</h2><p>{esc(entry["description"])}</p>{media}<p>{entry["samples"]} saved samples. {esc(entry["coverage_caveat"])}</p>{transcript_html(entry["transcript_segments"])}</section>')
     note=' '.join(report['saved_review_notes'])
     page='<!doctype html><meta charset="utf-8"><title>Saved video tracking review</title><style>body{background:#101827;color:#e5e7eb;font:17px system-ui;max-width:1100px;margin:40px auto;padding:20px}a{color:#67e8f9}main{display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:24px}section{background:#1e293b;border-radius:16px;padding:20px}img,video{width:100%;max-width:432px}h2{font-size:20px}p{line-height:1.6}</style>'
-    page+=f'<h1>Saved video + chunk tracking</h1><p><a href="{report["immich_url"]}">Open original video in Immich</a></p><p>{esc(report["policy"])}</p><p>Descriptions below are saved model suggestions, not confirmed facts. Review note: {esc(note)}</p><p>{len(rendered)} retained frames; {len(entries)-1} overlapping chunks. Query coverage: {report["search_coverage_videos"]} videos with current whole-video descriptions.</p><main>'+''.join(cards)+'</main>'
+    page+='<style>td{vertical-align:top;padding:7px;border-bottom:1px solid #475569}td:first-child{white-space:nowrap;font-size:13px}table{width:100%}</style>'
+    page+=f'<h1>Saved video + chunk tracking</h1><p><a href="{report["immich_url"]}">Open original video in Immich</a> · <a href="transcript.txt">Full timestamped transcript</a></p><p>{esc(report["policy"])}</p><p>Descriptions below are saved model suggestions, not confirmed facts. Review note: {esc(note)}</p><p>{frame_count} retained frames; {len(entries)-1} overlapping chunks. Query coverage: {report["search_coverage_videos"]} videos with current whole-video descriptions.</p><main>'+''.join(cards)+'</main>'
     (root/'index.html').write_text(page)
-    print(json.dumps({'report':str(root/'index.html'),'animation':str(root/'whole-video.gif'),'chunks':len(entries)-1,'frames':len(rendered),'new_model_calls':0},indent=2))
+    print(json.dumps({'report':str(root/'index.html'),'animation':str(root/'whole-video.gif'),'chunks':len(entries)-1,'frames':frame_count,'transcript_segments':len(whole['transcript_segments']),'new_model_calls':0},indent=2))
 
 if __name__=='__main__':
     try:

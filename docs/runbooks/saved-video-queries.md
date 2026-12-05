@@ -24,6 +24,14 @@ whole-video and individual chunk GIF/MP4 animations, exact saved chunk ranges,
 descriptions, review caveats, an evidence export, and a JSON report. Private
 outputs belong outside Git. Scripts and tests contain no private media or IDs.
 
+The whole-video view and each chunk include overlapping saved ASR segments with
+their original timestamps and verbatim text. `transcript.txt` contains the whole
+saved transcript. Recognition errors remain unchanged; path/alias plus file-size
+association is a hint, not verified audio identity or speaker attribution. A
+segment crossing a chunk boundary is shown in full, with its original bounds.
+Use `--offline --report-only` to update descriptions/transcripts from the local
+export without rerendering animations or contacting the server.
+
 Use `--offline` with the same asset and output directory to reproduce animations
 from the saved local export. This does not recheck current server state. The
 default command checks current source and provenance, then validates native

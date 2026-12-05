@@ -7,7 +7,7 @@ import tempfile
 import unittest
 
 from PIL import Image
-from render_saved_tracking import render_frame, scopes, validate, write_gif
+from render_saved_tracking import render_frame, scopes, validate, write_gif, transcript_segments, transcript_html
 
 
 class SavedTrackingTests(unittest.TestCase):
@@ -50,6 +50,22 @@ class SavedTrackingTests(unittest.TestCase):
             with Image.open(path) as image:
                 self.assertEqual(image.n_frames,2)
                 self.assertEqual(image.info['duration'],270)
+
+    def test_transcript_overlap_preserves_text_and_boundaries(self):
+        rows=[{'start':0,'end':2,'text':'before'}, {'start':2,'end':4,'text':'<script>keep raw</script>'},
+              {'start':4,'end':6,'text':'crosses end'}, {'start':5,'end':7,'text':'after'}]
+        result={'scope':{'start':2,'end':5},'shared':{'context':{'saved_audio':[{'id':'job','transcript':json.dumps(rows)}]}}}
+        chosen=transcript_segments(result)
+        self.assertEqual([(r['start'],r['end']) for r in chosen],[(2,4),(4,6)])
+        self.assertEqual(chosen[0]['text'],'<script>keep raw</script>')
+        self.assertIsNone(chosen[0]['speaker_track'])
+        markup=transcript_html(chosen)
+        self.assertNotIn('<script>',markup)
+        self.assertIn('&lt;script&gt;',markup)
+
+    def test_missing_transcript_is_explicit(self):
+        self.assertEqual(transcript_segments({'scope':{'start':0,'end':1}}),[])
+        self.assertIn('No saved transcript',transcript_html([]))
 
 
 if __name__=='__main__':unittest.main()
