@@ -31,14 +31,21 @@ with connect() as db:
  errors=db.execute(f'''SELECT t.kind,a.receipt->'last_error'->>'type',count(*) FROM {SCHEMA}.rough_tasks t
   JOIN {SCHEMA}.rough_attempts a ON a.lease=t.lease WHERE t.profile=%s AND t.status!='complete'
   AND a.receipt ? 'last_error' GROUP BY 1,2''',(p['profile'],)).fetchall()
-services=[]
+services=[];recent=[]
 for w in p['workers']:
  if w['host']=='Piglet':
   unit='video-backfill-piglet-'+str(w['slot'])
   services.append(subprocess.check_output(['systemctl','show',unit,'-p','Id,ActiveState,MainPID,NRestarts'],text=True))
+  log=subprocess.check_output(['journalctl','-u',unit,'-n','12','--no-pager','-o','cat'],text=True)
+  for line in log.splitlines():
+   if line.startswith('{'):
+    try:
+     value=json.loads(line);recent.append({'unit':unit,**{k:value[k] for k in ('host','stage','status','error','reason') if k in value}})
+    except ValueError:pass
+   elif any(word in line for word in ('Error:','Exception:','Traceback')):recent.append({'unit':unit,'error':line[-240:]})
 report=pathlib.Path('/var/lib/household-video/coordinator-v1/video-backfill-health/current.json')
 print(json.dumps({'observed':time.time(),'stages':stages,'fresh_saved_since_handoff':fresh,
- 'duplicate_provider_starts':duplicate,'errors':errors,'services':services,
+ 'duplicate_provider_starts':duplicate,'errors':errors,'services':services,'recent_worker_events':recent,
  'dashboard':json.loads(report.read_bytes()) if report.exists() else None}))
 """
 
