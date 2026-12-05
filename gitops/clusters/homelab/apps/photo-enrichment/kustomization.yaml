@@ -3,6 +3,8 @@ kind: Kustomization
 resources:
   - ingress.yaml
   - observability.yaml
+  - enrichment-health-alerts.yaml
+  - enrichment-health-dashboard.yaml
   - dashboard.yaml
   - immich-pilot
   - immich-pet-tagger

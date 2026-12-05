@@ -1,0 +1,98 @@
+"""Read-only health monitor for existing cricket and general video queues.
+
+Runs independently of Codex. Publishes fresh Prometheus textfile metrics and an
+operator JSON report; never retries, resets, or kills a job. Alert rules decide
+when to notify using the existing Alertmanager route.
+"""
+import argparse
+from collections import Counter
+import json
+import os
+from pathlib import Path
+import tempfile
+import time
+
+from enrichment_server import connect
+from enrichment_repository import SCHEMA
+
+
+def snapshot(db, now: float) -> dict:
+    """Use one consistent read transaction; no media files or provider calls."""
+    with db.transaction():
+        db.execute('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY')
+        db.execute("SET LOCAL statement_timeout='10s'")
+        groups=db.execute(f'''SELECT t.profile,t.kind,t.status,count(*),min(t.queued),max(t.updated),
+            count(*) FILTER(WHERE t.status='running' AND t.deadline<%s),
+            count(*) FILTER(WHERE t.status='running' AND a.receipt ? 'last_error')
+            FROM {SCHEMA}.rough_tasks t LEFT JOIN {SCHEMA}.rough_attempts a ON a.lease=t.lease
+            GROUP BY t.profile,t.kind,t.status''',(now,)).fetchall()
+        sources=db.execute(f'''SELECT profile,status,count(*) FROM {SCHEMA}.rough_campaign_sources
+            GROUP BY profile,status''').fetchall()
+        attention=db.execute(f'''SELECT t.profile,t.id,t.asset,t.kind,t.payload->>'scope_id',t.status,t.owner,
+            t.deadline,t.updated,t.reason,t.payload->'trace_context',a.receipt->>'physical_host',a.receipt->'last_error'
+            FROM {SCHEMA}.rough_tasks t LEFT JOIN {SCHEMA}.rough_attempts a ON a.lease=t.lease
+            WHERE t.status IN ('failed','reconciliation_required','withheld')
+               OR (t.status='running' AND t.deadline<%s)
+               OR (t.status='running' AND a.receipt ? 'last_error')
+            ORDER BY t.updated DESC LIMIT 200''',(now,)).fetchall()
+        owners=db.execute(f'''SELECT t.profile,t.kind,t.owner,a.receipt->>'physical_host',count(*),max(t.updated)
+            FROM {SCHEMA}.rough_tasks t LEFT JOIN {SCHEMA}.rough_attempts a ON a.lease=t.lease
+            WHERE t.status='running' AND t.deadline>=%s GROUP BY 1,2,3,4''',(now,)).fetchall()
+    return {'observed':now,'up':True,'groups':groups,'sources':sources,'owners':owners,
+            'attention':[dict(zip(('profile','task','asset','stage','scope','state','owner','deadline',
+                                  'updated','reason','trace_context','physical_host','last_error'),r)) for r in attention],
+            'attention_detail_limit':200,'attention_counts_are_not_limited':True}
+
+
+def metrics(report: dict) -> str:
+    lines=[]
+    def emit(name,value,**labels):
+        pairs=','.join(f'{k}={json.dumps(str(v))}' for k,v in sorted(labels.items()))
+        lines.append(f'video_enrichment_health_{name}{{{pairs}}} {value}')
+    emit('up',int(report['up']));emit('observed_timestamp_seconds',report['observed'])
+    if not report['up']:return '\n'.join(lines)+'\n'
+    done={};first={};expired=Counter();errors=Counter()
+    for profile,stage,state,count,queued,updated,late,reported in report['groups']:
+        emit('tasks',count,profile=profile,stage=stage,state=state)
+        first[profile]=min(first.get(profile,queued),queued)
+        if state=='complete':done[profile]=max(done.get(profile,0),updated)
+        expired[(profile,stage)]+=late
+        errors[(profile,stage)]+=reported
+    for (profile,stage),count in expired.items():emit('expired_claims',count,profile=profile,stage=stage)
+    for (profile,stage),count in errors.items():emit('worker_errors',count,profile=profile,stage=stage)
+    for profile,start in first.items():emit('last_progress_timestamp_seconds',done.get(profile,start),profile=profile)
+    for profile,state,count in report['sources']:emit('videos',count,profile=profile,state=state)
+    for profile,stage,owner,host,count,updated in report['owners']:
+        emit('owned_tasks',count,profile=profile,stage=stage,owner=owner or 'unknown',physical_host=host or 'unknown')
+        emit('owner_updated_timestamp_seconds',updated,profile=profile,stage=stage,owner=owner or 'unknown',physical_host=host or 'unknown')
+    return '\n'.join(lines)+'\n'
+
+
+def atomic(path: Path, raw: bytes) -> None:
+    """Replace only this monitor's report; fsync before collector visibility."""
+    path.parent.mkdir(parents=True,exist_ok=True)
+    fd,name=tempfile.mkstemp(prefix='.health-',dir=path.parent)
+    try:
+        with os.fdopen(fd,'wb') as stream:stream.write(raw);stream.flush();os.fsync(stream.fileno())
+        os.chmod(name,0o644 if path.suffix=='.prom' else 0o600)
+        os.replace(name,path)
+    finally:
+        if os.path.exists(name):os.unlink(name)
+
+
+def main() -> None:
+    parser=argparse.ArgumentParser();parser.add_argument('--output',type=Path,required=True)
+    parser.add_argument('--report',type=Path,required=True);args=parser.parse_args()
+    start=time.monotonic()
+    try:
+        with connect() as db:report=snapshot(db,time.time())
+    except Exception as exc:
+        report={'observed':time.time(),'up':False,'error_type':type(exc).__name__,'sqlstate':getattr(exc,'sqlstate',None)}
+    report['check_seconds']=time.monotonic()-start
+    atomic(args.report,json.dumps(report,sort_keys=True).encode())
+    atomic(args.output,metrics(report).encode())
+    print(json.dumps({'up':report['up'],'attention_examples':len(report.get('attention',[])),
+                      'check_seconds':report['check_seconds'],'report':str(args.report)}))
+
+
+if __name__=='__main__':main()
