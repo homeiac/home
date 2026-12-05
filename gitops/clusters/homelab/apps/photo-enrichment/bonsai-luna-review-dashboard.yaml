@@ -10,47 +10,112 @@ metadata:
 data:
   video-bonsai-luna-review.json: "{\n  \"id\": null,\n  \"uid\": \"video-bonsai-luna-review\"\
     ,\n  \"title\": \"Video review \\u00b7 RTX Bonsai and Luna\",\n  \"editable\"\
-    : false,\n  \"schemaVersion\": 39,\n  \"version\": 2,\n  \"timezone\": \"America/Los_Angeles\"\
+    : false,\n  \"schemaVersion\": 39,\n  \"version\": 3,\n  \"timezone\": \"America/Los_Angeles\"\
     ,\n  \"tags\": [\n    \"video\",\n    \"manual-comparison\"\n  ],\n  \"time\"\
     : {\n    \"from\": \"now-24h\",\n    \"to\": \"now\"\n  },\n  \"links\": [\n \
     \   {\n      \"title\": \"Live video processing\",\n      \"type\": \"link\",\n\
     \      \"url\": \"/d/household-video-daft/video-processing-c2b7-progress\"\n \
-    \   }\n  ],\n  \"panels\": [\n    {\n      \"id\": 1,\n      \"title\": \"RTX\
-    \ Bonsai first \\u00b7 prompt and frame review\",\n      \"type\": \"text\",\n\
-    \      \"gridPos\": {\n        \"x\": 0,\n        \"y\": 0,\n        \"w\": 24,\n\
-    \        \"h\": 12\n      },\n      \"options\": {\n        \"mode\": \"markdown\"\
-    ,\n        \"content\": \"**Same three non-cricket videos, same inputs for both\
-    \ models.** The matched runs used the same instruction, JSON schema, saved Luna\
-    \ endpoint descriptions, and ordered first, middle and last image groups. The\
-    \ instruction asks for \\u201cno clear change\\u201d when the images do not establish\
-    \ one.\\n\\n| Case | Tuned RTX Bonsai | Tuned Luna | Frame review |\\n| --- |\
-    \ ---: | ---: | --- |\\n| Bookstore entrance | 7.50 s | 12.27 s | Both notice\
-    \ the head angle and raised hand. The images do not establish a turn direction\
-    \ or pointing. |\\n| Projected presentation | 5.93 s | 10.14 s | Both catch a\
-    \ visible screen change. RTX describes a slide change. Luna identifies washout\
-    \ and framing. |\\n| Mirror view | 7.24 s | 12.88 s | RTX notices framing changes\
-    \ but overstates the nearly identical middle pair. Luna abstains on that pair.\
-    \ |\\n\\nEarlier runs are shown separately. The original Luna and Bonsai runs\
-    \ saw the middle images only. The first Bonsai endpoint run supplied three image\
-    \ groups and used interleaved labels. The matched rerun gives both models one\
-    \ text block with the ordered image list.\\n\\nThe tuned runs receive one full\
-    \ image per sampled frame and compare adjacent pairs. The final RTX prompt uses\
-    \ simple named pairs. An earlier RTX prompt with an example abstention returned\
-    \ \\u201cno clear change\\u201d on all seven pairs. The mirror view has four frames\
-    \ in one request. Times are client request durations. The tuned and matched trials\
-    \ did not save to the index. The original Luna waterfalls include the production\
-    \ save.\"\n      }\n    },\n    {\n      \"id\": 10,\n      \"title\": \"Bookstore\
-    \ entrance\",\n      \"type\": \"text\",\n      \"gridPos\": {\n        \"x\"\
-    : 0,\n        \"y\": 12,\n        \"w\": 24,\n        \"h\": 26\n      },\n  \
-    \    \"options\": {\n        \"mode\": \"markdown\",\n        \"content\": \"\
-    **Tuned RTX Bonsai** A man in a light plaid shirt stands in the foreground outside\
-    \ The Yale Bookstore, with several people gathered nearby.\\n\\n- **0.00\\u20131.33\
-    \ s** The man&#x27;s head is turned more to the right in image 2 compared to image\
-    \ 1.\\n- **1.33\\u20132.40 s** The man is pointing with his right hand in image\
-    \ 3, whereas he is not pointing in image 2.\\n\\n**Tuned Luna** People gather\
-    \ outside The Yale Bookstore as a gray-haired man in a light plaid shirt stands\
-    \ in the foreground.\\n\\n- **0.00\\u20131.33 s** The foreground man is shown\
-    \ looking down in frame 0 and in left-facing profile in frame 5.\\n- **1.33\\\
+    \   }\n  ],\n  \"panels\": [\n    {\n      \"id\": 1,\n      \"title\": \"Luna\
+    \ to Bonsai \\u00b7 Piglet and Mac\",\n      \"type\": \"text\",\n      \"gridPos\"\
+    : {\n        \"x\": 0,\n        \"y\": 0,\n        \"w\": 24,\n        \"h\":\
+    \ 16\n      },\n      \"options\": {\n        \"mode\": \"markdown\",\n      \
+    \  \"content\": \"**Three non-cricket videos.** The matched Luna and RTX runs\
+    \ used the same instruction, JSON schema, saved Luna endpoint descriptions, and\
+    \ ordered first, middle and last image groups. The instruction asks for \\u201cno\
+    \ clear change\\u201d when the images do not establish one.\\n\\n| Case | Piglet\
+    \ RTX Bonsai | Mac Metal Bonsai | Tuned Luna | Frame review |\\n| --- | ---: |\
+    \ ---: | ---: | --- |\\n| Bookstore entrance | 7.50 s | 18.84 s | 12.27 s | Both\
+    \ notice the head angle and raised hand. The images do not establish a turn direction\
+    \ or pointing. |\\n| Projected presentation | 5.93 s | 29.05 s | 10.14 s | Both\
+    \ catch a visible screen change. RTX describes a slide change. Luna identifies\
+    \ washout and framing. |\\n| Mirror view | 7.24 s | 13.47 s | 12.88 s | RTX notices\
+    \ framing changes but overstates the nearly identical middle pair. Luna abstains\
+    \ on that pair. |\\n\\nOn the original matched prompts, median request time went\
+    \ from 16.40 s for Luna to 9.09 s for Piglet RTX Bonsai.\\n\\nEarlier runs are\
+    \ shown separately. The original Luna and Bonsai runs saw the middle images only.\
+    \ The first Bonsai endpoint run supplied three image groups and used interleaved\
+    \ labels. The matched rerun gives both models one text block with the ordered\
+    \ image list.\\n\\nThe tuned runs receive one full image per sampled frame and\
+    \ compare adjacent pairs. The final RTX prompt uses simple named pairs. An earlier\
+    \ RTX prompt with an example abstention returned \\u201cno clear change\\u201d\
+    \ on all seven pairs. The mirror view has four frames in one request. Times are\
+    \ client request durations. The tuned and matched trials did not save to the index.\
+    \ The original Luna waterfalls include the production save.\\n\\nThe Mac and Piglet\
+    \ Bonsai requests used matching weight and vision-projector checksums. Only the\
+    \ serving alias differs in the requests. Mac offered two concurrent requests and\
+    \ Piglet used one. The first five waterfalls below are live examples, with their\
+    \ clip or whole-video scope in the title.\"\n      }\n    },\n    {\n      \"\
+    id\": 90,\n      \"title\": \"Luna \\u00b7 whole video \\u00b7 46.21 s traced\"\
+    ,\n      \"type\": \"traces\",\n      \"datasource\": {\n        \"type\": \"\
+    tempo\",\n        \"uid\": \"photo-tempo\"\n      },\n      \"targets\": [\n \
+    \       {\n          \"refId\": \"A\",\n          \"queryType\": \"traceql\",\n\
+    \          \"query\": \"e3d055468317a64607536b21366b481c\",\n          \"datasource\"\
+    : {\n            \"type\": \"tempo\",\n            \"uid\": \"photo-tempo\"\n\
+    \          }\n        }\n      ],\n      \"gridPos\": {\n        \"x\": 0,\n \
+    \       \"y\": 16,\n        \"w\": 8,\n        \"h\": 10\n      },\n      \"options\"\
+    : {},\n      \"links\": [\n        {\n          \"title\": \"Open the full waterfall\"\
+    ,\n          \"url\": \"/explore?left=%7B%22datasource%22%3A%20%22photo-tempo%22%2C%20%22queries%22%3A%20%5B%7B%22refId%22%3A%20%22A%22%2C%20%22queryType%22%3A%20%22traceql%22%2C%20%22query%22%3A%20%22e3d055468317a64607536b21366b481c%22%2C%20%22datasource%22%3A%20%7B%22type%22%3A%20%22tempo%22%2C%20%22uid%22%3A%20%22photo-tempo%22%7D%7D%5D%2C%20%22range%22%3A%20%7B%22from%22%3A%20%22now-24h%22%2C%20%22to%22%3A%20%22now%22%7D%7D\"\
+    ,\n          \"targetBlank\": false\n        }\n      ]\n    },\n    {\n     \
+    \ \"id\": 91,\n      \"title\": \"During drop \\u00b7 claim error \\u00b7 0.12\
+    \ s traced\",\n      \"type\": \"traces\",\n      \"datasource\": {\n        \"\
+    type\": \"tempo\",\n        \"uid\": \"photo-tempo\"\n      },\n      \"targets\"\
+    : [\n        {\n          \"refId\": \"A\",\n          \"queryType\": \"traceql\"\
+    ,\n          \"query\": \"491dd9423d8b86b7e13dd00354608caa\",\n          \"datasource\"\
+    : {\n            \"type\": \"tempo\",\n            \"uid\": \"photo-tempo\"\n\
+    \          }\n        }\n      ],\n      \"gridPos\": {\n        \"x\": 8,\n \
+    \       \"y\": 16,\n        \"w\": 8,\n        \"h\": 10\n      },\n      \"options\"\
+    : {},\n      \"links\": [\n        {\n          \"title\": \"Open the full waterfall\"\
+    ,\n          \"url\": \"/explore?left=%7B%22datasource%22%3A%20%22photo-tempo%22%2C%20%22queries%22%3A%20%5B%7B%22refId%22%3A%20%22A%22%2C%20%22queryType%22%3A%20%22traceql%22%2C%20%22query%22%3A%20%22491dd9423d8b86b7e13dd00354608caa%22%2C%20%22datasource%22%3A%20%7B%22type%22%3A%20%22tempo%22%2C%20%22uid%22%3A%20%22photo-tempo%22%7D%7D%5D%2C%20%22range%22%3A%20%7B%22from%22%3A%20%22now-24h%22%2C%20%22to%22%3A%20%22now%22%7D%7D\"\
+    ,\n          \"targetBlank\": false\n        }\n      ]\n    },\n    {\n     \
+    \ \"id\": 92,\n      \"title\": \"Saved clips \\u00b7 whole video \\u00b7 6.63\
+    \ s traced\",\n      \"type\": \"traces\",\n      \"datasource\": {\n        \"\
+    type\": \"tempo\",\n        \"uid\": \"photo-tempo\"\n      },\n      \"targets\"\
+    : [\n        {\n          \"refId\": \"A\",\n          \"queryType\": \"traceql\"\
+    ,\n          \"query\": \"60457837a4d31e89bce2f94021df9dc5\",\n          \"datasource\"\
+    : {\n            \"type\": \"tempo\",\n            \"uid\": \"photo-tempo\"\n\
+    \          }\n        }\n      ],\n      \"gridPos\": {\n        \"x\": 16,\n\
+    \        \"y\": 16,\n        \"w\": 8,\n        \"h\": 10\n      },\n      \"\
+    options\": {},\n      \"links\": [\n        {\n          \"title\": \"Open the\
+    \ full waterfall\",\n          \"url\": \"/explore?left=%7B%22datasource%22%3A%20%22photo-tempo%22%2C%20%22queries%22%3A%20%5B%7B%22refId%22%3A%20%22A%22%2C%20%22queryType%22%3A%20%22traceql%22%2C%20%22query%22%3A%20%2260457837a4d31e89bce2f94021df9dc5%22%2C%20%22datasource%22%3A%20%7B%22type%22%3A%20%22tempo%22%2C%20%22uid%22%3A%20%22photo-tempo%22%7D%7D%5D%2C%20%22range%22%3A%20%7B%22from%22%3A%20%22now-24h%22%2C%20%22to%22%3A%20%22now%22%7D%7D\"\
+    ,\n          \"targetBlank\": false\n        }\n      ]\n    },\n    {\n     \
+    \ \"id\": 93,\n      \"title\": \"Piglet RTX \\u00b7 clip \\u00b7 12.54 s traced\"\
+    ,\n      \"type\": \"traces\",\n      \"datasource\": {\n        \"type\": \"\
+    tempo\",\n        \"uid\": \"photo-tempo\"\n      },\n      \"targets\": [\n \
+    \       {\n          \"refId\": \"A\",\n          \"queryType\": \"traceql\",\n\
+    \          \"query\": \"ba40785e13df632f1ee9e98cfeec5076\",\n          \"datasource\"\
+    : {\n            \"type\": \"tempo\",\n            \"uid\": \"photo-tempo\"\n\
+    \          }\n        }\n      ],\n      \"gridPos\": {\n        \"x\": 0,\n \
+    \       \"y\": 26,\n        \"w\": 12,\n        \"h\": 10\n      },\n      \"\
+    options\": {},\n      \"links\": [\n        {\n          \"title\": \"Open the\
+    \ full waterfall\",\n          \"url\": \"/explore?left=%7B%22datasource%22%3A%20%22photo-tempo%22%2C%20%22queries%22%3A%20%5B%7B%22refId%22%3A%20%22A%22%2C%20%22queryType%22%3A%20%22traceql%22%2C%20%22query%22%3A%20%22ba40785e13df632f1ee9e98cfeec5076%22%2C%20%22datasource%22%3A%20%7B%22type%22%3A%20%22tempo%22%2C%20%22uid%22%3A%20%22photo-tempo%22%7D%7D%5D%2C%20%22range%22%3A%20%7B%22from%22%3A%20%22now-24h%22%2C%20%22to%22%3A%20%22now%22%7D%7D\"\
+    ,\n          \"targetBlank\": false\n        }\n      ]\n    },\n    {\n     \
+    \ \"id\": 94,\n      \"title\": \"Mac Metal \\u00b7 clip \\u00b7 22.29 s traced\"\
+    ,\n      \"type\": \"traces\",\n      \"datasource\": {\n        \"type\": \"\
+    tempo\",\n        \"uid\": \"photo-tempo\"\n      },\n      \"targets\": [\n \
+    \       {\n          \"refId\": \"A\",\n          \"queryType\": \"traceql\",\n\
+    \          \"query\": \"66fe37b7441a264904f0af82f0fb5dfd\",\n          \"datasource\"\
+    : {\n            \"type\": \"tempo\",\n            \"uid\": \"photo-tempo\"\n\
+    \          }\n        }\n      ],\n      \"gridPos\": {\n        \"x\": 12,\n\
+    \        \"y\": 26,\n        \"w\": 12,\n        \"h\": 10\n      },\n      \"\
+    options\": {},\n      \"links\": [\n        {\n          \"title\": \"Open the\
+    \ full waterfall\",\n          \"url\": \"/explore?left=%7B%22datasource%22%3A%20%22photo-tempo%22%2C%20%22queries%22%3A%20%5B%7B%22refId%22%3A%20%22A%22%2C%20%22queryType%22%3A%20%22traceql%22%2C%20%22query%22%3A%20%2266fe37b7441a264904f0af82f0fb5dfd%22%2C%20%22datasource%22%3A%20%7B%22type%22%3A%20%22tempo%22%2C%20%22uid%22%3A%20%22photo-tempo%22%7D%7D%5D%2C%20%22range%22%3A%20%7B%22from%22%3A%20%22now-24h%22%2C%20%22to%22%3A%20%22now%22%7D%7D\"\
+    ,\n          \"targetBlank\": false\n        }\n      ]\n    },\n    {\n     \
+    \ \"id\": 10,\n      \"title\": \"Bookstore entrance\",\n      \"type\": \"text\"\
+    ,\n      \"gridPos\": {\n        \"x\": 0,\n        \"y\": 36,\n        \"w\"\
+    : 24,\n        \"h\": 32\n      },\n      \"options\": {\n        \"mode\": \"\
+    markdown\",\n        \"content\": \"**Piglet RTX Bonsai** A man in a light plaid\
+    \ shirt stands in the foreground outside The Yale Bookstore, with several people\
+    \ gathered nearby.\\n\\n- **0.00\\u20131.33 s** The man&#x27;s head is turned\
+    \ more to the right in image 2 compared to image 1.\\n- **1.33\\u20132.40 s**\
+    \ The man is pointing with his right hand in image 3, whereas he is not pointing\
+    \ in image 2.\\n\\n**Mac Metal Bonsai** A man in a light plaid shirt stands in\
+    \ the foreground outside The Yale Bookstore, with several people gathered nearby.\\\
+    n\\n- **0.00\\u20131.33 s** The man&#x27;s head is turned more to the right in\
+    \ image 2 compared to image 1.\\n- **1.33\\u20132.40 s** The man is looking more\
+    \ directly forward in image 3 compared to image 2.\\n\\n**Tuned Luna** People\
+    \ gather outside The Yale Bookstore as a gray-haired man in a light plaid shirt\
+    \ stands in the foreground.\\n\\n- **0.00\\u20131.33 s** The foreground man is\
+    \ shown looking down in frame 0 and in left-facing profile in frame 5.\\n- **1.33\\\
     u20132.40 s** The man&#x27;s hand is raised in front of him in frame 9; the view\
     \ is also more tightly framed around him.\\n\\n**Earlier middle witness 1.33\\\
     u20131.33 seconds**\\n\\n**Frame review.** The foreground person changes head\
@@ -70,16 +135,27 @@ data:
     \ whether it reflects a turn or a difference in framing.\\n\\n**Earlier RTX Bonsai\
     \ with endpoint images.** The man&#x27;s head is turned more to the right in the\
     \ MIDDLE image compared to the FIRST image.\\n\"\n      }\n    },\n    {\n   \
-    \   \"id\": 60,\n      \"title\": \"RTX Bonsai \\u00b7 tuned \\u00b7 7.52 s traced\"\
-    ,\n      \"type\": \"traces\",\n      \"datasource\": {\n        \"type\": \"\
-    tempo\",\n        \"uid\": \"photo-tempo\"\n      },\n      \"targets\": [\n \
-    \       {\n          \"refId\": \"A\",\n          \"queryType\": \"traceql\",\n\
-    \          \"query\": \"69a25bad743dac5c5cb76287e8a6548c\",\n          \"datasource\"\
+    \   \"id\": 60,\n      \"title\": \"Piglet RTX Bonsai \\u00b7 tuned \\u00b7 7.52\
+    \ s traced\",\n      \"type\": \"traces\",\n      \"datasource\": {\n        \"\
+    type\": \"tempo\",\n        \"uid\": \"photo-tempo\"\n      },\n      \"targets\"\
+    : [\n        {\n          \"refId\": \"A\",\n          \"queryType\": \"traceql\"\
+    ,\n          \"query\": \"69a25bad743dac5c5cb76287e8a6548c\",\n          \"datasource\"\
     : {\n            \"type\": \"tempo\",\n            \"uid\": \"photo-tempo\"\n\
     \          }\n        }\n      ],\n      \"gridPos\": {\n        \"x\": 0,\n \
-    \       \"y\": 38,\n        \"w\": 8,\n        \"h\": 10\n      },\n      \"options\"\
-    : {},\n      \"links\": [\n        {\n          \"title\": \"Open the full waterfall\"\
-    ,\n          \"url\": \"/explore?left=%7B%22datasource%22%3A%20%22photo-tempo%22%2C%20%22queries%22%3A%20%5B%7B%22refId%22%3A%20%22A%22%2C%20%22queryType%22%3A%20%22traceql%22%2C%20%22query%22%3A%20%2269a25bad743dac5c5cb76287e8a6548c%22%2C%20%22datasource%22%3A%20%7B%22type%22%3A%20%22tempo%22%2C%20%22uid%22%3A%20%22photo-tempo%22%7D%7D%5D%2C%20%22range%22%3A%20%7B%22from%22%3A%20%22now-24h%22%2C%20%22to%22%3A%20%22now%22%7D%7D\"\
+    \       \"y\": 68,\n        \"w\": 12,\n        \"h\": 10\n      },\n      \"\
+    options\": {},\n      \"links\": [\n        {\n          \"title\": \"Open the\
+    \ full waterfall\",\n          \"url\": \"/explore?left=%7B%22datasource%22%3A%20%22photo-tempo%22%2C%20%22queries%22%3A%20%5B%7B%22refId%22%3A%20%22A%22%2C%20%22queryType%22%3A%20%22traceql%22%2C%20%22query%22%3A%20%2269a25bad743dac5c5cb76287e8a6548c%22%2C%20%22datasource%22%3A%20%7B%22type%22%3A%20%22tempo%22%2C%20%22uid%22%3A%20%22photo-tempo%22%7D%7D%5D%2C%20%22range%22%3A%20%7B%22from%22%3A%20%22now-24h%22%2C%20%22to%22%3A%20%22now%22%7D%7D\"\
+    ,\n          \"targetBlank\": false\n        }\n      ]\n    },\n    {\n     \
+    \ \"id\": 80,\n      \"title\": \"Mac Metal Bonsai \\u00b7 same inputs \\u00b7\
+    \ 18.88 s traced\",\n      \"type\": \"traces\",\n      \"datasource\": {\n  \
+    \      \"type\": \"tempo\",\n        \"uid\": \"photo-tempo\"\n      },\n    \
+    \  \"targets\": [\n        {\n          \"refId\": \"A\",\n          \"queryType\"\
+    : \"traceql\",\n          \"query\": \"6447a55b12a03857ce7010d3d5951659\",\n \
+    \         \"datasource\": {\n            \"type\": \"tempo\",\n            \"\
+    uid\": \"photo-tempo\"\n          }\n        }\n      ],\n      \"gridPos\": {\n\
+    \        \"x\": 12,\n        \"y\": 68,\n        \"w\": 12,\n        \"h\": 10\n\
+    \      },\n      \"options\": {},\n      \"links\": [\n        {\n          \"\
+    title\": \"Open the full waterfall\",\n          \"url\": \"/explore?left=%7B%22datasource%22%3A%20%22photo-tempo%22%2C%20%22queries%22%3A%20%5B%7B%22refId%22%3A%20%22A%22%2C%20%22queryType%22%3A%20%22traceql%22%2C%20%22query%22%3A%20%226447a55b12a03857ce7010d3d5951659%22%2C%20%22datasource%22%3A%20%7B%22type%22%3A%20%22tempo%22%2C%20%22uid%22%3A%20%22photo-tempo%22%7D%7D%5D%2C%20%22range%22%3A%20%7B%22from%22%3A%20%22now-24h%22%2C%20%22to%22%3A%20%22now%22%7D%7D\"\
     ,\n          \"targetBlank\": false\n        }\n      ]\n    },\n    {\n     \
     \ \"id\": 50,\n      \"title\": \"Luna \\u00b7 tuned \\u00b7 12.42 s traced\"\
     ,\n      \"type\": \"traces\",\n      \"datasource\": {\n        \"type\": \"\
@@ -87,21 +163,10 @@ data:
     \       {\n          \"refId\": \"A\",\n          \"queryType\": \"traceql\",\n\
     \          \"query\": \"81d7f1f09d8ec1f9277b4a63c1547f11\",\n          \"datasource\"\
     : {\n            \"type\": \"tempo\",\n            \"uid\": \"photo-tempo\"\n\
-    \          }\n        }\n      ],\n      \"gridPos\": {\n        \"x\": 8,\n \
-    \       \"y\": 38,\n        \"w\": 8,\n        \"h\": 10\n      },\n      \"options\"\
+    \          }\n        }\n      ],\n      \"gridPos\": {\n        \"x\": 0,\n \
+    \       \"y\": 78,\n        \"w\": 8,\n        \"h\": 10\n      },\n      \"options\"\
     : {},\n      \"links\": [\n        {\n          \"title\": \"Open the full waterfall\"\
     ,\n          \"url\": \"/explore?left=%7B%22datasource%22%3A%20%22photo-tempo%22%2C%20%22queries%22%3A%20%5B%7B%22refId%22%3A%20%22A%22%2C%20%22queryType%22%3A%20%22traceql%22%2C%20%22query%22%3A%20%2281d7f1f09d8ec1f9277b4a63c1547f11%22%2C%20%22datasource%22%3A%20%7B%22type%22%3A%20%22tempo%22%2C%20%22uid%22%3A%20%22photo-tempo%22%7D%7D%5D%2C%20%22range%22%3A%20%7B%22from%22%3A%20%22now-24h%22%2C%20%22to%22%3A%20%22now%22%7D%7D\"\
-    ,\n          \"targetBlank\": false\n        }\n      ]\n    },\n    {\n     \
-    \ \"id\": 70,\n      \"title\": \"RTX Bonsai \\u00b7 example abstention \\u00b7\
-    \ 7.32 s traced\",\n      \"type\": \"traces\",\n      \"datasource\": {\n   \
-    \     \"type\": \"tempo\",\n        \"uid\": \"photo-tempo\"\n      },\n     \
-    \ \"targets\": [\n        {\n          \"refId\": \"A\",\n          \"queryType\"\
-    : \"traceql\",\n          \"query\": \"bcd01be01a3ae70b289ca57a9b2f621a\",\n \
-    \         \"datasource\": {\n            \"type\": \"tempo\",\n            \"\
-    uid\": \"photo-tempo\"\n          }\n        }\n      ],\n      \"gridPos\": {\n\
-    \        \"x\": 16,\n        \"y\": 38,\n        \"w\": 8,\n        \"h\": 10\n\
-    \      },\n      \"options\": {},\n      \"links\": [\n        {\n          \"\
-    title\": \"Open the full waterfall\",\n          \"url\": \"/explore?left=%7B%22datasource%22%3A%20%22photo-tempo%22%2C%20%22queries%22%3A%20%5B%7B%22refId%22%3A%20%22A%22%2C%20%22queryType%22%3A%20%22traceql%22%2C%20%22query%22%3A%20%22bcd01be01a3ae70b289ca57a9b2f621a%22%2C%20%22datasource%22%3A%20%7B%22type%22%3A%20%22tempo%22%2C%20%22uid%22%3A%20%22photo-tempo%22%7D%7D%5D%2C%20%22range%22%3A%20%7B%22from%22%3A%20%22now-24h%22%2C%20%22to%22%3A%20%22now%22%7D%7D\"\
     ,\n          \"targetBlank\": false\n        }\n      ]\n    },\n    {\n     \
     \ \"id\": 40,\n      \"title\": \"RTX Bonsai \\u00b7 matched \\u00b7 7.80 s traced\"\
     ,\n      \"type\": \"traces\",\n      \"datasource\": {\n        \"type\": \"\
@@ -109,8 +174,8 @@ data:
     \       {\n          \"refId\": \"A\",\n          \"queryType\": \"traceql\",\n\
     \          \"query\": \"f1013a2356522c453d52837b6b4d812f\",\n          \"datasource\"\
     : {\n            \"type\": \"tempo\",\n            \"uid\": \"photo-tempo\"\n\
-    \          }\n        }\n      ],\n      \"gridPos\": {\n        \"x\": 0,\n \
-    \       \"y\": 48,\n        \"w\": 8,\n        \"h\": 10\n      },\n      \"options\"\
+    \          }\n        }\n      ],\n      \"gridPos\": {\n        \"x\": 8,\n \
+    \       \"y\": 78,\n        \"w\": 8,\n        \"h\": 10\n      },\n      \"options\"\
     : {},\n      \"links\": [\n        {\n          \"title\": \"Open the full waterfall\"\
     ,\n          \"url\": \"/explore?left=%7B%22datasource%22%3A%20%22photo-tempo%22%2C%20%22queries%22%3A%20%5B%7B%22refId%22%3A%20%22A%22%2C%20%22queryType%22%3A%20%22traceql%22%2C%20%22query%22%3A%20%22f1013a2356522c453d52837b6b4d812f%22%2C%20%22datasource%22%3A%20%7B%22type%22%3A%20%22tempo%22%2C%20%22uid%22%3A%20%22photo-tempo%22%7D%7D%5D%2C%20%22range%22%3A%20%7B%22from%22%3A%20%22now-24h%22%2C%20%22to%22%3A%20%22now%22%7D%7D\"\
     ,\n          \"targetBlank\": false\n        }\n      ]\n    },\n    {\n     \
@@ -120,21 +185,10 @@ data:
     \       {\n          \"refId\": \"A\",\n          \"queryType\": \"traceql\",\n\
     \          \"query\": \"95604e35f4641a65bb72375b3d8ba0fa\",\n          \"datasource\"\
     : {\n            \"type\": \"tempo\",\n            \"uid\": \"photo-tempo\"\n\
-    \          }\n        }\n      ],\n      \"gridPos\": {\n        \"x\": 8,\n \
-    \       \"y\": 48,\n        \"w\": 8,\n        \"h\": 10\n      },\n      \"options\"\
-    : {},\n      \"links\": [\n        {\n          \"title\": \"Open the full waterfall\"\
-    ,\n          \"url\": \"/explore?left=%7B%22datasource%22%3A%20%22photo-tempo%22%2C%20%22queries%22%3A%20%5B%7B%22refId%22%3A%20%22A%22%2C%20%22queryType%22%3A%20%22traceql%22%2C%20%22query%22%3A%20%2295604e35f4641a65bb72375b3d8ba0fa%22%2C%20%22datasource%22%3A%20%7B%22type%22%3A%20%22tempo%22%2C%20%22uid%22%3A%20%22photo-tempo%22%7D%7D%5D%2C%20%22range%22%3A%20%7B%22from%22%3A%20%22now-24h%22%2C%20%22to%22%3A%20%22now%22%7D%7D\"\
-    ,\n          \"targetBlank\": false\n        }\n      ]\n    },\n    {\n     \
-    \ \"id\": 30,\n      \"title\": \"RTX Bonsai \\u00b7 first endpoint run \\u00b7\
-    \ 9.02 s traced\",\n      \"type\": \"traces\",\n      \"datasource\": {\n   \
-    \     \"type\": \"tempo\",\n        \"uid\": \"photo-tempo\"\n      },\n     \
-    \ \"targets\": [\n        {\n          \"refId\": \"A\",\n          \"queryType\"\
-    : \"traceql\",\n          \"query\": \"4f118190936478c8c1110b47b5353f0c\",\n \
-    \         \"datasource\": {\n            \"type\": \"tempo\",\n            \"\
-    uid\": \"photo-tempo\"\n          }\n        }\n      ],\n      \"gridPos\": {\n\
-    \        \"x\": 16,\n        \"y\": 48,\n        \"w\": 8,\n        \"h\": 10\n\
-    \      },\n      \"options\": {},\n      \"links\": [\n        {\n          \"\
-    title\": \"Open the full waterfall\",\n          \"url\": \"/explore?left=%7B%22datasource%22%3A%20%22photo-tempo%22%2C%20%22queries%22%3A%20%5B%7B%22refId%22%3A%20%22A%22%2C%20%22queryType%22%3A%20%22traceql%22%2C%20%22query%22%3A%20%224f118190936478c8c1110b47b5353f0c%22%2C%20%22datasource%22%3A%20%7B%22type%22%3A%20%22tempo%22%2C%20%22uid%22%3A%20%22photo-tempo%22%7D%7D%5D%2C%20%22range%22%3A%20%7B%22from%22%3A%20%22now-24h%22%2C%20%22to%22%3A%20%22now%22%7D%7D\"\
+    \          }\n        }\n      ],\n      \"gridPos\": {\n        \"x\": 16,\n\
+    \        \"y\": 78,\n        \"w\": 8,\n        \"h\": 10\n      },\n      \"\
+    options\": {},\n      \"links\": [\n        {\n          \"title\": \"Open the\
+    \ full waterfall\",\n          \"url\": \"/explore?left=%7B%22datasource%22%3A%20%22photo-tempo%22%2C%20%22queries%22%3A%20%5B%7B%22refId%22%3A%20%22A%22%2C%20%22queryType%22%3A%20%22traceql%22%2C%20%22query%22%3A%20%2295604e35f4641a65bb72375b3d8ba0fa%22%2C%20%22datasource%22%3A%20%7B%22type%22%3A%20%22tempo%22%2C%20%22uid%22%3A%20%22photo-tempo%22%7D%7D%5D%2C%20%22range%22%3A%20%7B%22from%22%3A%20%22now-24h%22%2C%20%22to%22%3A%20%22now%22%7D%7D\"\
     ,\n          \"targetBlank\": false\n        }\n      ]\n    },\n    {\n     \
     \ \"id\": 11,\n      \"title\": \"Luna \\u00b7 earlier middle only \\u00b7 42.87\
     \ s traced\",\n      \"type\": \"traces\",\n      \"datasource\": {\n        \"\
@@ -143,9 +197,9 @@ data:
     ,\n          \"query\": \"97715c8a4455eb25eaea79da0b52f530\",\n          \"datasource\"\
     : {\n            \"type\": \"tempo\",\n            \"uid\": \"photo-tempo\"\n\
     \          }\n        }\n      ],\n      \"gridPos\": {\n        \"x\": 0,\n \
-    \       \"y\": 58,\n        \"w\": 12,\n        \"h\": 10\n      },\n      \"\
-    options\": {},\n      \"links\": [\n        {\n          \"title\": \"Open the\
-    \ full waterfall\",\n          \"url\": \"/explore?left=%7B%22datasource%22%3A%20%22photo-tempo%22%2C%20%22queries%22%3A%20%5B%7B%22refId%22%3A%20%22A%22%2C%20%22queryType%22%3A%20%22traceql%22%2C%20%22query%22%3A%20%2297715c8a4455eb25eaea79da0b52f530%22%2C%20%22datasource%22%3A%20%7B%22type%22%3A%20%22tempo%22%2C%20%22uid%22%3A%20%22photo-tempo%22%7D%7D%5D%2C%20%22range%22%3A%20%7B%22from%22%3A%20%22now-24h%22%2C%20%22to%22%3A%20%22now%22%7D%7D\"\
+    \       \"y\": 88,\n        \"w\": 6,\n        \"h\": 10\n      },\n      \"options\"\
+    : {},\n      \"links\": [\n        {\n          \"title\": \"Open the full waterfall\"\
+    ,\n          \"url\": \"/explore?left=%7B%22datasource%22%3A%20%22photo-tempo%22%2C%20%22queries%22%3A%20%5B%7B%22refId%22%3A%20%22A%22%2C%20%22queryType%22%3A%20%22traceql%22%2C%20%22query%22%3A%20%2297715c8a4455eb25eaea79da0b52f530%22%2C%20%22datasource%22%3A%20%7B%22type%22%3A%20%22tempo%22%2C%20%22uid%22%3A%20%22photo-tempo%22%7D%7D%5D%2C%20%22range%22%3A%20%7B%22from%22%3A%20%22now-24h%22%2C%20%22to%22%3A%20%22now%22%7D%7D\"\
     ,\n          \"targetBlank\": false\n        }\n      ]\n    },\n    {\n     \
     \ \"id\": 12,\n      \"title\": \"RTX Bonsai \\u00b7 earlier middle only \\u00b7\
     \ 2.45 s traced\",\n      \"type\": \"traces\",\n      \"datasource\": {\n   \
@@ -154,59 +208,99 @@ data:
     : \"traceql\",\n          \"query\": \"d5cdd3c3e4e1ce648e27f83d7f6c0c47\",\n \
     \         \"datasource\": {\n            \"type\": \"tempo\",\n            \"\
     uid\": \"photo-tempo\"\n          }\n        }\n      ],\n      \"gridPos\": {\n\
-    \        \"x\": 12,\n        \"y\": 58,\n        \"w\": 12,\n        \"h\": 10\n\
+    \        \"x\": 6,\n        \"y\": 88,\n        \"w\": 6,\n        \"h\": 10\n\
     \      },\n      \"options\": {},\n      \"links\": [\n        {\n          \"\
     title\": \"Open the full waterfall\",\n          \"url\": \"/explore?left=%7B%22datasource%22%3A%20%22photo-tempo%22%2C%20%22queries%22%3A%20%5B%7B%22refId%22%3A%20%22A%22%2C%20%22queryType%22%3A%20%22traceql%22%2C%20%22query%22%3A%20%22d5cdd3c3e4e1ce648e27f83d7f6c0c47%22%2C%20%22datasource%22%3A%20%7B%22type%22%3A%20%22tempo%22%2C%20%22uid%22%3A%20%22photo-tempo%22%7D%7D%5D%2C%20%22range%22%3A%20%7B%22from%22%3A%20%22now-24h%22%2C%20%22to%22%3A%20%22now%22%7D%7D\"\
     ,\n          \"targetBlank\": false\n        }\n      ]\n    },\n    {\n     \
+    \ \"id\": 30,\n      \"title\": \"RTX Bonsai \\u00b7 first endpoint run \\u00b7\
+    \ 9.02 s traced\",\n      \"type\": \"traces\",\n      \"datasource\": {\n   \
+    \     \"type\": \"tempo\",\n        \"uid\": \"photo-tempo\"\n      },\n     \
+    \ \"targets\": [\n        {\n          \"refId\": \"A\",\n          \"queryType\"\
+    : \"traceql\",\n          \"query\": \"4f118190936478c8c1110b47b5353f0c\",\n \
+    \         \"datasource\": {\n            \"type\": \"tempo\",\n            \"\
+    uid\": \"photo-tempo\"\n          }\n        }\n      ],\n      \"gridPos\": {\n\
+    \        \"x\": 12,\n        \"y\": 88,\n        \"w\": 6,\n        \"h\": 10\n\
+    \      },\n      \"options\": {},\n      \"links\": [\n        {\n          \"\
+    title\": \"Open the full waterfall\",\n          \"url\": \"/explore?left=%7B%22datasource%22%3A%20%22photo-tempo%22%2C%20%22queries%22%3A%20%5B%7B%22refId%22%3A%20%22A%22%2C%20%22queryType%22%3A%20%22traceql%22%2C%20%22query%22%3A%20%224f118190936478c8c1110b47b5353f0c%22%2C%20%22datasource%22%3A%20%7B%22type%22%3A%20%22tempo%22%2C%20%22uid%22%3A%20%22photo-tempo%22%7D%7D%5D%2C%20%22range%22%3A%20%7B%22from%22%3A%20%22now-24h%22%2C%20%22to%22%3A%20%22now%22%7D%7D\"\
+    ,\n          \"targetBlank\": false\n        }\n      ]\n    },\n    {\n     \
+    \ \"id\": 70,\n      \"title\": \"RTX Bonsai \\u00b7 example abstention \\u00b7\
+    \ 7.32 s traced\",\n      \"type\": \"traces\",\n      \"datasource\": {\n   \
+    \     \"type\": \"tempo\",\n        \"uid\": \"photo-tempo\"\n      },\n     \
+    \ \"targets\": [\n        {\n          \"refId\": \"A\",\n          \"queryType\"\
+    : \"traceql\",\n          \"query\": \"bcd01be01a3ae70b289ca57a9b2f621a\",\n \
+    \         \"datasource\": {\n            \"type\": \"tempo\",\n            \"\
+    uid\": \"photo-tempo\"\n          }\n        }\n      ],\n      \"gridPos\": {\n\
+    \        \"x\": 18,\n        \"y\": 88,\n        \"w\": 6,\n        \"h\": 10\n\
+    \      },\n      \"options\": {},\n      \"links\": [\n        {\n          \"\
+    title\": \"Open the full waterfall\",\n          \"url\": \"/explore?left=%7B%22datasource%22%3A%20%22photo-tempo%22%2C%20%22queries%22%3A%20%5B%7B%22refId%22%3A%20%22A%22%2C%20%22queryType%22%3A%20%22traceql%22%2C%20%22query%22%3A%20%22bcd01be01a3ae70b289ca57a9b2f621a%22%2C%20%22datasource%22%3A%20%7B%22type%22%3A%20%22tempo%22%2C%20%22uid%22%3A%20%22photo-tempo%22%7D%7D%5D%2C%20%22range%22%3A%20%7B%22from%22%3A%20%22now-24h%22%2C%20%22to%22%3A%20%22now%22%7D%7D\"\
+    ,\n          \"targetBlank\": false\n        }\n      ]\n    },\n    {\n     \
     \ \"id\": 13,\n      \"title\": \"Projected presentation\",\n      \"type\": \"\
-    text\",\n      \"gridPos\": {\n        \"x\": 0,\n        \"y\": 68,\n       \
-    \ \"w\": 24,\n        \"h\": 26\n      },\n      \"options\": {\n        \"mode\"\
-    : \"markdown\",\n        \"content\": \"**Tuned RTX Bonsai** A projected \\u201cAdvantages\\\
+    text\",\n      \"gridPos\": {\n        \"x\": 0,\n        \"y\": 98,\n       \
+    \ \"w\": 24,\n        \"h\": 32\n      },\n      \"options\": {\n        \"mode\"\
+    : \"markdown\",\n        \"content\": \"**Piglet RTX Bonsai** A projected \\u201cAdvantages\\\
     u201d slide with six labeled ovals is shown at the front of a dark room, above\
     \ audience silhouettes.\\n\\n- **0.00\\u20132.70 s** The projected slide transitions\
     \ from being blank with faint outlines to displaying the full text and colored\
     \ ovals for the six advantages.\\n- **2.70\\u20133.77 s** The projected slide\
     \ remains unchanged with the same six colored ovals and text, while the audience\
-    \ in the foreground remains seated and facing the screen.\\n\\n**Tuned Luna**\
-    \ A presentation slide is projected at the front of a conference room above a\
-    \ seated audience.\\n\\n- **0.00\\u20132.70 s** The view becomes brighter and\
-    \ closer, with the audience larger in the foreground and the slide washed out.\\\
-    n- **2.70\\u20133.77 s** The view widens and darkens, making the slide labels\
-    \ clearer and revealing more of the stage.\\n\\n**Uncertainty** The slide text\
-    \ is difficult to read in frame 10.\\n\\n**Earlier middle witness 2.70\\u20132.70\
-    \ seconds**\\n\\n**Frame review.** The six-oval slide stays on screen. The middle\
-    \ view is brighter and more audience heads fill the foreground.\\n\\n**RTX Bonsai\
-    \ (matched) \\u00b7 JSON inside a Markdown fence**\\n- **Current** A conference\
-    \ room presentation is underway. The projected &#x27;Advantages&#x27; slide displays\
-    \ six colored oval labels: Automation, Consistency, Version Control, Disaster\
-    \ Recovery, Reduced Human Error, and Scalability. A person stands beside the stage,\
-    \ while seated attendees appear in the foreground.\\n- **Change** The projected\
-    \ slide transitions from displaying six unlabeled ovals to showing six labeled\
-    \ ovals with specific advantages: Automation, Consistency, Version Control, Disaster\
-    \ Recovery, Reduced Human Error, and Scalability. The audience silhouettes in\
-    \ the foreground become more distinct and detailed, and a presenter is visible\
-    \ standing beside the stage.\\n- **Uncertainty** The exact identity of the presenter\
-    \ and the specific actions of the audience members are not clearly discernible\
-    \ in the provided images.\\n\\n**Luna (matched) \\u00b7 Plain JSON**\\n- **Current**\
-    \ A bright, washed-out presentation screen is above several large audience heads\
-    \ filling the lower part of the view.\\n- **Change** The view in MIDDLE is more\
-    \ tightly framed on the audience and screen, and the screen is more washed out\
-    \ than in FIRST.\\n- **Uncertainty** The framing and exposure differ clearly;\
-    \ the images do not establish whether the audience arrangement changed.\\n\\n**Earlier\
-    \ RTX Bonsai with endpoint images.** The projected slide content changes from\
-    \ showing six labeled ovals with text (Automation, Consistency, Version Control,\
-    \ Disaster Recovery, Reduced Human Error, Scalability) to displaying only three\
-    \ empty oval shapes.\\n\"\n      }\n    },\n    {\n      \"id\": 61,\n      \"\
-    title\": \"RTX Bonsai \\u00b7 tuned \\u00b7 5.95 s traced\",\n      \"type\":\
-    \ \"traces\",\n      \"datasource\": {\n        \"type\": \"tempo\",\n       \
-    \ \"uid\": \"photo-tempo\"\n      },\n      \"targets\": [\n        {\n      \
-    \    \"refId\": \"A\",\n          \"queryType\": \"traceql\",\n          \"query\"\
-    : \"9a55e5cc6180ae25758dfe1cc96011be\",\n          \"datasource\": {\n       \
-    \     \"type\": \"tempo\",\n            \"uid\": \"photo-tempo\"\n          }\n\
-    \        }\n      ],\n      \"gridPos\": {\n        \"x\": 0,\n        \"y\":\
-    \ 94,\n        \"w\": 8,\n        \"h\": 10\n      },\n      \"options\": {},\n\
-    \      \"links\": [\n        {\n          \"title\": \"Open the full waterfall\"\
-    ,\n          \"url\": \"/explore?left=%7B%22datasource%22%3A%20%22photo-tempo%22%2C%20%22queries%22%3A%20%5B%7B%22refId%22%3A%20%22A%22%2C%20%22queryType%22%3A%20%22traceql%22%2C%20%22query%22%3A%20%229a55e5cc6180ae25758dfe1cc96011be%22%2C%20%22datasource%22%3A%20%7B%22type%22%3A%20%22tempo%22%2C%20%22uid%22%3A%20%22photo-tempo%22%7D%7D%5D%2C%20%22range%22%3A%20%7B%22from%22%3A%20%22now-24h%22%2C%20%22to%22%3A%20%22now%22%7D%7D\"\
+    \ in the foreground remains seated and facing the screen.\\n\\n**Mac Metal Bonsai**\
+    \ A projected \\u201cAdvantages\\u201d slide with six labeled ovals is shown at\
+    \ the front of a dark room, above audience silhouettes.\\n\\n- **0.00\\u20132.70\
+    \ s** The projected slide transitions from showing only the title &#x27;Advantages&#x27;\
+    \ to displaying six colored oval labels: Automation, Consistency, Version Control,\
+    \ Disaster Recovery, Reduced Human Error, and Scalability.\\n- **2.70\\u20133.77\
+    \ s** The projected slide remains unchanged with all six colored oval labels visible,\
+    \ but the camera angle shifts slightly to the right, revealing more of the audience\
+    \ and a presenter standing at the podium.\\n\\n**Tuned Luna** A presentation slide\
+    \ is projected at the front of a conference room above a seated audience.\\n\\\
+    n- **0.00\\u20132.70 s** The view becomes brighter and closer, with the audience\
+    \ larger in the foreground and the slide washed out.\\n- **2.70\\u20133.77 s**\
+    \ The view widens and darkens, making the slide labels clearer and revealing more\
+    \ of the stage.\\n\\n**Uncertainty** The slide text is difficult to read in frame\
+    \ 10.\\n\\n**Earlier middle witness 2.70\\u20132.70 seconds**\\n\\n**Frame review.**\
+    \ The six-oval slide stays on screen. The middle view is brighter and more audience\
+    \ heads fill the foreground.\\n\\n**RTX Bonsai (matched) \\u00b7 JSON inside a\
+    \ Markdown fence**\\n- **Current** A conference room presentation is underway.\
+    \ The projected &#x27;Advantages&#x27; slide displays six colored oval labels:\
+    \ Automation, Consistency, Version Control, Disaster Recovery, Reduced Human Error,\
+    \ and Scalability. A person stands beside the stage, while seated attendees appear\
+    \ in the foreground.\\n- **Change** The projected slide transitions from displaying\
+    \ six unlabeled ovals to showing six labeled ovals with specific advantages: Automation,\
+    \ Consistency, Version Control, Disaster Recovery, Reduced Human Error, and Scalability.\
+    \ The audience silhouettes in the foreground become more distinct and detailed,\
+    \ and a presenter is visible standing beside the stage.\\n- **Uncertainty** The\
+    \ exact identity of the presenter and the specific actions of the audience members\
+    \ are not clearly discernible in the provided images.\\n\\n**Luna (matched) \\\
+    u00b7 Plain JSON**\\n- **Current** A bright, washed-out presentation screen is\
+    \ above several large audience heads filling the lower part of the view.\\n- **Change**\
+    \ The view in MIDDLE is more tightly framed on the audience and screen, and the\
+    \ screen is more washed out than in FIRST.\\n- **Uncertainty** The framing and\
+    \ exposure differ clearly; the images do not establish whether the audience arrangement\
+    \ changed.\\n\\n**Earlier RTX Bonsai with endpoint images.** The projected slide\
+    \ content changes from showing six labeled ovals with text (Automation, Consistency,\
+    \ Version Control, Disaster Recovery, Reduced Human Error, Scalability) to displaying\
+    \ only three empty oval shapes.\\n\"\n      }\n    },\n    {\n      \"id\": 61,\n\
+    \      \"title\": \"Piglet RTX Bonsai \\u00b7 tuned \\u00b7 5.95 s traced\",\n\
+    \      \"type\": \"traces\",\n      \"datasource\": {\n        \"type\": \"tempo\"\
+    ,\n        \"uid\": \"photo-tempo\"\n      },\n      \"targets\": [\n        {\n\
+    \          \"refId\": \"A\",\n          \"queryType\": \"traceql\",\n        \
+    \  \"query\": \"9a55e5cc6180ae25758dfe1cc96011be\",\n          \"datasource\"\
+    : {\n            \"type\": \"tempo\",\n            \"uid\": \"photo-tempo\"\n\
+    \          }\n        }\n      ],\n      \"gridPos\": {\n        \"x\": 0,\n \
+    \       \"y\": 130,\n        \"w\": 12,\n        \"h\": 10\n      },\n      \"\
+    options\": {},\n      \"links\": [\n        {\n          \"title\": \"Open the\
+    \ full waterfall\",\n          \"url\": \"/explore?left=%7B%22datasource%22%3A%20%22photo-tempo%22%2C%20%22queries%22%3A%20%5B%7B%22refId%22%3A%20%22A%22%2C%20%22queryType%22%3A%20%22traceql%22%2C%20%22query%22%3A%20%229a55e5cc6180ae25758dfe1cc96011be%22%2C%20%22datasource%22%3A%20%7B%22type%22%3A%20%22tempo%22%2C%20%22uid%22%3A%20%22photo-tempo%22%7D%7D%5D%2C%20%22range%22%3A%20%7B%22from%22%3A%20%22now-24h%22%2C%20%22to%22%3A%20%22now%22%7D%7D\"\
+    ,\n          \"targetBlank\": false\n        }\n      ]\n    },\n    {\n     \
+    \ \"id\": 81,\n      \"title\": \"Mac Metal Bonsai \\u00b7 same inputs \\u00b7\
+    \ 29.07 s traced\",\n      \"type\": \"traces\",\n      \"datasource\": {\n  \
+    \      \"type\": \"tempo\",\n        \"uid\": \"photo-tempo\"\n      },\n    \
+    \  \"targets\": [\n        {\n          \"refId\": \"A\",\n          \"queryType\"\
+    : \"traceql\",\n          \"query\": \"04a3795e89d8c45e3e075b97388b64bf\",\n \
+    \         \"datasource\": {\n            \"type\": \"tempo\",\n            \"\
+    uid\": \"photo-tempo\"\n          }\n        }\n      ],\n      \"gridPos\": {\n\
+    \        \"x\": 12,\n        \"y\": 130,\n        \"w\": 12,\n        \"h\": 10\n\
+    \      },\n      \"options\": {},\n      \"links\": [\n        {\n          \"\
+    title\": \"Open the full waterfall\",\n          \"url\": \"/explore?left=%7B%22datasource%22%3A%20%22photo-tempo%22%2C%20%22queries%22%3A%20%5B%7B%22refId%22%3A%20%22A%22%2C%20%22queryType%22%3A%20%22traceql%22%2C%20%22query%22%3A%20%2204a3795e89d8c45e3e075b97388b64bf%22%2C%20%22datasource%22%3A%20%7B%22type%22%3A%20%22tempo%22%2C%20%22uid%22%3A%20%22photo-tempo%22%7D%7D%5D%2C%20%22range%22%3A%20%7B%22from%22%3A%20%22now-24h%22%2C%20%22to%22%3A%20%22now%22%7D%7D\"\
     ,\n          \"targetBlank\": false\n        }\n      ]\n    },\n    {\n     \
     \ \"id\": 51,\n      \"title\": \"Luna \\u00b7 tuned \\u00b7 10.24 s traced\"\
     ,\n      \"type\": \"traces\",\n      \"datasource\": {\n        \"type\": \"\
@@ -214,21 +308,10 @@ data:
     \       {\n          \"refId\": \"A\",\n          \"queryType\": \"traceql\",\n\
     \          \"query\": \"3da5caa18e91baa4846be527b912ed8e\",\n          \"datasource\"\
     : {\n            \"type\": \"tempo\",\n            \"uid\": \"photo-tempo\"\n\
-    \          }\n        }\n      ],\n      \"gridPos\": {\n        \"x\": 8,\n \
-    \       \"y\": 94,\n        \"w\": 8,\n        \"h\": 10\n      },\n      \"options\"\
-    : {},\n      \"links\": [\n        {\n          \"title\": \"Open the full waterfall\"\
-    ,\n          \"url\": \"/explore?left=%7B%22datasource%22%3A%20%22photo-tempo%22%2C%20%22queries%22%3A%20%5B%7B%22refId%22%3A%20%22A%22%2C%20%22queryType%22%3A%20%22traceql%22%2C%20%22query%22%3A%20%223da5caa18e91baa4846be527b912ed8e%22%2C%20%22datasource%22%3A%20%7B%22type%22%3A%20%22tempo%22%2C%20%22uid%22%3A%20%22photo-tempo%22%7D%7D%5D%2C%20%22range%22%3A%20%7B%22from%22%3A%20%22now-24h%22%2C%20%22to%22%3A%20%22now%22%7D%7D\"\
-    ,\n          \"targetBlank\": false\n        }\n      ]\n    },\n    {\n     \
-    \ \"id\": 71,\n      \"title\": \"RTX Bonsai \\u00b7 example abstention \\u00b7\
-    \ 6.09 s traced\",\n      \"type\": \"traces\",\n      \"datasource\": {\n   \
-    \     \"type\": \"tempo\",\n        \"uid\": \"photo-tempo\"\n      },\n     \
-    \ \"targets\": [\n        {\n          \"refId\": \"A\",\n          \"queryType\"\
-    : \"traceql\",\n          \"query\": \"8b6da9799e9eb49b969d72eaa80ae7a2\",\n \
-    \         \"datasource\": {\n            \"type\": \"tempo\",\n            \"\
-    uid\": \"photo-tempo\"\n          }\n        }\n      ],\n      \"gridPos\": {\n\
-    \        \"x\": 16,\n        \"y\": 94,\n        \"w\": 8,\n        \"h\": 10\n\
-    \      },\n      \"options\": {},\n      \"links\": [\n        {\n          \"\
-    title\": \"Open the full waterfall\",\n          \"url\": \"/explore?left=%7B%22datasource%22%3A%20%22photo-tempo%22%2C%20%22queries%22%3A%20%5B%7B%22refId%22%3A%20%22A%22%2C%20%22queryType%22%3A%20%22traceql%22%2C%20%22query%22%3A%20%228b6da9799e9eb49b969d72eaa80ae7a2%22%2C%20%22datasource%22%3A%20%7B%22type%22%3A%20%22tempo%22%2C%20%22uid%22%3A%20%22photo-tempo%22%7D%7D%5D%2C%20%22range%22%3A%20%7B%22from%22%3A%20%22now-24h%22%2C%20%22to%22%3A%20%22now%22%7D%7D\"\
+    \          }\n        }\n      ],\n      \"gridPos\": {\n        \"x\": 0,\n \
+    \       \"y\": 140,\n        \"w\": 8,\n        \"h\": 10\n      },\n      \"\
+    options\": {},\n      \"links\": [\n        {\n          \"title\": \"Open the\
+    \ full waterfall\",\n          \"url\": \"/explore?left=%7B%22datasource%22%3A%20%22photo-tempo%22%2C%20%22queries%22%3A%20%5B%7B%22refId%22%3A%20%22A%22%2C%20%22queryType%22%3A%20%22traceql%22%2C%20%22query%22%3A%20%223da5caa18e91baa4846be527b912ed8e%22%2C%20%22datasource%22%3A%20%7B%22type%22%3A%20%22tempo%22%2C%20%22uid%22%3A%20%22photo-tempo%22%7D%7D%5D%2C%20%22range%22%3A%20%7B%22from%22%3A%20%22now-24h%22%2C%20%22to%22%3A%20%22now%22%7D%7D\"\
     ,\n          \"targetBlank\": false\n        }\n      ]\n    },\n    {\n     \
     \ \"id\": 42,\n      \"title\": \"RTX Bonsai \\u00b7 matched \\u00b7 9.11 s traced\"\
     ,\n      \"type\": \"traces\",\n      \"datasource\": {\n        \"type\": \"\
@@ -236,8 +319,8 @@ data:
     \       {\n          \"refId\": \"A\",\n          \"queryType\": \"traceql\",\n\
     \          \"query\": \"0c5afd8113ea715f27f798be316913a6\",\n          \"datasource\"\
     : {\n            \"type\": \"tempo\",\n            \"uid\": \"photo-tempo\"\n\
-    \          }\n        }\n      ],\n      \"gridPos\": {\n        \"x\": 0,\n \
-    \       \"y\": 104,\n        \"w\": 8,\n        \"h\": 10\n      },\n      \"\
+    \          }\n        }\n      ],\n      \"gridPos\": {\n        \"x\": 8,\n \
+    \       \"y\": 140,\n        \"w\": 8,\n        \"h\": 10\n      },\n      \"\
     options\": {},\n      \"links\": [\n        {\n          \"title\": \"Open the\
     \ full waterfall\",\n          \"url\": \"/explore?left=%7B%22datasource%22%3A%20%22photo-tempo%22%2C%20%22queries%22%3A%20%5B%7B%22refId%22%3A%20%22A%22%2C%20%22queryType%22%3A%20%22traceql%22%2C%20%22query%22%3A%20%220c5afd8113ea715f27f798be316913a6%22%2C%20%22datasource%22%3A%20%7B%22type%22%3A%20%22tempo%22%2C%20%22uid%22%3A%20%22photo-tempo%22%7D%7D%5D%2C%20%22range%22%3A%20%7B%22from%22%3A%20%22now-24h%22%2C%20%22to%22%3A%20%22now%22%7D%7D\"\
     ,\n          \"targetBlank\": false\n        }\n      ]\n    },\n    {\n     \
@@ -247,21 +330,10 @@ data:
     \       {\n          \"refId\": \"A\",\n          \"queryType\": \"traceql\",\n\
     \          \"query\": \"d1b27940b6cb42370500963e9332a39f\",\n          \"datasource\"\
     : {\n            \"type\": \"tempo\",\n            \"uid\": \"photo-tempo\"\n\
-    \          }\n        }\n      ],\n      \"gridPos\": {\n        \"x\": 8,\n \
-    \       \"y\": 104,\n        \"w\": 8,\n        \"h\": 10\n      },\n      \"\
+    \          }\n        }\n      ],\n      \"gridPos\": {\n        \"x\": 16,\n\
+    \        \"y\": 140,\n        \"w\": 8,\n        \"h\": 10\n      },\n      \"\
     options\": {},\n      \"links\": [\n        {\n          \"title\": \"Open the\
     \ full waterfall\",\n          \"url\": \"/explore?left=%7B%22datasource%22%3A%20%22photo-tempo%22%2C%20%22queries%22%3A%20%5B%7B%22refId%22%3A%20%22A%22%2C%20%22queryType%22%3A%20%22traceql%22%2C%20%22query%22%3A%20%22d1b27940b6cb42370500963e9332a39f%22%2C%20%22datasource%22%3A%20%7B%22type%22%3A%20%22tempo%22%2C%20%22uid%22%3A%20%22photo-tempo%22%7D%7D%5D%2C%20%22range%22%3A%20%7B%22from%22%3A%20%22now-24h%22%2C%20%22to%22%3A%20%22now%22%7D%7D\"\
-    ,\n          \"targetBlank\": false\n        }\n      ]\n    },\n    {\n     \
-    \ \"id\": 31,\n      \"title\": \"RTX Bonsai \\u00b7 first endpoint run \\u00b7\
-    \ 11.10 s traced\",\n      \"type\": \"traces\",\n      \"datasource\": {\n  \
-    \      \"type\": \"tempo\",\n        \"uid\": \"photo-tempo\"\n      },\n    \
-    \  \"targets\": [\n        {\n          \"refId\": \"A\",\n          \"queryType\"\
-    : \"traceql\",\n          \"query\": \"051f378db97945290a85a6dd79cf2dee\",\n \
-    \         \"datasource\": {\n            \"type\": \"tempo\",\n            \"\
-    uid\": \"photo-tempo\"\n          }\n        }\n      ],\n      \"gridPos\": {\n\
-    \        \"x\": 16,\n        \"y\": 104,\n        \"w\": 8,\n        \"h\": 10\n\
-    \      },\n      \"options\": {},\n      \"links\": [\n        {\n          \"\
-    title\": \"Open the full waterfall\",\n          \"url\": \"/explore?left=%7B%22datasource%22%3A%20%22photo-tempo%22%2C%20%22queries%22%3A%20%5B%7B%22refId%22%3A%20%22A%22%2C%20%22queryType%22%3A%20%22traceql%22%2C%20%22query%22%3A%20%22051f378db97945290a85a6dd79cf2dee%22%2C%20%22datasource%22%3A%20%7B%22type%22%3A%20%22tempo%22%2C%20%22uid%22%3A%20%22photo-tempo%22%7D%7D%5D%2C%20%22range%22%3A%20%7B%22from%22%3A%20%22now-24h%22%2C%20%22to%22%3A%20%22now%22%7D%7D\"\
     ,\n          \"targetBlank\": false\n        }\n      ]\n    },\n    {\n     \
     \ \"id\": 14,\n      \"title\": \"Luna \\u00b7 earlier middle only \\u00b7 32.83\
     \ s traced\",\n      \"type\": \"traces\",\n      \"datasource\": {\n        \"\
@@ -270,7 +342,7 @@ data:
     ,\n          \"query\": \"c174450e6885ab47d23ba8c653f5be55\",\n          \"datasource\"\
     : {\n            \"type\": \"tempo\",\n            \"uid\": \"photo-tempo\"\n\
     \          }\n        }\n      ],\n      \"gridPos\": {\n        \"x\": 0,\n \
-    \       \"y\": 114,\n        \"w\": 12,\n        \"h\": 10\n      },\n      \"\
+    \       \"y\": 150,\n        \"w\": 6,\n        \"h\": 10\n      },\n      \"\
     options\": {},\n      \"links\": [\n        {\n          \"title\": \"Open the\
     \ full waterfall\",\n          \"url\": \"/explore?left=%7B%22datasource%22%3A%20%22photo-tempo%22%2C%20%22queries%22%3A%20%5B%7B%22refId%22%3A%20%22A%22%2C%20%22queryType%22%3A%20%22traceql%22%2C%20%22query%22%3A%20%22c174450e6885ab47d23ba8c653f5be55%22%2C%20%22datasource%22%3A%20%7B%22type%22%3A%20%22tempo%22%2C%20%22uid%22%3A%20%22photo-tempo%22%7D%7D%5D%2C%20%22range%22%3A%20%7B%22from%22%3A%20%22now-24h%22%2C%20%22to%22%3A%20%22now%22%7D%7D\"\
     ,\n          \"targetBlank\": false\n        }\n      ]\n    },\n    {\n     \
@@ -281,59 +353,99 @@ data:
     : \"traceql\",\n          \"query\": \"af62f5ddcbcc57d390f595e65b134ac8\",\n \
     \         \"datasource\": {\n            \"type\": \"tempo\",\n            \"\
     uid\": \"photo-tempo\"\n          }\n        }\n      ],\n      \"gridPos\": {\n\
-    \        \"x\": 12,\n        \"y\": 114,\n        \"w\": 12,\n        \"h\": 10\n\
+    \        \"x\": 6,\n        \"y\": 150,\n        \"w\": 6,\n        \"h\": 10\n\
     \      },\n      \"options\": {},\n      \"links\": [\n        {\n          \"\
     title\": \"Open the full waterfall\",\n          \"url\": \"/explore?left=%7B%22datasource%22%3A%20%22photo-tempo%22%2C%20%22queries%22%3A%20%5B%7B%22refId%22%3A%20%22A%22%2C%20%22queryType%22%3A%20%22traceql%22%2C%20%22query%22%3A%20%22af62f5ddcbcc57d390f595e65b134ac8%22%2C%20%22datasource%22%3A%20%7B%22type%22%3A%20%22tempo%22%2C%20%22uid%22%3A%20%22photo-tempo%22%7D%7D%5D%2C%20%22range%22%3A%20%7B%22from%22%3A%20%22now-24h%22%2C%20%22to%22%3A%20%22now%22%7D%7D\"\
     ,\n          \"targetBlank\": false\n        }\n      ]\n    },\n    {\n     \
-    \ \"id\": 16,\n      \"title\": \"Mirror view\",\n      \"type\": \"text\",\n\
-    \      \"gridPos\": {\n        \"x\": 0,\n        \"y\": 124,\n        \"w\":\
-    \ 24,\n        \"h\": 26\n      },\n      \"options\": {\n        \"mode\": \"\
-    markdown\",\n        \"content\": \"**Tuned RTX Bonsai** A cropped view of a person\
-    \ holding a phone and cup in a carpeted indoor area beside a counter or display.\\\
-    n\\n- **0.00\\u20132.70 s** The view in image 2 is wider and includes more of\
-    \ the background and the person&#x27;s upper body compared to image 1.\\n- **2.70\\\
-    u20133.00 s** The view in image 3 is slightly higher and includes more of the\
-    \ person&#x27;s face and upper body compared to image 2.\\n- **3.00\\u20135.40\
-    \ s** The view in image 4 is slightly lower and includes more of the person&#x27;s\
-    \ lower body and the carpet compared to image 3.\\n\\n**Tuned Luna** A person\
-    \ takes a mirror selfie while holding a phone and a lidded drink indoors.\\n\\\
-    n- **0.00\\u20132.70 s** The person appears larger and more centered in the view.\\\
-    n- **2.70\\u20133.00 s** no clear change\\n- **3.00\\u20135.40 s** The view tightens\
-    \ around the person, cropping more of their head and feet.\\n\\n**Earlier middle\
-    \ witness 2.70\\u20133.00 seconds**\\n\\n**Frame review.** The phone, cup and\
-    \ shoulder bag are already present in the first view. The sampled stance shifts\
-    \ slightly.\\n\\n**RTX Bonsai (matched) \\u00b7 JSON inside a Markdown fence**\\\
-    n- **Current** A cropped view of a person holding a phone and a lidded drink in\
-    \ an indoor carpeted area beside a counter or display. The person is wearing a\
-    \ gray jacket, a white top, dark jeans, and beige shoes. They are holding a brown\
-    \ phone in their right hand and a lidded coffee cup in their left hand. A light-colored\
-    \ shoulder bag is visible at their side.\\n- **Change** The person&#x27;s posture\
-    \ and the position of the phone and cup have changed slightly compared to the\
-    \ first image. The person is now standing more upright, and the phone is held\
-    \ higher in their right hand. The cup is still in the left hand but appears to\
-    \ be held slightly lower. The shoulder bag is still at their side but seems to\
-    \ be positioned a bit more towards the front.\\n- **Uncertainty** The exact nature\
-    \ of the change in the person&#x27;s posture and the position of the phone and\
-    \ cup is ambiguous due to the limited resolution and angle of the images.\\n\\\
-    n**Luna (matched) \\u00b7 Plain JSON**\\n- **Current** The person holds a phone\
-    \ and a takeaway cup, with a light-colored bag at their side, in a carpeted indoor\
-    \ area.\\n- **Change** MIDDLE is framed higher: more of the person&#x27;s lower\
-    \ face is visible, while their feet are cut off.\\n- **Uncertainty** The two MIDDLE\
-    \ frames use different crops, and the person&#x27;s face remains partly out of\
-    \ frame.\\n\\n**Earlier RTX Bonsai with endpoint images.** The person&#x27;s shoulder\
-    \ bag has changed from a light-colored bag with a circular logo to a gray bag\
-    \ with a diamond-shaped logo. The background has changed from a carpeted indoor\
-    \ area to a polished floor with a window in the background.\\n\"\n      }\n  \
-    \  },\n    {\n      \"id\": 62,\n      \"title\": \"RTX Bonsai \\u00b7 tuned \\\
-    u00b7 7.26 s traced\",\n      \"type\": \"traces\",\n      \"datasource\": {\n\
-    \        \"type\": \"tempo\",\n        \"uid\": \"photo-tempo\"\n      },\n  \
-    \    \"targets\": [\n        {\n          \"refId\": \"A\",\n          \"queryType\"\
-    : \"traceql\",\n          \"query\": \"283ca763d305d16648a1404e9225a692\",\n \
+    \ \"id\": 31,\n      \"title\": \"RTX Bonsai \\u00b7 first endpoint run \\u00b7\
+    \ 11.10 s traced\",\n      \"type\": \"traces\",\n      \"datasource\": {\n  \
+    \      \"type\": \"tempo\",\n        \"uid\": \"photo-tempo\"\n      },\n    \
+    \  \"targets\": [\n        {\n          \"refId\": \"A\",\n          \"queryType\"\
+    : \"traceql\",\n          \"query\": \"051f378db97945290a85a6dd79cf2dee\",\n \
     \         \"datasource\": {\n            \"type\": \"tempo\",\n            \"\
     uid\": \"photo-tempo\"\n          }\n        }\n      ],\n      \"gridPos\": {\n\
-    \        \"x\": 0,\n        \"y\": 150,\n        \"w\": 8,\n        \"h\": 10\n\
+    \        \"x\": 12,\n        \"y\": 150,\n        \"w\": 6,\n        \"h\": 10\n\
     \      },\n      \"options\": {},\n      \"links\": [\n        {\n          \"\
-    title\": \"Open the full waterfall\",\n          \"url\": \"/explore?left=%7B%22datasource%22%3A%20%22photo-tempo%22%2C%20%22queries%22%3A%20%5B%7B%22refId%22%3A%20%22A%22%2C%20%22queryType%22%3A%20%22traceql%22%2C%20%22query%22%3A%20%22283ca763d305d16648a1404e9225a692%22%2C%20%22datasource%22%3A%20%7B%22type%22%3A%20%22tempo%22%2C%20%22uid%22%3A%20%22photo-tempo%22%7D%7D%5D%2C%20%22range%22%3A%20%7B%22from%22%3A%20%22now-24h%22%2C%20%22to%22%3A%20%22now%22%7D%7D\"\
+    title\": \"Open the full waterfall\",\n          \"url\": \"/explore?left=%7B%22datasource%22%3A%20%22photo-tempo%22%2C%20%22queries%22%3A%20%5B%7B%22refId%22%3A%20%22A%22%2C%20%22queryType%22%3A%20%22traceql%22%2C%20%22query%22%3A%20%22051f378db97945290a85a6dd79cf2dee%22%2C%20%22datasource%22%3A%20%7B%22type%22%3A%20%22tempo%22%2C%20%22uid%22%3A%20%22photo-tempo%22%7D%7D%5D%2C%20%22range%22%3A%20%7B%22from%22%3A%20%22now-24h%22%2C%20%22to%22%3A%20%22now%22%7D%7D\"\
+    ,\n          \"targetBlank\": false\n        }\n      ]\n    },\n    {\n     \
+    \ \"id\": 71,\n      \"title\": \"RTX Bonsai \\u00b7 example abstention \\u00b7\
+    \ 6.09 s traced\",\n      \"type\": \"traces\",\n      \"datasource\": {\n   \
+    \     \"type\": \"tempo\",\n        \"uid\": \"photo-tempo\"\n      },\n     \
+    \ \"targets\": [\n        {\n          \"refId\": \"A\",\n          \"queryType\"\
+    : \"traceql\",\n          \"query\": \"8b6da9799e9eb49b969d72eaa80ae7a2\",\n \
+    \         \"datasource\": {\n            \"type\": \"tempo\",\n            \"\
+    uid\": \"photo-tempo\"\n          }\n        }\n      ],\n      \"gridPos\": {\n\
+    \        \"x\": 18,\n        \"y\": 150,\n        \"w\": 6,\n        \"h\": 10\n\
+    \      },\n      \"options\": {},\n      \"links\": [\n        {\n          \"\
+    title\": \"Open the full waterfall\",\n          \"url\": \"/explore?left=%7B%22datasource%22%3A%20%22photo-tempo%22%2C%20%22queries%22%3A%20%5B%7B%22refId%22%3A%20%22A%22%2C%20%22queryType%22%3A%20%22traceql%22%2C%20%22query%22%3A%20%228b6da9799e9eb49b969d72eaa80ae7a2%22%2C%20%22datasource%22%3A%20%7B%22type%22%3A%20%22tempo%22%2C%20%22uid%22%3A%20%22photo-tempo%22%7D%7D%5D%2C%20%22range%22%3A%20%7B%22from%22%3A%20%22now-24h%22%2C%20%22to%22%3A%20%22now%22%7D%7D\"\
+    ,\n          \"targetBlank\": false\n        }\n      ]\n    },\n    {\n     \
+    \ \"id\": 16,\n      \"title\": \"Mirror view\",\n      \"type\": \"text\",\n\
+    \      \"gridPos\": {\n        \"x\": 0,\n        \"y\": 160,\n        \"w\":\
+    \ 24,\n        \"h\": 32\n      },\n      \"options\": {\n        \"mode\": \"\
+    markdown\",\n        \"content\": \"**Piglet RTX Bonsai** A cropped view of a\
+    \ person holding a phone and cup in a carpeted indoor area beside a counter or\
+    \ display.\\n\\n- **0.00\\u20132.70 s** The view in image 2 is wider and includes\
+    \ more of the background and the person&#x27;s upper body compared to image 1.\\\
+    n- **2.70\\u20133.00 s** The view in image 3 is slightly higher and includes more\
+    \ of the person&#x27;s face and upper body compared to image 2.\\n- **3.00\\u20135.40\
+    \ s** The view in image 4 is slightly lower and includes more of the person&#x27;s\
+    \ lower body and the carpet compared to image 3.\\n\\n**Mac Metal Bonsai** A cropped\
+    \ view of a person holding a phone and cup in a carpeted indoor area beside a\
+    \ counter or display.\\n\\n- **0.00\\u20132.70 s** The view in image 2 is wider\
+    \ and includes more of the background and the person&#x27;s upper body compared\
+    \ to image 1.\\n- **2.70\\u20133.00 s** The view in image 3 is slightly higher\
+    \ and includes more of the person&#x27;s face and upper body compared to image\
+    \ 2.\\n- **3.00\\u20135.40 s** The view in image 4 is slightly lower and includes\
+    \ more of the person&#x27;s lower body and the carpet compared to image 3.\\n\\\
+    n**Tuned Luna** A person takes a mirror selfie while holding a phone and a lidded\
+    \ drink indoors.\\n\\n- **0.00\\u20132.70 s** The person appears larger and more\
+    \ centered in the view.\\n- **2.70\\u20133.00 s** no clear change\\n- **3.00\\\
+    u20135.40 s** The view tightens around the person, cropping more of their head\
+    \ and feet.\\n\\n**Earlier middle witness 2.70\\u20133.00 seconds**\\n\\n**Frame\
+    \ review.** The phone, cup and shoulder bag are already present in the first view.\
+    \ The sampled stance shifts slightly.\\n\\n**RTX Bonsai (matched) \\u00b7 JSON\
+    \ inside a Markdown fence**\\n- **Current** A cropped view of a person holding\
+    \ a phone and a lidded drink in an indoor carpeted area beside a counter or display.\
+    \ The person is wearing a gray jacket, a white top, dark jeans, and beige shoes.\
+    \ They are holding a brown phone in their right hand and a lidded coffee cup in\
+    \ their left hand. A light-colored shoulder bag is visible at their side.\\n-\
+    \ **Change** The person&#x27;s posture and the position of the phone and cup have\
+    \ changed slightly compared to the first image. The person is now standing more\
+    \ upright, and the phone is held higher in their right hand. The cup is still\
+    \ in the left hand but appears to be held slightly lower. The shoulder bag is\
+    \ still at their side but seems to be positioned a bit more towards the front.\\\
+    n- **Uncertainty** The exact nature of the change in the person&#x27;s posture\
+    \ and the position of the phone and cup is ambiguous due to the limited resolution\
+    \ and angle of the images.\\n\\n**Luna (matched) \\u00b7 Plain JSON**\\n- **Current**\
+    \ The person holds a phone and a takeaway cup, with a light-colored bag at their\
+    \ side, in a carpeted indoor area.\\n- **Change** MIDDLE is framed higher: more\
+    \ of the person&#x27;s lower face is visible, while their feet are cut off.\\\
+    n- **Uncertainty** The two MIDDLE frames use different crops, and the person&#x27;s\
+    \ face remains partly out of frame.\\n\\n**Earlier RTX Bonsai with endpoint images.**\
+    \ The person&#x27;s shoulder bag has changed from a light-colored bag with a circular\
+    \ logo to a gray bag with a diamond-shaped logo. The background has changed from\
+    \ a carpeted indoor area to a polished floor with a window in the background.\\\
+    n\"\n      }\n    },\n    {\n      \"id\": 62,\n      \"title\": \"Piglet RTX\
+    \ Bonsai \\u00b7 tuned \\u00b7 7.26 s traced\",\n      \"type\": \"traces\",\n\
+    \      \"datasource\": {\n        \"type\": \"tempo\",\n        \"uid\": \"photo-tempo\"\
+    \n      },\n      \"targets\": [\n        {\n          \"refId\": \"A\",\n   \
+    \       \"queryType\": \"traceql\",\n          \"query\": \"283ca763d305d16648a1404e9225a692\"\
+    ,\n          \"datasource\": {\n            \"type\": \"tempo\",\n           \
+    \ \"uid\": \"photo-tempo\"\n          }\n        }\n      ],\n      \"gridPos\"\
+    : {\n        \"x\": 0,\n        \"y\": 192,\n        \"w\": 12,\n        \"h\"\
+    : 10\n      },\n      \"options\": {},\n      \"links\": [\n        {\n      \
+    \    \"title\": \"Open the full waterfall\",\n          \"url\": \"/explore?left=%7B%22datasource%22%3A%20%22photo-tempo%22%2C%20%22queries%22%3A%20%5B%7B%22refId%22%3A%20%22A%22%2C%20%22queryType%22%3A%20%22traceql%22%2C%20%22query%22%3A%20%22283ca763d305d16648a1404e9225a692%22%2C%20%22datasource%22%3A%20%7B%22type%22%3A%20%22tempo%22%2C%20%22uid%22%3A%20%22photo-tempo%22%7D%7D%5D%2C%20%22range%22%3A%20%7B%22from%22%3A%20%22now-24h%22%2C%20%22to%22%3A%20%22now%22%7D%7D\"\
+    ,\n          \"targetBlank\": false\n        }\n      ]\n    },\n    {\n     \
+    \ \"id\": 82,\n      \"title\": \"Mac Metal Bonsai \\u00b7 same inputs \\u00b7\
+    \ 13.49 s traced\",\n      \"type\": \"traces\",\n      \"datasource\": {\n  \
+    \      \"type\": \"tempo\",\n        \"uid\": \"photo-tempo\"\n      },\n    \
+    \  \"targets\": [\n        {\n          \"refId\": \"A\",\n          \"queryType\"\
+    : \"traceql\",\n          \"query\": \"37b6823fc47c3a7b2c02677db97ab5c2\",\n \
+    \         \"datasource\": {\n            \"type\": \"tempo\",\n            \"\
+    uid\": \"photo-tempo\"\n          }\n        }\n      ],\n      \"gridPos\": {\n\
+    \        \"x\": 12,\n        \"y\": 192,\n        \"w\": 12,\n        \"h\": 10\n\
+    \      },\n      \"options\": {},\n      \"links\": [\n        {\n          \"\
+    title\": \"Open the full waterfall\",\n          \"url\": \"/explore?left=%7B%22datasource%22%3A%20%22photo-tempo%22%2C%20%22queries%22%3A%20%5B%7B%22refId%22%3A%20%22A%22%2C%20%22queryType%22%3A%20%22traceql%22%2C%20%22query%22%3A%20%2237b6823fc47c3a7b2c02677db97ab5c2%22%2C%20%22datasource%22%3A%20%7B%22type%22%3A%20%22tempo%22%2C%20%22uid%22%3A%20%22photo-tempo%22%7D%7D%5D%2C%20%22range%22%3A%20%7B%22from%22%3A%20%22now-24h%22%2C%20%22to%22%3A%20%22now%22%7D%7D\"\
     ,\n          \"targetBlank\": false\n        }\n      ]\n    },\n    {\n     \
     \ \"id\": 52,\n      \"title\": \"Luna \\u00b7 tuned \\u00b7 13.02 s traced\"\
     ,\n      \"type\": \"traces\",\n      \"datasource\": {\n        \"type\": \"\
@@ -341,21 +453,10 @@ data:
     \       {\n          \"refId\": \"A\",\n          \"queryType\": \"traceql\",\n\
     \          \"query\": \"531b4c62df65e6700398570d186077a1\",\n          \"datasource\"\
     : {\n            \"type\": \"tempo\",\n            \"uid\": \"photo-tempo\"\n\
-    \          }\n        }\n      ],\n      \"gridPos\": {\n        \"x\": 8,\n \
-    \       \"y\": 150,\n        \"w\": 8,\n        \"h\": 10\n      },\n      \"\
+    \          }\n        }\n      ],\n      \"gridPos\": {\n        \"x\": 0,\n \
+    \       \"y\": 202,\n        \"w\": 8,\n        \"h\": 10\n      },\n      \"\
     options\": {},\n      \"links\": [\n        {\n          \"title\": \"Open the\
     \ full waterfall\",\n          \"url\": \"/explore?left=%7B%22datasource%22%3A%20%22photo-tempo%22%2C%20%22queries%22%3A%20%5B%7B%22refId%22%3A%20%22A%22%2C%20%22queryType%22%3A%20%22traceql%22%2C%20%22query%22%3A%20%22531b4c62df65e6700398570d186077a1%22%2C%20%22datasource%22%3A%20%7B%22type%22%3A%20%22tempo%22%2C%20%22uid%22%3A%20%22photo-tempo%22%7D%7D%5D%2C%20%22range%22%3A%20%7B%22from%22%3A%20%22now-24h%22%2C%20%22to%22%3A%20%22now%22%7D%7D\"\
-    ,\n          \"targetBlank\": false\n        }\n      ]\n    },\n    {\n     \
-    \ \"id\": 72,\n      \"title\": \"RTX Bonsai \\u00b7 example abstention \\u00b7\
-    \ 7.08 s traced\",\n      \"type\": \"traces\",\n      \"datasource\": {\n   \
-    \     \"type\": \"tempo\",\n        \"uid\": \"photo-tempo\"\n      },\n     \
-    \ \"targets\": [\n        {\n          \"refId\": \"A\",\n          \"queryType\"\
-    : \"traceql\",\n          \"query\": \"9a7ac58a3f0ef05135d0dc4f08b80731\",\n \
-    \         \"datasource\": {\n            \"type\": \"tempo\",\n            \"\
-    uid\": \"photo-tempo\"\n          }\n        }\n      ],\n      \"gridPos\": {\n\
-    \        \"x\": 16,\n        \"y\": 150,\n        \"w\": 8,\n        \"h\": 10\n\
-    \      },\n      \"options\": {},\n      \"links\": [\n        {\n          \"\
-    title\": \"Open the full waterfall\",\n          \"url\": \"/explore?left=%7B%22datasource%22%3A%20%22photo-tempo%22%2C%20%22queries%22%3A%20%5B%7B%22refId%22%3A%20%22A%22%2C%20%22queryType%22%3A%20%22traceql%22%2C%20%22query%22%3A%20%229a7ac58a3f0ef05135d0dc4f08b80731%22%2C%20%22datasource%22%3A%20%7B%22type%22%3A%20%22tempo%22%2C%20%22uid%22%3A%20%22photo-tempo%22%7D%7D%5D%2C%20%22range%22%3A%20%7B%22from%22%3A%20%22now-24h%22%2C%20%22to%22%3A%20%22now%22%7D%7D\"\
     ,\n          \"targetBlank\": false\n        }\n      ]\n    },\n    {\n     \
     \ \"id\": 44,\n      \"title\": \"RTX Bonsai \\u00b7 matched \\u00b7 9.86 s traced\"\
     ,\n      \"type\": \"traces\",\n      \"datasource\": {\n        \"type\": \"\
@@ -363,8 +464,8 @@ data:
     \       {\n          \"refId\": \"A\",\n          \"queryType\": \"traceql\",\n\
     \          \"query\": \"2633ee46f8d8c20ffd692f3c2ba5249a\",\n          \"datasource\"\
     : {\n            \"type\": \"tempo\",\n            \"uid\": \"photo-tempo\"\n\
-    \          }\n        }\n      ],\n      \"gridPos\": {\n        \"x\": 0,\n \
-    \       \"y\": 160,\n        \"w\": 8,\n        \"h\": 10\n      },\n      \"\
+    \          }\n        }\n      ],\n      \"gridPos\": {\n        \"x\": 8,\n \
+    \       \"y\": 202,\n        \"w\": 8,\n        \"h\": 10\n      },\n      \"\
     options\": {},\n      \"links\": [\n        {\n          \"title\": \"Open the\
     \ full waterfall\",\n          \"url\": \"/explore?left=%7B%22datasource%22%3A%20%22photo-tempo%22%2C%20%22queries%22%3A%20%5B%7B%22refId%22%3A%20%22A%22%2C%20%22queryType%22%3A%20%22traceql%22%2C%20%22query%22%3A%20%222633ee46f8d8c20ffd692f3c2ba5249a%22%2C%20%22datasource%22%3A%20%7B%22type%22%3A%20%22tempo%22%2C%20%22uid%22%3A%20%22photo-tempo%22%7D%7D%5D%2C%20%22range%22%3A%20%7B%22from%22%3A%20%22now-24h%22%2C%20%22to%22%3A%20%22now%22%7D%7D\"\
     ,\n          \"targetBlank\": false\n        }\n      ]\n    },\n    {\n     \
@@ -374,21 +475,10 @@ data:
     \       {\n          \"refId\": \"A\",\n          \"queryType\": \"traceql\",\n\
     \          \"query\": \"bde290618fb4450ebdf3118635d6940b\",\n          \"datasource\"\
     : {\n            \"type\": \"tempo\",\n            \"uid\": \"photo-tempo\"\n\
-    \          }\n        }\n      ],\n      \"gridPos\": {\n        \"x\": 8,\n \
-    \       \"y\": 160,\n        \"w\": 8,\n        \"h\": 10\n      },\n      \"\
+    \          }\n        }\n      ],\n      \"gridPos\": {\n        \"x\": 16,\n\
+    \        \"y\": 202,\n        \"w\": 8,\n        \"h\": 10\n      },\n      \"\
     options\": {},\n      \"links\": [\n        {\n          \"title\": \"Open the\
     \ full waterfall\",\n          \"url\": \"/explore?left=%7B%22datasource%22%3A%20%22photo-tempo%22%2C%20%22queries%22%3A%20%5B%7B%22refId%22%3A%20%22A%22%2C%20%22queryType%22%3A%20%22traceql%22%2C%20%22query%22%3A%20%22bde290618fb4450ebdf3118635d6940b%22%2C%20%22datasource%22%3A%20%7B%22type%22%3A%20%22tempo%22%2C%20%22uid%22%3A%20%22photo-tempo%22%7D%7D%5D%2C%20%22range%22%3A%20%7B%22from%22%3A%20%22now-24h%22%2C%20%22to%22%3A%20%22now%22%7D%7D\"\
-    ,\n          \"targetBlank\": false\n        }\n      ]\n    },\n    {\n     \
-    \ \"id\": 32,\n      \"title\": \"RTX Bonsai \\u00b7 first endpoint run \\u00b7\
-    \ 10.00 s traced\",\n      \"type\": \"traces\",\n      \"datasource\": {\n  \
-    \      \"type\": \"tempo\",\n        \"uid\": \"photo-tempo\"\n      },\n    \
-    \  \"targets\": [\n        {\n          \"refId\": \"A\",\n          \"queryType\"\
-    : \"traceql\",\n          \"query\": \"8978f8a1dc658dba0e66692be6a4a68a\",\n \
-    \         \"datasource\": {\n            \"type\": \"tempo\",\n            \"\
-    uid\": \"photo-tempo\"\n          }\n        }\n      ],\n      \"gridPos\": {\n\
-    \        \"x\": 16,\n        \"y\": 160,\n        \"w\": 8,\n        \"h\": 10\n\
-    \      },\n      \"options\": {},\n      \"links\": [\n        {\n          \"\
-    title\": \"Open the full waterfall\",\n          \"url\": \"/explore?left=%7B%22datasource%22%3A%20%22photo-tempo%22%2C%20%22queries%22%3A%20%5B%7B%22refId%22%3A%20%22A%22%2C%20%22queryType%22%3A%20%22traceql%22%2C%20%22query%22%3A%20%228978f8a1dc658dba0e66692be6a4a68a%22%2C%20%22datasource%22%3A%20%7B%22type%22%3A%20%22tempo%22%2C%20%22uid%22%3A%20%22photo-tempo%22%7D%7D%5D%2C%20%22range%22%3A%20%7B%22from%22%3A%20%22now-24h%22%2C%20%22to%22%3A%20%22now%22%7D%7D\"\
     ,\n          \"targetBlank\": false\n        }\n      ]\n    },\n    {\n     \
     \ \"id\": 17,\n      \"title\": \"Luna \\u00b7 earlier middle only \\u00b7 23.11\
     \ s traced\",\n      \"type\": \"traces\",\n      \"datasource\": {\n        \"\
@@ -397,7 +487,7 @@ data:
     ,\n          \"query\": \"f84682fbe12f33b990330b032ad051bd\",\n          \"datasource\"\
     : {\n            \"type\": \"tempo\",\n            \"uid\": \"photo-tempo\"\n\
     \          }\n        }\n      ],\n      \"gridPos\": {\n        \"x\": 0,\n \
-    \       \"y\": 170,\n        \"w\": 12,\n        \"h\": 10\n      },\n      \"\
+    \       \"y\": 212,\n        \"w\": 6,\n        \"h\": 10\n      },\n      \"\
     options\": {},\n      \"links\": [\n        {\n          \"title\": \"Open the\
     \ full waterfall\",\n          \"url\": \"/explore?left=%7B%22datasource%22%3A%20%22photo-tempo%22%2C%20%22queries%22%3A%20%5B%7B%22refId%22%3A%20%22A%22%2C%20%22queryType%22%3A%20%22traceql%22%2C%20%22query%22%3A%20%22f84682fbe12f33b990330b032ad051bd%22%2C%20%22datasource%22%3A%20%7B%22type%22%3A%20%22tempo%22%2C%20%22uid%22%3A%20%22photo-tempo%22%7D%7D%5D%2C%20%22range%22%3A%20%7B%22from%22%3A%20%22now-24h%22%2C%20%22to%22%3A%20%22now%22%7D%7D\"\
     ,\n          \"targetBlank\": false\n        }\n      ]\n    },\n    {\n     \
@@ -408,7 +498,29 @@ data:
     : \"traceql\",\n          \"query\": \"929e002abf6c26b29a32aa7ca48ed900\",\n \
     \         \"datasource\": {\n            \"type\": \"tempo\",\n            \"\
     uid\": \"photo-tempo\"\n          }\n        }\n      ],\n      \"gridPos\": {\n\
-    \        \"x\": 12,\n        \"y\": 170,\n        \"w\": 12,\n        \"h\": 10\n\
+    \        \"x\": 6,\n        \"y\": 212,\n        \"w\": 6,\n        \"h\": 10\n\
     \      },\n      \"options\": {},\n      \"links\": [\n        {\n          \"\
     title\": \"Open the full waterfall\",\n          \"url\": \"/explore?left=%7B%22datasource%22%3A%20%22photo-tempo%22%2C%20%22queries%22%3A%20%5B%7B%22refId%22%3A%20%22A%22%2C%20%22queryType%22%3A%20%22traceql%22%2C%20%22query%22%3A%20%22929e002abf6c26b29a32aa7ca48ed900%22%2C%20%22datasource%22%3A%20%7B%22type%22%3A%20%22tempo%22%2C%20%22uid%22%3A%20%22photo-tempo%22%7D%7D%5D%2C%20%22range%22%3A%20%7B%22from%22%3A%20%22now-24h%22%2C%20%22to%22%3A%20%22now%22%7D%7D\"\
+    ,\n          \"targetBlank\": false\n        }\n      ]\n    },\n    {\n     \
+    \ \"id\": 32,\n      \"title\": \"RTX Bonsai \\u00b7 first endpoint run \\u00b7\
+    \ 10.00 s traced\",\n      \"type\": \"traces\",\n      \"datasource\": {\n  \
+    \      \"type\": \"tempo\",\n        \"uid\": \"photo-tempo\"\n      },\n    \
+    \  \"targets\": [\n        {\n          \"refId\": \"A\",\n          \"queryType\"\
+    : \"traceql\",\n          \"query\": \"8978f8a1dc658dba0e66692be6a4a68a\",\n \
+    \         \"datasource\": {\n            \"type\": \"tempo\",\n            \"\
+    uid\": \"photo-tempo\"\n          }\n        }\n      ],\n      \"gridPos\": {\n\
+    \        \"x\": 12,\n        \"y\": 212,\n        \"w\": 6,\n        \"h\": 10\n\
+    \      },\n      \"options\": {},\n      \"links\": [\n        {\n          \"\
+    title\": \"Open the full waterfall\",\n          \"url\": \"/explore?left=%7B%22datasource%22%3A%20%22photo-tempo%22%2C%20%22queries%22%3A%20%5B%7B%22refId%22%3A%20%22A%22%2C%20%22queryType%22%3A%20%22traceql%22%2C%20%22query%22%3A%20%228978f8a1dc658dba0e66692be6a4a68a%22%2C%20%22datasource%22%3A%20%7B%22type%22%3A%20%22tempo%22%2C%20%22uid%22%3A%20%22photo-tempo%22%7D%7D%5D%2C%20%22range%22%3A%20%7B%22from%22%3A%20%22now-24h%22%2C%20%22to%22%3A%20%22now%22%7D%7D\"\
+    ,\n          \"targetBlank\": false\n        }\n      ]\n    },\n    {\n     \
+    \ \"id\": 72,\n      \"title\": \"RTX Bonsai \\u00b7 example abstention \\u00b7\
+    \ 7.08 s traced\",\n      \"type\": \"traces\",\n      \"datasource\": {\n   \
+    \     \"type\": \"tempo\",\n        \"uid\": \"photo-tempo\"\n      },\n     \
+    \ \"targets\": [\n        {\n          \"refId\": \"A\",\n          \"queryType\"\
+    : \"traceql\",\n          \"query\": \"9a7ac58a3f0ef05135d0dc4f08b80731\",\n \
+    \         \"datasource\": {\n            \"type\": \"tempo\",\n            \"\
+    uid\": \"photo-tempo\"\n          }\n        }\n      ],\n      \"gridPos\": {\n\
+    \        \"x\": 18,\n        \"y\": 212,\n        \"w\": 6,\n        \"h\": 10\n\
+    \      },\n      \"options\": {},\n      \"links\": [\n        {\n          \"\
+    title\": \"Open the full waterfall\",\n          \"url\": \"/explore?left=%7B%22datasource%22%3A%20%22photo-tempo%22%2C%20%22queries%22%3A%20%5B%7B%22refId%22%3A%20%22A%22%2C%20%22queryType%22%3A%20%22traceql%22%2C%20%22query%22%3A%20%229a7ac58a3f0ef05135d0dc4f08b80731%22%2C%20%22datasource%22%3A%20%7B%22type%22%3A%20%22tempo%22%2C%20%22uid%22%3A%20%22photo-tempo%22%7D%7D%5D%2C%20%22range%22%3A%20%7B%22from%22%3A%20%22now-24h%22%2C%20%22to%22%3A%20%22now%22%7D%7D\"\
     ,\n          \"targetBlank\": false\n        }\n      ]\n    }\n  ]\n}"
