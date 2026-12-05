@@ -1,0 +1,1426 @@
+apiVersion: autoscaling.k8s.io/v1
+kind: VerticalPodAutoscaler
+metadata:
+  namespace: cert-manager
+  name: fleet-deployment-cert-manager
+  labels:
+    app.kubernetes.io/managed-by: homelab-vpa-coverage
+spec:
+  targetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: cert-manager
+  recommenders:
+  - name: homelab-fleet
+  updatePolicy:
+    updateMode: 'Off'
+---
+apiVersion: autoscaling.k8s.io/v1
+kind: VerticalPodAutoscaler
+metadata:
+  namespace: cert-manager
+  name: fleet-deployment-cert-manager-cainjector
+  labels:
+    app.kubernetes.io/managed-by: homelab-vpa-coverage
+spec:
+  targetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: cert-manager-cainjector
+  recommenders:
+  - name: homelab-fleet
+  updatePolicy:
+    updateMode: 'Off'
+---
+apiVersion: autoscaling.k8s.io/v1
+kind: VerticalPodAutoscaler
+metadata:
+  namespace: cert-manager
+  name: fleet-deployment-cert-manager-webhook
+  labels:
+    app.kubernetes.io/managed-by: homelab-vpa-coverage
+spec:
+  targetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: cert-manager-webhook
+  recommenders:
+  - name: homelab-fleet
+  updatePolicy:
+    updateMode: 'Off'
+---
+apiVersion: autoscaling.k8s.io/v1
+kind: VerticalPodAutoscaler
+metadata:
+  namespace: claudecodeui
+  name: fleet-cronjob-video-index-reconcile
+  labels:
+    app.kubernetes.io/managed-by: homelab-vpa-coverage
+spec:
+  targetRef:
+    apiVersion: batch/v1
+    kind: CronJob
+    name: video-index-reconcile
+  recommenders:
+  - name: homelab-fleet
+  updatePolicy:
+    updateMode: 'Off'
+---
+apiVersion: autoscaling.k8s.io/v1
+kind: VerticalPodAutoscaler
+metadata:
+  namespace: claudecodeui
+  name: fleet-deployment-claudecodeui
+  labels:
+    app.kubernetes.io/managed-by: homelab-vpa-coverage
+spec:
+  targetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: claudecodeui
+  recommenders:
+  - name: homelab-fleet
+  updatePolicy:
+    updateMode: 'Off'
+---
+apiVersion: autoscaling.k8s.io/v1
+kind: VerticalPodAutoscaler
+metadata:
+  namespace: claudecodeui
+  name: fleet-deployment-claudecodeui-blue
+  labels:
+    app.kubernetes.io/managed-by: homelab-vpa-coverage
+spec:
+  targetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: claudecodeui-blue
+  recommenders:
+  - name: homelab-fleet
+  updatePolicy:
+    updateMode: 'Off'
+---
+apiVersion: autoscaling.k8s.io/v1
+kind: VerticalPodAutoscaler
+metadata:
+  namespace: claudecodeui
+  name: fleet-deployment-household-video-daft-gpu-worker
+  labels:
+    app.kubernetes.io/managed-by: homelab-vpa-coverage
+spec:
+  targetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: household-video-daft-gpu-worker
+  recommenders:
+  - name: homelab-fleet
+  updatePolicy:
+    updateMode: 'Off'
+---
+apiVersion: autoscaling.k8s.io/v1
+kind: VerticalPodAutoscaler
+metadata:
+  namespace: claudecodeui
+  name: fleet-deployment-household-video-daft-head
+  labels:
+    app.kubernetes.io/managed-by: homelab-vpa-coverage
+spec:
+  targetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: household-video-daft-head
+  recommenders:
+  - name: homelab-fleet
+  updatePolicy:
+    updateMode: 'Off'
+---
+apiVersion: autoscaling.k8s.io/v1
+kind: VerticalPodAutoscaler
+metadata:
+  namespace: claudecodeui
+  name: fleet-deployment-household-video-daft-video-driver
+  labels:
+    app.kubernetes.io/managed-by: homelab-vpa-coverage
+spec:
+  targetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: household-video-daft-video-driver
+  recommenders:
+  - name: homelab-fleet
+  updatePolicy:
+    updateMode: 'Off'
+---
+apiVersion: autoscaling.k8s.io/v1
+kind: VerticalPodAutoscaler
+metadata:
+  namespace: claudecodeui
+  name: fleet-deployment-household-video-daft-worker
+  labels:
+    app.kubernetes.io/managed-by: homelab-vpa-coverage
+spec:
+  targetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: household-video-daft-worker
+  recommenders:
+  - name: homelab-fleet
+  updatePolicy:
+    updateMode: 'Off'
+---
+apiVersion: autoscaling.k8s.io/v1
+kind: VerticalPodAutoscaler
+metadata:
+  namespace: claudecodeui
+  name: fleet-deployment-video-codex-agent
+  labels:
+    app.kubernetes.io/managed-by: homelab-vpa-coverage
+spec:
+  targetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: video-codex-agent
+  recommenders:
+  - name: homelab-fleet
+  updatePolicy:
+    updateMode: 'Off'
+---
+apiVersion: autoscaling.k8s.io/v1
+kind: VerticalPodAutoscaler
+metadata:
+  namespace: claudecodeui
+  name: fleet-deployment-video-rough-still-fawn
+  labels:
+    app.kubernetes.io/managed-by: homelab-vpa-coverage
+spec:
+  targetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: video-rough-still-fawn
+  recommenders:
+  - name: homelab-fleet
+  updatePolicy:
+    updateMode: InPlace
+    minReplicas: 1
+  resourcePolicy:
+    containerPolicies:
+    - containerName: '*'
+      mode: 'Off'
+    - containerName: worker
+      controlledResources:
+      - cpu
+      - memory
+      controlledValues: RequestsOnly
+      minAllowed:
+        cpu: 500m
+        memory: 1Gi
+      maxAllowed:
+        cpu: 2500m
+        memory: 2304Mi
+---
+apiVersion: autoscaling.k8s.io/v1
+kind: VerticalPodAutoscaler
+metadata:
+  namespace: cloud-backup
+  name: fleet-cronjob-cloud-drive-pull
+  labels:
+    app.kubernetes.io/managed-by: homelab-vpa-coverage
+spec:
+  targetRef:
+    apiVersion: batch/v1
+    kind: CronJob
+    name: cloud-drive-pull
+  recommenders:
+  - name: homelab-fleet
+  updatePolicy:
+    updateMode: 'Off'
+---
+apiVersion: autoscaling.k8s.io/v1
+kind: VerticalPodAutoscaler
+metadata:
+  namespace: cloud-backup
+  name: fleet-cronjob-photos-takeout-ingest
+  labels:
+    app.kubernetes.io/managed-by: homelab-vpa-coverage
+spec:
+  targetRef:
+    apiVersion: batch/v1
+    kind: CronJob
+    name: photos-takeout-ingest
+  recommenders:
+  - name: homelab-fleet
+  updatePolicy:
+    updateMode: 'Off'
+---
+apiVersion: autoscaling.k8s.io/v1
+kind: VerticalPodAutoscaler
+metadata:
+  namespace: cloud-backup
+  name: fleet-deployment-download-browser
+  labels:
+    app.kubernetes.io/managed-by: homelab-vpa-coverage
+spec:
+  targetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: download-browser
+  recommenders:
+  - name: homelab-fleet
+  updatePolicy:
+    updateMode: 'Off'
+---
+apiVersion: autoscaling.k8s.io/v1
+kind: VerticalPodAutoscaler
+metadata:
+  namespace: crossplane-system
+  name: fleet-deployment-crossplane
+  labels:
+    app.kubernetes.io/managed-by: homelab-vpa-coverage
+spec:
+  targetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: crossplane
+  recommenders:
+  - name: homelab-fleet
+  updatePolicy:
+    updateMode: 'Off'
+---
+apiVersion: autoscaling.k8s.io/v1
+kind: VerticalPodAutoscaler
+metadata:
+  namespace: crossplane-system
+  name: fleet-deployment-crossplane-rbac-manager
+  labels:
+    app.kubernetes.io/managed-by: homelab-vpa-coverage
+spec:
+  targetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: crossplane-rbac-manager
+  recommenders:
+  - name: homelab-fleet
+  updatePolicy:
+    updateMode: 'Off'
+---
+apiVersion: autoscaling.k8s.io/v1
+kind: VerticalPodAutoscaler
+metadata:
+  namespace: crossplane-system
+  name: fleet-deployment-provider-proxmox-bpg-21b24d72d5ca
+  labels:
+    app.kubernetes.io/managed-by: homelab-vpa-coverage
+spec:
+  targetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: provider-proxmox-bpg-21b24d72d5ca
+  recommenders:
+  - name: homelab-fleet
+  updatePolicy:
+    updateMode: 'Off'
+---
+apiVersion: autoscaling.k8s.io/v1
+kind: VerticalPodAutoscaler
+metadata:
+  namespace: database
+  name: fleet-cronjob-postgres-backup
+  labels:
+    app.kubernetes.io/managed-by: homelab-vpa-coverage
+spec:
+  targetRef:
+    apiVersion: batch/v1
+    kind: CronJob
+    name: postgres-backup
+  recommenders:
+  - name: homelab-fleet
+  updatePolicy:
+    updateMode: 'Off'
+---
+apiVersion: autoscaling.k8s.io/v1
+kind: VerticalPodAutoscaler
+metadata:
+  namespace: database
+  name: fleet-cronjob-postgres-gdrive-sync
+  labels:
+    app.kubernetes.io/managed-by: homelab-vpa-coverage
+spec:
+  targetRef:
+    apiVersion: batch/v1
+    kind: CronJob
+    name: postgres-gdrive-sync
+  recommenders:
+  - name: homelab-fleet
+  updatePolicy:
+    updateMode: 'Off'
+---
+apiVersion: autoscaling.k8s.io/v1
+kind: VerticalPodAutoscaler
+metadata:
+  namespace: database
+  name: fleet-statefulset-postgres-postgresql
+  labels:
+    app.kubernetes.io/managed-by: homelab-vpa-coverage
+spec:
+  targetRef:
+    apiVersion: apps/v1
+    kind: StatefulSet
+    name: postgres-postgresql
+  recommenders:
+  - name: homelab-fleet
+  updatePolicy:
+    updateMode: 'Off'
+---
+apiVersion: autoscaling.k8s.io/v1
+kind: VerticalPodAutoscaler
+metadata:
+  namespace: external-dns
+  name: fleet-deployment-external-dns
+  labels:
+    app.kubernetes.io/managed-by: homelab-vpa-coverage
+spec:
+  targetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: external-dns
+  recommenders:
+  - name: homelab-fleet
+  updatePolicy:
+    updateMode: 'Off'
+---
+apiVersion: autoscaling.k8s.io/v1
+kind: VerticalPodAutoscaler
+metadata:
+  namespace: flux-system
+  name: fleet-deployment-helm-controller
+  labels:
+    app.kubernetes.io/managed-by: homelab-vpa-coverage
+spec:
+  targetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: helm-controller
+  recommenders:
+  - name: homelab-fleet
+  updatePolicy:
+    updateMode: 'Off'
+---
+apiVersion: autoscaling.k8s.io/v1
+kind: VerticalPodAutoscaler
+metadata:
+  namespace: flux-system
+  name: fleet-deployment-image-automation-controller
+  labels:
+    app.kubernetes.io/managed-by: homelab-vpa-coverage
+spec:
+  targetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: image-automation-controller
+  recommenders:
+  - name: homelab-fleet
+  updatePolicy:
+    updateMode: 'Off'
+---
+apiVersion: autoscaling.k8s.io/v1
+kind: VerticalPodAutoscaler
+metadata:
+  namespace: flux-system
+  name: fleet-deployment-image-reflector-controller
+  labels:
+    app.kubernetes.io/managed-by: homelab-vpa-coverage
+spec:
+  targetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: image-reflector-controller
+  recommenders:
+  - name: homelab-fleet
+  updatePolicy:
+    updateMode: 'Off'
+---
+apiVersion: autoscaling.k8s.io/v1
+kind: VerticalPodAutoscaler
+metadata:
+  namespace: flux-system
+  name: fleet-deployment-kustomize-controller
+  labels:
+    app.kubernetes.io/managed-by: homelab-vpa-coverage
+spec:
+  targetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: kustomize-controller
+  recommenders:
+  - name: homelab-fleet
+  updatePolicy:
+    updateMode: 'Off'
+---
+apiVersion: autoscaling.k8s.io/v1
+kind: VerticalPodAutoscaler
+metadata:
+  namespace: flux-system
+  name: fleet-deployment-notification-controller
+  labels:
+    app.kubernetes.io/managed-by: homelab-vpa-coverage
+spec:
+  targetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: notification-controller
+  recommenders:
+  - name: homelab-fleet
+  updatePolicy:
+    updateMode: 'Off'
+---
+apiVersion: autoscaling.k8s.io/v1
+kind: VerticalPodAutoscaler
+metadata:
+  namespace: flux-system
+  name: fleet-deployment-source-controller
+  labels:
+    app.kubernetes.io/managed-by: homelab-vpa-coverage
+spec:
+  targetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: source-controller
+  recommenders:
+  - name: homelab-fleet
+  updatePolicy:
+    updateMode: 'Off'
+---
+apiVersion: autoscaling.k8s.io/v1
+kind: VerticalPodAutoscaler
+metadata:
+  namespace: frigate
+  name: fleet-cronjob-frigate-health-checker
+  labels:
+    app.kubernetes.io/managed-by: homelab-vpa-coverage
+spec:
+  targetRef:
+    apiVersion: batch/v1
+    kind: CronJob
+    name: frigate-health-checker
+  recommenders:
+  - name: homelab-fleet
+  updatePolicy:
+    updateMode: 'Off'
+---
+apiVersion: autoscaling.k8s.io/v1
+kind: VerticalPodAutoscaler
+metadata:
+  namespace: frigate
+  name: fleet-deployment-frigate
+  labels:
+    app.kubernetes.io/managed-by: homelab-vpa-coverage
+spec:
+  targetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: frigate
+  recommenders:
+  - name: homelab-fleet
+  updatePolicy:
+    updateMode: 'Off'
+---
+apiVersion: autoscaling.k8s.io/v1
+kind: VerticalPodAutoscaler
+metadata:
+  namespace: frigate
+  name: fleet-deployment-frigate-ip-webhook
+  labels:
+    app.kubernetes.io/managed-by: homelab-vpa-coverage
+spec:
+  targetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: frigate-ip-webhook
+  recommenders:
+  - name: homelab-fleet
+  updatePolicy:
+    updateMode: 'Off'
+---
+apiVersion: autoscaling.k8s.io/v1
+kind: VerticalPodAutoscaler
+metadata:
+  namespace: gpu-operator
+  name: fleet-daemonset-gpu-feature-discovery
+  labels:
+    app.kubernetes.io/managed-by: homelab-vpa-coverage
+spec:
+  targetRef:
+    apiVersion: apps/v1
+    kind: DaemonSet
+    name: gpu-feature-discovery
+  recommenders:
+  - name: homelab-fleet
+  updatePolicy:
+    updateMode: 'Off'
+---
+apiVersion: autoscaling.k8s.io/v1
+kind: VerticalPodAutoscaler
+metadata:
+  namespace: gpu-operator
+  name: fleet-daemonset-gpu-operator-node-feature-discovery-worker
+  labels:
+    app.kubernetes.io/managed-by: homelab-vpa-coverage
+spec:
+  targetRef:
+    apiVersion: apps/v1
+    kind: DaemonSet
+    name: gpu-operator-node-feature-discovery-worker
+  recommenders:
+  - name: homelab-fleet
+  updatePolicy:
+    updateMode: 'Off'
+---
+apiVersion: autoscaling.k8s.io/v1
+kind: VerticalPodAutoscaler
+metadata:
+  namespace: gpu-operator
+  name: fleet-daemonset-nvidia-dcgm-exporter
+  labels:
+    app.kubernetes.io/managed-by: homelab-vpa-coverage
+spec:
+  targetRef:
+    apiVersion: apps/v1
+    kind: DaemonSet
+    name: nvidia-dcgm-exporter
+  recommenders:
+  - name: homelab-fleet
+  updatePolicy:
+    updateMode: 'Off'
+---
+apiVersion: autoscaling.k8s.io/v1
+kind: VerticalPodAutoscaler
+metadata:
+  namespace: gpu-operator
+  name: fleet-daemonset-nvidia-device-plugin-daemonset
+  labels:
+    app.kubernetes.io/managed-by: homelab-vpa-coverage
+spec:
+  targetRef:
+    apiVersion: apps/v1
+    kind: DaemonSet
+    name: nvidia-device-plugin-daemonset
+  recommenders:
+  - name: homelab-fleet
+  updatePolicy:
+    updateMode: 'Off'
+---
+apiVersion: autoscaling.k8s.io/v1
+kind: VerticalPodAutoscaler
+metadata:
+  namespace: gpu-operator
+  name: fleet-daemonset-nvidia-device-plugin-mps-control-daemon
+  labels:
+    app.kubernetes.io/managed-by: homelab-vpa-coverage
+spec:
+  targetRef:
+    apiVersion: apps/v1
+    kind: DaemonSet
+    name: nvidia-device-plugin-mps-control-daemon
+  recommenders:
+  - name: homelab-fleet
+  updatePolicy:
+    updateMode: 'Off'
+---
+apiVersion: autoscaling.k8s.io/v1
+kind: VerticalPodAutoscaler
+metadata:
+  namespace: gpu-operator
+  name: fleet-daemonset-nvidia-mig-manager
+  labels:
+    app.kubernetes.io/managed-by: homelab-vpa-coverage
+spec:
+  targetRef:
+    apiVersion: apps/v1
+    kind: DaemonSet
+    name: nvidia-mig-manager
+  recommenders:
+  - name: homelab-fleet
+  updatePolicy:
+    updateMode: 'Off'
+---
+apiVersion: autoscaling.k8s.io/v1
+kind: VerticalPodAutoscaler
+metadata:
+  namespace: gpu-operator
+  name: fleet-daemonset-nvidia-operator-validator
+  labels:
+    app.kubernetes.io/managed-by: homelab-vpa-coverage
+spec:
+  targetRef:
+    apiVersion: apps/v1
+    kind: DaemonSet
+    name: nvidia-operator-validator
+  recommenders:
+  - name: homelab-fleet
+  updatePolicy:
+    updateMode: 'Off'
+---
+apiVersion: autoscaling.k8s.io/v1
+kind: VerticalPodAutoscaler
+metadata:
+  namespace: gpu-operator
+  name: fleet-deployment-gpu-operator
+  labels:
+    app.kubernetes.io/managed-by: homelab-vpa-coverage
+spec:
+  targetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: gpu-operator
+  recommenders:
+  - name: homelab-fleet
+  updatePolicy:
+    updateMode: 'Off'
+---
+apiVersion: autoscaling.k8s.io/v1
+kind: VerticalPodAutoscaler
+metadata:
+  namespace: gpu-operator
+  name: fleet-deployment-gpu-operator-node-feature-discovery-gc
+  labels:
+    app.kubernetes.io/managed-by: homelab-vpa-coverage
+spec:
+  targetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: gpu-operator-node-feature-discovery-gc
+  recommenders:
+  - name: homelab-fleet
+  updatePolicy:
+    updateMode: 'Off'
+---
+apiVersion: autoscaling.k8s.io/v1
+kind: VerticalPodAutoscaler
+metadata:
+  namespace: gpu-operator
+  name: fleet-deployment-gpu-operator-node-feature-discovery-master
+  labels:
+    app.kubernetes.io/managed-by: homelab-vpa-coverage
+spec:
+  targetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: gpu-operator-node-feature-discovery-master
+  recommenders:
+  - name: homelab-fleet
+  updatePolicy:
+    updateMode: 'Off'
+---
+apiVersion: autoscaling.k8s.io/v1
+kind: VerticalPodAutoscaler
+metadata:
+  namespace: immich-pilot
+  name: fleet-cronjob-immich-family-viewers
+  labels:
+    app.kubernetes.io/managed-by: homelab-vpa-coverage
+spec:
+  targetRef:
+    apiVersion: batch/v1
+    kind: CronJob
+    name: immich-family-viewers
+  recommenders:
+  - name: homelab-fleet
+  updatePolicy:
+    updateMode: 'Off'
+---
+apiVersion: autoscaling.k8s.io/v1
+kind: VerticalPodAutoscaler
+metadata:
+  namespace: immich-pilot
+  name: fleet-deployment-immich-observer
+  labels:
+    app.kubernetes.io/managed-by: homelab-vpa-coverage
+spec:
+  targetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: immich-observer
+  recommenders:
+  - name: homelab-fleet
+  updatePolicy:
+    updateMode: 'Off'
+---
+apiVersion: autoscaling.k8s.io/v1
+kind: VerticalPodAutoscaler
+metadata:
+  namespace: immich-pilot
+  name: fleet-deployment-immich-pet-tagger-metrics
+  labels:
+    app.kubernetes.io/managed-by: homelab-vpa-coverage
+spec:
+  targetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: immich-pet-tagger-metrics
+  recommenders:
+  - name: homelab-fleet
+  updatePolicy:
+    updateMode: 'Off'
+---
+apiVersion: autoscaling.k8s.io/v1
+kind: VerticalPodAutoscaler
+metadata:
+  namespace: immich-pilot
+  name: fleet-deployment-immich-postgres
+  labels:
+    app.kubernetes.io/managed-by: homelab-vpa-coverage
+spec:
+  targetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: immich-postgres
+  recommenders:
+  - name: homelab-fleet
+  updatePolicy:
+    updateMode: 'Off'
+---
+apiVersion: autoscaling.k8s.io/v1
+kind: VerticalPodAutoscaler
+metadata:
+  namespace: immich-pilot
+  name: fleet-deployment-immich-sync
+  labels:
+    app.kubernetes.io/managed-by: homelab-vpa-coverage
+spec:
+  targetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: immich-sync
+  recommenders:
+  - name: homelab-fleet
+  updatePolicy:
+    updateMode: 'Off'
+---
+apiVersion: autoscaling.k8s.io/v1
+kind: VerticalPodAutoscaler
+metadata:
+  namespace: immich-pilot
+  name: fleet-deployment-immich-valkey
+  labels:
+    app.kubernetes.io/managed-by: homelab-vpa-coverage
+spec:
+  targetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: immich-valkey
+  recommenders:
+  - name: homelab-fleet
+  updatePolicy:
+    updateMode: 'Off'
+---
+apiVersion: autoscaling.k8s.io/v1
+kind: VerticalPodAutoscaler
+metadata:
+  namespace: immich-pilot
+  name: fleet-deployment-photo-bonsai
+  labels:
+    app.kubernetes.io/managed-by: homelab-vpa-coverage
+spec:
+  targetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: photo-bonsai
+  recommenders:
+  - name: homelab-fleet
+  updatePolicy:
+    updateMode: 'Off'
+---
+apiVersion: autoscaling.k8s.io/v1
+kind: VerticalPodAutoscaler
+metadata:
+  namespace: immich-pilot
+  name: fleet-deployment-photo-whisper
+  labels:
+    app.kubernetes.io/managed-by: homelab-vpa-coverage
+spec:
+  targetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: photo-whisper
+  recommenders:
+  - name: homelab-fleet
+  updatePolicy:
+    updateMode: 'Off'
+---
+apiVersion: autoscaling.k8s.io/v1
+kind: VerticalPodAutoscaler
+metadata:
+  namespace: immich-pilot
+  name: fleet-deployment-photo-whisper-cpu
+  labels:
+    app.kubernetes.io/managed-by: homelab-vpa-coverage
+spec:
+  targetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: photo-whisper-cpu
+  recommenders:
+  - name: homelab-fleet
+  updatePolicy:
+    updateMode: 'Off'
+---
+apiVersion: autoscaling.k8s.io/v1
+kind: VerticalPodAutoscaler
+metadata:
+  namespace: immich-pilot
+  name: fleet-deployment-waffles-media
+  labels:
+    app.kubernetes.io/managed-by: homelab-vpa-coverage
+spec:
+  targetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: waffles-media
+  recommenders:
+  - name: homelab-fleet
+  updatePolicy:
+    updateMode: 'Off'
+---
+apiVersion: autoscaling.k8s.io/v1
+kind: VerticalPodAutoscaler
+metadata:
+  namespace: immich-pilot
+  name: fleet-deployment-waffles-queue
+  labels:
+    app.kubernetes.io/managed-by: homelab-vpa-coverage
+spec:
+  targetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: waffles-queue
+  recommenders:
+  - name: homelab-fleet
+  updatePolicy:
+    updateMode: 'Off'
+---
+apiVersion: autoscaling.k8s.io/v1
+kind: VerticalPodAutoscaler
+metadata:
+  namespace: kube-system
+  name: fleet-cronjob-proxmox-provisioner-still-fawn
+  labels:
+    app.kubernetes.io/managed-by: homelab-vpa-coverage
+spec:
+  targetRef:
+    apiVersion: batch/v1
+    kind: CronJob
+    name: proxmox-provisioner-still-fawn
+  recommenders:
+  - name: homelab-fleet
+  updatePolicy:
+    updateMode: 'Off'
+---
+apiVersion: autoscaling.k8s.io/v1
+kind: VerticalPodAutoscaler
+metadata:
+  namespace: kube-system
+  name: fleet-daemonset-csi-smb-node
+  labels:
+    app.kubernetes.io/managed-by: homelab-vpa-coverage
+spec:
+  targetRef:
+    apiVersion: apps/v1
+    kind: DaemonSet
+    name: csi-smb-node
+  recommenders:
+  - name: homelab-fleet
+  updatePolicy:
+    updateMode: 'Off'
+---
+apiVersion: autoscaling.k8s.io/v1
+kind: VerticalPodAutoscaler
+metadata:
+  namespace: kube-system
+  name: fleet-daemonset-kube-vip
+  labels:
+    app.kubernetes.io/managed-by: homelab-vpa-coverage
+spec:
+  targetRef:
+    apiVersion: apps/v1
+    kind: DaemonSet
+    name: kube-vip
+  recommenders:
+  - name: homelab-fleet
+  updatePolicy:
+    updateMode: 'Off'
+---
+apiVersion: autoscaling.k8s.io/v1
+kind: VerticalPodAutoscaler
+metadata:
+  namespace: kube-system
+  name: fleet-deployment-coredns
+  labels:
+    app.kubernetes.io/managed-by: homelab-vpa-coverage
+spec:
+  targetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: coredns
+  recommenders:
+  - name: homelab-fleet
+  updatePolicy:
+    updateMode: 'Off'
+---
+apiVersion: autoscaling.k8s.io/v1
+kind: VerticalPodAutoscaler
+metadata:
+  namespace: kube-system
+  name: fleet-deployment-csi-smb-controller
+  labels:
+    app.kubernetes.io/managed-by: homelab-vpa-coverage
+spec:
+  targetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: csi-smb-controller
+  recommenders:
+  - name: homelab-fleet
+  updatePolicy:
+    updateMode: 'Off'
+---
+apiVersion: autoscaling.k8s.io/v1
+kind: VerticalPodAutoscaler
+metadata:
+  namespace: kube-system
+  name: fleet-deployment-fleet-vpa-recommender
+  labels:
+    app.kubernetes.io/managed-by: homelab-vpa-coverage
+spec:
+  targetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: fleet-vpa-recommender
+  recommenders:
+  - name: homelab-fleet
+  updatePolicy:
+    updateMode: 'Off'
+---
+apiVersion: autoscaling.k8s.io/v1
+kind: VerticalPodAutoscaler
+metadata:
+  namespace: kube-system
+  name: fleet-deployment-local-path-provisioner
+  labels:
+    app.kubernetes.io/managed-by: homelab-vpa-coverage
+spec:
+  targetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: local-path-provisioner
+  recommenders:
+  - name: homelab-fleet
+  updatePolicy:
+    updateMode: 'Off'
+---
+apiVersion: autoscaling.k8s.io/v1
+kind: VerticalPodAutoscaler
+metadata:
+  namespace: kube-system
+  name: fleet-deployment-metrics-server
+  labels:
+    app.kubernetes.io/managed-by: homelab-vpa-coverage
+spec:
+  targetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: metrics-server
+  recommenders:
+  - name: homelab-fleet
+  updatePolicy:
+    updateMode: 'Off'
+---
+apiVersion: autoscaling.k8s.io/v1
+kind: VerticalPodAutoscaler
+metadata:
+  namespace: kube-system
+  name: fleet-deployment-ollama-vpa-recommender
+  labels:
+    app.kubernetes.io/managed-by: homelab-vpa-coverage
+spec:
+  targetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: ollama-vpa-recommender
+  recommenders:
+  - name: homelab-fleet
+  updatePolicy:
+    updateMode: 'Off'
+---
+apiVersion: autoscaling.k8s.io/v1
+kind: VerticalPodAutoscaler
+metadata:
+  namespace: kube-system
+  name: fleet-deployment-ollama-vpa-updater
+  labels:
+    app.kubernetes.io/managed-by: homelab-vpa-coverage
+spec:
+  targetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: ollama-vpa-updater
+  recommenders:
+  - name: homelab-fleet
+  updatePolicy:
+    updateMode: 'Off'
+---
+apiVersion: autoscaling.k8s.io/v1
+kind: VerticalPodAutoscaler
+metadata:
+  namespace: kube-system
+  name: fleet-deployment-photo-vpa-recommender
+  labels:
+    app.kubernetes.io/managed-by: homelab-vpa-coverage
+spec:
+  targetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: photo-vpa-recommender
+  recommenders:
+  - name: homelab-fleet
+  updatePolicy:
+    updateMode: 'Off'
+---
+apiVersion: autoscaling.k8s.io/v1
+kind: VerticalPodAutoscaler
+metadata:
+  namespace: kube-system
+  name: fleet-deployment-renderer-vpa-updater
+  labels:
+    app.kubernetes.io/managed-by: homelab-vpa-coverage
+spec:
+  targetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: renderer-vpa-updater
+  recommenders:
+  - name: homelab-fleet
+  updatePolicy:
+    updateMode: 'Off'
+---
+apiVersion: autoscaling.k8s.io/v1
+kind: VerticalPodAutoscaler
+metadata:
+  namespace: kube-system
+  name: fleet-deployment-traefik
+  labels:
+    app.kubernetes.io/managed-by: homelab-vpa-coverage
+spec:
+  targetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: traefik
+  recommenders:
+  - name: homelab-fleet
+  updatePolicy:
+    updateMode: 'Off'
+---
+apiVersion: autoscaling.k8s.io/v1
+kind: VerticalPodAutoscaler
+metadata:
+  namespace: metallb-system
+  name: fleet-daemonset-metallb-speaker
+  labels:
+    app.kubernetes.io/managed-by: homelab-vpa-coverage
+spec:
+  targetRef:
+    apiVersion: apps/v1
+    kind: DaemonSet
+    name: metallb-speaker
+  recommenders:
+  - name: homelab-fleet
+  updatePolicy:
+    updateMode: 'Off'
+---
+apiVersion: autoscaling.k8s.io/v1
+kind: VerticalPodAutoscaler
+metadata:
+  namespace: metallb-system
+  name: fleet-deployment-metallb-controller
+  labels:
+    app.kubernetes.io/managed-by: homelab-vpa-coverage
+spec:
+  targetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: metallb-controller
+  recommenders:
+  - name: homelab-fleet
+  updatePolicy:
+    updateMode: 'Off'
+---
+apiVersion: autoscaling.k8s.io/v1
+kind: VerticalPodAutoscaler
+metadata:
+  namespace: monitoring
+  name: fleet-cronjob-audio-worker-reconcile
+  labels:
+    app.kubernetes.io/managed-by: homelab-vpa-coverage
+spec:
+  targetRef:
+    apiVersion: batch/v1
+    kind: CronJob
+    name: audio-worker-reconcile
+  recommenders:
+  - name: homelab-fleet
+  updatePolicy:
+    updateMode: 'Off'
+---
+apiVersion: autoscaling.k8s.io/v1
+kind: VerticalPodAutoscaler
+metadata:
+  namespace: monitoring
+  name: fleet-cronjob-caption-worker-reconcile
+  labels:
+    app.kubernetes.io/managed-by: homelab-vpa-coverage
+spec:
+  targetRef:
+    apiVersion: batch/v1
+    kind: CronJob
+    name: caption-worker-reconcile
+  recommenders:
+  - name: homelab-fleet
+  updatePolicy:
+    updateMode: 'Off'
+---
+apiVersion: autoscaling.k8s.io/v1
+kind: VerticalPodAutoscaler
+metadata:
+  namespace: monitoring
+  name: fleet-daemonset-kube-prometheus-stack-prometheus-node-exporter
+  labels:
+    app.kubernetes.io/managed-by: homelab-vpa-coverage
+spec:
+  targetRef:
+    apiVersion: apps/v1
+    kind: DaemonSet
+    name: kube-prometheus-stack-prometheus-node-exporter
+  recommenders:
+  - name: homelab-fleet
+  updatePolicy:
+    updateMode: 'Off'
+---
+apiVersion: autoscaling.k8s.io/v1
+kind: VerticalPodAutoscaler
+metadata:
+  namespace: monitoring
+  name: fleet-deployment-kube-prometheus-stack-grafana
+  labels:
+    app.kubernetes.io/managed-by: homelab-vpa-coverage
+spec:
+  targetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: kube-prometheus-stack-grafana
+  recommenders:
+  - name: homelab-fleet
+  updatePolicy:
+    updateMode: 'Off'
+---
+apiVersion: autoscaling.k8s.io/v1
+kind: VerticalPodAutoscaler
+metadata:
+  namespace: monitoring
+  name: fleet-deployment-kube-prometheus-stack-kube-state-metrics
+  labels:
+    app.kubernetes.io/managed-by: homelab-vpa-coverage
+spec:
+  targetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: kube-prometheus-stack-kube-state-metrics
+  recommenders:
+  - name: homelab-fleet
+  updatePolicy:
+    updateMode: 'Off'
+---
+apiVersion: autoscaling.k8s.io/v1
+kind: VerticalPodAutoscaler
+metadata:
+  namespace: monitoring
+  name: fleet-deployment-kube-prometheus-stack-operator
+  labels:
+    app.kubernetes.io/managed-by: homelab-vpa-coverage
+spec:
+  targetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: kube-prometheus-stack-operator
+  recommenders:
+  - name: homelab-fleet
+  updatePolicy:
+    updateMode: 'Off'
+---
+apiVersion: autoscaling.k8s.io/v1
+kind: VerticalPodAutoscaler
+metadata:
+  namespace: monitoring
+  name: fleet-deployment-photo-loki
+  labels:
+    app.kubernetes.io/managed-by: homelab-vpa-coverage
+spec:
+  targetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: photo-loki
+  recommenders:
+  - name: homelab-fleet
+  updatePolicy:
+    updateMode: 'Off'
+---
+apiVersion: autoscaling.k8s.io/v1
+kind: VerticalPodAutoscaler
+metadata:
+  namespace: monitoring
+  name: fleet-deployment-photo-otel
+  labels:
+    app.kubernetes.io/managed-by: homelab-vpa-coverage
+spec:
+  targetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: photo-otel
+  recommenders:
+  - name: homelab-fleet
+  updatePolicy:
+    updateMode: 'Off'
+---
+apiVersion: autoscaling.k8s.io/v1
+kind: VerticalPodAutoscaler
+metadata:
+  namespace: monitoring
+  name: fleet-deployment-photo-tempo
+  labels:
+    app.kubernetes.io/managed-by: homelab-vpa-coverage
+spec:
+  targetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: photo-tempo
+  recommenders:
+  - name: homelab-fleet
+  updatePolicy:
+    updateMode: 'Off'
+---
+apiVersion: autoscaling.k8s.io/v1
+kind: VerticalPodAutoscaler
+metadata:
+  namespace: monitoring
+  name: fleet-statefulset-alertmanager-kube-prometheus-stack-alertmanager
+  labels:
+    app.kubernetes.io/managed-by: homelab-vpa-coverage
+spec:
+  targetRef:
+    apiVersion: apps/v1
+    kind: StatefulSet
+    name: alertmanager-kube-prometheus-stack-alertmanager
+  recommenders:
+  - name: homelab-fleet
+  updatePolicy:
+    updateMode: 'Off'
+---
+apiVersion: autoscaling.k8s.io/v1
+kind: VerticalPodAutoscaler
+metadata:
+  namespace: monitoring
+  name: fleet-statefulset-prometheus-kube-prometheus-stack-prometheus
+  labels:
+    app.kubernetes.io/managed-by: homelab-vpa-coverage
+spec:
+  targetRef:
+    apiVersion: apps/v1
+    kind: StatefulSet
+    name: prometheus-kube-prometheus-stack-prometheus
+  recommenders:
+  - name: homelab-fleet
+  updatePolicy:
+    updateMode: 'Off'
+---
+apiVersion: autoscaling.k8s.io/v1
+kind: VerticalPodAutoscaler
+metadata:
+  namespace: reloader
+  name: fleet-deployment-reloader-reloader
+  labels:
+    app.kubernetes.io/managed-by: homelab-vpa-coverage
+spec:
+  targetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: reloader-reloader
+  recommenders:
+  - name: homelab-fleet
+  updatePolicy:
+    updateMode: 'Off'
+---
+apiVersion: autoscaling.k8s.io/v1
+kind: VerticalPodAutoscaler
+metadata:
+  namespace: samba
+  name: fleet-deployment-samba
+  labels:
+    app.kubernetes.io/managed-by: homelab-vpa-coverage
+spec:
+  targetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: samba
+  recommenders:
+  - name: homelab-fleet
+  updatePolicy:
+    updateMode: 'Off'
+---
+apiVersion: autoscaling.k8s.io/v1
+kind: VerticalPodAutoscaler
+metadata:
+  namespace: stable-diffusion
+  name: fleet-deployment-stable-diffusion-webui
+  labels:
+    app.kubernetes.io/managed-by: homelab-vpa-coverage
+spec:
+  targetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: stable-diffusion-webui
+  recommenders:
+  - name: homelab-fleet
+  updatePolicy:
+    updateMode: 'Off'
+---
+apiVersion: autoscaling.k8s.io/v1
+kind: VerticalPodAutoscaler
+metadata:
+  namespace: tailscale
+  name: fleet-deployment-operator
+  labels:
+    app.kubernetes.io/managed-by: homelab-vpa-coverage
+spec:
+  targetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: operator
+  recommenders:
+  - name: homelab-fleet
+  updatePolicy:
+    updateMode: 'Off'
+---
+apiVersion: autoscaling.k8s.io/v1
+kind: VerticalPodAutoscaler
+metadata:
+  namespace: tailscale
+  name: fleet-statefulset-ts-homelab-subnet-router-5tjsp
+  labels:
+    app.kubernetes.io/managed-by: homelab-vpa-coverage
+spec:
+  targetRef:
+    apiVersion: apps/v1
+    kind: StatefulSet
+    name: ts-homelab-subnet-router-5tjsp
+  recommenders:
+  - name: homelab-fleet
+  updatePolicy:
+    updateMode: 'Off'

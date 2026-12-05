@@ -23,6 +23,9 @@ spec:
   jobTemplate:
     spec:
       template:
+        metadata:
+          labels:
+            homelab.panderosystems.com/cronjob: postgres-backup
         spec:
           restartPolicy: OnFailure
           nodeSelector:

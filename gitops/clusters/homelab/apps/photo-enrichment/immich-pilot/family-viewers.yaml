@@ -25,6 +25,9 @@ spec:
       backoffLimit: 1
       activeDeadlineSeconds: 110
       template:
+        metadata:
+          labels:
+            homelab.panderosystems.com/cronjob: immich-family-viewers
         spec:
           automountServiceAccountToken: false
           restartPolicy: Never

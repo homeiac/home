@@ -12,6 +12,9 @@ spec:
     spec:
       backoffLimit: 2
       template:
+        metadata:
+          labels:
+            homelab.panderosystems.com/cronjob: postgres-gdrive-sync
         spec:
           nodeSelector:
             kubernetes.io/hostname: k3s-vm-fun-bedbug
