@@ -9,8 +9,8 @@ from graphlib import TopologicalSorter
 from typing import Any
 
 NODES = [
-    ('source', 'Check the source video'),
-    ('frames', 'Read saved video frames'),
+    ('source', 'Verify source match'),
+    ('frames', 'Read saved frame data'),
     ('pose', 'Find body positions'),
     ('tracking', 'Follow each person'),
     ('clips', 'Make short clips'),
@@ -154,7 +154,8 @@ def specialize(inp: dict, decisions: list[dict]) -> list[dict]:
 
 def project(inp: dict, query: dict, policy: dict) -> dict:
     context=gather(inp,query);decisions=decide(inp,query,policy,context);specific=specialize(inp,decisions)
-    stages=[{'id':ident,'label':label,'state':('reused' if ident in ('source','frames','tracking','clips','generic') else
+    stages=[{'id':ident,'label':label,'state':('verified' if ident=='source' else
+               'completed' if ident=='frames' else 'reused' if ident in ('tracking','clips','generic') else
                ('reused' if inp['reuse']['supported_pose_observations'] else 'unavailable') if ident=='pose' else
                'unavailable' if ident=='actions' else 'completed' if ident in ('context','decision') else
                ('reused' if specific else 'skipped') if ident=='specific' else 'pending_publication')}

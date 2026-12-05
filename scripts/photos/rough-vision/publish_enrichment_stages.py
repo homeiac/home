@@ -87,7 +87,8 @@ with database() as db:
  current=db.execute('SELECT n.source_version,b.binding_digest FROM household_video_index.partitions n JOIN household_video_index.provenance_data b USING(asset) WHERE n.asset=%s',(value['asset'],)).fetchone()
  if current!=(value['source_sha256'],value['binding_digest']):raise ValueError('stage_source_changed')
  print(json.dumps({'observed':time.time(),'run':p['run'],'source_current':True,'result':value,'receipt_sha256':sha,'host_root':str(root),
-  'publication_state':'saved','stage_state_overrides':{'save':'completed'},'state_basis':'fresh committed PostgreSQL row and immutable host-byte verification'}))
+  'publication_state':'saved','stage_state_overrides':{'source':'verified','frames':'completed','save':'completed'},
+  'state_basis':'Fresh source-version/evidence match and committed receipt verification. The saved run read recorded frame data; no new source decode or image read is claimed.'}))
 '''
 
 def publish(root: Path, config: dict, clock) -> dict:

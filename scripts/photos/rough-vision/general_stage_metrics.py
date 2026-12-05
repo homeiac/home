@@ -9,6 +9,8 @@ import time
 # Grafana abbreviates long node titles even when the graph panel has room.
 # Keep the full stage names in saved evidence; use short, readable view labels.
 DISPLAY_TITLES = {
+    'source': 'Verify source match',
+    'frames': 'Read saved frame data',
     'actions': 'MMAction2 actions',
     'context': 'Gather existing context',
     'decision': 'Choose extra detail',
@@ -44,6 +46,10 @@ def collect(selection: dict, store) -> str:
             valid=current==(value['source_sha256'],value['binding_digest'])
             done+=int(valid);withheld+=int(not valid);latest=max(latest,item['published_at'])
             case_id='case-'+str(case);states={s['id']:s['state'] for s in value['stages']};states['save']='completed' if valid else 'source changed'
+            # Correct historical display semantics without rewriting immutable results.
+            # The source fence above runs now; the committed run read its saved input
+            # frame data. Neither status claims a new source decode or image read.
+            states.update(source='verified',frames='completed')
             for index,node in enumerate(selection['nodes']):
                 ident,title=node;rownum=index//2;column=index%2 if rownum%2==0 else 1-index%2
                 state=states[ident] if valid else 'source changed'
