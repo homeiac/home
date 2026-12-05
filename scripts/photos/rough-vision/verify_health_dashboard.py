@@ -15,7 +15,7 @@ def main():
  code='import contextlib,io,json\nout=io.StringIO();ns={}\nwith contextlib.redirect_stdout(out):exec('+repr(reader.READ)+',ns)\nresult=json.loads(out.getvalue());result["dashboard"]=ns["dashboard"];rules=ns["get"]("/api/datasources/proxy/uid/prometheus/api/v1/rules?type=alert");result["rules"]=[r for g in rules["data"]["groups"] for r in g["rules"] if r["name"].startswith("VideoEnrichment")];print(json.dumps(result))'
  cmd=['kubectl','--kubeconfig',str(Path.home()/'kubeconfig'),'-n','monitoring','exec','-i','deployment/kube-prometheus-stack-grafana','-c','grafana-sc-dashboard','--','python','-c',code]
  variables={'profile':args.profile} if args.profile else {}
- ids=list(range(1,9))+([11] if args.expect_mac else [])
+ ids=list(range(1,9))
  run=subprocess.run(cmd,input=json.dumps(['video-enrichment-health',ids,variables,time.time()]),capture_output=True,text=True,timeout=90)
  seal(args.output/'execution.json',encoded({'exit':run.returncode,'stdout':run.stdout,'stderr':run.stderr}))
  if run.returncode:raise RuntimeError('served_health_read_failed')
@@ -23,11 +23,13 @@ def main():
  expected={'VideoEnrichmentNeedsAttention','VideoEnrichmentClaimExpired','VideoEnrichmentNoProgress','VideoEnrichmentMonitoringUnavailable'}
  if {r['name'] for r in result['rules']}!=expected:raise ValueError('health_alert_rules_missing')
  if any(r['health']!='ok' for r in result['rules']):raise ValueError('alert_evaluation_error')
- if args.expect_mac and not any(p['title']=='Videos using Mac pose preparation' and
-      any(t['series'] for t in p['targets']) for p in result['panels']):
+ if args.expect_mac and not any(p['title']=='Worker hosts and contributions' and
+      any(s['metric'].get('physical_host')=='Mac' and s['metric'].get('work')=='Videos using saved Mac poses'
+          and float(s['value'][1])>0 for t in p['targets'] for s in t['series'])
+      for p in result['panels']):
   raise ValueError('mac_contribution_series_missing')
  summary={'observed':time.time(),'version':result['version'],'profile':args.profile,'sha256':pin(args.output/'readback.json'),
-     'panels':[{'title':p['title'],'values':[[s['value'][1] for s in t['series']] for t in p['targets']]} for p in result['panels']],
+     'panels':[{'title':p['title'],'series':[s for t in p['targets'] for s in t['series']]} for p in result['panels']],
      'rules':[{'name':r['name'],'state':r['state'],'health':r['health']} for r in result['rules']],
      'rendered_verified':False,'notification_delivery_tested':False}
  seal(args.output/'summary.json',encoded(summary));print(json.dumps(summary))

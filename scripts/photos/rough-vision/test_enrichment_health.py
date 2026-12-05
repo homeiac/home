@@ -23,11 +23,15 @@ class HealthTests(unittest.TestCase):
 
     def test_queue_panels_are_withheld_when_monitor_stale(self):
         view=dashboard()
-        for panel in [*view['panels'][1:8], view['panels'][-1]]:
+        for panel in view['panels'][1:8]:
             for target in panel['targets']:
                 self.assertIn('time()-120',target['expr'])
                 self.assertIn('time()+5',target['expr'])
                 self.assertIn('health_up',target['expr'])
         self.assertEqual(len({p['id'] for p in view['panels']}),len(view['panels']))
+        hosts = next(p for p in view['panels'] if p['id'] == 8)
+        self.assertEqual(hosts['type'], 'table')
+        self.assertIn('Live task claims', hosts['targets'][0]['expr'])
+        self.assertIn('Videos using saved Mac poses', hosts['targets'][0]['expr'])
 
 if __name__=='__main__':unittest.main()
