@@ -130,7 +130,7 @@ spec:
         runtimeClassName: nvidia
       controllers:
         main:
-          replicas: 0  # Reuse saved evidence; no new ML backfill.
+          replicas: 1  # Native detection for new uploads and retained video frames.
           strategy: Recreate
           containers:
             main:

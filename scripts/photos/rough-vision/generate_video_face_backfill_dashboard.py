@@ -3,6 +3,8 @@ import argparse
 import json
 from pathlib import Path
 
+from urllib.parse import quote
+
 import yaml
 
 UID = 'video-face-backfill'
@@ -21,7 +23,7 @@ def dashboard() -> dict:
     panels = [{'id':1, 'type':'row', 'title':ROW, 'collapsed':False,
                'gridPos':{'x':0,'y':0,'w':24,'h':1}, 'panels':[]}]
     cards = [
-        ('Face backfill ETA','eta_seconds','s','Runnable retained frames divided by the recent verified native completion pace. Held frames are excluded. ETA appears after at least five minutes of observations and five completions.'),
+        ('Face backfill ETA','eta_seconds','s','Runnable retained frames divided by the recent verified native completion pace. Held frames are excluded. ETA appears after at least five minutes of observations and five newly uploaded frames reach verified native completion.'),
         ('Videos in inventory','inventory_videos','short','All registered videos. Videos without retained frames are awaiting upstream input.'),
         ('Videos with retained frames','videos_with_frames','short','Source-current videos eligible for the retained-frame backfill. GPS is independent.'),
         ('Frames verified','completed_frames','short','Source-bound frames with native detection and recognition evidence. Includes reused results and verified zero-face frames.'),
@@ -54,7 +56,11 @@ def dashboard() -> dict:
         'Immich can complete recognition and leave a detected face without a person match. A zero-face frame '
         'requires a native detection completion marker.\n\n'
         '[GPS description backfill](/d/video-gps-face-backfill) · [Video library overview](/d/household-video-daft)'}})
-    return {'uid':UID,'title':'Video face backfill','schemaVersion':39,'refresh':'30s','timezone':'browser',
+    explore = {'datasource':'photo-tempo','queries':[{'refId':'A','queryType':'traceql',
+               'query':'{ resource.service.name = "household-video-face-backfill" }'}],
+               'range':{'from':'now-3h','to':'now'}}
+    return {'uid':UID,'links':[{'title':'Face batch traces','type':'link',
+                                'url':'/explore?left='+quote(json.dumps(explore))}],'title':'Video face backfill','schemaVersion':39,'refresh':'30s','timezone':'browser',
             'tags':['video','face','Daft','backfill'],'time':{'from':'now-3h','to':'now'},'panels':panels}
 
 
