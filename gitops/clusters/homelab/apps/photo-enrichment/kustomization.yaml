@@ -12,6 +12,7 @@ resources:
   - knowledge-index-dashboard.yaml
   - household-video-flow-dashboard.yaml
   - daft-dashboard.yaml
+  - bonsai-luna-review-dashboard.yaml
   - immich-observer.yaml
   - vpa
   - vpa/policies
