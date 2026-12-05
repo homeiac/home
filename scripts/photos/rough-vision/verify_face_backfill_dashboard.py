@@ -43,10 +43,11 @@ def main() -> None:
         raise ValueError('face_eta_top_left_provisioning_required')
     panels = {}
     for panel in overview['panels']:
-        target, = panel['targets']
+        target = panel['targets'][0]
         panels[panel['id']] = {'title':panel['title'],
                                'values':[float(series['value'][1]) for series in target['series']],
-                               'history_points':target.get('points')}
+                               'history_points':target.get('points'),
+                               'bridge_series':sum(len(t['series']) for t in panel['targets'][1:])}
     if any(not panels[panel]['values'] for panel in (3,4,5,6,7,9)) or panels[9]['history_points'] < 2:
         raise ValueError('missing_live_coverage_or_saved_history')
     if args.require_eta and (not panels[2]['values'] or panels[8]['history_points'] < 2):

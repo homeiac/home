@@ -74,6 +74,21 @@ def observe(root: Path, inventory: int) -> list[tuple]:
         lines += [f'video_face_backfill_frames_per_minute{labels} {recent*60/seconds}']
         if remaining > held and recent_new_detections >= 5:
             lines += [f'video_face_backfill_eta_seconds{labels} {(remaining-held)*seconds/recent_new_detections}']
+    backend_counts = {}
+    for asset,sample,observed,evidence,complete in linked:
+        if not complete or sample not in members.get(asset, ()) or observed < started:
+            continue
+        bridge = (evidence.get('native') or {}).get('bridge')
+        if bridge not in ('piglet','still-fawn','pve'):
+            continue
+        counts = backend_counts.setdefault(bridge,[0,0])
+        counts[0] += 1
+        counts[1] += observed >= max(started,now-900)
+    for bridge,(saved,recent_saved) in backend_counts.items():
+        label = '{backend="'+bridge+'"}'
+        lines.append(f'video_face_backfill_saved_by_bridge{label} {saved}')
+        if now-started >= 300:
+            lines.append(f'video_face_backfill_saved_per_minute_by_bridge{label} {recent_saved*60/min(900,now-started)}')
     if not remaining:
         lines += [f'video_face_backfill_eta_seconds{labels} 0']
     temporary = METRICS.with_suffix('.tmp')

@@ -34,32 +34,45 @@ async function call(path,options={}){
  if(!r.ok)throw Error('Immich HTTP '+r.status+' '+(options.method||'GET')+' '+path.split('/').slice(0,2).join('/'));
  return r.status===204?null:r.json();
 }
-const original=await call('/assets/'+encodeURIComponent(packet.asset));
-if(original.ownerId!==packet.owner)throw Error('Source owner mismatch');
-const me=await call('/users/me');
-if(me.id!==packet.owner)throw Error('Upload owner mismatch');
-let id=packet.frame_asset;
-let created=false;
-if(!id){
- const form=new FormData();
- form.set('assetData',new Blob([Buffer.from(packet.image,'base64')],{type:'image/jpeg'}),'cricket-frame-'+packet.key+'.jpg');
- form.set('fileCreatedAt',original.fileCreatedAt);form.set('fileModifiedAt',original.fileCreatedAt);
- // Archived faces cannot seed new person groups in Immich v3.4.2.
- form.set('visibility','timeline');
- const result=await call('/assets',{method:'POST',body:form});id=result.id;created=result.status==='created'||result.duplicate===false;
+const originals=new Map();
+const user=call('/users/me');
+function originalAsset(id){
+ if(!originals.has(id))originals.set(id,call('/assets/'+encodeURIComponent(id)));
+ return originals.get(id);
 }
-const info=await call('/assets/'+encodeURIComponent(id));
-if(packet.ensure_timeline && info.visibility==='archive'){
- if(info.originalFileName!=='cricket-frame-'+packet.key+'.jpg')throw Error('Frame provenance mismatch');
+async function readFrame(packet){
+ const original=await originalAsset(packet.asset);
+ if(original.ownerId!==packet.owner)throw Error('Source owner mismatch');
+ const me=await user;
+ if(me.id!==packet.owner)throw Error('Upload owner mismatch');
+ let id=packet.frame_asset;
+ let created=false;
+ if(!id){
+  const form=new FormData();
+  form.set('assetData',new Blob([Buffer.from(packet.image,'base64')],{type:'image/jpeg'}),'cricket-frame-'+packet.key+'.jpg');
+  form.set('fileCreatedAt',original.fileCreatedAt);form.set('fileModifiedAt',original.fileCreatedAt);
+  // Archived faces cannot seed new person groups in Immich v3.4.2.
+  form.set('visibility','timeline');
+  const result=await call('/assets',{method:'POST',body:form});id=result.id;created=result.status==='created'||result.duplicate===false;
+ }
+ const info=await call('/assets/'+encodeURIComponent(id));
+ if(packet.ensure_timeline && info.visibility==='archive'){
+  if(info.originalFileName!=='cricket-frame-'+packet.key+'.jpg')throw Error('Frame provenance mismatch');
+  if(info.ownerId!==packet.owner)throw Error('Frame owner mismatch');
+  await call('/assets',{method:'PUT',
+   headers:{'Content-Type':'application/json'},body:JSON.stringify({ids:[id],visibility:'timeline'})});
+  info.visibility=(await call('/assets/'+encodeURIComponent(id))).visibility;
+  if(info.visibility!=='timeline')throw Error('Frame visibility readback failed');
+ }
  if(info.ownerId!==packet.owner)throw Error('Frame owner mismatch');
- await call('/assets',{method:'PUT',
-  headers:{'Content-Type':'application/json'},body:JSON.stringify({ids:[id],visibility:'timeline'})});
- info.visibility=(await call('/assets/'+encodeURIComponent(id))).visibility;
- if(info.visibility!=='timeline')throw Error('Frame visibility readback failed');
+ const faces=await call('/faces?id='+encodeURIComponent(id));
+ return {frame_asset:id,visibility:info.visibility,faces,created,node:process.env.FACE_BRIDGE_NODE||null};
 }
-if(info.ownerId!==packet.owner)throw Error('Frame owner mismatch');
-const faces=await call('/faces?id='+encodeURIComponent(id));
-console.log(JSON.stringify({frame_asset:id,visibility:info.visibility,faces,created}));
+const values=[];
+for(let offset=0;offset<packets.length;offset+=4){
+ values.push(...await Promise.all(packets.slice(offset,offset+4).map(readFrame)));
+}
+console.log(JSON.stringify(values));
 """
 
 
@@ -80,9 +93,17 @@ def kubectl(deployment: str) -> list[str]:
 
 def request(packet: dict) -> dict:
     """Upload/read one frame using scoped credentials already mounted inside the pod."""
+    value, = request_batch([packet])
+    return value
+
+
+def request_batch(packets: list[dict], deployment: str = "immich-sync") -> list[dict]:
+    """Use one exec per batch and at most four concurrent requests."""
+    if not 1 <= len(packets) <= 12:
+        raise ValueError("Invalid Immich bridge batch size")
     result = subprocess.run(
-        kubectl("immich-sync") + ["node", "--input-type=module", "-"],
-        input="const packet=" + json.dumps(packet) + ";\n" + BRIDGE,
+        kubectl(deployment) + ["node", "--input-type=module", "-"],
+        input="const packets=" + json.dumps(packets) + ";\n" + BRIDGE,
         text=True,
         capture_output=True,
         check=False,
@@ -94,11 +115,40 @@ def request(packet: dict) -> dict:
             result.stderr,
         )
         raise RuntimeError(match[1] if match else "Immich frame bridge failed")
-    value = json.loads(result.stdout)
-    identifier(value["frame_asset"])
-    if value["visibility"] not in ("archive", "timeline") and not packet.get("original_photo"):
-        raise ValueError("Unexpected analysis frame visibility")
-    return value
+    values = json.loads(result.stdout)
+    for packet, value in zip(packets, values, strict=True):
+        identifier(value["frame_asset"])
+        if packet.get("frame_asset") and packet["frame_asset"] != value["frame_asset"]:
+            raise ValueError("Immich returned a different frame ID")
+        if value["visibility"] not in ("archive", "timeline") and not packet.get("original_photo"):
+            raise ValueError("Unexpected analysis frame visibility")
+    return values
+
+
+def distribute_requests(packets: list[dict], bridges: tuple[str, ...]) -> list[dict]:
+    """Route a Daft batch across verified clients, keeping the frame order."""
+    hosts = {"still-fawn":"k3s-vm-still-fawn", "pve":"k3s-vm-pve", "piglet":None}
+    if not bridges or len(set(bridges)) != len(bridges) or set(bridges) - hosts.keys():
+        raise ValueError("Invalid face bridge selection")
+    if not packets:
+        return []
+    # Small batches retain remote participation by starting at a stable shard.
+    start = int(hashlib.sha256(packets[0]["asset"].encode()).hexdigest()[:8],16) % len(bridges)
+    groups = {bridge:[] for bridge in bridges}
+    for index, packet in enumerate(packets):
+        groups[bridges[(index+start) % len(bridges)]].append((index,packet))
+
+    def call(bridge: str, group: list[tuple[int,dict]]) -> list[tuple[int,dict]]:
+        deployment = "immich-sync" if bridge == "piglet" else "immich-face-bridge-"+bridge
+        values = request_batch([packet for _,packet in group],deployment)
+        if hosts[bridge] and any(value.get("node") != hosts[bridge] for value in values):
+            raise ValueError("Unexpected face bridge node")
+        return [(index,{**value,"bridge":bridge}) for (index,_),value in zip(group,values,strict=True)]
+
+    with ThreadPoolExecutor(max_workers=len(bridges)) as pool:
+        futures = [pool.submit(call,bridge,group) for bridge,group in groups.items() if group]
+        ordered = [value for future in futures for value in future.result()]
+    return [value for _,value in sorted(ordered)]
 
 
 def completed(asset_ids: list[str], owner: str) -> set[str]:
@@ -157,7 +207,7 @@ def frame_key(asset: dict, stamp: float | None, image: str) -> str:
 
 
 def synchronize(
-    asset: dict, prepared: dict, folder: Path, *, max_frames: int = 0, reuse_detection: bool = False, phase=nullcontext
+    asset: dict, prepared: dict, folder: Path, *, max_frames: int = 0, reuse_detection: bool = False, phase=nullcontext, bridge=None
 ) -> dict:
     """Checkpoint each frame independently; never assign unnamed detections to Adil."""
     path = folder / "faces" / (asset["id"] + ".json")
@@ -180,6 +230,7 @@ def synchronize(
         for w in prepared["windows"]
         for stamp, image in zip(w["positions"], w["frames"], strict=True)
     }
+    registrations = []
     for index, (stamp, image) in enumerate(sorted(frames.items())):
         if max_frames and index >= max_frames:
             break
@@ -200,8 +251,18 @@ def synchronize(
         }
         if not packet["frame_asset"]:
             packet["image"] = frame_bytes(image, key)
-        with phase("immich.upload_or_lookup_frame" if "image" in packet else "immich.lookup_frame"):
-            response = request(packet)
+        registrations.append((stamp, image, key, old, packet))
+    if bridge and registrations:
+        with phase("immich.batch_upload_or_lookup"):
+            replies = iter(bridge([entry[-1] for entry in registrations]))
+    else:
+        replies = None
+    for stamp, image, key, old, packet in registrations:
+        if replies is None:
+            with phase("immich.upload_or_lookup_frame" if "image" in packet else "immich.lookup_frame"):
+                response = request(packet)
+        else:
+            response = next(replies)
         with Image.open(io.BytesIO(base64.b64decode(image, validate=True))) as source:
             width, height = source.size
         prior[stamp] = {
@@ -220,19 +281,24 @@ def synchronize(
     with phase("immich.read_detection_markers"):
         done = completed([r["frame_asset"] for r in value["frames"]], asset["owner"])
     # Re-read after the completion marker: the initial read may have raced detection.
-    for frame in value["frames"]:
-        if frame["frame_asset"] in done:
+    detected = [frame for frame in value["frames"] if frame["frame_asset"] in done]
+    packets = [{"asset":asset["id"], "owner":asset["owner"], "frame_asset":frame["frame_asset"],
+                "original_photo":asset["kind"] == "photo"} for frame in detected]
+    if bridge and packets:
+        with phase("immich.batch_read_face_results"):
+            replies = iter(bridge(packets))
+    else:
+        replies = None
+    for frame, packet in zip(detected, packets, strict=True):
+        if replies is None:
             with phase("immich.read_face_result"):
-                response = request(
-                    {
-                        "asset": asset["id"],
-                        "owner": asset["owner"],
-                        "frame_asset": frame["frame_asset"],
-                        "original_photo": asset["kind"] == "photo",
-                    }
-                )
-            frame["faces"] = normalize(response["faces"])
-            frame["state"] = "detected"
+                response = request(packet)
+        else:
+            response = next(replies)
+        frame["faces"] = normalize(response["faces"])
+        if response.get("bridge"):
+            frame["bridge"] = response["bridge"]
+        frame["state"] = "detected"
     value["expected_frames"] = len(frames)
     value["detection_complete"] = len(prior) == len(frames) and all(
         f["state"] == "detected" for f in value["frames"]

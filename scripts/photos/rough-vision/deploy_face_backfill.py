@@ -45,6 +45,7 @@ Restart=on-failure
 RestartSec=30
 Nice=10
 Environment=OMP_NUM_THREADS=1
+Environment=FACE_BRIDGES={p["bridges"]}
 [Install]
 WantedBy=multi-user.target
 """
@@ -74,6 +75,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--start', action='store_true')
     parser.add_argument('--replace', action='store_true', help='Stop an existing backfill revision before replacing it')
+    parser.add_argument('--bridges', default='piglet', choices=['piglet','piglet,still-fawn','piglet,still-fawn,pve'])
     args = parser.parse_args()
     photos = Path(__file__).resolve().parents[1]
     library = photos/'mmaction2-library'
@@ -82,7 +84,7 @@ def main() -> None:
     files['rollout_telemetry.py'] = Path(__file__).with_name('rollout_telemetry.py').read_text()
     files['cricket/immich_frames.py'] = (photos.parent/'knowledge-index/cricket/immich_frames.py').read_text()
     try:
-        result = remote('pumped-piglet', DEPLOY, {'files':files,'start':args.start,'replace':args.replace})
+        result = remote('pumped-piglet', DEPLOY, {'files':files,'start':args.start,'replace':args.replace,'bridges':args.bridges})
     except subprocess.CalledProcessError as error:
         raise SystemExit((error.stderr or 'face deployment failed')[-1000:]) from None
     print(json.dumps(result))

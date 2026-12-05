@@ -3,6 +3,7 @@ import base64
 from contextlib import nullcontext
 import hashlib
 import json
+import os
 from pathlib import Path
 import socket
 import sys
@@ -72,7 +73,12 @@ def perform_native_face_pass(packet: dict, phase) -> str:
     try:
         asset, prepared, folder = packet['asset'], packet['prepared'], Path(packet['folder'])
         backfill = packet.get('recognition', False)
-        result = immich_frames.synchronize(asset, prepared, folder, reuse_detection=backfill, phase=phase)
+        nodes = tuple(os.environ.get('FACE_BRIDGES','piglet').split(','))
+        def distributed_bridge(packets: list[dict]) -> list[dict]:
+            with phase('daft.dispatch_immich_client_batch'):
+                return immich_frames.distribute_requests(packets,nodes)
+        bridge = distributed_bridge if backfill else None
+        result = immich_frames.synchronize(asset, prepared, folder, reuse_detection=backfill, phase=phase, bridge=bridge)
         if backfill:
             from face_recognition_jobs import run_jobs
             path = folder/'faces'/(asset['id']+'.json')
@@ -88,7 +94,7 @@ def perform_native_face_pass(packet: dict, phase) -> str:
             result['recognition'] = recognition
             result['complete'] = recognition['complete']
             if recognition['complete'] and ids:
-                immich_frames.synchronize(asset, prepared, folder, reuse_detection=True, phase=phase)
+                immich_frames.synchronize(asset, prepared, folder, reuse_detection=True, phase=phase, bridge=bridge)
 
     finally:
         immich_frames.request = original_request
