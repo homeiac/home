@@ -15,6 +15,8 @@ CHARTS = (r"Results saved per minute by backend.*", r"Results saved by backend")
 BACKFILL_CARDS = (CARDS[0], r"Videos in scope", r"Whole videos refreshed",
                   r"Skipped · no location", r"Videos remaining", r"Needs review")
 
+FACE_BACKFILL_CARDS = (CARDS[0], r"Videos in inventory", r"Videos with retained frames",
+                       r"Frames verified", r"Frames remaining", r"Frames held")
 
 def check_layout(document: dict, row_title: str) -> dict:
     """Require a named workload's full layout, allowing expanded or nested rows.
@@ -45,7 +47,7 @@ def check_layout(document: dict, row_title: str) -> dict:
     if len(ids) != len(set(ids)):
         raise ValueError("layout: duplicate panel IDs")
     checked = []
-    cards = next((patterns for patterns in (CARDS, BACKFILL_CARDS)
+    cards = next((patterns for patterns in (CARDS, BACKFILL_CARDS, FACE_BACKFILL_CARDS)
                   if all(re.fullmatch(pattern, panel.get('title',''))
                          for panel, pattern in zip(section[:6], patterns))), CARDS)
     for group, patterns, kind, width in (
