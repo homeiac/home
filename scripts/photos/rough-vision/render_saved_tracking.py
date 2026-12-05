@@ -1,0 +1,227 @@
+"""Render whole-video and chunk GIFs from saved evidence, without model calls.
+
+Usage: python3 scripts/photos/rough-vision/render_saved_tracking.py --asset UUID --output /private/tmp/video-review
+Requires Pillow locally and the repository's existing Piglet SSH access. Output
+contains private media; keep it outside Git. Use --offline to rerender a saved
+export without server access. No database writes, decoding, detection, tracking,
+interpolation, or new face identity association is performed.
+"""
+import argparse
+import base64
+import hashlib
+import html
+import json
+import math
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+from uuid import UUID
+
+from PIL import Image, ImageDraw, ImageFont
+from query_video_example import BOOT, query, remote
+
+EXPORT = BOOT + r'''
+import hashlib,pathlib
+from source_inputs import native_snapshot
+from contracts import digest,validate_samples
+jobs,stages=native_snapshot()
+job=next(j for j in jobs if j['asset']==p['asset'])
+path=pathlib.Path(job['evidence_manifest'])
+raw=path.read_bytes();sha=hashlib.sha256(raw).hexdigest()
+if len([s for s in stages[(job['asset'],job['source_version'])] if s['reference']==str(path) and s['digest']==sha])!=1:
+ raise ValueError('native_stage_binding')
+env=json.loads(raw);payload=env['payload']
+if digest(payload)!=env['sha256']:raise ValueError('native_payload_digest')
+validate_samples(payload['samples'],payload['source_sha256'])
+with database() as db:
+ db.execute('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY')
+ binding=db.execute('SELECT n.source_version,n.payload_digest,b.binding_digest FROM household_video_index.partition_data n JOIN household_video_index.provenance_data b USING(asset) WHERE n.asset=%s',(p['asset'],)).fetchone()
+ if binding!=(payload['source_sha256'],env['sha256'],p['binding_digest']) or binding[0]!=p['source_sha256']:
+  raise ValueError('source_changed')
+ actions=[r[0] for r in db.execute('SELECT to_jsonb(r) FROM household_video_current_actions r WHERE asset=%s',(p['asset'],)).fetchall()]
+ actions=[a for a in actions if a['source_sha256']==binding[0] and a['binding_digest']==binding[2] and a['source_version']==job['source_version']]
+ if len(actions)!=1:raise ValueError('unique_saved_tracking_required')
+ faces=db.execute('SELECT evidence FROM household_video_native_faces WHERE asset=%s AND source_version=%s ORDER BY face_id',(p['asset'],job['source_version'])).fetchall()
+ result={'asset':p['asset'],'source_sha256':binding[0],'binding_digest':binding[2],
+  'manifest_sha256':sha,'duration_ms':job.get('duration_ms'),
+  'samples':[{**s,'retained_path':str((path.parent/s['file']).resolve())} for s in payload['samples']],
+  'observations':actions[0]['evidence']['observations'],'faces':[f[0] for f in faces],
+  'action_digest':actions[0]['digest']}
+ print(json.dumps(result))
+'''
+
+FRAMES = r'''
+import base64,hashlib,json,pathlib,sys
+p=json.load(sys.stdin);out=[]
+for s in p['samples']:
+ raw=pathlib.Path(s['retained_path']).read_bytes()
+ if hashlib.sha256(raw).hexdigest()!=s['sha256']:raise ValueError('retained_frame_changed')
+ out.append({'id':s['id'],'bytes':base64.b64encode(raw).decode()})
+print(json.dumps(out))
+'''
+
+EDGES=((0,1),(0,2),(1,3),(2,4),(5,6),(5,7),(7,9),(6,8),(8,10),(5,11),(6,12),(11,12),(11,13),(13,15),(12,14),(14,16))
+COLORS=('#ffcd55','#ff779a','#a8ef70','#bc9cff','#ff9c60')
+
+def save_json(path: Path, value: dict) -> None:
+    """Keep private exports local and readable only by the owner."""
+    path.write_text(json.dumps(value,indent=2))
+    path.chmod(0o600)
+
+def scopes(value: dict) -> list[dict]:
+    """Choose newest committed result per exact saved scope; preserve reviews."""
+    selected={}
+    for row in value['results']:
+        scope=row['result']['scope']
+        selected.setdefault(scope['id'],row)
+    return sorted(selected.values(),key=lambda r:(r['kind']!='video',r['result']['scope']['start']))
+
+def validate(data: dict) -> None:
+    """Refuse mismatched source, pixel coordinates, clocks, or frame hashes."""
+    sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'mmaction2-library'))
+    from contracts import validate_samples
+    validate_samples(data['samples'],data['source_sha256'])
+    samples={s['id']:s for s in data['samples']}
+    for row in data['observations']+data['faces']:
+        sample=samples[row['sample_id']]
+        for key in ('source_sha256','geometry','pts','time_base','origin_pts'):
+            if row[key]!=sample[key]:raise ValueError('overlay_binding:'+key)
+        if row['frame_sha256']!=sample['sha256']:raise ValueError('overlay_frame_hash')
+        if not math.isclose(row['time'],sample['time'],abs_tol=1e-6):raise ValueError('overlay_time')
+
+def render_frame(sample: dict, observations: list, faces: list, path: Path,
+                 labels: dict, width: int = 432) -> Image.Image:
+    """Draw only saved boxes and joints in the retained frame's pixel space."""
+    raw=path.read_bytes()
+    if hashlib.sha256(raw).hexdigest()!=sample['sha256']:raise ValueError('local_frame_hash')
+    with Image.open(path) as source:
+        if list(source.size)!=sample['geometry']['output']:raise ValueError('frame_extent')
+        frame=source.convert('RGB')
+    draw=ImageDraw.Draw(frame)
+    font=ImageFont.load_default(size=16)
+    for row in observations:
+        label,color=labels[row['track']]
+        draw.rectangle(row['box'],outline=color,width=3)
+        x,y=row['box'][:2]
+        draw.text((max(0,x),max(0,y-22)),label,fill=color,font=font,stroke_width=2,stroke_fill='black')
+        xy,scores=row.get('xy'),row.get('scores')
+        if xy is None or scores is None:continue
+        if len(xy)!=17 or len(scores)!=17:raise ValueError('pose_shape')
+        w,h=frame.size
+        valid={i for i,(point,score) in enumerate(zip(xy,scores))
+               if len(point)==2 and all(math.isfinite(v) for v in point)
+               and 0<=point[0]<w and 0<=point[1]<h and score>=.5}
+        for a,b in EDGES:
+            if a in valid and b in valid:draw.line((*xy[a],*xy[b]),fill=color,width=4)
+        for i in valid:
+            x,y=xy[i];draw.ellipse((x-4,y-4,x+4,y+4),fill=color,outline='black')
+    for row in faces:
+        l,t,r,b=row['box'];w,h=frame.size
+        if not 0<=l<r<=w or not 0<=t<b<=h:continue
+        draw.rectangle((l,t,r,b),outline='#42eaff',width=4)
+        draw.text((l,max(0,t-20)),'face',fill='#42eaff',font=font,stroke_width=2,stroke_fill='black')
+    height=round(frame.height*width/frame.width)
+    frame=frame.resize((width,height),Image.Resampling.LANCZOS)
+    output=Image.new('RGB',(width,height+72),'#101827');output.paste(frame,(0,72))
+    draw=ImageDraw.Draw(output);font=ImageFont.load_default(size=14)
+    draw.text((10,7),f"{sample['time']:.3f}s | saved sample",fill='white',font=font)
+    draw.text((10,29),'Color: body track + pose | Cyan: saved face',fill='#cbd5e1',font=font)
+    draw.text((10,50),'Sampled evidence; no interpolated motion',fill='#cbd5e1',font=font)
+    return output
+
+def write_gif(path: Path, images: list, times: list) -> None:
+    """Hold samples for their source-time interval, with no invented motion."""
+    durations=[max(20,round((b-a)*1000/10)*10) for a,b in zip(times,times[1:])]+[300]
+    images[0].save(path,save_all=True,append_images=images[1:],duration=durations,loop=0,disposal=2,optimize=False)
+    with Image.open(path) as saved:
+        if saved.n_frames!=len(images):raise ValueError('animation_frame_count')
+        for index,expected in enumerate(durations):
+            saved.seek(index)
+            if saved.info.get('duration')!=expected:raise ValueError('animation_duration')
+
+def encode_video(path: Path) -> Path | None:
+    """Optionally package the rendered animation as a compact browser video."""
+    ffmpeg=shutil.which('ffmpeg')
+    if not ffmpeg:return None
+    output=path.with_suffix('.mp4')
+    subprocess.run([ffmpeg,'-hide_banner','-loglevel','error','-y','-i',str(path),
+        '-an','-c:v','libx264','-pix_fmt','yuv420p','-crf','23','-movflags','+faststart',str(output)],
+        check=True,capture_output=True,text=True)
+    subprocess.run([ffmpeg,'-hide_banner','-loglevel','error','-i',str(output),'-f','null','-'],
+        check=True,capture_output=True,text=True)
+    return output
+
+def main() -> None:
+    """Export existing evidence, validate it, and render video plus every chunk."""
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--asset',required=True,type=lambda s:str(UUID(s)))
+    parser.add_argument('--output',required=True,type=Path)
+    parser.add_argument('--offline',action='store_true')
+    args=parser.parse_args();os.umask(0o077)
+    root=args.output.resolve();root.mkdir(parents=True,exist_ok=True,mode=0o700)
+    frames=root/'frames';frames.mkdir(exist_ok=True,mode=0o700)
+    if args.offline:
+        descriptions=json.loads((root/'query.json').read_bytes())
+        data=json.loads((root/'evidence.json').read_bytes())
+    else:
+        descriptions=query(args.asset)
+        selected=scopes(descriptions)
+        if not selected or selected[0]['kind']!='video':raise ValueError('saved_video_description_required')
+        shared=selected[0]['result']['shared']
+        data=remote('pumped-piglet',EXPORT,{'asset':args.asset,**{k:shared[k] for k in ('source_sha256','binding_digest')}})
+        save_json(root/'query.json',descriptions);save_json(root/'evidence.json',data)
+        for start in range(0,len(data['samples']),8):
+            batch=data['samples'][start:start+8]
+            for sample,value in zip(batch,remote('pumped-piglet',FRAMES,{'samples':batch})):
+                if sample['id']!=value['id']:raise ValueError('frame_order')
+                (frames/(sample['sha256']+'.jpg')).write_bytes(base64.b64decode(value['bytes']))
+    if data['asset']!=args.asset or descriptions['asset']!=args.asset:raise ValueError('asset_mismatch')
+    validate(data)
+    selected=scopes(descriptions)
+    for row in selected:
+        shared=row['result']['shared']
+        if any(shared[k]!=data[k] for k in ('asset','source_sha256','binding_digest')):raise ValueError('description_binding')
+    labels={t:(f'T{i+1}',COLORS[i%len(COLORS)]) for i,t in enumerate(sorted({r['track'] for r in data['observations']}))}
+    rendered=[]
+    for sample in data['samples']:
+        rendered.append(render_frame(sample,[r for r in data['observations'] if r['sample_id']==sample['id']],
+            [r for r in data['faces'] if r['sample_id']==sample['id']],frames/(sample['sha256']+'.jpg'),labels))
+    rendered[0].save(root/'first-frame.png');rendered[len(rendered)//2].save(root/'middle-frame.png')
+    # Quantize each saved sample once, then reuse it across overlapping chunks.
+    rendered=[frame.quantize(colors=256) for frame in rendered]
+    entries=[]
+    for index,row in enumerate(selected):
+        scope=row['result']['scope'];indices=[i for i,s in enumerate(data['samples']) if scope['start']-1e-6<=s['time']<=scope['end']+1e-6]
+        if not indices:raise ValueError('empty_scope')
+        name='whole-video.gif' if row['kind']=='video' else f'chunk-{index:02d}.gif'
+        write_gif(root/name,[rendered[i] for i in indices],[data['samples'][i]['time'] for i in indices])
+        video=encode_video(root/name)
+        entries.append({'id':scope['id'],'start':scope['start'],'end':scope['end'],
+            'description':scope['description']['value'],'coverage_caveat':scope['coverage_caveat'],
+            'samples':len(indices),'animation':name,'video':video.name if video else None,'run':row['run']})
+    reviews=[a for row in descriptions['results'] for a in row['result'].get('review_annotations',[])]
+    report={'asset':args.asset,'immich_url':'https://immich.app.home.panderosystems.com/photos/'+args.asset,
+        'search_coverage_videos':descriptions['coverage_videos'],'frames':len(rendered),'faces':len(data['faces']),
+        'observations':len(data['observations']),'anonymous_tracks':len(labels),
+        'track_labels':labels,'scopes':entries,'saved_review_notes':sorted({a['reason'] for a in reviews}),
+        'new_model_calls':0,'policy':'Saved samples at source-time intervals; no interpolation. Joints shown only with saved score >= 0.5. Face boxes are frame-local; track IDs do not establish identity.'}
+    save_json(root/'report.json',report)
+    esc=html.escape
+    cards=[]
+    for entry in entries:
+        title='Whole video' if entry['id']=='video' else entry['id']
+        media=f'<video controls loop playsinline preload="metadata" src="{entry["video"]}"></video>' if entry['video'] else f'<img loading="lazy" src="{entry["animation"]}" alt="Saved tracking animation">'
+        cards.append(f'<section><h2>{esc(title)} · {entry["start"]:.2f}–{entry["end"]:.2f}s</h2><p>{esc(entry["description"])}</p>{media}<p>{entry["samples"]} saved samples. {esc(entry["coverage_caveat"])}</p></section>')
+    note=' '.join(report['saved_review_notes'])
+    page='<!doctype html><meta charset="utf-8"><title>Saved video tracking review</title><style>body{background:#101827;color:#e5e7eb;font:17px system-ui;max-width:1100px;margin:40px auto;padding:20px}a{color:#67e8f9}main{display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:24px}section{background:#1e293b;border-radius:16px;padding:20px}img,video{width:100%;max-width:432px}h2{font-size:20px}p{line-height:1.6}</style>'
+    page+=f'<h1>Saved video + chunk tracking</h1><p><a href="{report["immich_url"]}">Open original video in Immich</a></p><p>{esc(report["policy"])}</p><p>Descriptions below are saved model suggestions, not confirmed facts. Review note: {esc(note)}</p><p>{len(rendered)} retained frames; {len(entries)-1} overlapping chunks. Query coverage: {report["search_coverage_videos"]} videos with current whole-video descriptions.</p><main>'+''.join(cards)+'</main>'
+    (root/'index.html').write_text(page)
+    print(json.dumps({'report':str(root/'index.html'),'animation':str(root/'whole-video.gif'),'chunks':len(entries)-1,'frames':len(rendered),'new_model_calls':0},indent=2))
+
+if __name__=='__main__':
+    try:
+        main()
+    except subprocess.CalledProcessError as exc:
+        raise SystemExit((exc.stderr or 'Remote read failed').strip()) from None
