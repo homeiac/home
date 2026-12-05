@@ -10,7 +10,7 @@ metadata:
 data:
   household-video-daft.json: "{\n  \"uid\": \"household-video-daft\",\n  \"title\"\
     : \"Video processing \\u00b7 progress\",\n  \"schemaVersion\": 39,\n  \"version\"\
-    : 17,\n  \"timezone\": \"America/Los_Angeles\",\n  \"refresh\": \"30s\",\n  \"\
+    : 18,\n  \"timezone\": \"America/Los_Angeles\",\n  \"refresh\": \"30s\",\n  \"\
     tags\": [\n    \"daft\",\n    \"video\",\n    \"rough-indexing\"\n  ],\n  \"time\"\
     : {\n    \"from\": \"now-24h\",\n    \"to\": \"now\"\n  },\n  \"panels\": [\n\
     \    {\n      \"id\": 24200,\n      \"type\": \"row\",\n      \"title\": \"Executive\
@@ -29,43 +29,59 @@ data:
     \",instance=\\\"pumped-piglet\\\",profile=\\\"general-daft-library-v1\\\",state=~\\\
     \"pending|running\\\"}) or (0 * sum(video_enrichment_health_videos{job=\\\"proxmox-node-exporter\\\
     \",instance=\\\"pumped-piglet\\\",profile=\\\"general-daft-library-v1\\\"})))\
-    \ and on() ((max(video_enrichment_health_observed_timestamp_seconds{job=\\\"proxmox-node-exporter\\\
-    \",instance=\\\"pumped-piglet\\\"})) > time()-120 and (max(video_enrichment_health_observed_timestamp_seconds{job=\\\
+    \ and on() ((max(video_enrichment_health_queue_observed_timestamp_seconds{job=\\\
+    \"proxmox-node-exporter\\\",instance=\\\"pumped-piglet\\\"}) or max(video_enrichment_health_observed_timestamp_seconds{job=\\\
+    \"proxmox-node-exporter\\\",instance=\\\"pumped-piglet\\\"})) > time()-120 and\
+    \ (max(video_enrichment_health_queue_observed_timestamp_seconds{job=\\\"proxmox-node-exporter\\\
+    \",instance=\\\"pumped-piglet\\\"}) or max(video_enrichment_health_observed_timestamp_seconds{job=\\\
     \"proxmox-node-exporter\\\",instance=\\\"pumped-piglet\\\"})) <= time()+5 and\
-    \ max(video_enrichment_health_up{job=\\\"proxmox-node-exporter\\\",instance=\\\
-    \"pumped-piglet\\\"}) == 1))) / ((((sum(video_enrichment_health_videos{job=\\\"\
-    proxmox-node-exporter\\\",instance=\\\"pumped-piglet\\\",profile=\\\"general-daft-library-v1\\\
+    \ (max(video_enrichment_health_queue_up{job=\\\"proxmox-node-exporter\\\",instance=\\\
+    \"pumped-piglet\\\"}) or max(video_enrichment_health_up{job=\\\"proxmox-node-exporter\\\
+    \",instance=\\\"pumped-piglet\\\"})) == 1))) / ((((sum(video_enrichment_health_videos{job=\\\
+    \"proxmox-node-exporter\\\",instance=\\\"pumped-piglet\\\",profile=\\\"general-daft-library-v1\\\
     \",state=\\\"complete\\\"}) or (0 * sum(video_enrichment_health_videos{job=\\\"\
     proxmox-node-exporter\\\",instance=\\\"pumped-piglet\\\",profile=\\\"general-daft-library-v1\\\
-    \"}))) and on() ((max(video_enrichment_health_observed_timestamp_seconds{job=\\\
+    \"}))) and on() ((max(video_enrichment_health_queue_observed_timestamp_seconds{job=\\\
+    \"proxmox-node-exporter\\\",instance=\\\"pumped-piglet\\\"}) or max(video_enrichment_health_observed_timestamp_seconds{job=\\\
     \"proxmox-node-exporter\\\",instance=\\\"pumped-piglet\\\"})) > time()-120 and\
-    \ (max(video_enrichment_health_observed_timestamp_seconds{job=\\\"proxmox-node-exporter\\\
-    \",instance=\\\"pumped-piglet\\\"})) <= time()+5 and max(video_enrichment_health_up{job=\\\
-    \"proxmox-node-exporter\\\",instance=\\\"pumped-piglet\\\"}) == 1)) - ((sum(video_enrichment_health_videos{job=\\\
+    \ (max(video_enrichment_health_queue_observed_timestamp_seconds{job=\\\"proxmox-node-exporter\\\
+    \",instance=\\\"pumped-piglet\\\"}) or max(video_enrichment_health_observed_timestamp_seconds{job=\\\
+    \"proxmox-node-exporter\\\",instance=\\\"pumped-piglet\\\"})) <= time()+5 and\
+    \ (max(video_enrichment_health_queue_up{job=\\\"proxmox-node-exporter\\\",instance=\\\
+    \"pumped-piglet\\\"}) or max(video_enrichment_health_up{job=\\\"proxmox-node-exporter\\\
+    \",instance=\\\"pumped-piglet\\\"})) == 1)) - ((sum(video_enrichment_health_videos{job=\\\
     \"proxmox-node-exporter\\\",instance=\\\"pumped-piglet\\\",profile=\\\"general-daft-library-v1\\\
     \",state=\\\"complete\\\"} offset 15m) or (0 * sum(video_enrichment_health_videos{job=\\\
     \"proxmox-node-exporter\\\",instance=\\\"pumped-piglet\\\",profile=\\\"general-daft-library-v1\\\
-    \"} offset 15m))) and on() ((max(video_enrichment_health_observed_timestamp_seconds{job=\\\
+    \"} offset 15m))) and on() ((max(video_enrichment_health_queue_observed_timestamp_seconds{job=\\\
+    \"proxmox-node-exporter\\\",instance=\\\"pumped-piglet\\\"} offset 15m) or max(video_enrichment_health_observed_timestamp_seconds{job=\\\
     \"proxmox-node-exporter\\\",instance=\\\"pumped-piglet\\\"} offset 15m)) > time()-900-120\
-    \ and (max(video_enrichment_health_observed_timestamp_seconds{job=\\\"proxmox-node-exporter\\\
-    \",instance=\\\"pumped-piglet\\\"} offset 15m)) <= time()-900+5 and (max(video_enrichment_health_up{job=\\\
+    \ and (max(video_enrichment_health_queue_observed_timestamp_seconds{job=\\\"proxmox-node-exporter\\\
+    \",instance=\\\"pumped-piglet\\\"} offset 15m) or max(video_enrichment_health_observed_timestamp_seconds{job=\\\
+    \"proxmox-node-exporter\\\",instance=\\\"pumped-piglet\\\"} offset 15m)) <= time()-900+5\
+    \ and (max(video_enrichment_health_queue_up{job=\\\"proxmox-node-exporter\\\"\
+    ,instance=\\\"pumped-piglet\\\"} offset 15m) or max(video_enrichment_health_up{job=\\\
     \"proxmox-node-exporter\\\",instance=\\\"pumped-piglet\\\"} offset 15m)) == 1)))\
     \ > 0)) or (((sum(video_enrichment_health_videos{job=\\\"proxmox-node-exporter\\\
     \",instance=\\\"pumped-piglet\\\",profile=\\\"general-daft-library-v1\\\",state=~\\\
     \"pending|running\\\"}) or (0 * sum(video_enrichment_health_videos{job=\\\"proxmox-node-exporter\\\
     \",instance=\\\"pumped-piglet\\\",profile=\\\"general-daft-library-v1\\\"})))\
-    \ and on() ((max(video_enrichment_health_observed_timestamp_seconds{job=\\\"proxmox-node-exporter\\\
-    \",instance=\\\"pumped-piglet\\\"})) > time()-120 and (max(video_enrichment_health_observed_timestamp_seconds{job=\\\
+    \ and on() ((max(video_enrichment_health_queue_observed_timestamp_seconds{job=\\\
+    \"proxmox-node-exporter\\\",instance=\\\"pumped-piglet\\\"}) or max(video_enrichment_health_observed_timestamp_seconds{job=\\\
+    \"proxmox-node-exporter\\\",instance=\\\"pumped-piglet\\\"})) > time()-120 and\
+    \ (max(video_enrichment_health_queue_observed_timestamp_seconds{job=\\\"proxmox-node-exporter\\\
+    \",instance=\\\"pumped-piglet\\\"}) or max(video_enrichment_health_observed_timestamp_seconds{job=\\\
     \"proxmox-node-exporter\\\",instance=\\\"pumped-piglet\\\"})) <= time()+5 and\
-    \ max(video_enrichment_health_up{job=\\\"proxmox-node-exporter\\\",instance=\\\
-    \"pumped-piglet\\\"}) == 1)) == 0)\",\n          \"legendFormat\": \"\",\n   \
-    \       \"instant\": true,\n          \"range\": false\n        }\n      ],\n\
-    \      \"fieldConfig\": {\n        \"defaults\": {\n          \"unit\": \"s\"\
-    ,\n          \"decimals\": 0,\n          \"noValue\": \"Unavailable\",\n     \
-    \     \"custom\": {\n            \"drawStyle\": \"line\",\n            \"lineWidth\"\
-    : 2,\n            \"fillOpacity\": 5,\n            \"spanNulls\": false\n    \
-    \      },\n          \"color\": {\n            \"mode\": \"fixed\",\n        \
-    \    \"fixedColor\": \"blue\"\n          }\n        },\n        \"overrides\"\
+    \ (max(video_enrichment_health_queue_up{job=\\\"proxmox-node-exporter\\\",instance=\\\
+    \"pumped-piglet\\\"}) or max(video_enrichment_health_up{job=\\\"proxmox-node-exporter\\\
+    \",instance=\\\"pumped-piglet\\\"})) == 1)) == 0)\",\n          \"legendFormat\"\
+    : \"\",\n          \"instant\": true,\n          \"range\": false\n        }\n\
+    \      ],\n      \"fieldConfig\": {\n        \"defaults\": {\n          \"unit\"\
+    : \"s\",\n          \"decimals\": 0,\n          \"noValue\": \"Unavailable\",\n\
+    \          \"custom\": {\n            \"drawStyle\": \"line\",\n            \"\
+    lineWidth\": 2,\n            \"fillOpacity\": 5,\n            \"spanNulls\": false\n\
+    \          },\n          \"color\": {\n            \"mode\": \"fixed\",\n    \
+    \        \"fixedColor\": \"blue\"\n          }\n        },\n        \"overrides\"\
     : []\n      },\n      \"options\": {\n        \"reduceOptions\": {\n         \
     \ \"calcs\": [\n            \"lastNotNull\"\n          ],\n          \"values\"\
     : false\n        },\n        \"orientation\": \"horizontal\",\n        \"displayMode\"\
@@ -80,105 +96,123 @@ data:
     \ includes videos that need source prep.\",\n      \"targets\": [\n        {\n\
     \          \"refId\": \"A\",\n          \"expr\": \"sum(video_enrichment_health_videos{job=\\\
     \"proxmox-node-exporter\\\",instance=\\\"pumped-piglet\\\",profile=\\\"general-daft-library-v1\\\
-    \"}) and on() ((max(video_enrichment_health_observed_timestamp_seconds{job=\\\"\
-    proxmox-node-exporter\\\",instance=\\\"pumped-piglet\\\"})) > time()-120 and (max(video_enrichment_health_observed_timestamp_seconds{job=\\\
-    \"proxmox-node-exporter\\\",instance=\\\"pumped-piglet\\\"})) <= time()+5 and\
-    \ max(video_enrichment_health_up{job=\\\"proxmox-node-exporter\\\",instance=\\\
-    \"pumped-piglet\\\"}) == 1)\",\n          \"legendFormat\": \"Videos registered\"\
-    ,\n          \"instant\": true,\n          \"range\": false\n        }\n     \
-    \ ],\n      \"fieldConfig\": {\n        \"defaults\": {\n          \"unit\": \"\
-    locale\",\n          \"decimals\": 0,\n          \"noValue\": \"Unavailable\"\
-    ,\n          \"custom\": {\n            \"drawStyle\": \"line\",\n           \
-    \ \"lineWidth\": 2,\n            \"fillOpacity\": 5,\n            \"spanNulls\"\
-    : false\n          },\n          \"color\": {\n            \"mode\": \"fixed\"\
-    ,\n            \"fixedColor\": \"blue\"\n          }\n        },\n        \"overrides\"\
-    : []\n      },\n      \"options\": {\n        \"reduceOptions\": {\n         \
-    \ \"calcs\": [\n            \"lastNotNull\"\n          ],\n          \"values\"\
-    : false\n        },\n        \"orientation\": \"horizontal\",\n        \"displayMode\"\
-    : \"basic\",\n        \"legend\": {\n          \"displayMode\": \"table\",\n \
-    \         \"placement\": \"bottom\",\n          \"calcs\": [\n            \"lastNotNull\"\
-    \n          ]\n        },\n        \"tooltip\": {\n          \"mode\": \"multi\"\
-    \n        }\n      }\n    },\n    {\n      \"id\": 24202,\n      \"title\": \"\
-    Whole videos saved\",\n      \"type\": \"stat\",\n      \"datasource\": {\n  \
-    \      \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\n      },\n\
-    \      \"gridPos\": {\n        \"x\": 7,\n        \"y\": 1,\n        \"w\": 4,\n\
-    \        \"h\": 4\n      },\n      \"description\": \"Unique videos. Remaining\
-    \ includes videos that need source prep.\",\n      \"targets\": [\n        {\n\
-    \          \"refId\": \"A\",\n          \"expr\": \"(sum(video_enrichment_health_videos{job=\\\
-    \"proxmox-node-exporter\\\",instance=\\\"pumped-piglet\\\",profile=\\\"general-daft-library-v1\\\
-    \",state=\\\"complete\\\"}) or (0 * sum(video_enrichment_health_videos{job=\\\"\
-    proxmox-node-exporter\\\",instance=\\\"pumped-piglet\\\",profile=\\\"general-daft-library-v1\\\
-    \"}))) and on() ((max(video_enrichment_health_observed_timestamp_seconds{job=\\\
+    \"}) and on() ((max(video_enrichment_health_queue_observed_timestamp_seconds{job=\\\
+    \"proxmox-node-exporter\\\",instance=\\\"pumped-piglet\\\"}) or max(video_enrichment_health_observed_timestamp_seconds{job=\\\
     \"proxmox-node-exporter\\\",instance=\\\"pumped-piglet\\\"})) > time()-120 and\
-    \ (max(video_enrichment_health_observed_timestamp_seconds{job=\\\"proxmox-node-exporter\\\
-    \",instance=\\\"pumped-piglet\\\"})) <= time()+5 and max(video_enrichment_health_up{job=\\\
-    \"proxmox-node-exporter\\\",instance=\\\"pumped-piglet\\\"}) == 1)\",\n      \
-    \    \"legendFormat\": \"Whole videos saved\",\n          \"instant\": true,\n\
-    \          \"range\": false\n        }\n      ],\n      \"fieldConfig\": {\n \
-    \       \"defaults\": {\n          \"unit\": \"locale\",\n          \"decimals\"\
-    : 0,\n          \"noValue\": \"Unavailable\",\n          \"custom\": {\n     \
-    \       \"drawStyle\": \"line\",\n            \"lineWidth\": 2,\n            \"\
-    fillOpacity\": 5,\n            \"spanNulls\": false\n          },\n          \"\
-    color\": {\n            \"mode\": \"fixed\",\n            \"fixedColor\": \"blue\"\
-    \n          }\n        },\n        \"overrides\": []\n      },\n      \"options\"\
-    : {\n        \"reduceOptions\": {\n          \"calcs\": [\n            \"lastNotNull\"\
-    \n          ],\n          \"values\": false\n        },\n        \"orientation\"\
-    : \"horizontal\",\n        \"displayMode\": \"basic\",\n        \"legend\": {\n\
-    \          \"displayMode\": \"table\",\n          \"placement\": \"bottom\",\n\
-    \          \"calcs\": [\n            \"lastNotNull\"\n          ]\n        },\n\
-    \        \"tooltip\": {\n          \"mode\": \"multi\"\n        }\n      }\n \
-    \   },\n    {\n      \"id\": 24210,\n      \"title\": \"Videos remaining\",\n\
-    \      \"type\": \"stat\",\n      \"datasource\": {\n        \"type\": \"prometheus\"\
-    ,\n        \"uid\": \"prometheus\"\n      },\n      \"gridPos\": {\n        \"\
-    x\": 11,\n        \"y\": 1,\n        \"w\": 4,\n        \"h\": 4\n      },\n \
-    \     \"description\": \"Unique videos. Remaining includes videos that need source\
-    \ prep.\",\n      \"targets\": [\n        {\n          \"refId\": \"A\",\n   \
-    \       \"expr\": \"(sum(video_enrichment_health_videos{job=\\\"proxmox-node-exporter\\\
-    \",instance=\\\"pumped-piglet\\\",profile=\\\"general-daft-library-v1\\\",state!=\\\
-    \"complete\\\"}) or (0 * sum(video_enrichment_health_videos{job=\\\"proxmox-node-exporter\\\
+    \ (max(video_enrichment_health_queue_observed_timestamp_seconds{job=\\\"proxmox-node-exporter\\\
+    \",instance=\\\"pumped-piglet\\\"}) or max(video_enrichment_health_observed_timestamp_seconds{job=\\\
+    \"proxmox-node-exporter\\\",instance=\\\"pumped-piglet\\\"})) <= time()+5 and\
+    \ (max(video_enrichment_health_queue_up{job=\\\"proxmox-node-exporter\\\",instance=\\\
+    \"pumped-piglet\\\"}) or max(video_enrichment_health_up{job=\\\"proxmox-node-exporter\\\
+    \",instance=\\\"pumped-piglet\\\"})) == 1)\",\n          \"legendFormat\": \"\
+    Videos registered\",\n          \"instant\": true,\n          \"range\": false\n\
+    \        }\n      ],\n      \"fieldConfig\": {\n        \"defaults\": {\n    \
+    \      \"unit\": \"locale\",\n          \"decimals\": 0,\n          \"noValue\"\
+    : \"Unavailable\",\n          \"custom\": {\n            \"drawStyle\": \"line\"\
+    ,\n            \"lineWidth\": 2,\n            \"fillOpacity\": 5,\n          \
+    \  \"spanNulls\": false\n          },\n          \"color\": {\n            \"\
+    mode\": \"fixed\",\n            \"fixedColor\": \"blue\"\n          }\n      \
+    \  },\n        \"overrides\": []\n      },\n      \"options\": {\n        \"reduceOptions\"\
+    : {\n          \"calcs\": [\n            \"lastNotNull\"\n          ],\n     \
+    \     \"values\": false\n        },\n        \"orientation\": \"horizontal\",\n\
+    \        \"displayMode\": \"basic\",\n        \"legend\": {\n          \"displayMode\"\
+    : \"table\",\n          \"placement\": \"bottom\",\n          \"calcs\": [\n \
+    \           \"lastNotNull\"\n          ]\n        },\n        \"tooltip\": {\n\
+    \          \"mode\": \"multi\"\n        }\n      }\n    },\n    {\n      \"id\"\
+    : 24202,\n      \"title\": \"Whole videos saved\",\n      \"type\": \"stat\",\n\
+    \      \"datasource\": {\n        \"type\": \"prometheus\",\n        \"uid\":\
+    \ \"prometheus\"\n      },\n      \"gridPos\": {\n        \"x\": 7,\n        \"\
+    y\": 1,\n        \"w\": 4,\n        \"h\": 4\n      },\n      \"description\"\
+    : \"Unique videos. Remaining includes videos that need source prep.\",\n     \
+    \ \"targets\": [\n        {\n          \"refId\": \"A\",\n          \"expr\":\
+    \ \"(sum(video_enrichment_health_videos{job=\\\"proxmox-node-exporter\\\",instance=\\\
+    \"pumped-piglet\\\",profile=\\\"general-daft-library-v1\\\",state=\\\"complete\\\
+    \"}) or (0 * sum(video_enrichment_health_videos{job=\\\"proxmox-node-exporter\\\
     \",instance=\\\"pumped-piglet\\\",profile=\\\"general-daft-library-v1\\\"})))\
-    \ and on() ((max(video_enrichment_health_observed_timestamp_seconds{job=\\\"proxmox-node-exporter\\\
-    \",instance=\\\"pumped-piglet\\\"})) > time()-120 and (max(video_enrichment_health_observed_timestamp_seconds{job=\\\
-    \"proxmox-node-exporter\\\",instance=\\\"pumped-piglet\\\"})) <= time()+5 and\
-    \ max(video_enrichment_health_up{job=\\\"proxmox-node-exporter\\\",instance=\\\
-    \"pumped-piglet\\\"}) == 1)\",\n          \"legendFormat\": \"Videos remaining\"\
-    ,\n          \"instant\": true,\n          \"range\": false\n        }\n     \
-    \ ],\n      \"fieldConfig\": {\n        \"defaults\": {\n          \"unit\": \"\
-    locale\",\n          \"decimals\": 0,\n          \"noValue\": \"Unavailable\"\
-    ,\n          \"custom\": {\n            \"drawStyle\": \"line\",\n           \
-    \ \"lineWidth\": 2,\n            \"fillOpacity\": 5,\n            \"spanNulls\"\
-    : false\n          },\n          \"color\": {\n            \"mode\": \"fixed\"\
-    ,\n            \"fixedColor\": \"blue\"\n          }\n        },\n        \"overrides\"\
-    : []\n      },\n      \"options\": {\n        \"reduceOptions\": {\n         \
-    \ \"calcs\": [\n            \"lastNotNull\"\n          ],\n          \"values\"\
-    : false\n        },\n        \"orientation\": \"horizontal\",\n        \"displayMode\"\
-    : \"basic\",\n        \"legend\": {\n          \"displayMode\": \"table\",\n \
-    \         \"placement\": \"bottom\",\n          \"calcs\": [\n            \"lastNotNull\"\
-    \n          ]\n        },\n        \"tooltip\": {\n          \"mode\": \"multi\"\
-    \n        }\n      }\n    },\n    {\n      \"id\": 24203,\n      \"title\": \"\
-    Waiting for preparation\",\n      \"type\": \"stat\",\n      \"datasource\": {\n\
-    \        \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\n      },\n\
-    \      \"gridPos\": {\n        \"x\": 15,\n        \"y\": 1,\n        \"w\": 3,\n\
-    \        \"h\": 4\n      },\n      \"description\": \"Unique videos. Remaining\
-    \ includes videos that need source prep.\",\n      \"targets\": [\n        {\n\
-    \          \"refId\": \"A\",\n          \"expr\": \"(sum(video_enrichment_health_videos{job=\\\
-    \"proxmox-node-exporter\\\",instance=\\\"pumped-piglet\\\",profile=\\\"general-daft-library-v1\\\
-    \",state=\\\"pending\\\"}) or (0 * sum(video_enrichment_health_videos{job=\\\"\
-    proxmox-node-exporter\\\",instance=\\\"pumped-piglet\\\",profile=\\\"general-daft-library-v1\\\
-    \"}))) and on() ((max(video_enrichment_health_observed_timestamp_seconds{job=\\\
+    \ and on() ((max(video_enrichment_health_queue_observed_timestamp_seconds{job=\\\
+    \"proxmox-node-exporter\\\",instance=\\\"pumped-piglet\\\"}) or max(video_enrichment_health_observed_timestamp_seconds{job=\\\
     \"proxmox-node-exporter\\\",instance=\\\"pumped-piglet\\\"})) > time()-120 and\
-    \ (max(video_enrichment_health_observed_timestamp_seconds{job=\\\"proxmox-node-exporter\\\
-    \",instance=\\\"pumped-piglet\\\"})) <= time()+5 and max(video_enrichment_health_up{job=\\\
-    \"proxmox-node-exporter\\\",instance=\\\"pumped-piglet\\\"}) == 1)\",\n      \
-    \    \"legendFormat\": \"Waiting for preparation\",\n          \"instant\": true,\n\
-    \          \"range\": false\n        }\n      ],\n      \"fieldConfig\": {\n \
-    \       \"defaults\": {\n          \"unit\": \"locale\",\n          \"decimals\"\
-    : 0,\n          \"noValue\": \"Unavailable\",\n          \"custom\": {\n     \
-    \       \"drawStyle\": \"line\",\n            \"lineWidth\": 2,\n            \"\
-    fillOpacity\": 5,\n            \"spanNulls\": false\n          },\n          \"\
-    color\": {\n            \"mode\": \"fixed\",\n            \"fixedColor\": \"blue\"\
-    \n          }\n        },\n        \"overrides\": []\n      },\n      \"options\"\
-    : {\n        \"reduceOptions\": {\n          \"calcs\": [\n            \"lastNotNull\"\
+    \ (max(video_enrichment_health_queue_observed_timestamp_seconds{job=\\\"proxmox-node-exporter\\\
+    \",instance=\\\"pumped-piglet\\\"}) or max(video_enrichment_health_observed_timestamp_seconds{job=\\\
+    \"proxmox-node-exporter\\\",instance=\\\"pumped-piglet\\\"})) <= time()+5 and\
+    \ (max(video_enrichment_health_queue_up{job=\\\"proxmox-node-exporter\\\",instance=\\\
+    \"pumped-piglet\\\"}) or max(video_enrichment_health_up{job=\\\"proxmox-node-exporter\\\
+    \",instance=\\\"pumped-piglet\\\"})) == 1)\",\n          \"legendFormat\": \"\
+    Whole videos saved\",\n          \"instant\": true,\n          \"range\": false\n\
+    \        }\n      ],\n      \"fieldConfig\": {\n        \"defaults\": {\n    \
+    \      \"unit\": \"locale\",\n          \"decimals\": 0,\n          \"noValue\"\
+    : \"Unavailable\",\n          \"custom\": {\n            \"drawStyle\": \"line\"\
+    ,\n            \"lineWidth\": 2,\n            \"fillOpacity\": 5,\n          \
+    \  \"spanNulls\": false\n          },\n          \"color\": {\n            \"\
+    mode\": \"fixed\",\n            \"fixedColor\": \"blue\"\n          }\n      \
+    \  },\n        \"overrides\": []\n      },\n      \"options\": {\n        \"reduceOptions\"\
+    : {\n          \"calcs\": [\n            \"lastNotNull\"\n          ],\n     \
+    \     \"values\": false\n        },\n        \"orientation\": \"horizontal\",\n\
+    \        \"displayMode\": \"basic\",\n        \"legend\": {\n          \"displayMode\"\
+    : \"table\",\n          \"placement\": \"bottom\",\n          \"calcs\": [\n \
+    \           \"lastNotNull\"\n          ]\n        },\n        \"tooltip\": {\n\
+    \          \"mode\": \"multi\"\n        }\n      }\n    },\n    {\n      \"id\"\
+    : 24210,\n      \"title\": \"Videos remaining\",\n      \"type\": \"stat\",\n\
+    \      \"datasource\": {\n        \"type\": \"prometheus\",\n        \"uid\":\
+    \ \"prometheus\"\n      },\n      \"gridPos\": {\n        \"x\": 11,\n       \
+    \ \"y\": 1,\n        \"w\": 4,\n        \"h\": 4\n      },\n      \"description\"\
+    : \"Unique videos. Remaining includes videos that need source prep.\",\n     \
+    \ \"targets\": [\n        {\n          \"refId\": \"A\",\n          \"expr\":\
+    \ \"(sum(video_enrichment_health_videos{job=\\\"proxmox-node-exporter\\\",instance=\\\
+    \"pumped-piglet\\\",profile=\\\"general-daft-library-v1\\\",state!=\\\"complete\\\
+    \"}) or (0 * sum(video_enrichment_health_videos{job=\\\"proxmox-node-exporter\\\
+    \",instance=\\\"pumped-piglet\\\",profile=\\\"general-daft-library-v1\\\"})))\
+    \ and on() ((max(video_enrichment_health_queue_observed_timestamp_seconds{job=\\\
+    \"proxmox-node-exporter\\\",instance=\\\"pumped-piglet\\\"}) or max(video_enrichment_health_observed_timestamp_seconds{job=\\\
+    \"proxmox-node-exporter\\\",instance=\\\"pumped-piglet\\\"})) > time()-120 and\
+    \ (max(video_enrichment_health_queue_observed_timestamp_seconds{job=\\\"proxmox-node-exporter\\\
+    \",instance=\\\"pumped-piglet\\\"}) or max(video_enrichment_health_observed_timestamp_seconds{job=\\\
+    \"proxmox-node-exporter\\\",instance=\\\"pumped-piglet\\\"})) <= time()+5 and\
+    \ (max(video_enrichment_health_queue_up{job=\\\"proxmox-node-exporter\\\",instance=\\\
+    \"pumped-piglet\\\"}) or max(video_enrichment_health_up{job=\\\"proxmox-node-exporter\\\
+    \",instance=\\\"pumped-piglet\\\"})) == 1)\",\n          \"legendFormat\": \"\
+    Videos remaining\",\n          \"instant\": true,\n          \"range\": false\n\
+    \        }\n      ],\n      \"fieldConfig\": {\n        \"defaults\": {\n    \
+    \      \"unit\": \"locale\",\n          \"decimals\": 0,\n          \"noValue\"\
+    : \"Unavailable\",\n          \"custom\": {\n            \"drawStyle\": \"line\"\
+    ,\n            \"lineWidth\": 2,\n            \"fillOpacity\": 5,\n          \
+    \  \"spanNulls\": false\n          },\n          \"color\": {\n            \"\
+    mode\": \"fixed\",\n            \"fixedColor\": \"blue\"\n          }\n      \
+    \  },\n        \"overrides\": []\n      },\n      \"options\": {\n        \"reduceOptions\"\
+    : {\n          \"calcs\": [\n            \"lastNotNull\"\n          ],\n     \
+    \     \"values\": false\n        },\n        \"orientation\": \"horizontal\",\n\
+    \        \"displayMode\": \"basic\",\n        \"legend\": {\n          \"displayMode\"\
+    : \"table\",\n          \"placement\": \"bottom\",\n          \"calcs\": [\n \
+    \           \"lastNotNull\"\n          ]\n        },\n        \"tooltip\": {\n\
+    \          \"mode\": \"multi\"\n        }\n      }\n    },\n    {\n      \"id\"\
+    : 24203,\n      \"title\": \"Waiting for preparation\",\n      \"type\": \"stat\"\
+    ,\n      \"datasource\": {\n        \"type\": \"prometheus\",\n        \"uid\"\
+    : \"prometheus\"\n      },\n      \"gridPos\": {\n        \"x\": 15,\n       \
+    \ \"y\": 1,\n        \"w\": 3,\n        \"h\": 4\n      },\n      \"description\"\
+    : \"Unique videos. Remaining includes videos that need source prep.\",\n     \
+    \ \"targets\": [\n        {\n          \"refId\": \"A\",\n          \"expr\":\
+    \ \"(sum(video_enrichment_health_videos{job=\\\"proxmox-node-exporter\\\",instance=\\\
+    \"pumped-piglet\\\",profile=\\\"general-daft-library-v1\\\",state=\\\"pending\\\
+    \"}) or (0 * sum(video_enrichment_health_videos{job=\\\"proxmox-node-exporter\\\
+    \",instance=\\\"pumped-piglet\\\",profile=\\\"general-daft-library-v1\\\"})))\
+    \ and on() ((max(video_enrichment_health_queue_observed_timestamp_seconds{job=\\\
+    \"proxmox-node-exporter\\\",instance=\\\"pumped-piglet\\\"}) or max(video_enrichment_health_observed_timestamp_seconds{job=\\\
+    \"proxmox-node-exporter\\\",instance=\\\"pumped-piglet\\\"})) > time()-120 and\
+    \ (max(video_enrichment_health_queue_observed_timestamp_seconds{job=\\\"proxmox-node-exporter\\\
+    \",instance=\\\"pumped-piglet\\\"}) or max(video_enrichment_health_observed_timestamp_seconds{job=\\\
+    \"proxmox-node-exporter\\\",instance=\\\"pumped-piglet\\\"})) <= time()+5 and\
+    \ (max(video_enrichment_health_queue_up{job=\\\"proxmox-node-exporter\\\",instance=\\\
+    \"pumped-piglet\\\"}) or max(video_enrichment_health_up{job=\\\"proxmox-node-exporter\\\
+    \",instance=\\\"pumped-piglet\\\"})) == 1)\",\n          \"legendFormat\": \"\
+    Waiting for preparation\",\n          \"instant\": true,\n          \"range\"\
+    : false\n        }\n      ],\n      \"fieldConfig\": {\n        \"defaults\":\
+    \ {\n          \"unit\": \"locale\",\n          \"decimals\": 0,\n          \"\
+    noValue\": \"Unavailable\",\n          \"custom\": {\n            \"drawStyle\"\
+    : \"line\",\n            \"lineWidth\": 2,\n            \"fillOpacity\": 5,\n\
+    \            \"spanNulls\": false\n          },\n          \"color\": {\n    \
+    \        \"mode\": \"fixed\",\n            \"fixedColor\": \"blue\"\n        \
+    \  }\n        },\n        \"overrides\": []\n      },\n      \"options\": {\n\
+    \        \"reduceOptions\": {\n          \"calcs\": [\n            \"lastNotNull\"\
     \n          ],\n          \"values\": false\n        },\n        \"orientation\"\
     : \"horizontal\",\n        \"displayMode\": \"basic\",\n        \"legend\": {\n\
     \          \"displayMode\": \"table\",\n          \"placement\": \"bottom\",\n\
@@ -194,60 +228,69 @@ data:
     \",instance=\\\"pumped-piglet\\\",profile=\\\"general-daft-library-v1\\\",state=\\\
     \"running\\\"}) or (0 * sum(video_enrichment_health_videos{job=\\\"proxmox-node-exporter\\\
     \",instance=\\\"pumped-piglet\\\",profile=\\\"general-daft-library-v1\\\"})))\
-    \ and on() ((max(video_enrichment_health_observed_timestamp_seconds{job=\\\"proxmox-node-exporter\\\
-    \",instance=\\\"pumped-piglet\\\"})) > time()-120 and (max(video_enrichment_health_observed_timestamp_seconds{job=\\\
-    \"proxmox-node-exporter\\\",instance=\\\"pumped-piglet\\\"})) <= time()+5 and\
-    \ max(video_enrichment_health_up{job=\\\"proxmox-node-exporter\\\",instance=\\\
-    \"pumped-piglet\\\"}) == 1)\",\n          \"legendFormat\": \"Videos processing\"\
-    ,\n          \"instant\": true,\n          \"range\": false\n        }\n     \
-    \ ],\n      \"fieldConfig\": {\n        \"defaults\": {\n          \"unit\": \"\
-    locale\",\n          \"decimals\": 0,\n          \"noValue\": \"Unavailable\"\
-    ,\n          \"custom\": {\n            \"drawStyle\": \"line\",\n           \
-    \ \"lineWidth\": 2,\n            \"fillOpacity\": 5,\n            \"spanNulls\"\
-    : false\n          },\n          \"color\": {\n            \"mode\": \"fixed\"\
-    ,\n            \"fixedColor\": \"blue\"\n          }\n        },\n        \"overrides\"\
-    : []\n      },\n      \"options\": {\n        \"reduceOptions\": {\n         \
-    \ \"calcs\": [\n            \"lastNotNull\"\n          ],\n          \"values\"\
-    : false\n        },\n        \"orientation\": \"horizontal\",\n        \"displayMode\"\
-    : \"basic\",\n        \"legend\": {\n          \"displayMode\": \"table\",\n \
-    \         \"placement\": \"bottom\",\n          \"calcs\": [\n            \"lastNotNull\"\
-    \n          ]\n        },\n        \"tooltip\": {\n          \"mode\": \"multi\"\
-    \n        }\n      }\n    },\n    {\n      \"id\": 24205,\n      \"title\": \"\
-    Needs source prep\",\n      \"type\": \"stat\",\n      \"datasource\": {\n   \
-    \     \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\n      },\n \
-    \     \"gridPos\": {\n        \"x\": 21,\n        \"y\": 1,\n        \"w\": 3,\n\
-    \        \"h\": 4\n      },\n      \"description\": \"Unique videos. Remaining\
-    \ includes videos that need source prep.\",\n      \"targets\": [\n        {\n\
-    \          \"refId\": \"A\",\n          \"expr\": \"(sum(video_enrichment_health_videos{job=\\\
-    \"proxmox-node-exporter\\\",instance=\\\"pumped-piglet\\\",profile=\\\"general-daft-library-v1\\\
-    \",state=\\\"blocked\\\"}) or (0 * sum(video_enrichment_health_videos{job=\\\"\
-    proxmox-node-exporter\\\",instance=\\\"pumped-piglet\\\",profile=\\\"general-daft-library-v1\\\
-    \"}))) and on() ((max(video_enrichment_health_observed_timestamp_seconds{job=\\\
+    \ and on() ((max(video_enrichment_health_queue_observed_timestamp_seconds{job=\\\
+    \"proxmox-node-exporter\\\",instance=\\\"pumped-piglet\\\"}) or max(video_enrichment_health_observed_timestamp_seconds{job=\\\
     \"proxmox-node-exporter\\\",instance=\\\"pumped-piglet\\\"})) > time()-120 and\
-    \ (max(video_enrichment_health_observed_timestamp_seconds{job=\\\"proxmox-node-exporter\\\
-    \",instance=\\\"pumped-piglet\\\"})) <= time()+5 and max(video_enrichment_health_up{job=\\\
-    \"proxmox-node-exporter\\\",instance=\\\"pumped-piglet\\\"}) == 1)\",\n      \
-    \    \"legendFormat\": \"Needs source prep\",\n          \"instant\": true,\n\
-    \          \"range\": false\n        }\n      ],\n      \"fieldConfig\": {\n \
-    \       \"defaults\": {\n          \"unit\": \"locale\",\n          \"decimals\"\
-    : 0,\n          \"noValue\": \"Unavailable\",\n          \"custom\": {\n     \
-    \       \"drawStyle\": \"line\",\n            \"lineWidth\": 2,\n            \"\
-    fillOpacity\": 5,\n            \"spanNulls\": false\n          },\n          \"\
-    color\": {\n            \"mode\": \"fixed\",\n            \"fixedColor\": \"blue\"\
-    \n          }\n        },\n        \"overrides\": []\n      },\n      \"options\"\
-    : {\n        \"reduceOptions\": {\n          \"calcs\": [\n            \"lastNotNull\"\
-    \n          ],\n          \"values\": false\n        },\n        \"orientation\"\
-    : \"horizontal\",\n        \"displayMode\": \"basic\",\n        \"legend\": {\n\
-    \          \"displayMode\": \"table\",\n          \"placement\": \"bottom\",\n\
-    \          \"calcs\": [\n            \"lastNotNull\"\n          ]\n        },\n\
-    \        \"tooltip\": {\n          \"mode\": \"multi\"\n        }\n      }\n \
-    \   },\n    {\n      \"id\": 24206,\n      \"title\": \"Who is doing what \\u00b7\
-    \ saved tasks/min\",\n      \"type\": \"table\",\n      \"datasource\": {\n  \
-    \      \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\n      },\n\
-    \      \"gridPos\": {\n        \"x\": 0,\n        \"y\": 5,\n        \"w\": 24,\n\
-    \        \"h\": 8\n      },\n      \"description\": \"Actual saves over the last\
-    \ 15 minutes. Each row identifies one host and step.\",\n      \"targets\": [\n\
-    \        {\n          \"refId\": \"A\",\n          \"expr\": \"video_enrichment_health_library_stage_tasks_saved_per_minute{job=\\\
+    \ (max(video_enrichment_health_queue_observed_timestamp_seconds{job=\\\"proxmox-node-exporter\\\
+    \",instance=\\\"pumped-piglet\\\"}) or max(video_enrichment_health_observed_timestamp_seconds{job=\\\
+    \"proxmox-node-exporter\\\",instance=\\\"pumped-piglet\\\"})) <= time()+5 and\
+    \ (max(video_enrichment_health_queue_up{job=\\\"proxmox-node-exporter\\\",instance=\\\
+    \"pumped-piglet\\\"}) or max(video_enrichment_health_up{job=\\\"proxmox-node-exporter\\\
+    \",instance=\\\"pumped-piglet\\\"})) == 1)\",\n          \"legendFormat\": \"\
+    Videos processing\",\n          \"instant\": true,\n          \"range\": false\n\
+    \        }\n      ],\n      \"fieldConfig\": {\n        \"defaults\": {\n    \
+    \      \"unit\": \"locale\",\n          \"decimals\": 0,\n          \"noValue\"\
+    : \"Unavailable\",\n          \"custom\": {\n            \"drawStyle\": \"line\"\
+    ,\n            \"lineWidth\": 2,\n            \"fillOpacity\": 5,\n          \
+    \  \"spanNulls\": false\n          },\n          \"color\": {\n            \"\
+    mode\": \"fixed\",\n            \"fixedColor\": \"blue\"\n          }\n      \
+    \  },\n        \"overrides\": []\n      },\n      \"options\": {\n        \"reduceOptions\"\
+    : {\n          \"calcs\": [\n            \"lastNotNull\"\n          ],\n     \
+    \     \"values\": false\n        },\n        \"orientation\": \"horizontal\",\n\
+    \        \"displayMode\": \"basic\",\n        \"legend\": {\n          \"displayMode\"\
+    : \"table\",\n          \"placement\": \"bottom\",\n          \"calcs\": [\n \
+    \           \"lastNotNull\"\n          ]\n        },\n        \"tooltip\": {\n\
+    \          \"mode\": \"multi\"\n        }\n      }\n    },\n    {\n      \"id\"\
+    : 24205,\n      \"title\": \"Needs source prep\",\n      \"type\": \"stat\",\n\
+    \      \"datasource\": {\n        \"type\": \"prometheus\",\n        \"uid\":\
+    \ \"prometheus\"\n      },\n      \"gridPos\": {\n        \"x\": 21,\n       \
+    \ \"y\": 1,\n        \"w\": 3,\n        \"h\": 4\n      },\n      \"description\"\
+    : \"Unique videos. Remaining includes videos that need source prep.\",\n     \
+    \ \"targets\": [\n        {\n          \"refId\": \"A\",\n          \"expr\":\
+    \ \"(sum(video_enrichment_health_videos{job=\\\"proxmox-node-exporter\\\",instance=\\\
+    \"pumped-piglet\\\",profile=\\\"general-daft-library-v1\\\",state=\\\"blocked\\\
+    \"}) or (0 * sum(video_enrichment_health_videos{job=\\\"proxmox-node-exporter\\\
+    \",instance=\\\"pumped-piglet\\\",profile=\\\"general-daft-library-v1\\\"})))\
+    \ and on() ((max(video_enrichment_health_queue_observed_timestamp_seconds{job=\\\
+    \"proxmox-node-exporter\\\",instance=\\\"pumped-piglet\\\"}) or max(video_enrichment_health_observed_timestamp_seconds{job=\\\
+    \"proxmox-node-exporter\\\",instance=\\\"pumped-piglet\\\"})) > time()-120 and\
+    \ (max(video_enrichment_health_queue_observed_timestamp_seconds{job=\\\"proxmox-node-exporter\\\
+    \",instance=\\\"pumped-piglet\\\"}) or max(video_enrichment_health_observed_timestamp_seconds{job=\\\
+    \"proxmox-node-exporter\\\",instance=\\\"pumped-piglet\\\"})) <= time()+5 and\
+    \ (max(video_enrichment_health_queue_up{job=\\\"proxmox-node-exporter\\\",instance=\\\
+    \"pumped-piglet\\\"}) or max(video_enrichment_health_up{job=\\\"proxmox-node-exporter\\\
+    \",instance=\\\"pumped-piglet\\\"})) == 1)\",\n          \"legendFormat\": \"\
+    Needs source prep\",\n          \"instant\": true,\n          \"range\": false\n\
+    \        }\n      ],\n      \"fieldConfig\": {\n        \"defaults\": {\n    \
+    \      \"unit\": \"locale\",\n          \"decimals\": 0,\n          \"noValue\"\
+    : \"Unavailable\",\n          \"custom\": {\n            \"drawStyle\": \"line\"\
+    ,\n            \"lineWidth\": 2,\n            \"fillOpacity\": 5,\n          \
+    \  \"spanNulls\": false\n          },\n          \"color\": {\n            \"\
+    mode\": \"fixed\",\n            \"fixedColor\": \"blue\"\n          }\n      \
+    \  },\n        \"overrides\": []\n      },\n      \"options\": {\n        \"reduceOptions\"\
+    : {\n          \"calcs\": [\n            \"lastNotNull\"\n          ],\n     \
+    \     \"values\": false\n        },\n        \"orientation\": \"horizontal\",\n\
+    \        \"displayMode\": \"basic\",\n        \"legend\": {\n          \"displayMode\"\
+    : \"table\",\n          \"placement\": \"bottom\",\n          \"calcs\": [\n \
+    \           \"lastNotNull\"\n          ]\n        },\n        \"tooltip\": {\n\
+    \          \"mode\": \"multi\"\n        }\n      }\n    },\n    {\n      \"id\"\
+    : 24206,\n      \"title\": \"Who is doing what \\u00b7 saved tasks/min\",\n  \
+    \    \"type\": \"table\",\n      \"datasource\": {\n        \"type\": \"prometheus\"\
+    ,\n        \"uid\": \"prometheus\"\n      },\n      \"gridPos\": {\n        \"\
+    x\": 0,\n        \"y\": 5,\n        \"w\": 24,\n        \"h\": 8\n      },\n \
+    \     \"description\": \"Actual saves over the last 15 minutes. Each row identifies\
+    \ one host and step.\",\n      \"targets\": [\n        {\n          \"refId\"\
+    : \"A\",\n          \"expr\": \"video_enrichment_health_library_stage_tasks_saved_per_minute{job=\\\
     \"proxmox-node-exporter\\\",instance=\\\"pumped-piglet\\\",profile=\\\"general-daft-library-v1\\\
     \"} and on() ((max(video_enrichment_health_observed_timestamp_seconds{job=\\\"\
     proxmox-node-exporter\\\",instance=\\\"pumped-piglet\\\"})) > time()-120 and (max(video_enrichment_health_observed_timestamp_seconds{job=\\\
