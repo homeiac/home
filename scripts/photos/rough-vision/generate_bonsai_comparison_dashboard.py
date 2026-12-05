@@ -1,5 +1,6 @@
 """Generate the manual saved-video comparison dashboard from reviewed Tempo evidence."""
 import argparse
+from html import escape
 import json
 import re
 from pathlib import Path
@@ -19,7 +20,7 @@ def text_panel(panel_id: int, title: str, markdown: str, y: int, height: int) ->
             'options': {'mode': 'markdown', 'content': markdown}}
 
 
-def waterfall(panel_id: int, backend: str, trace: dict, x: int, y: int) -> dict:
+def waterfall(panel_id: int, backend: str, trace: dict, x: int, y: int, width: int = 12) -> dict:
     """Present the exact retained Tempo trace with a full-screen Explore link."""
     trace_id = trace['trace_id']
     if not re.fullmatch('[0-9a-f]{32}',trace_id):
@@ -28,48 +29,91 @@ def waterfall(panel_id: int, backend: str, trace: dict, x: int, y: int) -> dict:
     explore = {'datasource':'photo-tempo','queries':[query],'range':{'from':'now-24h','to':'now'}}
     return {'id': panel_id, 'title': f"{backend} · {trace['root_seconds']:.2f} s traced",
             'type':'traces','datasource': DATASOURCE,
-            'targets':[query],'gridPos':{'x':x,'y':y,'w':12,'h':10},'options':{},
+            'targets':[query],'gridPos':{'x':x,'y':y,'w':width,'h':10},'options':{},
             'links':[{'title':'Open the full waterfall','url':'/explore?left='+quote(json.dumps(explore),safe=''),
                       'targetBlank':False}]}
 
 
+def markdown_text(value: str) -> str:
+    """Escape returned text for a Grafana Markdown panel."""
+    special = (chr(92), chr(96), '*', '_', '[', ']', '|')
+    return escape(value).translate(str.maketrans({char: chr(92) + char for char in special}))
+
+
+def output_notes(backend: str, result: dict) -> str:
+    """Display the returned strings as text without treating them as Markdown."""
+    lines = [f"**{backend} · {result['format']}**"]
+    if result['answer'] is None:
+        lines.append('No readable answer with the requested fields.')
+    else:
+        for field in ('current', 'change', 'uncertainty'):
+            value = markdown_text(result['answer'][field])
+            lines.append(f"- **{field.title()}** {value}")
+    return '\n'.join(lines)
+
+
 def dashboard(cases: list[dict]) -> dict:
-    """Show paired timings and visual checks for exactly three archived videos."""
+    """Show manually reviewed, matched-input results and earlier trace context."""
     if [case['case'] for case in cases] != [1,2,3]:
         raise ValueError('three_reviewed_cases_required')
     summary = [
-        '**Three previously indexed, non-cricket videos.** Both models saw the same saved middle frames. '
-        'Bonsai also received the saved Luna text from the first and last clips. '
-        'The Luna column is from the original run. No clips or annotations were written back.',
+        '**Same three non-cricket videos, same inputs for both models.** The matched runs used the same '
+        'instruction, JSON schema, saved Luna endpoint descriptions, and ordered first, middle and last image groups. '
+        'The instruction asks for “no clear change” when the images do not establish one.',
         '',
-        '| Case | Luna request | RTX Bonsai request | Manual finding |',
+        '| Case | Tuned RTX Bonsai | Tuned Luna | Frame review |',
         '| --- | ---: | ---: | --- |',
     ]
     for case in cases:
-        luna,bonsai=(case['traces'][backend]['request_seconds'] for backend in ('Luna','Bonsai'))
-        summary.append(f"| {case['name']} | {luna:.2f} s | {bonsai:.2f} s | Bonsai described the scene and added an unsupported change |")
+        summary.append(f"| {case['name']} | {case['direct_trace']['request_seconds']:.2f} s | "
+                       f"{case['tuned_trace']['request_seconds']:.2f} s | {case['direct_finding']} |")
     summary += [
         '',
-        'Bonsai returned plain JSON in **1 of 3** cases. Two answers had Markdown fences. '
-        'An earlier case 1 request at 192 tokens failed strict JSON parsing. '
-        'The measured case 1 request reused cached prompt tokens; cases 2 and 3 did not.',
+        'Earlier runs are shown separately. The original Luna and Bonsai runs saw the middle images only. '
+        'The first Bonsai endpoint run supplied three image groups and used interleaved labels. '
+        'The matched rerun gives both models one text block with the ordered image list.',
         '',
-        'Request times are measured span durations. The Luna waterfalls include production publication. '
-        'The Bonsai waterfalls measure this test and exclude index writes and the prior cost of the saved Luna descriptions.',
+        'The tuned runs receive one full image per sampled frame and compare adjacent pairs. '
+        'The final RTX prompt uses simple named pairs. An earlier RTX prompt with an example abstention '
+        'returned “no clear change” on all seven pairs. The mirror view has four frames in one request. '
+        'Times are client request durations. The tuned and matched trials did not save to the index. '
+        'The original Luna waterfalls include the production save.',
     ]
-    panels=[text_panel(1,'Timing and quality', '\n'.join(summary),0,9)]
+    panels=[text_panel(1,'RTX Bonsai first · prompt and frame review', '\n'.join(summary),0,12)]
     for index,case in enumerate(cases):
-        y=9+18*index
+        y=12+56*index
         start,end=case['middle_seconds']
-        notes=(f"**Middle witness {start:.2f}–{end:.2f} seconds**\n\n"
+        tuned = case['tuned_answer']
+        comparisons = [
+            f"- **{pair['start']:.2f}–{pair['end']:.2f} s** {markdown_text(pair['change'])}"
+            for pair in tuned['comparisons']
+        ]
+        direct = case['direct_answer']
+        direct_pairs = [
+            f"- **{pair['start']:.2f}–{pair['end']:.2f} s** {markdown_text(pair['change'])}"
+            for pair in direct['comparisons']
+        ]
+        notes=(f"**Tuned RTX Bonsai** {markdown_text(direct['description'])}\n\n"
+               + '\n'.join(direct_pairs) + '\n\n'
+               + f"**Tuned Luna** {markdown_text(tuned['description'])}\n\n"
+               + '\n'.join(comparisons) + '\n\n'
+               + (f"**Uncertainty** {markdown_text(tuned['uncertainty'])}\n\n" if tuned['uncertainty'] else '')
+               + f"**Earlier middle witness {start:.2f}–{end:.2f} seconds**\n\n"
                f"**Frame review.** {case['witness']}\n\n"
-               f"**RTX Bonsai.** {case['bonsai']} Format: {case['format']}.\n\n"
-               f"**Saved Luna.** {case['luna']}")
-        panels += [text_panel(10+3*index,case['name'],notes,y,8),
-                   waterfall(11+3*index,'Luna',case['traces']['Luna'],0,y+8),
-                   waterfall(12+3*index,'RTX Bonsai',case['traces']['Bonsai'],12,y+8)]
+               + output_notes('RTX Bonsai (matched)',case['matched_answers']['Bonsai'])+'\n\n'
+               + output_notes('Luna (matched)',case['matched_answers']['Luna'])+'\n\n'
+               + f"**Earlier RTX Bonsai with endpoint images.** {markdown_text(case['visual_anchor_change'])}\n")
+        panels += [text_panel(10+3*index,case['name'],notes,y,26),
+                   waterfall(60+index,'RTX Bonsai · tuned',case['direct_trace'],0,y+26,8),
+                   waterfall(50+index,'Luna · tuned',case['tuned_trace'],8,y+26,8),
+                   waterfall(70+index,'RTX Bonsai · example abstention',case['flat_trace'],16,y+26,8),
+                   waterfall(40+2*index,'RTX Bonsai · matched',case['matched_traces']['Bonsai'],0,y+36,8),
+                   waterfall(41+2*index,'Luna · matched',case['matched_traces']['Luna'],8,y+36,8),
+                   waterfall(30+index,'RTX Bonsai · first endpoint run',case['visual_anchor_trace'],16,y+36,8),
+                   waterfall(11+3*index,'Luna · earlier middle only',case['traces']['Luna'],0,y+46),
+                   waterfall(12+3*index,'RTX Bonsai · earlier middle only',case['traces']['Bonsai'],12,y+46)]
     return {'id':None,'uid':UID,'title':'Video review · RTX Bonsai and Luna',
-            'editable':False,'schemaVersion':39,'version':1,'timezone':'America/Los_Angeles',
+            'editable':False,'schemaVersion':39,'version':2,'timezone':'America/Los_Angeles',
             'tags':['video','manual-comparison'],'time':{'from':'now-24h','to':'now'},
             'links':[{'title':'Live video processing','type':'link','url':PROGRESS}],
             'panels':panels}
