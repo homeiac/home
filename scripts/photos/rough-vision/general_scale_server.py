@@ -162,6 +162,16 @@ class Service:
             tid=self.queue.task(asset,'general_video','video',payload)
         return {'task':tid,'children':len(children),'input_digest':view['input_digest']}
 
+    def ready_work(self) -> dict:
+        """Read available work and count current leases for the intake buffer."""
+        pending, active = self.db.execute(f'''
+            SELECT count(*) FILTER (WHERE status='pending'),
+                   count(DISTINCT owner) FILTER (WHERE status='running' AND deadline>%s)
+            FROM {SCHEMA}.rough_tasks WHERE profile=%s
+                AND kind IN ('general_chunk','general_video')
+                AND status IN ('pending','running')''',(time.time(),self.profile)).fetchone()
+        return {'pending':pending,'active_workers':active}
+
     def packet(self, task: dict) -> dict:
         """Only the current owned attempt receives its immutable server input."""
         with self.db.transaction():row=self.queue.owned(task,allow_held=True)
@@ -259,6 +269,7 @@ def main() -> None:
                 with clock.span('General coordinator '+op,carrier=request.get('trace_context')) as span:
                     if op=='admit_saved':result=service.admit_saved(request['asset'])
                     elif op=='admit_native':result=service.admit_native(request.get('asset'))
+                    elif op=='ready_work':result=service.ready_work()
                     elif op=='claim':result=service.queue.claim(request['owner'],request['kind'],request['claim_id'],request['lease_seconds'],task_id=request.get('task_id'))
                     elif op=='packet':result=service.packet(request['task'])
                     elif op=='renew':result=service.queue.renew(request['task'],request['lease_seconds'])

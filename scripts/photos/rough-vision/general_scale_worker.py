@@ -112,6 +112,25 @@ def main() -> None:
             lock_root.mkdir(parents=True, exist_ok=True)
             lock = (lock_root / (digest([plan['profile'], plan['owner']]) + '.lock')).open('a')
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        if plan.get('intake_only'):
+            while True:
+                try:
+                    client = session(plan['config'], plan['release'])
+                    work = client.call('ready_work')['result']
+                    # Keep two queued tasks per active worker. Recheck on every
+                    # intake so a quiet library does not generate unused pages.
+                    target = max(2, 2*work['active_workers'])
+                    if work['pending'] < target:
+                        result = client.call('admit_native')['result']
+                        if result:
+                            print(json.dumps({'status':'prefill','asset':result['asset'],
+                                'blocked':result.get('blocked'),
+                                'clip_count':len(result.get('preparation',{}).get('child_ids',[])),
+                                'pending_before':work['pending'],'target':target}),flush=True)
+                            continue
+                except (RuntimeError, OSError, ValueError, TimeoutError) as exc:
+                    print(json.dumps({'status':'prefill_error','type':type(exc).__name__}),flush=True)
+                time.sleep(5)
         for _ in (count() if max_tasks is None else range(max_tasks)):
             attempt = str(uuid4())
             attempt_root = root / attempt
