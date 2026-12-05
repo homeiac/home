@@ -47,6 +47,14 @@ if(!id){
  const result=await call('/assets',{method:'POST',body:form});id=result.id;
 }
 const info=await call('/assets/'+encodeURIComponent(id));
+if(packet.ensure_timeline && info.visibility==='archive'){
+ if(info.originalFileName!=='cricket-frame-'+packet.key+'.jpg')throw Error('Frame provenance mismatch');
+ if(info.ownerId!==packet.owner)throw Error('Frame owner mismatch');
+ await call('/assets',{method:'PUT',
+  headers:{'Content-Type':'application/json'},body:JSON.stringify({ids:[id],visibility:'timeline'})});
+ info.visibility=(await call('/assets/'+encodeURIComponent(id))).visibility;
+ if(info.visibility!=='timeline')throw Error('Frame visibility readback failed');
+}
 if(info.ownerId!==packet.owner)throw Error('Frame owner mismatch');
 const faces=await call('/faces?id='+encodeURIComponent(id));
 console.log(JSON.stringify({frame_asset:id,visibility:info.visibility,faces}));
@@ -147,7 +155,7 @@ def frame_key(asset: dict, stamp: float | None, image: str) -> str:
 
 
 def synchronize(
-    asset: dict, prepared: dict, folder: Path, *, max_frames: int = 0
+    asset: dict, prepared: dict, folder: Path, *, max_frames: int = 0, reuse_detection: bool = False
 ) -> dict:
     """Checkpoint each frame independently; never assign unnamed detections to Adil."""
     path = folder / "faces" / (asset["id"] + ".json")
@@ -177,6 +185,8 @@ def synchronize(
         old = prior.get(stamp, {})
         if old and old.get("key") != key:
             raise ValueError("Prepared frame changed; retain prior native IDs")
+        if reuse_detection and old.get("state") == "detected" and old.get("visibility") == "timeline":
+            continue
         original_photo = asset["kind"] == "photo"
         packet = {
             "asset": asset["id"],
@@ -184,6 +194,7 @@ def synchronize(
             "key": key,
             "frame_asset": asset["id"] if original_photo else old.get("frame_asset"),
             "original_photo": original_photo,
+            "ensure_timeline": reuse_detection and not original_photo,
         }
         if not packet["frame_asset"]:
             packet["image"] = frame_bytes(image, key)
@@ -195,6 +206,7 @@ def synchronize(
             "key": key,
             "frame_asset": response["frame_asset"],
             "state": "pending",
+            "visibility": response.get("visibility"),
             "faces": normalize(response["faces"]),
             "image_width": width,
             "image_height": height,

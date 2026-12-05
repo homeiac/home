@@ -34,6 +34,7 @@ def native_face_pass(packet_json: str) -> str:
     from cricket.face_context import normalize
     original_normalize=immich_frames.normalize
     immich_frames.normalize=lambda faces:normalize(faces,preserve_native_geometry=True)
+    original_kubectl = immich_frames.kubectl
     immich_frames.kubectl = lambda deployment: [
         '/var/lib/household-video/kubectl', '--kubeconfig', '/var/lib/household-video/kubeconfig',
         '-n', 'immich-pilot', 'exec', '-i', 'deploy/'+deployment, '--']
@@ -51,17 +52,31 @@ def native_face_pass(packet_json: str) -> str:
     immich_frames.request = request_with_retry
     # Current Immich separates personGroupId; the API remains authoritative.
     try:
-        result = immich_frames.synchronize(packet['asset'], packet['prepared'], Path(packet['folder']))
+        asset, prepared, folder = packet['asset'], packet['prepared'], Path(packet['folder'])
+        backfill = packet.get('recognition', False)
+        result = immich_frames.synchronize(asset, prepared, folder, reuse_detection=backfill)
+        if backfill and result['complete']:
+            from face_recognition_jobs import recognize
+            path = folder/'faces'/(asset['id']+'.json')
+            registry = json.loads(path.read_bytes())
+            ids = sorted({f['face_id'] for r in registry['frames'] for f in r['faces'] if not f['person_id']})
+            recognition = recognize(ids, immich_frames.kubectl)
+            result['recognition'] = recognition
+            result['complete'] = recognition['complete']
+            if recognition['complete'] and ids:
+                immich_frames.synchronize(asset, prepared, folder, reuse_detection=True)
+
     finally:
         immich_frames.request = original_request
         immich_frames.normalize = original_normalize
+        immich_frames.kubectl = original_kubectl
     return json.dumps({**result, 'observed': time.time(), 'daft': daft.__version__, 'worker': socket.gethostname()})
 
 
 def main(root: Path) -> None:
     packet = json.loads((root/'packet.json').read_bytes())
-    run = Path(packet['canary_root'])
-    input_receipt = json.loads((run/'input-receipt.json').read_bytes())
+    run = Path(packet['canary_root']) if 'canary_root' in packet else None
+    input_receipt = json.loads((run/'input-receipt.json').read_bytes()) if run else packet['input_receipt']
     bundle = Path(input_receipt['directory'])
     spec = json.loads((bundle/'input.json').read_bytes())
     jobs, stages = native_snapshot()
@@ -71,7 +86,7 @@ def main(root: Path) -> None:
     asset = {'id': job['asset'], 'owner': job['owner'], 'fingerprint': job['source_version'], 'kind': 'video'}
     # Small requested pass; every unselected frame remains explicitly pending.
     indices = list(range(len(spec['samples']))) if packet.get('all_retained_frames') else sorted({0, len(spec['samples'])//2, len(spec['samples'])-1})
-    selected = [spec['samples'][i] for i in indices]
+    selected = [spec['samples'][i] for i in packet.get('indices', indices)]
     images = []
     for sample in selected:
         raw = (bundle/sample['file']).read_bytes()
@@ -79,19 +94,20 @@ def main(root: Path) -> None:
             raise ValueError('face_frame_digest')
         images.append(base64.b64encode(raw).decode())
     prepared = {'windows': [{'positions': [s['time'] for s in selected], 'frames': images}]}
-    request = {'asset': asset, 'prepared': prepared, 'folder': str(root)}
+    request = {'asset': asset, 'prepared': prepared, 'folder': str(root), 'recognition': run is None}
     fsync_json(root/'input-binding.json', {'asset': asset, 'samples': selected, 'source_input_sha256': input_receipt['input_sha256']})
     # Upstream native adapter is checkpointed; repeat polls reuse frame assets.
-    for attempt in range(30):
+    for attempt in range(30 if run else 3):
         frame = daft.from_pylist([{'packet': json.dumps(request)}])
         value = json.loads(frame.select(native_face_pass(frame['packet']).alias('receipt')).to_arrow().to_pylist()[0]['receipt'])
         fsync_json(root/'progress.json', value)
         if value['complete']:
             break
-        time.sleep(10)
+        if run or attempt < 2:
+            time.sleep(10)
     registry_path = root/'faces'/(job['asset']+'.json')
     registry = json.loads(registry_path.read_bytes())
-    result = json.loads((run/'model-result.json').read_bytes())
+    observations = json.loads((run/'model-result.json').read_bytes())['observations'] if run else []
     native = []
     for frame in registry['frames']:
         sample = next(s for s in selected if s['time'] == frame['timestamp'])
@@ -111,7 +127,7 @@ def main(root: Path) -> None:
                     'provenance': {'registry_sha256': hashlib.sha256(registry_path.read_bytes()).hexdigest(),
                                    'frame_key': frame['key'], 'native_state': frame['state']}}
             if item['native_image_extent']!=[width,height]:raise ValueError('native_face_extent_mismatch')
-            item['body_link'] = face_link(item, result['observations'] if item['geometry_status']=='in_bounds' else [])
+            item['body_link'] = face_link(item, observations if item['geometry_status']=='in_bounds' else [])
             if item['geometry_status']!='in_bounds':item['body_link'].update(status='unlinked_invalid_native_geometry',reason='native_box_out_of_bounds; original coordinates retained')
             native.append(item)
     receipt = {'asset': spec['asset'], 'source_version': spec['source_version'], 'source_sha256': spec['source_sha256'],
@@ -137,7 +153,8 @@ def main(root: Path) -> None:
         for frame in registry['frames']:
             sample = next(s for s in selected if s['time'] == frame['timestamp'])
             evidence = {'sample': sample, 'native': frame, 'binding_digest': spec['binding_digest'],
-                        'source_sha256': spec['source_sha256'], 'profile': spec['profile']}
+                        'source_sha256': spec['source_sha256'], 'profile': spec['profile'],
+                        'recognition': value.get('recognition')}
             db.execute('''INSERT INTO household_video_native_face_frames VALUES(%s,%s,%s,%s,%s,%s,%s)
                 ON CONFLICT(asset,source_version,sample_id) DO UPDATE SET receipt_sha256=excluded.receipt_sha256,
                 evidence=excluded.evidence,observed=excluded.observed''',
@@ -147,6 +164,12 @@ def main(root: Path) -> None:
             receipt_sha256 text NOT NULL,evidence jsonb NOT NULL,observed double precision NOT NULL,
             PRIMARY KEY(asset,source_version,face_id))''')
         for face in native:
+            if not run:
+                old = db.execute('''SELECT evidence->'body_link' FROM household_video_native_faces
+                    WHERE asset=%s AND source_version=%s AND face_id=%s''',
+                    (spec['asset'], spec['source_version'], face['face_id'])).fetchone()
+                if old and old[0]:
+                    face['body_link'] = old[0]
             db.execute('''INSERT INTO household_video_native_faces VALUES(%s,%s,%s,%s,%s,%s,%s)
                 ON CONFLICT(asset,source_version,face_id) DO UPDATE SET receipt_sha256=excluded.receipt_sha256,
                 evidence=excluded.evidence,observed=excluded.observed''',

@@ -1,0 +1,93 @@
+"""Install the targeted retained-frame backfill without enabling legacy enrichment."""
+import argparse
+import json
+from pathlib import Path
+import subprocess
+
+from query_video_example import remote
+
+DEPLOY = r'''
+import hashlib,json,pathlib,re,subprocess,sys
+p=json.load(sys.stdin)
+legacy='household-mmaction-faces.service'
+unit='household-video-face-backfill.service'
+system=pathlib.Path('/etc/systemd/system')
+old=(system/legacy).read_text()
+match=re.search(r'ExecStart=/usr/bin/python3 (\S+)/(face_library|face_backfill).py (\S+)',old)
+if not match:raise ValueError('unrecognized_existing_face_service')
+if subprocess.run(['systemctl','is-active','--quiet',legacy]).returncode==0:
+ raise ValueError('legacy_face_dispatcher_is_running')
+source=pathlib.Path(match[1])
+if match[2]=='face_backfill' and source.name.startswith('face-backfill-'):
+ backup=(source/'previous-unit.txt').read_text()
+ original=re.search(r'ExecStart=/usr/bin/python3 (\S+)/face_library.py (\S+)',backup)
+ if not original or original[2]!=match[3]:raise ValueError('legacy_unit_backup_mismatch')
+ legacy_stage=(system/legacy).with_suffix('.staged')
+ legacy_stage.write_text(backup)
+ legacy_stage.replace(system/legacy)
+ source=pathlib.Path(original[1])
+files={str(f.relative_to(source)):f.read_bytes() for f in source.rglob('*')
+       if f.is_file() and '__pycache__' not in f.parts and f.name!='previous-unit.txt'}
+for name,value in p['files'].items():
+ compile(value,name,'exec')
+ files[name]=value.encode()
+revision=hashlib.sha256(json.dumps({n:hashlib.sha256(v).hexdigest() for n,v in files.items()},sort_keys=True).encode()).hexdigest()
+target=source.parent/('retained-face-'+revision)
+path=system/unit
+text=f"""[Unit]
+Description=Retained video frame face backfill via Daft and Immich
+After=network-online.target
+Wants=network-online.target
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 {target}/face_backfill.py {match[3]}
+Restart=on-failure
+RestartSec=30
+Nice=10
+Environment=OMP_NUM_THREADS=1
+[Install]
+WantedBy=multi-user.target
+"""
+if path.exists() and path.read_text()!=text and subprocess.run(['systemctl','is-active','--quiet',unit]).returncode==0:
+ if not p['replace']:raise ValueError('different_backfill_revision_is_running')
+ subprocess.run(['systemctl','stop',unit],check=True)
+for name,value in files.items():
+ out=target/name
+ out.parent.mkdir(parents=True,exist_ok=True)
+ if out.exists() and out.read_bytes()!=value:raise ValueError('immutable_release_conflict')
+ if not out.exists():out.write_bytes(value)
+if path.exists() and path.read_text()!=text:
+ (target/'previous-backfill-unit.txt').write_bytes(path.read_bytes())
+temporary=path.with_suffix('.staged')
+temporary.write_text(text)
+temporary.replace(path)
+subprocess.run(['systemctl','daemon-reload'],check=True)
+if p['start']:
+ subprocess.run(['systemctl','enable','--now',unit],capture_output=True,check=True)
+state=subprocess.run(['systemctl','is-active',unit],capture_output=True,text=True).stdout.strip()
+print(json.dumps({'revision':revision,'unit':unit,'state':state}))
+'''
+
+
+def main() -> None:
+    """Install an immutable version and optionally start its systemd service."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--start', action='store_true')
+    parser.add_argument('--replace', action='store_true', help='Stop an existing backfill revision before replacing it')
+    args = parser.parse_args()
+    photos = Path(__file__).resolve().parents[1]
+    library = photos/'mmaction2-library'
+    files = {name:(library/name).read_text() for name in
+             ('face_backfill.py','native_faces.py','source_inputs.py','face_recognition_jobs.py')}
+    files['cricket/immich_frames.py'] = (photos.parent/'knowledge-index/cricket/immich_frames.py').read_text()
+    try:
+        result = remote('pumped-piglet', DEPLOY, {'files':files,'start':args.start,'replace':args.replace})
+    except subprocess.CalledProcessError as error:
+        raise SystemExit((error.stderr or 'face deployment failed')[-1000:]) from None
+    print(json.dumps(result))
+    if args.start and result['state'] != 'active':
+        raise SystemExit('Face backfill service did not become active.')
+
+
+if __name__ == '__main__':
+    main()
