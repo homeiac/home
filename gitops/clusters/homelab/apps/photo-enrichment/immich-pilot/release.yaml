@@ -44,6 +44,9 @@ spec:
         storageTemplate:
           enabled: true
           template: '{{y}}/{{MM}}/{{dd}}/{{filename}}'
+        machineLearning:
+          urls:
+            - http://immich-face-ml-fleet:3003
         ffmpeg:
           accel: nvenc
           accelDecode: false
@@ -126,6 +129,9 @@ spec:
                 requests: {cpu: '1', memory: 2Gi, nvidia.com/gpu: '1'}
                 limits: {cpu: '4', memory: 6Gi, nvidia.com/gpu: '1'}
     machine-learning:
+      defaultPodOptions:
+        labels:
+          household-video/face-ml-fleet: enabled
       controllers:
         main:
           replicas: 1  # Native detection for new uploads and retained video frames.
