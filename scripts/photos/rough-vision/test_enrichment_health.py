@@ -55,4 +55,26 @@ class HealthTests(unittest.TestCase):
         self.assertEqual({o['matcher']['options'] for o in chart['fieldConfig']['overrides']},
                          {'Mac','Piglet','Still-Fawn'})
 
+    def test_library_drain_eta_is_first_and_uses_fresh_unique_video_counts(self):
+        def stat(panel_id, title, targets, x, y, w, h, kind, **kwargs):
+            return {'id': panel_id, 'title': title, 'targets': [{'expr': expr} for expr, _ in targets],
+                    'gridPos': {'x': x, 'y': y, 'w': w}, 'fieldConfig': {'defaults': {'custom': {}}}}
+
+        for detail in (False, True):
+            view = add({'panels': []}, stat, detail=detail)
+            eta = view['panels'][1]
+            self.assertEqual(eta['id'], 24212)
+            self.assertEqual(eta['gridPos'], {'x': 0, 'y': 1, 'w': 4})
+            top = [panel for panel in view['panels'] if panel['gridPos']['y'] == 1]
+            self.assertEqual([x for panel in top for x in range(
+                panel['gridPos']['x'], panel['gridPos']['x'] + panel['gridPos']['w'])], list(range(24)))
+            query = eta['targets'][0]['expr']
+            self.assertIn('state=~"pending|running"', query)
+            self.assertIn('state="complete"} offset 15m', query)
+            self.assertIn('time()-900-120', query)
+            self.assertIn('time()-120', query)
+            self.assertIn('> 0', query)
+            self.assertNotIn('tasks_saved_per_minute', query)
+
+
 if __name__=='__main__':unittest.main()
