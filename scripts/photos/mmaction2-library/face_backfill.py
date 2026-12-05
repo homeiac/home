@@ -95,7 +95,8 @@ def process(root: Path, job: dict, stages: list[dict]) -> bool:
         members = dict(db.execute('''SELECT sample,frame_digest FROM
             household_video_index.frame_data WHERE asset=%s''',(job['asset'],)).fetchall())
     samples = spec['samples']
-    if members != {sample['id']:sample['sha256'] for sample in samples}:
+    manifest = {sample['id']:sample['sha256'] for sample in samples}
+    if any(manifest.get(sample) != digest for sample,digest in members.items()):
         raise ValueError('retained_frame_membership_changed')
     by_sample = {sample:(None,False) for sample in members}
     for _,sample,_,evidence,complete in existing:
@@ -103,7 +104,7 @@ def process(root: Path, job: dict, stages: list[dict]) -> bool:
             by_sample[sample] = (evidence,complete)
     for offset in range(0, len(samples), BATCH):
         indices = [i for i in range(offset, min(offset+BATCH,len(samples)))
-                   if not by_sample[samples[i]['id']][1]]
+                   if samples[i]['id'] in by_sample and not by_sample[samples[i]['id']][1]]
         if not indices:
             continue
         selection = hashlib.sha256(json.dumps(indices).encode()).hexdigest()[:16]
@@ -145,7 +146,9 @@ def main(library: Path) -> None:
                 continue
             hold = root/'held'/asset
             if hold.exists() and time.time()-hold.stat().st_mtime < 900:
-                continue
+                prior = json.loads(hold.read_text())
+                if prior.get('detail') != 'retained_frame_membership_changed' or prior.get('membership_policy') == 'indexed_subset':
+                    continue
             job = by_id.get(asset)
             try:
                 if not job or job['state'] not in ('complete','reused'):
@@ -155,7 +158,7 @@ def main(library: Path) -> None:
                     durable(hold, {'state':'native_jobs_pending_or_failed','observed':time.time()})
             except (OSError, ValueError, KeyError, subprocess.SubprocessError) as error:
                 durable(hold, {'state':type(error).__name__,'detail':str(error)[:400],
-                               'observed':time.time()})
+                               'observed':time.time(),'membership_policy':'indexed_subset'})
                 print(json.dumps({'state':type(error).__name__}), flush=True)
             break
         else:

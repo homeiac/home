@@ -1,5 +1,6 @@
 """Read aggregate face worker status and saved Prometheus data without enqueueing."""
 import json
+import subprocess
 
 from query_video_example import remote
 
@@ -17,10 +18,15 @@ runtime=subprocess.run(['/var/lib/household-video-daft/venv/bin/python','-c',
 backfill=root/'face-backfill'
 held=Counter()
 for path in (backfill/'held').glob('*'):
- try:held[json.loads(path.read_text())['state']]+=1
+ try:
+  value=json.loads(path.read_text())
+  detail=value.get('detail','')
+  reason=detail if detail in {'native_source_not_ready','retained_frame_membership_changed',
+      'missing_frame_custody','unbound_or_ambiguous_manifest','native_pg_binding_not_ready'} else value['state']
+  held[reason]+=1
  except (OSError,ValueError,KeyError):pass
 latest=[]
-for path in sorted((backfill/'runs').glob('*/*/*/*'),key=lambda path:path.stat().st_mtime,reverse=True)[:3]:
+for path in sorted((backfill/'runs').glob('*/*/*/*'),key=lambda path:path.stat().st_mtime,reverse=True)[:6]:
  entry={}
  for name in ('result','progress','error','trace','trace-delivery'):
   try:value=json.loads((path/(name+'.json')).read_text())
@@ -30,10 +36,18 @@ for path in sorted((backfill/'runs').glob('*/*/*/*'),key=lambda path:path.stat()
                                          'collector_acknowledged','errors') if key in value}
   if name=='progress' and value.get('recognition'):
    entry[name]['recognition_jobs']=dict(Counter(value['recognition']['jobs'].values()))
+ for registry in (path/'faces').glob('*.json'):
+  try:frames=json.loads(registry.read_text())['frames']
+  except (OSError,ValueError,KeyError):continue
+  entry['fresh_uploads']=sum(bool(row.get('upload_created')) for row in frames)
+  entry['fresh_uploads_detected']=sum(bool(row.get('upload_created')) and row['state']=='detected' for row in frames)
  latest.append(entry)
 journal=subprocess.check_output(['journalctl','-u',unit,'-n','6','--no-pager','-o','short-iso'],text=True)
 print(json.dumps({'service':status,'metrics':metrics.read_text() if metrics.exists() else None,'otel_host_runtime':runtime,'held_reasons':held,'recent_batches':latest,'journal':journal}))
 '''
 
 if __name__ == '__main__':
-    print(json.dumps(remote('pumped-piglet', READ, {}), indent=2))
+    try:
+        print(json.dumps(remote('pumped-piglet', READ, {}), indent=2))
+    except subprocess.CalledProcessError as error:
+        raise SystemExit((error.stderr or 'face backfill status unavailable')[-1000:]) from None
