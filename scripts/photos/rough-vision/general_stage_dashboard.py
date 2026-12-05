@@ -3,7 +3,7 @@ import copy
 from rough_dashboard import panels as existing_panels,DS
 
 ROW='General video thin slice · 4 saved examples'
-DETAIL='/d/household-video-daft?var-general_case=case-3'
+DETAIL='/d/household-video-daft'
 LABELS='job="proxmox-node-exporter",instance="pumped-piglet",scope="general-stages-four-videos"'
 def metric(name,extra=''):
     return 'household_general_thin_'+name+'{'+LABELS+(','+extra if extra else '')+'}'
@@ -39,17 +39,19 @@ def panels(y=0,detail=False):
         result[11]['options']['content']+='\n\n**Mac:** Daft runs the context and routing stages. **Piglet:** checks sources and saves results in PostgreSQL. **Still-Fawn:** hosts Tempo trace storage. Each completed video counts once in the saved-video charts.'
     return result,40 if detail else 12
 
-def add(dashboard,detail=False):
+def add(dashboard,detail=False,trace_details=True):
     if detail:
         new,height=panels(detail=True)
+        if not trace_details:
+            new,height=new[:9],12
         for p in dashboard['panels']:p['gridPos']['y']+=height
         dashboard['panels']=new+dashboard['panels']
     else:
         y=max(p['gridPos']['y']+p['gridPos']['h'] for p in dashboard['panels']);new,_=panels(y);dashboard['panels']+=new
-    variables=dashboard.setdefault('templating',{}).setdefault('list',[])
-    variables.append({'name':'general_case','label':'Thin-slice example','type':'custom','query':'Landscape : case-1, Food walk : case-2, Cricket : case-3, Performance : case-4',
-        'current':{'text':'Cricket','value':'case-3'},'options':[]})
-    if detail:
+    if detail and trace_details:
+        variables=dashboard.setdefault('templating',{}).setdefault('list',[])
+        variables.append({'name':'general_case','label':'Thin-slice example','type':'custom','query':'Landscape : case-1, Food walk : case-2, Cricket : case-3, Performance : case-4',
+            'current':{'text':'Cricket','value':'case-3'},'options':[]})
         variables.append({'name':'general_trace','label':'Thin-slice trace','type':'query','datasource':DS,'refresh':1,
             'query':{'query':'label_values('+metric('node','case=~"$general_case"')+', trace_id)','refId':'generaltrace'},'options':[]})
     return dashboard

@@ -1,6 +1,7 @@
 """Shared executive row and native Grafana pipeline/trace drill-down."""
 import json
 from urllib.parse import quote
+from generate_health_dashboard import BASE as HEALTH_BASE, GATE as HEALTH_GATE
 
 ROW='Cricket rough enrichment · 633 videos'
 DETAIL='/d/household-video-daft/video-processing-progress'
@@ -18,7 +19,7 @@ def panels(y=0,detail=False):
     detailstamp='max('+metric('detail_observed_timestamp_seconds')+')'
     detailgate=f' and on() (({detailstamp}) > time()-90 and ({detailstamp}) <= time()+5)'
     rates='sum('+metric('source_results_per_minute')+')'+gate+detailgate
-    totals='sum('+metric('source_results')+')'+gate+detailgate
+    totals='sum by (physical_host) (video_enrichment_health_videos_saved_by_host{'+HEALTH_BASE+',rough_profile=~"$rough_profile"})'+HEALTH_GATE
     notes='Frozen 633-video album. Counts are unique rough candidate video sets, not accepted actions, claims or model calls. Missing custody remains blocked. Confidence is an uncalibrated model self-assessment. Sparse retained source evidence; no whole-video clarity claim. Piglet owns tasks and retries; Mac MPS fills pose gaps; ChatGPT Luna enriches clips. Compatible reuse is separately reported; no reuse credit is currently claimed.'
     result=[{'id':24000,'type':'row','title':ROW,'collapsed':False,'gridPos':{'x':0,'y':y,'w':24,'h':1},'panels':[]}]
     queries=[done,pending,f'100*({done})/({scope})',bad,f'60*({pending})/(sum({rates}) > 0)',
@@ -31,13 +32,14 @@ def panels(y=0,detail=False):
             'targets':[{'refId':'A','expr':query,'instant':True,'range':False}],
             'fieldConfig':{'defaults':{'unit':unit,'decimals':1 if i==2 else 0,'noValue':'Unavailable','color':{'mode':'fixed','fixedColor':'blue'}},'overrides':[]},
             'options':{'reduceOptions':{'calcs':['lastNotNull'],'values':False},'graphMode':'none','colorMode':'value'},
-            'links':[{'title':'Pipeline and execution waterfall','url':DETAIL,'targetBlank':False}]})
-    chart_titles = (('Videos saved per minute', 'Total videos saved') if detail else
+            'links':[{'title':'Video Processing dashboard','url':DETAIL,'targetBlank':False}]})
+    chart_titles = (('Videos saved per minute', 'Total videos saved by host') if detail else
                     ('Results saved per minute by backend · videos','Results saved by backend'))
     for i,(title,query,unit) in enumerate(zip(chart_titles, (rates,totals), ('suffix: videos/min','suffix: videos'))):
         result.append({'id':24007+i,'type':'timeseries','title':title,'datasource':DS,'gridPos':{'x':i*12,'y':y+5,'w':12,'h':7},
-            'description':notes+' Per-video completion follows its own clip set and summary publication. Overlap and actor batches add no video credit.',
-            'targets':[{'refId':'A','expr':query,'legendFormat':'Videos saved to the index','range':True}],
+            'description':notes+(' Each video is credited once to the host of its saved final summary.'
+                                 if i else ' Whole videos only.'),
+            'targets':[{'refId':'A','expr':query,'legendFormat':'{{physical_host}}' if i else 'Videos saved to the index','range':True}],
             'fieldConfig':{'defaults':{'unit':unit,'noValue':'Unavailable','custom':{'spanNulls':False}},'overrides':[]},
             'options':{'legend':{'displayMode':'table','placement':'bottom'},'tooltip':{'mode':'multi'}}})
     h=12
@@ -59,9 +61,11 @@ def panels(y=0,detail=False):
         h=40
     return result,h
 
-def add(dashboard,detail=False):
+def add(dashboard,detail=False,trace_details=True):
     if detail:
         new,height=panels(detail=True)
+        if not trace_details:
+            new,height=new[:9],12
         for p in dashboard['panels']:p['gridPos']['y']+=height
         dashboard['panels']=new+dashboard['panels']
     else:
@@ -71,6 +75,6 @@ def add(dashboard,detail=False):
     variables.append({'name':'rough_profile','label':'Rough profile','type':'query','datasource':DS,
         'query':{'query':'label_values(household_rough_scope, profile)','refId':'profile'},'refresh':1,'includeAll':False,
         'current':{'text':'07b6e28b7469a73e','value':'07b6e28b7469a73e'},'options':[]})
-    if detail:variables.append({'name':'rough_trace_id','label':'Pipeline trace ID','type':'textbox','query':'05d938ccc27768ab0a7696bdbea647e7',
+    if detail and trace_details:variables.append({'name':'rough_trace_id','label':'Pipeline trace ID','type':'textbox','query':'05d938ccc27768ab0a7696bdbea647e7',
         'current':{'text':'05d938ccc27768ab0a7696bdbea647e7','value':'05d938ccc27768ab0a7696bdbea647e7'},'options':[]})
     return dashboard

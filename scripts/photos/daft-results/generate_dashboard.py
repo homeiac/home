@@ -112,16 +112,17 @@ def main():
     for existing in panels:
         existing['gridPos']['y'] += 36
     panels = action_panels(panel) + panels
-    dashboard={'uid':'household-video-daft','title':'Video processing · progress','schemaVersion':39,'version':11,
-        'tags':['daft','otel','household-video'],'timezone':'browser','refresh':'30s',
+    dashboard={'uid':'household-video-daft','title':'Video processing · progress','schemaVersion':39,'version':12,
+        'tags':['daft','otel','household-video'],'timezone':'America/Los_Angeles','refresh':'30s',
         'time':{'from':'now-24h','to':'now'},'panels':panels,
         'links':[{'title':'Pipeline details','type':'link','url':'/d/household-video-flow'},
+                 {'title':'Look up a trace in Explore','type':'link','url':'/explore'},
                  {'title':'Workload overview','type':'link','url':'/d/knowledge-index'}]}
     sys.path.insert(0,str(ROOT/'scripts/photos/rough-vision'))
     from rough_dashboard import add as add_rough
-    add_rough(dashboard,detail=True)
+    add_rough(dashboard,detail=True,trace_details=False)
     from general_stage_dashboard import add as add_general
-    add_general(dashboard,detail=True)
+    add_general(dashboard,detail=True,trace_details=False)
     from library_pipeline import add as add_library
     add_library(dashboard,panel)
     resource={'apiVersion':'v1','kind':'ConfigMap','metadata':{'name':'grafana-dashboard-household-video-daft',
