@@ -6,12 +6,33 @@ import unittest
 import sys
 from generate_video_backfill_dashboard import dashboard
 from install_video_backfill_monitor import INSTALL
-from monitor_video_backfill import estimate_eta,metrics,prometheus_label,receipt_snapshot,summarize
+from monitor_video_backfill import estimate_eta,metrics,prometheus_label,receipt_snapshot,summarize,merge_preflights
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'perf'))
 from dashboard_layout import check_layout
 
 
 class BackfillDashboardTests(unittest.TestCase):
+    def test_fleet_eta_deduplicates_hosts_and_uses_pg_skip_clock(self):
+        receipts={'descriptions':{str(i):'pending' for i in range(8)},
+                  'resolved_at':{},'faces':{},'last_progress':0}
+        skips=[('0','complete',500,None,True,{'status':'skipped_no_saved_location'}),
+               ('1','complete',850,None,True,{'status':'skipped_no_saved_location'})]
+        merge_preflights(receipts,skips+skips,1000)
+        tasks=[(str(i),'general_video','complete',host,900+i,None,True,True,'video')
+               for i,host in ((2,'Mac'),(3,'Piglet'),(4,'Mac'))]
+        report=summarize({'profile':'test','backend':'Piglet','backends':['Mac','Piglet']},receipts,tasks+tasks,1000)
+        self.assertEqual(report['states']['refreshed'],3)
+        self.assertEqual(report['states']['skipped'],2)
+        self.assertEqual(report['eta']['recent_resolved'],5)
+        self.assertEqual(report['eta']['seconds'],540)
+        self.assertEqual(sum(r['saved'] for r in report['backends'] if r['stage']=='general_video'),3)
+
+    def test_changed_preflight_source_cannot_be_a_skip(self):
+        receipts={'descriptions':{'a':'pending'},'resolved_at':{},'last_progress':0}
+        merge_preflights(receipts,[('a','complete',900,None,False,{'status':'skipped_no_saved_location'})],1000)
+        self.assertEqual(receipts['descriptions']['a'],'needs_review')
+        self.assertEqual(receipts['resolved_at'],{})
+
     def config(self):return {'profile':'test','backend':'Piglet'}
 
     def receipts(self):return {'descriptions':{'a':'complete','b':'skipped_no_saved_location',

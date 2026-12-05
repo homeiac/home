@@ -34,7 +34,7 @@ def dashboard() -> dict:
         panels.append(p)
     for i,(title,expr,description) in enumerate([
         ('Backfill ETA','max by(reason) ('+metric('eta_seconds')+')'+gate,
-         'Estimated time to drain pending and in-progress candidates at the trailing 15-minute pace, counting each verified whole-video refresh or confirmed location skip once. Held videos are excluded from this duration and remain in Needs review and Videos remaining. Their repair time is unknown. Assumes the future input mix resembles recent work; this is not a guarantee or a refreshed-video production rate. Needs five resolutions and five minutes of history. Stale data or no recent progress withholds the estimate.'),
+         'Combined Mac + Piglet ETA: pending and in-progress candidates divided by the trailing 15-minute resolution pace across the entire backfill. Each source-current whole-video refresh or confirmed GPS skip counts once, regardless of which hosts processed its chunks. Backend ETAs are never averaged. Held videos are excluded and remain in Needs review and Videos remaining. Assumes a similar future input mix; requires five resolutions and five minutes of history. Stale data or no recent progress withholds the estimate.'),
         ('Videos in scope',value('scope'),'Frozen authorized completed-video candidates. Incomplete and unprocessed library videos are excluded.'),
         ('Whole videos refreshed',value('videos','state="refreshed"'),'Source-current whole-video results committed to PostgreSQL, after their exact chunk descriptions. Replays do not add credit.'),
         ('Skipped · no location',value('videos','state="skipped"'),'Successful preflight found no useful saved location context. These are resolved candidates, not refreshed descriptions.'),
@@ -50,6 +50,12 @@ def dashboard() -> dict:
         panel(title,'sum by(backend) ('+metric(name,'stage="general_video"')+')'+gate,
               i*12,5,12,8,'timeseries',unit,'{{backend}} · coordinator',
               'Actual execution host from committed task receipts; unknown remains unknown. Each source-current whole-video summary counts once. Rate is commits in the trailing 15 minutes divided by 15. Skips, chunks and face repairs are excluded. Provider inference runs remotely; this is not local GPU throughput.')
+        if name=='saved':
+            panels[-1]['targets'].append({'refId':'B','expr':value('videos','state="refreshed"'),
+                'instant':False,'range':True,'legendFormat':'All backends · unique videos'})
+            panels[-1]['fieldConfig']['overrides'].append({
+                'matcher':{'id':'byName','options':'All backends · unique videos'},
+                'properties':[{'id':'custom.lineWidth','value':3}]})
     panel('Chunk descriptions saved per minute by backend',
           'sum by(backend) ('+metric('saved_per_minute','stage="general_chunk"')+')'+gate,
           0,13,12,7,'timeseries','suffix: chunks/min','{{backend}} · coordinator',
@@ -76,18 +82,19 @@ def dashboard() -> dict:
           'Includes saved summaries/chunks and successful skip receipts. An old value after all work is resolved does not mean failure.')
     panels.append({'id':len(panels)+1,'type':'text','title':'Scope, execution and completion',
         'gridPos':{'x':0,'y':32,'w':24,'h':5},'options':{'mode':'markdown','content':
-        '**Daft backfill:** saved location preflight → reuse ingested evidence → describe chunks → save whole-video summary. '
+        '**Distributed Daft backfill:** PostgreSQL GPS preflight queue → Still-Fawn evidence pages → independently claimed Mac/Piglet chunk descriptions → exact per-video join → whole-video summary. '
         '**Face repair:** verify retained keyframes → timeline eligibility → native Immich recognition → synchronize real identity links. '
+        'Daft executes each stage and retries the same claim ID. PostgreSQL SKIP LOCKED claims, leases and atomic saves protect ownership across hosts. Saved provider replies are recovered without launching the model again; unknown outcomes are held. '
         'No media extraction is repeated. Old descriptions are preserved.\n\n'
         '**ETA uses recent candidate-resolution pace:** pending and in-progress candidates divided by unique verified refreshes plus confirmed skips per second over the last 15 minutes. '
         'Held videos stay visible in Needs review and Videos remaining, but do not hide the runnable-queue estimate. Their repair time is not estimated. '
         'It assumes a similar future mix of eligible videos and skips; larger or harder remaining videos can change the estimate. '
         'The top card remains visible with the reason when an estimate is unavailable. '
         'Skipped videos and refreshed videos remain separate. Backend lines identify actual coordinator hosts, not the external model provider’s GPU. '
-        'Only backends with observed tasks (plus the configured coordinator) appear; absent hosts are not fabricated zeroes. '
+        'Registered fleet backends and observed task hosts appear. Zero output is not proof of a healthy worker; active claims are leases, not process occupancy. '
         'Graphs accumulate from observer installation; prior publications are included in the starting total.\n\n'
         '[Pipeline and execution traces](/d/household-video-daft) · [Queue health and alerts](/d/video-enrichment-health)'}})
-    return {'uid':UID,'title':'Video GPS and face backfill','schemaVersion':39,'version':3,
+    return {'uid':UID,'title':'Video GPS and face backfill','schemaVersion':39,'version':4,
         'refresh':'30s','timezone':'browser','tags':['video','backfill','Daft'],
         'time':{'from':'now-3h','to':'now'},'panels':panels,
         'links':[{'title':'Video library overview','url':'/d/household-video-daft','type':'link'}],
