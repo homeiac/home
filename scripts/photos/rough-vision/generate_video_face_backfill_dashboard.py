@@ -23,7 +23,7 @@ def dashboard() -> dict:
     panels = [{'id':1, 'type':'row', 'title':ROW, 'collapsed':False,
                'gridPos':{'x':0,'y':0,'w':24,'h':1}, 'panels':[]}]
     cards = [
-        ('Face backfill ETA','eta_seconds','s','Runnable retained frames divided by the recent verified native completion pace. Held frames are excluded. ETA appears after at least five minutes of observations and five newly uploaded frames reach verified native completion.'),
+        ('Face backfill ETA','eta_seconds','s','Runnable retained frames divided by recent pace. Fresh detections qualify the stronger estimate. The provisional estimate uses all saved results, including recovery of existing detections. Held frames are excluded.'),
         ('Videos in inventory','inventory_videos','short','All registered videos. Videos without retained frames are awaiting upstream input.'),
         ('Videos with retained frames','videos_with_frames','short','Source-current videos eligible for the retained-frame backfill. GPS is independent.'),
         ('Frames verified','completed_frames','short','Source-bound frames with native detection and recognition evidence. Includes reused results and verified zero-face frames.'),
@@ -43,15 +43,28 @@ def dashboard() -> dict:
             'description':description,
             'targets':[{'refId':'A','expr':('max by(backend) ' if chart else 'max')+'('+metric(name)+')'+gate,
                         'instant':not chart,'range':chart,'legendFormat':'{{backend}}'}],
-            'fieldConfig':{'defaults':{'unit':unit,'noValue':'Waiting for evidence' if index==0 else 'Unknown',
+            'fieldConfig':{'defaults':{'unit':unit,'noValue':'No recent save rate' if index==0 else 'Unknown',
                 'color':{'mode':'palette-classic'} if chart else {'mode':'fixed','fixedColor':'blue'},
                 'custom':{'drawStyle':'line','lineWidth':2,'spanNulls':False}},'overrides':[]},
             'options':{'legend':{'displayMode':'table','placement':'bottom'},'tooltip':{'mode':'multi'}} if chart
                 else {'reduceOptions':{'calcs':['lastNotNull']},'colorMode':'value','graphMode':'none'},
         })
+    fresh = 'max('+metric('eta_seconds')+')'
+    remaining = 'clamp_min(max('+metric('remaining_frames')+') - max('+metric('held_frames')+'), 0)'
+    pace = 'max('+metric('frames_per_minute')+')'
+    provisional = f'({remaining} * 60 / ({pace} > 0))'
+    panels[1]['targets'][0]['expr'] = (
+        f'(label_replace({fresh}, "estimate", "Fresh detection pace", "", "") or on() '
+        f'label_replace({provisional}, "estimate", "Provisional: current save pace", "", ""))'+gate)
+    panels[1]['fieldConfig']['defaults']['displayName'] = '${__field.labels.estimate}'
+    panels[1]['options']['textMode'] = 'value_and_name'
+    for position, metric_name in ((7,'saved_per_minute_by_bridge'),(8,'saved_by_bridge')):
+        panels[position]['targets'].append({'refId':'B','expr':'max by(backend) ('+metric(metric_name)+')'+gate,
+                                          'instant':False,'range':True,'legendFormat':'{{backend}}'})
+        panels[position]['targets'][0]['legendFormat'] = 'All bridges · unique frames'
     panels.append({'id':10,'type':'text','title':'Scope and completion',
         'gridPos':{'x':0,'y':13,'w':24,'h':5},'options':{'mode':'markdown','content':
-        'The live scope grows as the video index retains new frames. Piglet runs Daft and hands off to the '
+        'The live scope grows as the video index retains new frames. Piglet runs Daft and distributes bounded client batches to Piglet, Still-Fawn, and PVE. The clients hand off to the '
         'native Immich queues. PostgreSQL records frame and face IDs bound to the exact source and sample. '
         'Immich can complete recognition and leave a detected face without a person match. A zero-face frame '
         'requires a native detection completion marker.\n\n'
