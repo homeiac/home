@@ -1,0 +1,47 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: video-enrichment-health
+  namespace: monitoring
+  labels:
+    release: kube-prometheus-stack
+spec:
+  groups:
+    - name: video.enrichment.health
+      rules:
+        - alert: VideoEnrichmentNeedsAttention
+          expr: (sum by (profile, stage) (video_enrichment_health_tasks{state=~"failed|reconciliation_required|withheld"}) > 0) or on (profile, stage) (video_enrichment_health_worker_errors > 0)
+          for: 2m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Video enrichment needs attention: {{ $labels.stage }}"
+            description: "{{ $value }} tasks failed or are held for reconciliation in profile {{ $labels.profile }}. Inspect the health report and trace before resubmitting a model request. Saved sibling results remain usable."
+            dashboard_url: https://grafana.app.home.panderosystems.com/d/video-enrichment-health
+        - alert: VideoEnrichmentClaimExpired
+          expr: video_enrichment_health_expired_claims > 0
+          for: 1m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Video worker claim expired: {{ $labels.stage }}"
+            description: "{{ $value }} claims expired in profile {{ $labels.profile }}. The worker may have disconnected; this is not permission to repeat an uncertain provider call."
+            dashboard_url: https://grafana.app.home.panderosystems.com/d/video-enrichment-health
+        - alert: VideoEnrichmentNoProgress
+          expr: (sum by (profile) (video_enrichment_health_tasks{state=~"pending|running"}) > 0) and on (profile) (time() - video_enrichment_health_last_progress_timestamp_seconds > 1800)
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: Video queue has work but is not saving results
+            description: "Profile {{ $labels.profile }} has pending or running tasks and no task completion for over 30 minutes. Check stage durations, worker ownership, provider errors and capacity. This alert does not stop workers."
+            dashboard_url: https://grafana.app.home.panderosystems.com/d/video-enrichment-health
+        - alert: VideoEnrichmentMonitoringUnavailable
+          expr: (video_enrichment_health_up == 0) or (time() - video_enrichment_health_observed_timestamp_seconds > 120) or (video_enrichment_health_observed_timestamp_seconds > time() + 5) or absent(video_enrichment_health_up)
+          for: 2m
+          labels:
+            severity: warning
+          annotations:
+            summary: Video enrichment health is unknown
+            description: The health check failed or stopped refreshing. Missing monitoring must not be interpreted as a healthy or empty queue.
+            dashboard_url: https://grafana.app.home.panderosystems.com/d/video-enrichment-health
