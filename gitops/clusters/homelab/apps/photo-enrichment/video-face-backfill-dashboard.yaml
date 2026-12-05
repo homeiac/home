@@ -13,15 +13,20 @@ data:
     "panels": [{"collapsed": false, "gridPos": {"h": 1, "w": 24, "x": 0, "y": 0},
     "id": 1, "panels": [], "title": "Executive summary \u00b7 retained-frame face
     backfill", "type": "row"}, {"datasource": {"type": "prometheus", "uid": "prometheus"},
-    "description": "Runnable retained frames divided by the recent verified native
-    completion pace. Held frames are excluded. ETA appears after at least five minutes
-    of observations and five newly uploaded frames reach verified native completion.",
-    "fieldConfig": {"defaults": {"color": {"fixedColor": "blue", "mode": "fixed"},
-    "custom": {"drawStyle": "line", "lineWidth": 2, "spanNulls": false}, "noValue":
-    "Waiting for evidence", "unit": "s"}, "overrides": []}, "gridPos": {"h": 4, "w":
-    4, "x": 0, "y": 1}, "id": 2, "options": {"colorMode": "value", "graphMode": "none",
-    "reduceOptions": {"calcs": ["lastNotNull"]}}, "targets": [{"expr": "max(video_face_backfill_eta_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"})
-    and on() (max(video_face_backfill_observed_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"})
+    "description": "Runnable retained frames divided by recent pace. Fresh detections
+    qualify the stronger estimate. The provisional estimate uses all saved results,
+    including recovery of existing detections. Held frames are excluded.", "fieldConfig":
+    {"defaults": {"color": {"fixedColor": "blue", "mode": "fixed"}, "custom": {"drawStyle":
+    "line", "lineWidth": 2, "spanNulls": false}, "displayName": "${__field.labels.estimate}",
+    "noValue": "No recent save rate", "unit": "s"}, "overrides": []}, "gridPos": {"h":
+    4, "w": 4, "x": 0, "y": 1}, "id": 2, "options": {"colorMode": "value", "graphMode":
+    "none", "reduceOptions": {"calcs": ["lastNotNull"]}, "textMode": "value_and_name"},
+    "targets": [{"expr": "(label_replace(max(video_face_backfill_eta_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}),
+    \"estimate\", \"Fresh detection pace\", \"\", \"\") or on() label_replace((clamp_min(max(video_face_backfill_remaining_frames{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"})
+    - max(video_face_backfill_held_frames{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}),
+    0) * 60 / (max(video_face_backfill_frames_per_minute{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"})
+    > 0)), \"estimate\", \"Provisional: current save pace\", \"\", \"\")) and on()
+    (max(video_face_backfill_observed_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"})
     > time()-180 and max(video_face_backfill_observed_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"})
     <= time()+5)", "instant": true, "legendFormat": "{{backend}}", "range": false,
     "refId": "A"}], "title": "Face backfill ETA", "type": "stat"}, {"datasource":
@@ -89,8 +94,12 @@ data:
     "max by(backend) (video_face_backfill_frames_per_minute{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"})
     and on() (max(video_face_backfill_observed_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"})
     > time()-180 and max(video_face_backfill_observed_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"})
+    <= time()+5)", "instant": false, "legendFormat": "All bridges \u00b7 unique frames",
+    "range": true, "refId": "A"}, {"expr": "max by(backend) (video_face_backfill_saved_per_minute_by_bridge{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"})
+    and on() (max(video_face_backfill_observed_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"})
+    > time()-180 and max(video_face_backfill_observed_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"})
     <= time()+5)", "instant": false, "legendFormat": "{{backend}}", "range": true,
-    "refId": "A"}], "title": "Results saved per minute by backend \u00b7 frames",
+    "refId": "B"}], "title": "Results saved per minute by backend \u00b7 frames",
     "type": "timeseries"}, {"datasource": {"type": "prometheus", "uid": "prometheus"},
     "description": "Source-current frames durably completed since this face backfill
     started.", "fieldConfig": {"defaults": {"color": {"mode": "palette-classic"},
@@ -101,15 +110,20 @@ data:
     by(backend) (video_face_backfill_saved_frames{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"})
     and on() (max(video_face_backfill_observed_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"})
     > time()-180 and max(video_face_backfill_observed_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"})
+    <= time()+5)", "instant": false, "legendFormat": "All bridges \u00b7 unique frames",
+    "range": true, "refId": "A"}, {"expr": "max by(backend) (video_face_backfill_saved_by_bridge{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"})
+    and on() (max(video_face_backfill_observed_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"})
+    > time()-180 and max(video_face_backfill_observed_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"})
     <= time()+5)", "instant": false, "legendFormat": "{{backend}}", "range": true,
-    "refId": "A"}], "title": "Results saved by backend", "type": "timeseries"}, {"gridPos":
+    "refId": "B"}], "title": "Results saved by backend", "type": "timeseries"}, {"gridPos":
     {"h": 5, "w": 24, "x": 0, "y": 13}, "id": 10, "options": {"content": "The live
-    scope grows as the video index retains new frames. Piglet runs Daft and hands
-    off to the native Immich queues. PostgreSQL records frame and face IDs bound to
-    the exact source and sample. Immich can complete recognition and leave a detected
-    face without a person match. A zero-face frame requires a native detection completion
-    marker.\n\n[GPS description backfill](/d/video-gps-face-backfill) \u00b7 [Video
-    library overview](/d/household-video-daft)", "mode": "markdown"}, "title": "Scope
-    and completion", "type": "text"}], "refresh": "30s", "schemaVersion": 39, "tags":
-    ["video", "face", "Daft", "backfill"], "time": {"from": "now-3h", "to": "now"},
-    "timezone": "browser", "title": "Video face backfill", "uid": "video-face-backfill"}'
+    scope grows as the video index retains new frames. Piglet runs Daft and distributes
+    bounded client batches to Piglet, Still-Fawn, and PVE. The clients hand off to
+    the native Immich queues. PostgreSQL records frame and face IDs bound to the exact
+    source and sample. Immich can complete recognition and leave a detected face without
+    a person match. A zero-face frame requires a native detection completion marker.\n\n[GPS
+    description backfill](/d/video-gps-face-backfill) \u00b7 [Video library overview](/d/household-video-daft)",
+    "mode": "markdown"}, "title": "Scope and completion", "type": "text"}], "refresh":
+    "30s", "schemaVersion": 39, "tags": ["video", "face", "Daft", "backfill"], "time":
+    {"from": "now-3h", "to": "now"}, "timezone": "browser", "title": "Video face backfill",
+    "uid": "video-face-backfill"}'
