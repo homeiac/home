@@ -93,14 +93,20 @@ data:
     Provider inference runs remotely; this is not local GPU throughput.", "fieldConfig": {"defaults": {"color": {"mode": "palette-classic"},
     "custom": {"axisCenteredZero": false, "drawStyle": "line", "fillOpacity": 8, "lineInterpolation": "linear", "lineWidth":
     2, "showPoints": "never", "spanNulls": false}, "decimals": 0, "noValue": "Unknown", "unit": "suffix: videos"}, "overrides":
-    []}, "gridPos": {"h": 8, "w": 12, "x": 12, "y": 5}, "id": 9, "options": {"legend": {"calcs": ["lastNotNull", "max"], "displayMode":
-    "table", "placement": "bottom"}, "tooltip": {"mode": "multi"}}, "targets": [{"expr": "sum by(backend) (video_backfill_saved{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",profile=~\"$profile\",stage=\"general_video\"})
+    [{"matcher": {"id": "byName", "options": "All backends \u00b7 unique videos"}, "properties": [{"id": "custom.lineWidth",
+    "value": 3}]}]}, "gridPos": {"h": 8, "w": 12, "x": 12, "y": 5}, "id": 9, "options": {"legend": {"calcs": ["lastNotNull",
+    "max"], "displayMode": "table", "placement": "bottom"}, "tooltip": {"mode": "multi"}}, "targets": [{"expr": "sum by(backend)
+    (video_backfill_saved{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",profile=~\"$profile\",stage=\"general_video\"})
     and on() ((max(video_backfill_observed_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",profile=~\"$profile\"}))
     > time()-120 and (max(video_backfill_observed_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",profile=~\"$profile\"}))
     <= time()+5 and max(video_backfill_up{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",profile=~\"$profile\"})
-    == 1)", "instant": false, "legendFormat": "{{backend}} \u00b7 coordinator", "range": true, "refId": "A"}], "title": "Results
-    saved by backend", "type": "timeseries"}, {"datasource": {"type": "prometheus", "uid": "prometheus"}, "description": "Distinct
-    source-current chunk publications, measured over 15 minutes. Chunk and video counts are never added.", "fieldConfig":
+    == 1)", "instant": false, "legendFormat": "{{backend}} \u00b7 coordinator", "range": true, "refId": "A"}, {"expr": "sum(video_backfill_videos{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",profile=~\"$profile\",state=\"refreshed\"})
+    and on() ((max(video_backfill_observed_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",profile=~\"$profile\"}))
+    > time()-120 and (max(video_backfill_observed_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",profile=~\"$profile\"}))
+    <= time()+5 and max(video_backfill_up{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",profile=~\"$profile\"})
+    == 1)", "instant": false, "legendFormat": "All backends \u00b7 unique videos", "range": true, "refId": "B"}], "title":
+    "Results saved by backend", "type": "timeseries"}, {"datasource": {"type": "prometheus", "uid": "prometheus"}, "description":
+    "Distinct source-current chunk publications, measured over 15 minutes. Chunk and video counts are never added.", "fieldConfig":
     {"defaults": {"color": {"mode": "palette-classic"}, "custom": {"axisCenteredZero": false, "drawStyle": "line", "fillOpacity":
     8, "lineInterpolation": "linear", "lineWidth": 2, "showPoints": "never", "spanNulls": false}, "decimals": 2, "noValue":
     "Unknown", "unit": "suffix: chunks/min"}, "overrides": []}, "gridPos": {"h": 7, "w": 12, "x": 0, "y": 13}, "id": 10, "options":
