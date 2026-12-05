@@ -42,21 +42,37 @@ class Service:
             raise ValueError('saved_input_digest')
         return self.admit_parent(parent, host, self.config['saved_sources'][asset])
 
-    def admit_native(self, asset: str | None) -> dict | None:
-        """Prepare one registered source using the live native evidence authority."""
+    def admit_native(self, asset: str | None, lane: int | None = None) -> dict | None:
+        """Run legacy intake exclusively or one of two disjoint parallel lanes."""
         authority = self.config.get('native_store')
         if not authority:
             raise ValueError('native_intake_not_configured')
+        if lane is not None and (type(lane) is not int or lane not in (0, 1)):
+            raise ValueError('native_intake_lane')
         lock = int(digest([self.profile, 'native-intake'])[:15], 16)
-        if not self.db.execute('SELECT pg_try_advisory_lock(%s)', (lock,)).fetchone()[0]:
+        if lane is None:
+            if not self.db.execute('SELECT pg_try_advisory_lock(%s)', (lock,)).fetchone()[0]:
+                return None
+            try:
+                return self._admit_native(asset, authority)
+            finally:
+                self.db.execute('SELECT pg_advisory_unlock(%s)', (lock,))
+        # The shared lock excludes earlier revisions' unpartitioned intake.
+        if not self.db.execute('SELECT pg_try_advisory_lock_shared(%s)', (lock,)).fetchone()[0]:
             return None
         try:
-            return self._admit_native(asset, authority)
+            lane_lock = int(digest([self.profile, 'native-intake-lane', lane])[:15], 16)
+            if not self.db.execute('SELECT pg_try_advisory_lock(%s)', (lane_lock,)).fetchone()[0]:
+                return None
+            try:
+                return self._admit_native(asset, authority, lane)
+            finally:
+                self.db.execute('SELECT pg_advisory_unlock(%s)', (lane_lock,))
         finally:
-            self.db.execute('SELECT pg_advisory_unlock(%s)', (lock,))
+            self.db.execute('SELECT pg_advisory_unlock_shared(%s)', (lock,))
 
-    def _admit_native(self, asset: str | None, authority: str) -> dict | None:
-        """Serialize preparation admission across independent Piglet slots."""
+    def _admit_native(self, asset: str | None, authority: str, lane: int | None = None) -> dict | None:
+        """Admit a current source within the owned intake partition."""
         sys.path.append(str(Path(authority).parent))
         import rollout_store as native
         from general_native_packet import build
@@ -68,7 +84,8 @@ class Service:
             AND (%s::text IS NULL OR asset=%s)''', (self.profile,asset,asset)).fetchall()
         versions = dict(eligible)
         candidates = [job for job in jobs if versions.get(job['asset']) == job['source_version']
-                      and job['asset'] in versions]
+                      and job['asset'] in versions
+                      and (lane is None or int(digest(job['asset'])[-1], 16) % 2 == lane)]
         if not candidates:
             return None
         job = min(candidates, key=lambda row: (row.get('duration_ms') or 10**12, row['asset']))
@@ -268,7 +285,7 @@ def main() -> None:
                 request=json.loads(line);op=request['op']
                 with clock.span('General coordinator '+op,carrier=request.get('trace_context')) as span:
                     if op=='admit_saved':result=service.admit_saved(request['asset'])
-                    elif op=='admit_native':result=service.admit_native(request.get('asset'))
+                    elif op=='admit_native':result=service.admit_native(request.get('asset'), request.get('lane'))
                     elif op=='ready_work':result=service.ready_work()
                     elif op=='claim':result=service.queue.claim(request['owner'],request['kind'],request['claim_id'],request['lease_seconds'],task_id=request.get('task_id'))
                     elif op=='packet':result=service.packet(request['task'])

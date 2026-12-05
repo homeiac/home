@@ -121,7 +121,7 @@ def main() -> None:
                     # intake so a quiet library does not generate unused pages.
                     target = max(2, 2*work['active_workers'])
                     if work['pending'] < target:
-                        result = client.call('admit_native')['result']
+                        result = client.call('admit_native', lane=plan.get('native_intake_lane'))['result']
                         if result:
                             print(json.dumps({'status':'prefill','asset':result['asset'],
                                 'blocked':result.get('blocked'),
