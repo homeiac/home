@@ -101,6 +101,40 @@ def read_tasks(db, profile: str) -> list:
             (profile,)).fetchall()
 
 
+def merge_preflights(receipts: dict, rows: list, now: float) -> dict:
+    """Merge centrally saved GPS intake facts without counting a source twice."""
+    for asset,status,updated,deadline,current,result in rows:
+        if asset not in receipts['descriptions']:raise ValueError('preflight_outside_manifest')
+        if not current or status in ('failed','withheld','reconciliation_required','superseded'):
+            state='needs_review'
+        elif status=='running' and (deadline or 0)<now:
+            state='needs_review'
+        elif status=='complete' and result and result['status']=='skipped_no_saved_location':
+            state='skipped_no_saved_location'
+            receipts['resolved_at'][asset]=updated
+            receipts['last_progress']=max(receipts['last_progress'],updated)
+        elif status=='complete' and result and result['status']=='prepared':state='in_progress'
+        elif status=='pending':state='pending'
+        elif status=='running':state='in_progress'
+        else:state='needs_review'
+        receipts['descriptions'][asset]=state
+    return receipts
+
+
+def read_preflights(db, profile: str) -> list:
+    """Read fleet admission receipts from the existing attempt/task tables."""
+    with db.transaction():
+        db.execute('SET TRANSACTION READ ONLY')
+        return db.execute(f'''SELECT t.asset,t.status,t.updated,t.deadline,
+            coalesce(n.source_version=t.payload->>'source_sha256'
+              AND b.binding_digest=t.payload->>'binding_digest',false),a.receipt->'backfill'
+            FROM {SCHEMA}.rough_tasks t
+            LEFT JOIN {SCHEMA}.rough_attempts a ON a.lease=t.lease
+            LEFT JOIN household_video_index.partition_data n ON n.asset=t.asset
+            LEFT JOIN household_video_index.provenance_data b ON b.asset=t.asset
+            WHERE t.profile=%s AND t.kind='general_backfill' ORDER BY t.updated''',(profile,)).fetchall()
+
+
 def summarize(config: dict, receipts: dict, tasks: list, now: float) -> dict:
     """Keep skips, saved videos, chunks, held work and backend attribution distinct."""
     by_asset = {}
@@ -133,7 +167,7 @@ def summarize(config: dict, receipts: dict, tasks: list, now: float) -> dict:
         elif state == 'skipped' and asset in receipts.get('resolved_at', {}):
             resolved[asset] = receipts['resolved_at'][asset]
     backends = {}
-    known = {r[3] for r in tasks} | {config['backend']}
+    known = {r[3] for r in tasks} | set(config.get('backends',[config['backend']]))
     for backend in sorted(known):
         for stage in ('general_video','general_chunk'):
             rows = [r for r in tasks if r[3]==backend and r[1]==stage]
@@ -218,7 +252,9 @@ def main() -> None:
     now=time.time()
     try:
         receipts=read_receipts(config)
-        with connect() as db:tasks=read_tasks(db,config['profile'])
+        with connect() as db:
+            tasks=read_tasks(db,config['profile'])
+            receipts=merge_preflights(receipts,read_preflights(db,config['profile']),time.time())
         report=summarize(config,receipts,tasks,time.time())
     except Exception as exc:
         report={'up':False,'observed':now,'profile':config['profile'],'error':type(exc).__name__}
