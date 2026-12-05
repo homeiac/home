@@ -3,9 +3,12 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+import sys
 from generate_video_backfill_dashboard import dashboard
 from install_video_backfill_monitor import INSTALL
-from monitor_video_backfill import metrics,receipt_snapshot,summarize
+from monitor_video_backfill import estimate_eta,metrics,receipt_snapshot,summarize
+sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'perf'))
+from dashboard_layout import check_layout
 
 
 class BackfillDashboardTests(unittest.TestCase):
@@ -60,6 +63,8 @@ class BackfillDashboardTests(unittest.TestCase):
 
     def test_six_cards_two_backend_graphs_and_freshness(self):
         panels=dashboard()['panels']
+        self.assertEqual(panels[1]['title'],'Backfill ETA')
+        self.assertEqual(check_layout(dashboard(),panels[0]['title'])['status'],'pass')
         for i,p in enumerate(panels[1:7]):
             self.assertEqual((p['type'],p['gridPos']),('stat',{'x':i*4,'y':1,'w':4,'h':4}))
         for i,p in enumerate(panels[7:9]):
@@ -72,6 +77,25 @@ class BackfillDashboardTests(unittest.TestCase):
                 self.assertIn('time()-120',target['expr'])
                 self.assertIn('video_backfill_up',target['expr'])
         self.assertEqual(len(panels),len({p['id'] for p in panels}))
+
+    def test_eta_uses_candidate_resolution_and_preserves_unknown_states(self):
+        states={'pending':96,'in_progress':4,'needs_review':0}
+        times=[700,750,800,850,900,950]
+        self.assertEqual(estimate_eta(states,times,1000)['seconds'],15000)
+        self.assertIsNone(estimate_eta(states,[],1000)['seconds'])
+        self.assertEqual(estimate_eta(states,[999]*6,1000)['reason'],'Warming up')
+        self.assertEqual(estimate_eta({**states,'needs_review':1},times,1000)['reason'],'Needs review')
+        self.assertEqual(estimate_eta({k:0 for k in states},[],1000)['seconds'],0)
+        self.assertEqual(estimate_eta(states,[1100]*8,1000)['reason'],'No recent progress')
+
+    def test_eta_counts_each_candidate_once_and_never_counts_chunks(self):
+        receipts={'descriptions':{'a':'complete','b':'skipped_no_saved_location','c':'in_progress'},
+                  'resolved_at':{'a':995,'b':990},'faces':{},'last_progress':995}
+        video=('a','general_video','complete','Piglet',980,None,True,True,'video')
+        chunk=('c','general_chunk','complete','Piglet',985,None,True,True,'clip')
+        result=summarize(self.config(),receipts,[video,video,chunk],1000)
+        self.assertEqual(result['eta']['recent_resolved'],2)
+        self.assertEqual(result['eta']['remaining'],1)
 
     def test_installer_uses_separate_read_only_observer(self):
         compile(INSTALL,'installer','exec')

@@ -22,15 +22,15 @@ def panels(y=0,detail=False):
     totals='sum by (physical_host) (video_enrichment_health_videos_saved_by_host{'+HEALTH_BASE+',rough_profile=~"$rough_profile"})'+HEALTH_GATE
     notes='Frozen 633-video album. Counts are unique rough candidate video sets, not accepted actions, claims or model calls. Missing custody remains blocked. Confidence is an uncalibrated model self-assessment. Sparse retained source evidence; no whole-video clarity claim. Piglet owns tasks and retries; Mac MPS fills pose gaps; ChatGPT Luna enriches clips. Compatible reuse is separately reported; no reuse credit is currently claimed.'
     result=[{'id':24000,'type':'row','title':ROW,'collapsed':False,'gridPos':{'x':0,'y':y,'w':24,'h':1},'panels':[]}]
-    queries=[done,pending,f'100*({done})/({scope})',bad,f'60*({pending})/(sum({rates}) > 0)',
+    queries=[f'60*({pending})/(sum({rates}) > 0)',done,pending,f'100*({done})/({scope})',bad,
         'time()-max('+metric('last_progress_timestamp_seconds')+')'+gate]
-    titles=['Items complete or reused','Items queued / running','Stage completion','Failed or withheld','Time to drain queue','Last durable progress']
-    units=['short','short','percent','short','s','s']
+    titles=['Time to drain queue','Items complete or reused','Items queued / running','Stage completion','Failed or withheld','Last durable progress']
+    units=['s','short','short','percent','short','s']
     for i,(query,title,unit) in enumerate(zip(queries,titles,units)):
         result.append({'id':24001+i,'type':'stat','title':title,'datasource':DS,'gridPos':{'x':i*4,'y':y+1,'w':4,'h':4},
-            'description':notes+(' ETA is unavailable without fresh measured source completions; blocked work is not assigned an invented finish time.' if i==4 else ''),
+            'description':notes+(' ETA is unavailable without fresh measured source completions; blocked work is not assigned an invented finish time.' if i==0 else ''),
             'targets':[{'refId':'A','expr':query,'instant':True,'range':False}],
-            'fieldConfig':{'defaults':{'unit':unit,'decimals':1 if i==2 else 0,'noValue':'Unavailable','color':{'mode':'fixed','fixedColor':'blue'}},'overrides':[]},
+            'fieldConfig':{'defaults':{'unit':unit,'decimals':1 if i==3 else 0,'noValue':'Unavailable','color':{'mode':'fixed','fixedColor':'blue'}},'overrides':[]},
             'options':{'reduceOptions':{'calcs':['lastNotNull'],'values':False},'graphMode':'none','colorMode':'value'},
             'links':[{'title':'Video Processing dashboard','url':DETAIL,'targetBlank':False}]})
     chart_titles = (('Videos saved per minute', 'Total videos saved by host') if detail else

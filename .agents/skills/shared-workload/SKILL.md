@@ -44,6 +44,10 @@ receipts. Feed actual adapter evidence, not agent-authored success assertions; b
 checks to the selected runner and report unimplemented adapter adoption honestly.
 `workload.py check-dashboard-layout --dashboard ... --row-title ...` checks each
 workload's six summary cards and two backend charts against the requested layout.
+Always put ETA/time to finish first: the top-left card immediately below the
+workload heading, before scope, counts, percentages or backend graphs. Keep that
+card visible when the estimate is unavailable, with the actual reason; a note
+elsewhere is not a substitute. State its scope, recent-rate window and assumptions.
 Require served JSON checks plus visual reference comparison; mini rows do not qualify.
 Require the [pipeline DAG and execution waterfall](../../../docs/reference/workload-trace-view.md)
 as an executive-row drill-down while preserving the six-card/two-chart overview.
