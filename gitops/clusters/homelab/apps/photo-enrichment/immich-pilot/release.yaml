@@ -142,8 +142,8 @@ spec:
                 MACHINE_LEARNING_MAX_BATCH_SIZE__OCR: '1'
               resources:
                 # Keep face inference local to Piglet without sharing the full RTX memory.
-                requests: {cpu: 500m, memory: 1Gi}
-                limits: {cpu: '2', memory: 4Gi}
+                requests: {cpu: 1500m, memory: 1Gi}
+                limits: {cpu: '4', memory: 4Gi}
       persistence:
         cache:
           retain: true

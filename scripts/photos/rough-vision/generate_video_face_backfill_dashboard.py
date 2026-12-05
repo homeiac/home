@@ -63,12 +63,23 @@ def dashboard() -> dict:
                                           'instant':False,'range':True,'legendFormat':'{{backend}}'})
         panels[position]['targets'][0]['legendFormat'] = 'All bridges · unique frames'
     panels.append({'id':10,'type':'text','title':'Scope and completion',
-        'gridPos':{'x':0,'y':13,'w':24,'h':5},'options':{'mode':'markdown','content':
-        'The live scope grows as the video index retains new frames. Piglet runs Daft and distributes bounded client batches to Piglet, Still-Fawn, and PVE. The clients hand off to the '
+        'gridPos':{'x':0,'y':17,'w':24,'h':5},'options':{'mode':'markdown','content':
+        'The live scope grows as the video index retains new frames. Piglet runs Daft and dispatches bounded batches through the configured clients. Backend lines show clients that published verified frames. The clients hand off to the '
         'native Immich queues. PostgreSQL records frame and face IDs bound to the exact source and sample. '
         'Immich can complete recognition and leave a detected face without a person match. A zero-face frame '
         'requires a native detection completion marker.\n\n'
         '[GPS description backfill](/d/video-gps-face-backfill) · [Video library overview](/d/household-video-daft)'}})
+    for index, (title, name, description) in enumerate([
+        ('Configured Daft batch slots','client_slots','Current per-source concurrency limit on the Daft dispatcher.'),
+        ('Active Daft batches','active_batches','Distinct source batches in flight at the last observer update.'),
+        ('Fresh detections saved · 15 min','fresh_detections_recent','Verified newly uploaded frames saved in the trailing window. This is the count used for the fresh-detection ETA.'),
+    ]):
+        panels.append({'id':11+index,'title':title,'type':'stat','description':description,
+                       'datasource':{'type':'prometheus','uid':'prometheus'},
+                       'gridPos':{'x':index*8,'y':13,'w':8,'h':4},
+                       'targets':[{'refId':'A','expr':'max('+metric(name)+')'+gate,'instant':True,'range':False}],
+                       'options':{'reduceOptions':{'calcs':['lastNotNull']},'graphMode':'none'},
+                       'fieldConfig':{'defaults':{'unit':'short','noValue':'Unknown'},'overrides':[]}})
     explore = {'datasource':'photo-tempo','queries':[{'refId':'A','queryType':'traceql',
                'query':'{ resource.service.name = "household-video-face-backfill" }'}],
                'range':{'from':'now-3h','to':'now'}}
