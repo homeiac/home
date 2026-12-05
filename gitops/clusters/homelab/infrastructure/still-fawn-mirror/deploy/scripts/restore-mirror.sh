@@ -11,6 +11,11 @@
 # Nonblank disks and the old failed serial are refused, not automatically erased.
 set -euo pipefail
 fail() { echo "ERROR: $*" >&2; exit 1; }
+check_no_signatures() {
+  local signatures
+  signatures=$(wipefs --no-act --noheadings --output TYPE "$1") || fail 'Cannot inspect replacement signatures'
+  [[ -z "$signatures" ]] || fail 'Replacement has existing signatures; no automatic wipe is allowed'
+}
 remote=false
 if [[ ${1:-} == --remote ]]; then remote=true; shift; fi
 mode=${1:-inspect}
@@ -51,6 +56,8 @@ if [[ "$mode" == inspect ]]; then
   lsblk -d -o NAME,SIZE,MODEL,SERIAL
   ls -l /dev/disk/by-id/ata-* /dev/disk/by-id/nvme-* 2>/dev/null || true
   zpool status -v rpool
+  sgdisk --info=2 "$source_disk"
+  sgdisk --info=3 "$source_disk"
   proxmox-boot-tool status
   exit 0
 fi
@@ -92,15 +99,16 @@ fi
 [[ $(lsblk -nr -o NAME "$target" | wc -l) -eq 1 ]] || fail 'Replacement has partitions or mapped children; use a blank disk'
 [[ -z $(lsblk -nr -o MOUNTPOINTS "$target" | tr -d '[:space:]') ]] || fail 'Replacement is mounted or swap'
 [[ -z $(ls "/sys/class/block/$(basename "$(readlink -f "$target")")/holders") ]] || fail 'Replacement has active holders'
-[[ -z $(wipefs -n --noheadings -o TYPE "$target") ]] || fail 'Replacement has existing signatures; no automatic wipe is allowed'
+check_no_signatures "$target"
 for device in $(zpool status -LP | awk '$1 ~ /^\/dev\// {print $1}'); do
   [[ $(readlink -f "$device") != "$(readlink -f "$target")" ]] || fail 'Replacement belongs to an imported pool'
 done
 smartctl -H "$source_disk"
 smartctl -H "$target"
 sgdisk --verify "$source_disk"
-sgdisk --info=2 "$source_disk" | grep -q 'EF00' || fail 'Source partition 2 is not an ESP'
-sgdisk --info=3 "$source_disk" | grep -q 'BF01' || fail 'Source partition 3 is not ZFS'
+# lsblk returns GPT type GUIDs; sgdisk --info does not print its short EF00/BF01 codes.
+[[ $(lsblk -dn -o PARTTYPE "${source_disk}-part2") == c12a7328-f81f-11d2-ba4b-00a0c93ec93b ]] || fail 'Source partition 2 is not an ESP'
+[[ $(lsblk -dn -o PARTTYPE "$source_part") == 6a898cc3-1dd2-11b2-99a6-080020736631 ]] || fail 'Source partition 3 is not ZFS'
 source_esp_uuid=$(blkid -s UUID -o value "${source_disk}-part2")
 [[ -n "$source_esp_uuid" ]] || fail 'Source ESP UUID missing'
 boot_status=$(proxmox-boot-tool status)

@@ -35,6 +35,19 @@ class MirrorGuards(unittest.TestCase):
     def test_single_survivor_can_plan(self) -> None:
         self.assertEqual(self.pool_check("plan", f"rpool ONLINE 0 0 0\n{SOURCE} ONLINE 0 0 0"), 0)
 
+    def test_signature_probe_fails_closed(self) -> None:
+        script = (SCRIPTS / "restore-mirror.sh").read_text()
+        function = "check_no_signatures() {" + script.split("check_no_signatures() {", 1)[1].split("\n}", 1)[0] + "\n}"
+        for output, status, expected in (("", 0, 0), ("ext4", 0, 1), ("", 1, 1)):
+            with self.subTest(output=output, status=status):
+                with tempfile.TemporaryDirectory() as directory:
+                    fake = Path(directory) / "wipefs"
+                    fake.write_text('#!/bin/sh\n[ "$1 $2 $3 $4" = "--no-act --noheadings --output TYPE" ] || exit 2\nprintf "%s" "$PROBE_OUTPUT"\nexit "$PROBE_STATUS"\n')
+                    fake.chmod(0o700)
+                    env = dict(os.environ, PATH=f"{directory}:{os.environ['PATH']}", PROBE_OUTPUT=output, PROBE_STATUS=str(status))
+                    result = subprocess.run(["bash", "-c", "set -euo pipefail\nfail() { exit 1; }\n" + function + "\ncheck_no_signatures /dev/mock"], env=env, capture_output=True, check=False)
+                    self.assertEqual(result.returncode, expected)
+
     def test_existing_mirror_cannot_be_restored_again(self) -> None:
         rows = f"rpool ONLINE 0 0 0\nmirror-0 ONLINE 0 0 0\n{SOURCE} ONLINE 0 0 0\n{TARGET}-part3 ONLINE 0 0 0"
         self.assertNotEqual(self.pool_check("restore", rows), 0)
