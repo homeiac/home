@@ -5,6 +5,11 @@ metadata:
   name: immich-face-bridge-still-fawn
 spec:
   replicas: 1
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 0
+      maxUnavailable: 1
   selector:
     matchLabels: &id001
       app: immich-face-bridge-still-fawn
@@ -41,10 +46,10 @@ spec:
         resources:
           requests:
             cpu: 50m
-            memory: 128Mi
-          limits:
-            cpu: 250m
             memory: 256Mi
+          limits:
+            cpu: 500m
+            memory: 768Mi
         volumeMounts:
         - name: api
           mountPath: /credentials
@@ -64,6 +69,11 @@ metadata:
   name: immich-face-bridge-pve
 spec:
   replicas: 1
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 0
+      maxUnavailable: 1
   selector:
     matchLabels: &id001
       app: immich-face-bridge-pve
@@ -100,10 +110,10 @@ spec:
         resources:
           requests:
             cpu: 50m
-            memory: 128Mi
-          limits:
-            cpu: 250m
             memory: 256Mi
+          limits:
+            cpu: 500m
+            memory: 768Mi
         volumeMounts:
         - name: api
           mountPath: /credentials
