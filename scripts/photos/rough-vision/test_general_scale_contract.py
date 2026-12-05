@@ -2,7 +2,7 @@
 import copy
 import unittest
 
-from general_scale_contract import scoped_input, prepare_result
+from general_scale_contract import bind_indexed_frames, scoped_input, prepare_result
 
 
 def packet() -> dict:
@@ -72,6 +72,20 @@ class ScopeTests(unittest.TestCase):
         result = prepare_result('operation', child, unknown('clip-0'), policy, {})
         self.assertEqual(result['scope_id'], 'clip-0')
         self.assertEqual(child, original)
+
+    def test_retained_frame_without_index_row_keeps_its_evidence(self):
+        child = scoped_input(packet(), 'clip-0')
+        policy = {'version':1,'mode':'finite_saved_result_reuse','new_model_calls':0,'specialists':[]}
+        result = prepare_result('operation', child, unknown('clip-0'), policy, {})
+        original = next(c.copy() for c in result['contexts'] if c['kind'] == 'saved_frame')
+        bind_indexed_frames(result, {'0'})
+        retained = next(c for c in result['contexts'] if c['kind']=='retained_frame_without_index_link')
+        self.assertIsNone(retained['native_sample'])
+        self.assertEqual(retained['reference'], original['reference'])
+        self.assertNotEqual(retained['context_id'], original['context_id'])
+        for saved in result['results']:
+            self.assertNotIn(original['context_id'], saved['contexts'])
+            self.assertIn(retained['context_id'], saved['contexts'])
 
     def test_echoed_sibling_is_never_published(self):
         child=scoped_input(packet(),'clip-0')

@@ -117,7 +117,16 @@ def main() -> None:
             attempt_root = root / attempt
             path = attempt_root / 'plan.json'
             seal(path, encoded({**plan, 'output': str(attempt_root), 'claim_id': attempt}))
-            result = run_plan(path)
+            try:
+                result = run_plan(path)
+            except daft.exceptions.DaftCoreException as exc:
+                if max_tasks is not None:
+                    raise
+                seal(attempt_root/'daft-failure.json',
+                     encoded({'type':type(exc).__name__, 'observed':time.time()}))
+                print(json.dumps({'status':'attempt_error','attempt':attempt}), flush=True)
+                time.sleep(5)
+                continue
             print(json.dumps(result), flush=True)
             if result['status'] == 'no_eligible_work':
                 if plan.get('admit_native_when_empty'):

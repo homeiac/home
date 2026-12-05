@@ -6,12 +6,29 @@ exact subset of it; raw model text never chooses code, owners, or dependencies.
 import copy
 from typing import Any
 
-from enrichment_repository import digest, prepare
+from enrichment_repository import digest, identifier, prepare
 from enrichment_stages import project as stage_project
 from general_contract import project as generic_project
 from rollout_contract import digest as input_digest
 
 IDENTITY = ('asset', 'source_version', 'source_sha256', 'binding_digest')
+
+
+def bind_indexed_frames(prepared: dict, unindexed: set[str]) -> None:
+    """Keep exact retained samples but link only frames present in the native index."""
+    replacements = {}
+    for context in prepared['contexts']:
+        if context['kind'] != 'saved_frame' or context['native_sample'] not in unindexed:
+            continue
+        kind = 'retained_frame_without_index_link'
+        old = context['context_id']
+        new = identifier('context', [context['version_id'], kind, context['source_record_id'],
+                                     context['value_digest']])
+        context.update(context_id=new, kind=kind, native_sample=None,
+                       authority='source-bound retained frame; sample absent from native frame index')
+        replacements[old] = new
+    for result in prepared['results']:
+        result['contexts'] = [replacements.get(key, key) for key in result['contexts']]
 
 
 def scoped_input(parent: dict, scope_id: str, children: list | None = None) -> dict:

@@ -10,7 +10,7 @@ import time
 
 from enrichment_repository import Repository, SCHEMA, digest, encoded
 from enrichment_server import connect, load_saved
-from general_scale_contract import scoped_input, prepare_result
+from general_scale_contract import bind_indexed_frames, scoped_input, prepare_result
 from general_scale_queue import GeneralQueue
 from rollout_io import pin, seal
 
@@ -216,6 +216,23 @@ class Service:
         seal(evidence/'request.json',encoded(request))
         with self.clock.span('Bind description and decide extra details'):
             prepared=prepare_result('general-'+task['id'],inp,answer,self.config['policy'],provider,row[1].get('children'))
+            samples = {p['sample']['id'] for p in inp['panels']}
+            decision = self.root/'frame-index-links'/task['id']/'unindexed.json'
+            if not decision.exists():
+                found = self.db.execute('''
+                    SELECT sample FROM household_video_index.frame_data
+                    WHERE asset=%s AND sample=ANY(%s)
+                ''', (row[0], sorted(samples))).fetchall()
+                missing = sorted(samples - {r[0] for r in found})
+                try:
+                    seal(decision,encoded(missing))
+                except ValueError:
+                    if not decision.exists():
+                        raise
+            missing = set(json.loads(decision.read_bytes()))
+            if not missing <= samples:
+                raise ValueError('frame_index_decision_source')
+            bind_indexed_frames(prepared, missing)
         with self.clock.span('Save chunk or video summary'):
             return self.queue.finish(task,prepared,request['provider_request_digest'])
 
@@ -254,8 +271,11 @@ def main() -> None:
                     trace=format(span.get_span_context().trace_id,'032x')
                 print(json.dumps({'ok':True,'result':result,'request_id':request.get('request_id'),'trace_id':trace}),flush=True)
             except Exception as exc:
+                diagnostics = getattr(exc, 'diag', None)
                 print(json.dumps({'ok':False,'error':type(exc).__name__,
-                    'reason':str(exc) if isinstance(exc,ValueError) else None,'request_id':request.get('request_id')}),flush=True)
+                    'reason':str(exc) if isinstance(exc,ValueError) else
+                             getattr(diagnostics, 'constraint_name', None),
+                    'request_id':request.get('request_id')}),flush=True)
         clock.flush()
 
 
