@@ -1,10 +1,12 @@
 """Install the targeted retained-frame backfill without enabling legacy enrichment."""
 import argparse
 import json
+import shlex
 from pathlib import Path
 import subprocess
 
-from query_video_example import remote
+import query_video_example  # Adds the existing transport directory.
+from start_handoff import ssh
 
 DEPLOY = r'''
 import hashlib,json,pathlib,re,subprocess,sys
@@ -46,6 +48,10 @@ RestartSec=30
 Nice=10
 Environment=OMP_NUM_THREADS=1
 Environment=FACE_BRIDGES={p["bridges"]}
+Environment=FACE_CLIENT_SLOTS={p["slots"]}
+Environment=FACE_BATCH_ORDER={p["batch_order"]}
+KillMode=mixed
+TimeoutStopSec=120
 [Install]
 WantedBy=multi-user.target
 """
@@ -76,6 +82,8 @@ def main() -> None:
     parser.add_argument('--start', action='store_true')
     parser.add_argument('--replace', action='store_true', help='Stop an existing backfill revision before replacing it')
     parser.add_argument('--bridges', default='piglet', choices=['piglet','piglet,still-fawn','piglet,still-fawn,pve'])
+    parser.add_argument('--slots',type=int,choices=range(1,13),default=1)
+    parser.add_argument('--batch-order',choices=['default','full'],default='default')
     args = parser.parse_args()
     photos = Path(__file__).resolve().parents[1]
     library = photos/'mmaction2-library'
@@ -84,7 +92,14 @@ def main() -> None:
     files['rollout_telemetry.py'] = Path(__file__).with_name('rollout_telemetry.py').read_text()
     files['cricket/immich_frames.py'] = (photos.parent/'knowledge-index/cricket/immich_frames.py').read_text()
     try:
-        result = remote('pumped-piglet', DEPLOY, {'files':files,'start':args.start,'replace':args.replace,'bridges':args.bridges})
+        command = ssh('pumped-piglet') + [shlex.join(['/usr/bin/python3','-c',DEPLOY])]
+        packet = {'files':files,'start':args.start,'replace':args.replace,
+                  'bridges':args.bridges,'slots':args.slots,'batch_order':args.batch_order}
+        launch = subprocess.run(command,input=json.dumps(packet),text=True,
+                                capture_output=True,check=True,timeout=145)
+        result = json.loads(launch.stdout)
+    except subprocess.TimeoutExpired:
+        raise SystemExit('Deployment timed out. Check service status before retrying.') from None
     except subprocess.CalledProcessError as error:
         raise SystemExit((error.stderr or 'face deployment failed')[-1000:]) from None
     print(json.dumps(result))

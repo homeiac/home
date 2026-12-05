@@ -1,12 +1,15 @@
 """Drain source-current retained frames through the existing Daft/Immich face service."""
+from concurrent.futures import FIRST_COMPLETED, Future, ThreadPoolExecutor, wait
 import fcntl
 import hashlib
 import json
 import os
 from pathlib import Path
+import signal
 import subprocess
 import sys
 import time
+from threading import Event
 
 from publish_result import durable
 from source_inputs import database, native_snapshot, prepare_source
@@ -32,7 +35,7 @@ LINKS = """
 """
 
 
-def observe(root: Path, inventory: int) -> list[tuple]:
+def observe(root: Path, inventory: int, slots: int = 1, active: int = 0) -> list[tuple]:
     """Read current publications and export measured progress in frame units."""
     started = float((root/'started').read_text())
     with database() as db:
@@ -66,7 +69,8 @@ def observe(root: Path, inventory: int) -> list[tuple]:
     totals = {'inventory_videos': inventory, 'videos_with_frames': len(rows),
               'scope_frames': scope, 'completed_frames': complete, 'saved_frames': fresh,
               'remaining_frames': remaining, 'held_frames': held,
-              'observed_timestamp_seconds': now}
+              'observed_timestamp_seconds': now, 'client_slots':slots, 'active_batches':active,
+              'fresh_detections_recent':recent_new_detections}
     labels = '{backend="Piglet Daft / Immich"}'
     lines = [f'video_face_backfill_{k}{labels} {v}' for k,v in totals.items()]
     if now-started >= 300 and recent >= 5:
@@ -144,43 +148,104 @@ def process(root: Path, job: dict, stages: list[dict]) -> bool:
     return True
 
 
+def retry_allowed(hold: Path, now: float) -> bool:
+    """Let the existing per-source cooldown protect persistent failures."""
+    if not hold.exists() or now-hold.stat().st_mtime >= 900:
+        return True
+    prior = json.loads(hold.read_text())
+    stale_detection = (prior['state']=='native_jobs_pending_or_failed'
+                       and prior.get('detection_retry_policy')!='native_terminal_v2')
+    stale_membership = (prior.get('detail')=='retained_frame_membership_changed'
+                        and prior.get('membership_policy')!='indexed_subset')
+    return stale_detection or stale_membership
+
+
+def attempt(root: Path, asset: str, job: dict | None, stages: list[dict]) -> None:
+    """Run exactly one batch for one source using its existing durable receipt."""
+    hold = root/'held'/asset
+    hold.unlink(missing_ok=True)
+    try:
+        if not job or job['state'] not in ('complete','reused'):
+            raise ValueError('native_source_not_ready')
+        if not process(root, job, stages):
+            durable(hold, {'state':'native_jobs_pending_or_failed','observed':time.time(),
+                           'detection_retry_policy':'native_terminal_v2'})
+    except Exception as error:
+        # Preserve a retry for this source without cancelling unrelated sources.
+        detail = str(error) if isinstance(error, ValueError) else type(error).__name__
+        durable(hold, {'state':type(error).__name__,'detail':detail[:250],
+                       'observed':time.time(),'membership_policy':'indexed_subset'})
+        print(json.dumps({'state':type(error).__name__}), flush=True)
+
+
+def queue_assets(rows: list[tuple], full_batches: bool):
+    """Keep serving short sources while favoring batches with useful parallel work."""
+    pending = [row for row in rows if row[1] != row[2]]
+    if not full_batches:
+        yield from (row[0] for row in pending)
+        return
+    short = iter(pending)
+    full = iter(sorted(pending,key=lambda row:(-min(BATCH,row[1]-row[2]),row[2]==0,row[0])))
+    seen = set()
+    for position in range(len(pending)):
+        preferred, fallback = (short,full) if position % 4 == 0 else (full,short)
+        for source in (preferred,fallback):
+            asset = next((row[0] for row in source if row[0] not in seen),None)
+            if asset is not None:
+                seen.add(asset)
+                yield asset
+                break
+
+
 def main(library: Path) -> None:
-    """Run as the existing face unit, using its existing single dispatcher lock."""
+    """Fill bounded Daft slots while the single existing dispatcher owns the library."""
     os.umask(0o077)
+    slots = int(os.environ.get('FACE_CLIENT_SLOTS','1'))
+    if not 1 <= slots <= 12:
+        raise ValueError('unsupported_face_client_slots')
+    full_batches = os.environ.get('FACE_BATCH_ORDER') == 'full'
+    stopping = Event()
+    signal.signal(signal.SIGTERM, lambda *_: stopping.set())
+    signal.signal(signal.SIGINT, lambda *_: stopping.set())
     lock = (library/'face-dispatch.lock').open('a')
     fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
     root = library/'face-backfill'
     (root/'held').mkdir(parents=True, exist_ok=True)
     if not (root/'started').exists():
         (root/'started').write_text(str(time.time()))
-    while True:
-        jobs, stages = native_snapshot()
-        by_id = {job['asset']:job for job in jobs}
-        for asset, scope, done, _, _ in observe(root, len(jobs)):
-            if scope == done:
-                continue
-            hold = root/'held'/asset
-            if hold.exists() and time.time()-hold.stat().st_mtime < 900:
-                prior = json.loads(hold.read_text())
-                stale_detection = prior['state']=='native_jobs_pending_or_failed' and prior.get('detection_retry_policy')!='native_terminal_v2'
-                stale_membership = (prior.get('detail')=='retained_frame_membership_changed'
-                                    and prior.get('membership_policy')!='indexed_subset')
-                if not (stale_detection or stale_membership):
+
+    active: dict[Future, str] = {}
+    next_scan = 0.0
+    candidates = iter(())
+    with ThreadPoolExecutor(max_workers=slots) as pool:
+        while not stopping.is_set():
+            for future in tuple(active):
+                if future.done():
+                    future.result()
+                    del active[future]
+            now = time.monotonic()
+            if now >= next_scan:
+                jobs, stages = native_snapshot()
+                by_id = {job['asset']:job for job in jobs}
+                rows = observe(root,len(jobs),slots,len(active))
+                candidates = queue_assets(rows,full_batches)
+                next_scan = time.monotonic()+15
+            busy = set(active.values())
+            while len(active) < slots and not stopping.is_set():
+                asset = next(candidates,None)
+                if asset is None:
+                    break
+                if asset in busy or not retry_allowed(root/'held'/asset,time.time()):
                     continue
-            job = by_id.get(asset)
-            try:
-                if not job or job['state'] not in ('complete','reused'):
-                    raise ValueError('native_source_not_ready')
-                hold.unlink(missing_ok=True)
-                if not process(root, job, stages[job['asset'],job['source_version']]):
-                    durable(hold, {'state':'native_jobs_pending_or_failed','observed':time.time(),'detection_retry_policy':'native_terminal_v2'})
-            except (OSError, ValueError, KeyError, subprocess.SubprocessError) as error:
-                durable(hold, {'state':type(error).__name__,'detail':str(error)[:400],
-                               'observed':time.time(),'membership_policy':'indexed_subset'})
-                print(json.dumps({'state':type(error).__name__}), flush=True)
-            break
-        else:
-            time.sleep(30)
+                job = by_id.get(asset)
+                selected = stages.get((asset,job['source_version']),[]) if job else []
+                future = pool.submit(attempt,root,asset,job,selected)
+                active[future] = asset
+                busy.add(asset)
+            if active:
+                wait(active,timeout=1,return_when=FIRST_COMPLETED)
+            else:
+                stopping.wait(1)
 
 
 if __name__ == '__main__':

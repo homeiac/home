@@ -145,13 +145,14 @@ def run_batch(root: Path, packet: dict, clock) -> None:
     if clock:
         request['trace'] = clock.carrier()
     # Upstream native adapter is checkpointed; repeat polls reuse frame assets.
-    for attempt in range(30 if run else 3):
+    polls = 30 if run else (8 if os.environ.get('FACE_BATCH_ORDER') == 'full' else 3)
+    for attempt in range(polls):
         frame = daft.from_pylist([{'packet': json.dumps(request)}])
         value = json.loads(frame.select(native_face_pass(frame['packet']).alias('receipt')).to_arrow().to_pylist()[0]['receipt'])
         fsync_json(root/'progress.json', value)
         if value['complete']:
             break
-        if run or attempt < 2:
+        if attempt + 1 < polls:
             wait = 'immich.wait_for_detection' if value['pending'] else 'immich.wait_for_recognition'
             with phase(wait):
                 time.sleep(10)
