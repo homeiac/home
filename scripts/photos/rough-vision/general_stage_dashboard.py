@@ -23,7 +23,8 @@ def panels(y=0,detail=False):
         p['targets'][0]['expr']=query;p['description']=notes;p['links'][0]['url']=DETAIL
     result[5]['fieldConfig']['defaults']['noValue']='Closed test'
     for p,name in zip(result[7:9],('results_per_minute','results')):
-        p['targets'][0]['expr']='sum by(backend)('+metric(name)+')'+gate;p['description']=notes+' Zero rate means this finite test has finished, not that a production queue has stalled.'
+        p['targets'][0]['expr']='sum('+metric(name)+')'+gate;p['description']=notes+' Zero rate means this finite test has finished.'
+        p['targets'][0]['legendFormat']='Videos saved to the index'
     if detail:
         graph=result[9];graph['title']='How the video is enriched'
         graph['description']='Logical pipeline with saved-result status for the selected example. Body positions, person tracking, short clips and MMAction2 action modeling stay explicit. Context includes the information used by the original saved description. The new run rechecks that context; it does not rerun earlier stages.'
@@ -35,7 +36,7 @@ def panels(y=0,detail=False):
         waterfall['links'][0]['url']=waterfall['links'][0]['url'].replace('${rough_trace_id}','${general_trace}')
         result[11]['title']='Where it runs and what this test covers'
         result[11]['options']['content']=notes+'\n\n**Find body positions:** pose estimation. **Follow each person:** multi-person tracking. **Make short clips:** baseline windows, including short cut fragments. **Identify actions:** MMAction2 temporal modeling; unavailable where no qualified saved labels exist. Unknown actions do not block a useful general description.\n\n**Extra details:** current policy fills missing batter/bowler role candidates using compatible reviewed cricket evidence. It does not run an unregistered specialist. Saved specialist observations cover their own timestamps, not an entire clip. The general result is saved independently.'
-        result[11]['options']['content']+='\n\n**Mac:** Daft stages, reading saved inputs, context and routing. **Piglet:** source checks, PostgreSQL and saving results. **still-fawn:** Tempo trace storage, not credited with enrichment. Grafana currently runs on Piglet. The backend charts count each completed video once for the combined Mac → Piglet path, not once per host. Earlier legend names identify software only; they do not establish a physical host.'
+        result[11]['options']['content']+='\n\n**Mac:** Daft runs the context and routing stages. **Piglet:** checks sources and saves results in PostgreSQL. **Still-Fawn:** hosts Tempo trace storage. Each completed video counts once in the saved-video charts.'
     return result,40 if detail else 12
 
 def add(dashboard,detail=False):
