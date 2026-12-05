@@ -1,10 +1,10 @@
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  name: audio-worker-488b5c355c5b
+  name: audio-worker-b43a37d5f711
   namespace: monitoring
 data:
-  bundle.json: '{"audio-config.json": "{\n  \"enabled\": true,\n  \"model\": \"small-q5_1\",\n  \"version\": \"whisper-small-v1\",\n  \"scan_seconds\":
+  bundle.json: '{"audio-config.json": "{\n  \"enabled\": false,\n  \"model\": \"small-q5_1\",\n  \"version\": \"whisper-small-v1\",\n  \"scan_seconds\":
     300,\n  \"attempts\": 3,\n  \"chunk_seconds\": 120,\n  \"story_model\": \"bonsai-27b-metal\",\n  \"backends\": {\n    \"mac\":
     \"http://127.0.0.1:19477\",\n    \"cpu\": \"https://whisper-cpu.app.home.panderosystems.com\"\n  },\n  \"beam\": 1,\n  \"story_version\":
     \"audio-story-v3\",\n  \"codex_translation\": {\n    \"enabled\": true,\n    \"endpoint\": \"http://127.0.0.1:19479\",\n    \"model\":
@@ -230,7 +230,7 @@ data:
 apiVersion: batch/v1
 kind: Job
 metadata:
-  name: audio-worker-488b5c355c5b
+  name: audio-worker-b43a37d5f711
   namespace: monitoring
 spec:
   backoffLimit: 2
@@ -285,7 +285,7 @@ spec:
       volumes:
       - name: bundle
         configMap:
-          name: audio-worker-488b5c355c5b
+          name: audio-worker-b43a37d5f711
       - name: credentials
         secret:
           secretName: caption-worker-deploy
@@ -301,6 +301,7 @@ metadata:
   name: audio-worker-reconcile
   namespace: monitoring
 spec:
+  suspend: true
   schedule: '*/5 * * * *'
   concurrencyPolicy: Forbid
   startingDeadlineSeconds: 240
@@ -360,7 +361,7 @@ spec:
           volumes:
           - name: bundle
             configMap:
-              name: audio-worker-488b5c355c5b
+              name: audio-worker-b43a37d5f711
           - name: credentials
             secret:
               secretName: caption-worker-deploy

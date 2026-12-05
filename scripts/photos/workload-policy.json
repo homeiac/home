@@ -19,7 +19,10 @@
     "photo-bonsai-bridge.service",
     "photo-enrichment-gui.service",
     "photo-enrichment-worker.service",
-    "cricket-highlights-ssd.service"
+    "cricket-highlights-ssd.service",
+    "knowledge-index-metrics.service",
+    "knowledge-index-immich-context.service",
+    "photo-enrichment-export.service"
   ],
   "preserved_host_services": [
     "household-video-rough.service",

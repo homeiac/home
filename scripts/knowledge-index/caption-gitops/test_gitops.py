@@ -123,6 +123,9 @@ class GitOpsTests(unittest.TestCase):
             root = Path(td)
             paths = {name: root / name for name in install.FILES}
             payload = bundle()
+            # Exercise lifecycle modes independently of the deployed default.
+            config = json.loads(payload['config.json']); config['enabled'] = not disabled
+            payload['config.json'] = json.dumps(config)
             for name, target in paths.items():
                 target.write_text(payload[name])
             stamp = root/'caption-gitops/catalog.sha256'

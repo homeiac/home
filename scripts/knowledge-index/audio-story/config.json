@@ -1,5 +1,5 @@
 {
-  "enabled": true,
+  "enabled": false,
   "model": "small-q5_1",
   "version": "whisper-small-v1",
   "scan_seconds": 300,

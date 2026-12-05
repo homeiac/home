@@ -23,6 +23,13 @@ for unit in units:
  source=pathlib.Path('/etc/systemd/system')/unit
  if source.exists():(run/unit).write_bytes(source.read_bytes())
 marker=base/'legacy-enrichment-disabled';marker.write_text(json.dumps(packet)+'\n')
+# Existing restricted installers own these flags; match their desired disabled state.
+for label,path in [('caption','/opt/knowledge-index/caption-gitops/config.json'),('audio','/opt/knowledge-index/audio-story/config.json')]:
+ target=pathlib.Path(path)
+ if target.exists():
+  old=target.read_bytes();(run/(label+'-config.json')).write_bytes(old)
+  value=json.loads(old);value['enabled']=False
+  temp=target.with_name(target.name+'.rough-only-tmp');temp.write_text(json.dumps(value,indent=2)+'\n');temp.replace(target)
 for unit in units:
  drop=pathlib.Path('/etc/systemd/system')/(unit+'.d');drop.mkdir(exist_ok=True)
  (drop/'20-rough-only.conf').write_text('[Unit]\nConditionPathExists=!'+str(marker)+'\n')

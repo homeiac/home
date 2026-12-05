@@ -1,5 +1,5 @@
 {
-  "enabled": true,
+  "enabled": false,
   "index": "/local-3TB-backup/knowledge-index",
   "library": "/local-3TB-backup/gphotos/library",
   "model": "bonsai-27b",
