@@ -20,6 +20,7 @@ from enrichment_repository import SCHEMA
 def receipt_snapshot(root: Path, manifest: dict) -> dict:
     """Read only the approved manifest's durable receipt files."""
     descriptions = {}
+    resolved_at = {}
     last_progress = 0
     for row in manifest['description_candidates']:
         if not row['whole_video_saved'] or not row['scopes_without_gps_adapter']:
@@ -31,6 +32,7 @@ def receipt_snapshot(root: Path, manifest: dict) -> dict:
             if value['asset'] != row['asset']:
                 raise ValueError('receipt_owner')
             state = value['status']
+            resolved_at[row['asset']] = done.stat().st_mtime
             last_progress = max(last_progress, done.stat().st_mtime)
         elif any(folder.glob('failure-*.json')):
             state = 'needs_review'
@@ -61,7 +63,8 @@ def receipt_snapshot(root: Path, manifest: dict) -> dict:
         synced = folder/'identity-sync.json'
         if synced.exists():
             faces['synced_videos'] += json.loads(synced.read_bytes()).get('detection_evidence_unchanged') is True
-    return {'descriptions': descriptions, 'faces': dict(faces), 'last_progress': last_progress}
+    return {'descriptions': descriptions, 'resolved_at': resolved_at,
+            'faces': dict(faces), 'last_progress': last_progress}
 
 
 def read_receipts(config: dict) -> dict:
@@ -106,6 +109,7 @@ def summarize(config: dict, receipts: dict, tasks: list, now: float) -> dict:
             raise ValueError('task_outside_manifest')
         by_asset.setdefault(task[0], []).append(task)
     states = Counter({s:0 for s in ('refreshed','skipped','pending','in_progress','needs_review')})
+    resolved = {}
     for asset, receipt in receipts['descriptions'].items():
         rows = by_asset.get(asset, [])
         if any(not r[6] for r in rows):
@@ -124,6 +128,10 @@ def summarize(config: dict, receipts: dict, tasks: list, now: float) -> dict:
         else:
             state = 'pending'
         states[state] += 1
+        if state == 'refreshed':
+            resolved[asset] = max(r[4] for r in rows if r[1]=='general_video' and r[2]=='complete' and r[7])
+        elif state == 'skipped' and asset in receipts.get('resolved_at', {}):
+            resolved[asset] = receipts['resolved_at'][asset]
     backends = {}
     known = {r[3] for r in tasks} | {config['backend']}
     for backend in sorted(known):
@@ -137,7 +145,26 @@ def summarize(config: dict, receipts: dict, tasks: list, now: float) -> dict:
     return {'up':True,'observed':now,'profile':config['profile'],
         'scope':len(receipts['descriptions']),'states':dict(states),'faces':receipts['faces'],
         'backends':[{'backend':b,'stage':s,**v} for (b,s),v in backends.items()],
+        'eta':estimate_eta(states,list(resolved.values()),now),
         'last_progress':max([receipts['last_progress']]+[r[4] for r in tasks if r[2]=='complete' and r[6] and r[7]])}
+
+
+def estimate_eta(states: dict, resolved_at: list[float], now: float) -> dict:
+    """Estimate finite candidate resolution at the trailing 15-minute pace."""
+    remaining = sum(states[s] for s in ('pending','in_progress','needs_review'))
+    valid = [t for t in resolved_at if 0 < t <= now]
+    recent = sum(now-900 < t for t in valid)
+    value = {'seconds':None,'reason':'Warming up','window_seconds':900,
+             'recent_resolved':recent,'remaining':remaining}
+    if remaining == 0:
+        value.update(seconds=0,reason='Complete')
+    elif states['needs_review']:
+        value['reason']='Needs review'
+    elif not recent:
+        value['reason']='No recent progress'
+    elif recent >= 5 and now-min(valid) >= 300:
+        value.update(seconds=remaining*900/recent,reason='Estimated · recent pace')
+    return value
 
 
 def metrics(report: dict) -> str:
@@ -149,6 +176,8 @@ def metrics(report: dict) -> str:
         lines.append(f'video_backfill_{name}{{{pairs}}} {value}')
     emit('up',int(report['up']));emit('observed_timestamp_seconds',report['observed'])
     if report['up']:
+        eta=report['eta']
+        emit('eta_seconds',eta['seconds'] if eta['seconds'] is not None else 'NaN',reason=eta['reason'])
         emit('scope',report['scope'])
         emit('last_progress_timestamp_seconds',report['last_progress'])
         for state,value in report['states'].items():emit('videos',value,state=state)
@@ -180,7 +209,7 @@ def main() -> None:
     try:
         receipts=read_receipts(config)
         with connect() as db:tasks=read_tasks(db,config['profile'])
-        report=summarize(config,receipts,tasks,now)
+        report=summarize(config,receipts,tasks,time.time())
     except Exception as exc:
         report={'up':False,'observed':now,'profile':config['profile'],'error':type(exc).__name__}
     atomic(args.report,json.dumps(report,sort_keys=True).encode())

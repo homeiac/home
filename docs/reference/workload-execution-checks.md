@@ -91,13 +91,17 @@ expanded or nested rows. Each named workload requires this layout:
 
 1. One row heading.
 2. Six equal-height stat cards filling 24 columns at widths of four, immediately
-   below it: complete/reused; queued/running; stage completion; failed/withheld;
-   time to drain; last progress.
+   below it: **ETA/time to drain first (top-left)**; complete/reused;
+   queued/running; stage completion; failed/withheld; last progress.
 3. Two equal-height, 12-column time-series charts immediately below the cards:
    results saved per minute by backend; results saved by backend.
 
-Minor title variants for durable progress and queued/blocked work are accepted;
-the semantic order, panel types and geometry are not optional. Extra diagnostic
+Minor title variants for durable progress and queued/blocked work are accepted.
+The finite GPS backfill uses ETA, scope, refreshed, skipped, remaining and review
+cards. These workload-specific cards describe their native scope and outcomes; ETA
+must remain the first card. Keep it visible with an explicit unavailable reason
+when a projection cannot be supported. Never replace it with a note below graphs.
+The semantic order, panel types and geometry are not optional. Extra diagnostic
 panels may follow. Mini rows are not substitutes. Test every required workload row
 from an explicit inventory, not only the one that already conforms. After source
 checks, run against the **served** JSON and compare an actual browser render with

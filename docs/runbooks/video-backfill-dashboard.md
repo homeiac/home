@@ -1,9 +1,9 @@
 # Video GPS and face backfill dashboard
 
 Open [Video GPS and face backfill](https://grafana.app.home.panderosystems.com/d/video-gps-face-backfill).
-Choose the backfill run. Six cards show the authorized candidate scope, refreshed
-whole videos, confirmed location skips, remaining candidates, started work and
-review rows. The two large line graphs show whole-video throughput and cumulative
+Choose the backfill run. **ETA is always the first, top-left card.** The remaining
+five cards show candidate scope, refreshed whole videos, confirmed location skips,
+remaining candidates and review rows. The two large line graphs show whole-video throughput and cumulative
 publications by actual execution backend. Chunk throughput and active task claims
 have separate graphs and units.
 
@@ -18,8 +18,15 @@ total includes earlier saved outputs. No historical points are invented.
 The face section has its own denominator. Keyframe eligibility and identity-sync
 counts describe saved repair receipts, not guaranteed recognition of every face.
 Missing Immich person links remain null. The observer never runs face recognition,
-extracts media, invokes a model, or changes the queue. ETA stays unavailable while
-the remaining candidates' GPS eligibility is unknown.
+extracts media, invokes a model, or changes the queue.
+
+ETA estimates time to resolve the remaining candidate set from the trailing
+15-minute pace of unique verified refreshes plus confirmed location skips. This is
+a terminal-disposition forecast, separate from the useful saved-video rate in the
+backend graphs. It assumes a similar future input mix and needs five resolutions
+plus five minutes of history. The first card shows an explicit reason for warming
+up, no recent progress, or held review work; stale/failed monitoring shows
+unavailable. A fully resolved scope shows zero time remaining.
 
 `video-backfill-health.timer` runs the independent read-only observer every 30
 seconds on Piglet. It publishes `video_backfill.prom` to the existing node-exporter

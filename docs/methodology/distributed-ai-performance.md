@@ -1121,6 +1121,15 @@ Use the following overview contract and the required six-card/two-chart referenc
 layout checked by `check-dashboard-layout`. Reuse its geometry and visual structure,
 not photo-specific counters or schemas.
 
+**ETA always comes first.** Put the workload's ETA/time-to-finish card at the
+top-left immediately below its heading, before scope or progress counts and before
+backend graphs. Keep the card present for unknown, stale, blocked, completed and
+not-applicable states, and show the reason rather than a fabricated duration.
+State the estimate's scope, measurement window and assumptions. For a finite
+candidate-review backfill, a clearly labeled recent-pace estimate may use unique
+resolved candidates (verified refreshes plus confirmed skips); that measures
+terminal disposition and must stay separate from useful-output throughput.
+
 The executive overview must cover the complete registered workload inventory, not
 only whichever producers currently export a convenient rate. For each workload/stage,
 show who executes it (physical node/backend and native service/worker) and who owns

@@ -17,11 +17,11 @@ def panels(y=0,detail=False):
     pending='sum('+metric('sources','state="pending"')+')'+gate
     failed='sum('+metric('sources','state="withheld"')+')'+gate
     notes='Closed four-video test, separate from the 633-video cricket campaign. Existing descriptions, frames, poses, tracks, transcripts, locations and face links are reused. New work gathers their context, decides whether approved extra details fill gaps, and saves those details alongside the general results. No new model calls. Scores remain uncertain model estimates; face links are candidates. General scaling is off.'
-    queries=[done,pending,'100*('+done+')/(max('+metric('scope')+'))',failed,'vector(0) unless vector(0)',
+    queries=['vector(0) unless vector(0)',done,pending,'100*('+done+')/(max('+metric('scope')+'))',failed,
              'time()-max('+metric('last_progress_timestamp_seconds')+')'+gate]
     for p,query in zip(result[1:7],queries):
         p['targets'][0]['expr']=query;p['description']=notes;p['links'][0]['url']=DETAIL
-    result[5]['fieldConfig']['defaults']['noValue']='Closed test'
+    result[1]['fieldConfig']['defaults']['noValue']='Closed test'
     for p,name in zip(result[7:9],('results_per_minute','results')):
         p['targets'][0]['expr']='sum('+metric(name)+')'+gate;p['description']=notes+' Zero rate means this finite test has finished.'
         p['targets'][0]['legendFormat']='Videos saved to the index'
