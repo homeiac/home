@@ -18,8 +18,8 @@ def collect(root,store):
     with database() as db:
         db.execute('SET TRANSACTION READ ONLY')
         row=db.execute(f"SELECT count(*),count(*) FILTER(WHERE updated>%s) FROM {store.SCHEMA}.rough_campaign_sources WHERE profile=%s AND status='complete'",(now-900,profile)).fetchone()
-    emit('source_results',row[0],backend='mac-mps+chatgpt-luna')
-    emit('source_results_per_minute',row[1]/15,backend='mac-mps+chatgpt-luna',window_seconds=900)
+    emit('source_results',row[0],backend='Mac + Piglet',engine='Daft / MPS / ChatGPT Luna')
+    emit('source_results_per_minute',row[1]/15,backend='Mac + Piglet',engine='Daft / MPS / ChatGPT Luna',window_seconds=900)
     emit('detail_observed_timestamp_seconds',now)
     for i,(ident,title) in enumerate(NODES):
         row=i//2;column=(i%2) if row%2==0 else 1-i%2

@@ -36,6 +36,8 @@ class DashboardTest(unittest.TestCase):
             with patch.object(Path,'read_bytes',side_effect=AssertionError('normal_metrics_must_not_read_files')):
                 text=collect(selection,store)
             self.assertIn('state="complete"} 1',text)
+            self.assertIn('backend="Mac + Piglet"',text)
+            self.assertNotIn('backend="saved-results/daft"',text)
             self.assertIn('subtitle="completed"',text)
             self.assertIn('title="MMAction2 actions"',text)
             self.assertIn('title="Gather existing context"',text)

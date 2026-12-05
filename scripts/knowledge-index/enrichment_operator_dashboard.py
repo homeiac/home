@@ -34,8 +34,8 @@ class Operator:
 
 # Service names are production roles. Exporter instances are never worker nodes.
 OPERATORS = {
-    'rough-cricket': Operator('Cricket rough enrichment','household-video-rough / rough Mac Daft workers','Mac MPS + ChatGPT Luna; Piglet state','videos','Candidate video sets; no canonical action credit',floor='Protected baseline workers unchanged; rough increment measured separately'),
-    'general-thin': Operator('General video thin slice','Finite Daft stage adapter; Piglet evaluation index','Mac CPU / saved results; Piglet publication','videos','Closed four-example evaluation; no new model requests or production dispatch',floor='Existing workers unchanged'),
+    'rough-cricket': Operator('Cricket rough enrichment','household-video-rough / rough Mac Daft workers','Mac: Daft/MPS → Piglet: queue/DB; Luna: external','videos','Candidate video sets; no canonical action credit',floor='Protected baseline workers unchanged; rough increment measured separately'),
+    'general-thin': Operator('General video thin slice','Finite Daft stage adapter; Piglet evaluation index','Mac: Daft → Piglet: PostgreSQL','videos','Closed four-example evaluation; no new model requests or production dispatch',floor='Existing workers unchanged'),
     "geometry": Operator(
         "Photo body joints",
         "com.panderosystems.photo-geometry-producer / photo-geometry-fleet",

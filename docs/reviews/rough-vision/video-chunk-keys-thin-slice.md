@@ -67,7 +67,17 @@ Collector delivery acknowledged 23 spans with no pending packets in that check.
 The attempted served Tempo readback failed because its service had no endpoints;
 a read-only inspection found its hosting node NotReady. No cluster restart or
 capacity change was made for this database repair. Export acknowledgement is not
-claimed as served or rendered trace verification.
+claimed as served or rendered trace verification at that time.
+
+After Tempo returned, fresh reads verified all four exact saved-result traces
+and the actual Daft trace `343925d7db91358bf1888c7afdadb586`. The latter has
+12 unique spans with all parents present. The owner followed the dashboard link
+to Grafana Explore and visually checked the expanded waterfall, including the
+database transaction: 138.27 ms within the 1.53-second saved-result test. These
+are retained execution timings, not new model calls or a throughput benchmark.
+The recovery receipt is `.local/tempo-recovery/restored-001/verification.json`,
+SHA256 `fc64278f9864773f650af048f1b08e8c2bbd5f204aa11544d24624e95153f41b`.
+No infrastructure restart or enrichment replay was required for that verification.
 
 Focused tests passed. The unrelated `proxmox/homelab` suite could not start because
 `poetry` was unavailable in this environment. General scaling, durable general

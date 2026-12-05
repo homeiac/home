@@ -53,6 +53,7 @@ def panels(y=0,detail=False):
            'options':{},'links':[{'title':'Open full trace in Explore','url':'/explore?left='+quote(json.dumps({'datasource':'photo-tempo','queries':[{'refId':'A','queryType':'traceql','query':'$rough_trace_id'}],'range':{'from':'now-24h','to':'now'}})).replace('%24rough_trace_id','${rough_trace_id}'),'targetBlank':False}]},
           {'id':24011,'type':'text','title':'Scope, confidence and tracing coverage','gridPos':{'x':0,'y':y+36,'w':24,'h':4},
            'options':{'mode':'markdown','content':notes+'\n\n**Left:** pipeline stages and declared dependencies. **Right:** actual execution selected by Trace ID. Stage and intra-stage operations share a timeline. Asynchronous children may outlive their scheduling span. Click a span for worker/backend and error attributes. Missing stages remain coverage gaps. Trace-to-logs is not yet verified for this workload.'}}]
+        result[-1]['options']['content']+='\n\n**Execution hosts:** Mac runs Daft, tracking and MPS pose work, and submits enrichment requests. Piglet owns the queue and PostgreSQL saves. ChatGPT Luna runs at the external provider; it is not a Mac or Piglet GPU job. still-fawn hosts Tempo trace storage; Grafana currently runs on Piglet. Each completed video is counted once for the combined Mac → Piglet path; this is not a per-host speed comparison.'
         h=40
     return result,h
 

@@ -33,8 +33,9 @@ def panels(y=0,detail=False):
         waterfall=result[10];waterfall['title']='What ran and how long it took'
         waterfall['targets'][0]['query']='$general_trace';waterfall['description']='Actual new context, decision, saved-specialist reuse and publication operations. The root links to the earlier generic-description trace. Reused poses/tracks/actions have no invented inference spans. Provider-internal timing remains unknown.'
         waterfall['links'][0]['url']=waterfall['links'][0]['url'].replace('${rough_trace_id}','${general_trace}')
-        result[11]['title']='What this test covers'
+        result[11]['title']='Where it runs and what this test covers'
         result[11]['options']['content']=notes+'\n\n**Find body positions:** pose estimation. **Follow each person:** multi-person tracking. **Make short clips:** baseline windows, including short cut fragments. **Identify actions:** MMAction2 temporal modeling; unavailable where no qualified saved labels exist. Unknown actions do not block a useful general description.\n\n**Extra details:** current policy fills missing batter/bowler role candidates using compatible reviewed cricket evidence. It does not run an unregistered specialist. Saved specialist observations cover their own timestamps, not an entire clip. The general result is saved independently.'
+        result[11]['options']['content']+='\n\n**Mac:** Daft stages, reading saved inputs, context and routing. **Piglet:** source checks, PostgreSQL and saving results. **still-fawn:** Tempo trace storage, not credited with enrichment. Grafana currently runs on Piglet. The backend charts count each completed video once for the combined Mac → Piglet path, not once per host. Earlier legend names identify software only; they do not establish a physical host.'
     return result,40 if detail else 12
 
 def add(dashboard,detail=False):
