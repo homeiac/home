@@ -23,9 +23,11 @@ erDiagram
     text video_id FK
     uuid version_id FK
     text clipping_profile
-    bigint start_pts
-    bigint end_pts
+    text sampling_revision
+    numeric start_tick
+    numeric end_tick
     text time_base
+    text extent_kind "closed range or sampled point"
   }
   RUN {
     text run PK "stable operation ID"
@@ -41,7 +43,7 @@ erDiagram
     text window_id PK
     text video_id FK
     uuid version_id FK
-    uuid chunk_id FK "null only for whole video"
+    uuid chunk_id FK "null for whole video or legacy bundle"
     text scope_kind
     jsonb attributes
   }

@@ -36,12 +36,8 @@ def collect(selection: dict, store) -> str:
             row=db.execute("SELECT r.result,r.receipt_sha256,m.manifest FROM household_video_action_evaluation.model_results r JOIN household_video_action_evaluation.model_runs m USING(run) WHERE r.run=%s AND r.model='general_context_decision_specific_v1' AND r.window_id='video-and-clips'",(item['run'],)).fetchone()
             if row is None:
                 withheld+=1;continue
-            value,sha,meta=row;root=Path(meta['host_root']);raw=(root/'host-validated.json').read_bytes()
-            if hashlib.sha256(raw).hexdigest()!=sha or sha!=item['projection_sha256']:raise ValueError('stage_metrics_receipt')
-            # Immutable bytes are authority for display; query row supplies native existence.
-            original=json.loads(raw)
-            if not json_equal(original,value) or meta['projection_sha256']!=sha:raise ValueError('stage_metrics_pg_value')
-            value=original
+            value,sha,meta=row
+            if sha!=item['projection_sha256'] or meta['projection_sha256']!=sha:raise ValueError('stage_metrics_receipt')
             current=db.execute('SELECT n.source_version,b.binding_digest FROM household_video_index.partitions n JOIN household_video_index.provenance_data b USING(asset) WHERE n.asset=%s',(value['asset'],)).fetchone()
             valid=current==(value['source_sha256'],value['binding_digest'])
             done+=int(valid);withheld+=int(not valid);latest=max(latest,item['published_at'])

@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import Mock
+from unittest.mock import Mock,patch
 from enrichment_stages import NODES,EDGES
 from general_stage_dashboard import panels
 from general_stage_metrics import collect
@@ -33,7 +33,8 @@ class DashboardTest(unittest.TestCase):
                 return SimpleNamespace(fetchone=lambda: ('s','b') if sql.startswith('SELECT n.') else result)
             db.execute.side_effect=execute;store=SimpleNamespace(native=lambda:(lambda:db,None))
             selection={'items':[{'run':'r','projection_sha256':sha,'trace_id':'t','published_at':1}], 'nodes':NODES,'edges':EDGES}
-            text=collect(selection,store)
+            with patch.object(Path,'read_bytes',side_effect=AssertionError('normal_metrics_must_not_read_files')):
+                text=collect(selection,store)
             self.assertIn('state="complete"} 1',text)
             self.assertIn('subtitle="completed"',text)
             self.assertIn('title="MMAction2 actions"',text)
@@ -49,7 +50,7 @@ class DashboardTest(unittest.TestCase):
             text=collect(selection,store);self.assertIn('state="withheld"} 1',text)
             self.assertNotIn('subtitle="verified"',text)
             self.assertNotIn('subtitle="completed"',text)
-            value['stages'][0]['state']='corrupt'
-            with self.assertRaisesRegex(ValueError,'stage_metrics_pg_value'):collect(selection,store)
+            selection['items'][0]['projection_sha256']='wrong-receipt'
+            with self.assertRaisesRegex(ValueError,'stage_metrics_receipt'):collect(selection,store)
 
 if __name__=='__main__':unittest.main()
