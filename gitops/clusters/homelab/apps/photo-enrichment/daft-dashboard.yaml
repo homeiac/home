@@ -11,21 +11,21 @@ data:
   household-video-daft.json: "{\n  \"uid\": \"household-video-daft\",\n  \"title\"\
     : \"Video processing \\u00b7 progress\",\n  \"schemaVersion\": 39,\n  \"version\"\
     : 12,\n  \"tags\": [\n    \"daft\",\n    \"otel\",\n    \"household-video\"\n\
-    \  ],\n  \"timezone\": \"browser\",\n  \"refresh\": \"30s\",\n  \"time\": {\n\
-    \    \"from\": \"now-24h\",\n    \"to\": \"now\"\n  },\n  \"panels\": [\n    {\n\
-    \      \"id\": 24200,\n      \"type\": \"row\",\n      \"title\": \"Library rough\
-    \ indexing \\u00b7 live rollout\",\n      \"collapsed\": false,\n      \"gridPos\"\
-    : {\n        \"x\": 0,\n        \"y\": 0,\n        \"w\": 24,\n        \"h\":\
-    \ 1\n      },\n      \"panels\": []\n    },\n    {\n      \"id\": 24201,\n   \
-    \   \"title\": \"Videos registered\",\n      \"type\": \"stat\",\n      \"datasource\"\
-    : {\n        \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\n    \
-    \  },\n      \"gridPos\": {\n        \"x\": 0,\n        \"y\": 1,\n        \"\
-    w\": 4,\n        \"h\": 4\n      },\n      \"description\": \"Unique videos in\
-    \ this library rollout.\",\n      \"targets\": [\n        {\n          \"refId\"\
-    : \"A\",\n          \"expr\": \"sum(video_enrichment_health_videos{job=\\\"proxmox-node-exporter\\\
-    \",instance=\\\"pumped-piglet\\\",profile=\\\"general-daft-library-v1\\\"}) and\
-    \ on() ((max(video_enrichment_health_observed_timestamp_seconds{job=\\\"proxmox-node-exporter\\\
-    \",instance=\\\"pumped-piglet\\\"})) > time()-120 and (max(video_enrichment_health_observed_timestamp_seconds{job=\\\
+    \  ],\n  \"timezone\": \"America/Los_Angeles\",\n  \"refresh\": \"30s\",\n  \"\
+    time\": {\n    \"from\": \"now-24h\",\n    \"to\": \"now\"\n  },\n  \"panels\"\
+    : [\n    {\n      \"id\": 24200,\n      \"type\": \"row\",\n      \"title\": \"\
+    Library rough indexing \\u00b7 live rollout\",\n      \"collapsed\": false,\n\
+    \      \"gridPos\": {\n        \"x\": 0,\n        \"y\": 0,\n        \"w\": 24,\n\
+    \        \"h\": 1\n      },\n      \"panels\": []\n    },\n    {\n      \"id\"\
+    : 24201,\n      \"title\": \"Videos registered\",\n      \"type\": \"stat\",\n\
+    \      \"datasource\": {\n        \"type\": \"prometheus\",\n        \"uid\":\
+    \ \"prometheus\"\n      },\n      \"gridPos\": {\n        \"x\": 0,\n        \"\
+    y\": 1,\n        \"w\": 4,\n        \"h\": 4\n      },\n      \"description\"\
+    : \"Unique videos in this library rollout.\",\n      \"targets\": [\n        {\n\
+    \          \"refId\": \"A\",\n          \"expr\": \"sum(video_enrichment_health_videos{job=\\\
+    \"proxmox-node-exporter\\\",instance=\\\"pumped-piglet\\\",profile=\\\"general-daft-library-v1\\\
+    \"}) and on() ((max(video_enrichment_health_observed_timestamp_seconds{job=\\\"\
+    proxmox-node-exporter\\\",instance=\\\"pumped-piglet\\\"})) > time()-120 and (max(video_enrichment_health_observed_timestamp_seconds{job=\\\
     \"proxmox-node-exporter\\\",instance=\\\"pumped-piglet\\\"})) <= time()+5 and\
     \ max(video_enrichment_health_up{job=\\\"proxmox-node-exporter\\\",instance=\\\
     \"pumped-piglet\\\"}) == 1)\",\n          \"legendFormat\": \"Videos registered\"\
