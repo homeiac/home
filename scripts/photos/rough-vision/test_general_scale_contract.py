@@ -62,6 +62,17 @@ class ScopeTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'complete_scope_set'):
             prepare_result('op',child,unknown('clip-1'),{}, {})
 
+    def test_saved_native_reply_recovers_without_changing_its_input(self):
+        child = scoped_input(packet(), 'clip-0')
+        child['reuse'].pop('supported_pose_observations')
+        child['panels'][0]['observations'] = [{'xy': [[2, 3]], 'scores': [0.9]}]
+        original = copy.deepcopy(child)
+        policy = {'version': 1, 'mode': 'finite_saved_result_reuse',
+                  'new_model_calls': 0, 'specialists': []}
+        result = prepare_result('operation', child, unknown('clip-0'), policy, {})
+        self.assertEqual(result['scope_id'], 'clip-0')
+        self.assertEqual(child, original)
+
     def test_echoed_sibling_is_never_published(self):
         child=scoped_input(packet(),'clip-0')
         answer={'scopes':unknown('clip-0')['scopes']+unknown('clip-1')['scopes']}

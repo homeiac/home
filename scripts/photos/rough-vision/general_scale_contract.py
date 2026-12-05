@@ -79,7 +79,16 @@ but never fabricates an existing parent row for a fresh provider response.
     raw.update(scale=True, provider=provider)
     query = {'run':operation, 'source_current':True, 'usable_result':raw,
              'projection_sha256':digest(raw)}
-    stage = stage_project(inp, query, policy)
+    # Early native packets already have immutable provider replies but omitted
+    # this derived count. Read their saved pose rows without rewriting the input.
+    stage_input = inp
+    if 'supported_pose_observations' not in inp['reuse']:
+        supported = sum(
+            bool(row.get('xy')) and any(score > 0 for score in (row.get('scores') or []))
+            for panel in inp['panels'] for row in panel['observations']
+        )
+        stage_input = {**inp, 'reuse': {**inp['reuse'], 'supported_pose_observations': supported}}
+    stage = stage_project(stage_input, query, policy)
     stage['generic']['state'] = 'produced'
     stage.update(scale=True, new_model_calls=1)
     for item in stage['stages']:

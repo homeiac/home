@@ -10,7 +10,7 @@ from rollout_io import seal
 def main() -> None:
     parser=argparse.ArgumentParser();parser.add_argument('--plan',type=Path,required=True)
     parser.add_argument('--release',type=Path,required=True);parser.add_argument('--output',type=Path,required=True)
-    parser.add_argument('--op',choices=('join','read','flush_traces','expire','admit_saved'),required=True)
+    parser.add_argument('--op',choices=('join','read','flush_traces','expire','admit_saved','admit_native'),required=True)
     parser.add_argument('--asset');parser.add_argument('--run');args=parser.parse_args()
     plan=json.loads(args.plan.read_bytes());release=json.loads(args.release.read_bytes())
     request={}

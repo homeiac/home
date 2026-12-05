@@ -6,10 +6,12 @@ The server owns task state and publication. This finite runner is not a daemon.
 """
 import argparse
 import base64
+import fcntl
+from itertools import count
 import json
 from pathlib import Path
-import socket
 import time
+from uuid import uuid4
 
 import daft
 from enrichment_client import session, close_sessions
@@ -20,6 +22,8 @@ from rollout_io import pin, seal
 
 def execute(plan_path: str) -> str:
     plan=json.loads(Path(plan_path).read_bytes());root=Path(plan['output'])
+    if plan.get('recover_only') and not (root/'provider'/'result.json').is_file():
+        raise ValueError('saved_provider_result_required')
     client=session(plan['config'],plan['release'])
     clock=GeneralScaleTelemetry(root/'telemetry',plan['profile'],plan['physical_host'],'Daft / ChatGPT Luna client')
     task=None
@@ -28,7 +32,7 @@ def execute(plan_path: str) -> str:
                         carrier=plan.get('trace_context')) as span:
             with clock.span('Claim chunk or summary'):
                 response=client.call('claim',owner=plan['owner'],kind=plan['kind'],claim_id=plan['claim_id'],
-                                     lease_seconds=1200,trace_context=clock.carrier())
+                                     lease_seconds=1200,task_id=plan.get('task_id'),trace_context=clock.carrier())
                 task=response['result']
             if task is None:return json.dumps({'status':'no_eligible_work'})
             if not task['current_attempt']:
@@ -88,10 +92,62 @@ def main() -> None:
     # plan/claim IDs above make re-execution safe at the external-effect boundary.
     @daft.func(return_dtype=daft.DataType.string(),max_retries=2,on_error='raise',use_process=False)
     def run(path: str) -> str:return execute(path)
+    def run_plan(path: Path) -> dict:
+        frame = daft.from_pylist([{'plan': str(path.resolve())}])
+        output = frame.select(run(frame['plan']).alias('result')).to_arrow().to_pylist()
+        return json.loads(output[0]['result'])
+
     try:
-        frame=daft.from_pylist([{'plan':str(args.plan.resolve())}])
-        print(json.dumps(frame.select(run(frame['plan']).alias('result')).to_arrow().to_pylist()))
-    finally:close_sessions()
+        plan = json.loads(args.plan.read_bytes())
+        max_tasks = plan.get('drain_max_tasks', 1)
+        if max_tasks is not None and (not isinstance(max_tasks, int) or max_tasks < 1):
+            raise ValueError('positive_task_limit_required')
+        if max_tasks == 1:
+            print(json.dumps([{'result': json.dumps(run_plan(args.plan))}]), flush=True)
+            return
+        root = Path(plan['output'])
+        lock = None
+        if max_tasks is None:
+            lock_root = root.parents[1] / 'locks'
+            lock_root.mkdir(parents=True, exist_ok=True)
+            lock = (lock_root / (digest([plan['profile'], plan['owner']]) + '.lock')).open('a')
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        for _ in (count() if max_tasks is None else range(max_tasks)):
+            attempt = str(uuid4())
+            attempt_root = root / attempt
+            path = attempt_root / 'plan.json'
+            seal(path, encoded({**plan, 'output': str(attempt_root), 'claim_id': attempt}))
+            result = run_plan(path)
+            print(json.dumps(result), flush=True)
+            if result['status'] == 'no_eligible_work':
+                if plan.get('admit_native_when_empty'):
+                    client = session(plan['config'], plan['release'])
+                    admission = client.call('admit_native')['result']
+                    if admission is not None:
+                        if admission.get('blocked'):
+                            print(json.dumps({'status': 'native_blocked', 'asset': admission['asset'],
+                                              'reason': admission['blocked']}), flush=True)
+                        else:
+                            print(json.dumps({'status': 'native_prepared', 'asset': admission['asset'],
+                                              'chunks': len(admission['preparation']['child_ids'])}), flush=True)
+                        continue
+                if max_tasks is None:
+                    time.sleep(15)
+                    continue
+                break
+            if result['status'] != 'complete':
+                continue
+            client = session(plan['config'], plan['release'])
+            joined = client.call('join', asset=result['asset'])['result']
+            if joined is not None:
+                # The summary has its own durable task and Daft retry boundary.
+                summary = attempt_root / 'summary-plan.json'
+                seal(summary, encoded({**plan, 'kind': 'general_video',
+                                      'output': str(attempt_root / 'summary'),
+                                      'claim_id': str(uuid4())}))
+                print(json.dumps(run_plan(summary)), flush=True)
+    finally:
+        close_sessions()
 
 
 if __name__=='__main__':main()

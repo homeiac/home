@@ -1,9 +1,4 @@
-"""Server-owned finite admission/claim/publication adapter for the general profile.
-
-The first deployment admits only explicitly listed saved source packets. Broader
-native intake is a separate operation; installing this adapter starts no campaign.
-Uses the existing authenticated stdio route and PostgreSQL connection.
-"""
+"""Server-owned saved/native intake and publication for the general rough queue."""
 import argparse
 import base64
 import hashlib
@@ -45,6 +40,67 @@ class Service:
         expected=json.loads((host/'manifest.json').read_bytes())['files']['input.json']
         if pin(host/'input.json')!=expected:
             raise ValueError('saved_input_digest')
+        return self.admit_parent(parent, host, self.config['saved_sources'][asset])
+
+    def admit_native(self, asset: str | None) -> dict | None:
+        """Prepare one registered source using the live native evidence authority."""
+        authority = self.config.get('native_store')
+        if not authority:
+            raise ValueError('native_intake_not_configured')
+        lock = int(digest([self.profile, 'native-intake'])[:15], 16)
+        if not self.db.execute('SELECT pg_try_advisory_lock(%s)', (lock,)).fetchone()[0]:
+            return None
+        try:
+            return self._admit_native(asset, authority)
+        finally:
+            self.db.execute('SELECT pg_advisory_unlock(%s)', (lock,))
+
+    def _admit_native(self, asset: str | None, authority: str) -> dict | None:
+        """Serialize preparation admission across independent Piglet slots."""
+        sys.path.append(str(Path(authority).parent))
+        import rollout_store as native
+        from general_native_packet import build
+        _, snapshot = native.native()
+        jobs, stages = snapshot()
+        eligible = self.db.execute(f'''
+            SELECT asset,source_version FROM {SCHEMA}.rough_campaign_sources
+            WHERE profile=%s AND status='pending' AND reason='needs_native_preparation'
+            AND (%s::text IS NULL OR asset=%s)''', (self.profile,asset,asset)).fetchall()
+        versions = dict(eligible)
+        candidates = [job for job in jobs if versions.get(job['asset']) == job['source_version']
+                      and job['asset'] in versions]
+        if not candidates:
+            return None
+        job = min(candidates, key=lambda row: (row.get('duration_ms') or 10**12, row['asset']))
+        asset, version = job['asset'], job['source_version']
+        try:
+            with self.clock.span('Check source and gather saved context'):
+                with self.db.transaction():
+                    self.db.execute('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY')
+                    spec = native.source_spec(job, stages.get((asset,version), []), self.profile, self.db)
+                    parent = build(self.db, spec)
+            result = self.admit_parent(parent, None, None)
+            return {**result, 'tracking': parent['tracking']}
+        except (OSError, ValueError) as error:
+            reason = str(error) if isinstance(error, ValueError) else type(error).__name__
+            blocked = {'missing_manifest_custody','native_stage_binding','native_pg_binding_not_ready',
+                       'native_payload_digest','source_digest','retained_frame_changed',
+                       'retained_frame_geometry','FileNotFoundError'}
+            if reason not in blocked:
+                raise
+            self.db.execute(f"""UPDATE {SCHEMA}.rough_campaign_sources
+                SET status='blocked',reason=%s,updated=%s
+                WHERE profile=%s AND asset=%s AND source_version=%s AND status='pending'""",
+                (reason,time.time(),self.profile,asset,version))
+            return {'asset':asset,'blocked':reason}
+
+    def admit_parent(self, parent: dict, host: Path | None, saved_run: str | None) -> dict:
+        """Create scoped tasks from server-validated native or saved evidence."""
+        from general_scale_views import render
+
+        asset = parent['asset']
+        frame_root = str(host) if host is not None else None
+        origin = 'previously validated source/context/pose/track packet' if saved_run else 'native retained evidence'
         with self.db.transaction():
             current=self.db.execute('SELECT p.source_version,b.binding_digest FROM household_video_index.partition_data p JOIN household_video_index.provenance_data b USING(asset) WHERE p.asset=%s',(asset,)).fetchone()
             if current!=(parent['source_sha256'],parent['binding_digest']):
@@ -64,15 +120,16 @@ class Service:
         source_carrier=json.loads(carrier_path.read_bytes())
         base={k:parent[k] for k in ('asset','source_version','source_sha256','binding_digest')}
         payload={**base,'scope_id':'source','input_digest':digest(parent),'parent':str(root/'parent.json'),
-                 'frame_root':str(host),'saved_generic_run':self.config['saved_sources'][asset]}
+                 'frame_root':frame_root,'saved_generic_run':saved_run}
         with self.db.transaction():
             tid=self.queue.task(asset,'general_prepare','source',payload)
-        claim=self.queue.claim('Piglet-saved-input-adapter','general_prepare','saved-'+tid,300,task_id=tid)
+        owner, key = ('Piglet-saved-input-adapter', 'saved-') if saved_run else ('Piglet-native-input-adapter', 'native-')
+        claim=self.queue.claim(owner,'general_prepare',key+tid,300,task_id=tid)
         if claim is None or claim['id']!=tid:
             raise ValueError('saved_admission_claim_mismatch')
         if claim['status']=='complete':
             return {'asset':asset,'preparation':claim['attempt_receipt']['preparation'],
-                    'reuse':'previously validated source/context/pose/track packet','new_extraction_calls':0}
+                    'reuse':origin,'new_extraction_calls':0}
         chunks=[]
         with self.clock.span('Prepare chunk evidence views'):
             for scope in parent['scopes']:
@@ -80,9 +137,9 @@ class Service:
                 inp=scoped_input(parent,scope['id'])
                 view=render(inp,host,root/'scopes'/digest(scope))
                 chunks.append({'scope':scope['id'],'payload':{**view,'parent':payload['parent'],
-                    'frame_root':str(host),'trace_context':source_carrier}})
-        result=self.queue.prepared(claim,digest(parent),chunks,{'parent':payload['parent'],'frame_root':str(host)})
-        return {'asset':asset,'preparation':result,'reuse':'previously validated source/context/pose/track packet',
+                    'frame_root':frame_root,'trace_context':source_carrier}})
+        result=self.queue.prepared(claim,digest(parent),chunks,{'parent':payload['parent'],'frame_root':frame_root})
+        return {'asset':asset,'preparation':result,'reuse':origin,
                 'new_extraction_calls':0}
 
     def join(self, asset: str) -> dict | None:
@@ -95,7 +152,8 @@ class Service:
         inp=scoped_input(parent,'video',children)
         root=self.root/'summaries'/asset/digest(inp)
         with self.clock.span('Prepare video summary evidence'):
-            view=render(inp,Path(summary['frame_root']),root)
+            frame_root = Path(summary['frame_root']) if summary['frame_root'] else None
+            view=render(inp,frame_root,root)
         carrier_path=Path(summary['parent']).parent/'source-trace.json'
         payload={**view,'children':children,'parent':summary['parent'],'trace_context':json.loads(carrier_path.read_bytes())}
         with self.db.transaction():
@@ -181,7 +239,8 @@ def main() -> None:
                 request=json.loads(line);op=request['op']
                 with clock.span('General coordinator '+op,carrier=request.get('trace_context')) as span:
                     if op=='admit_saved':result=service.admit_saved(request['asset'])
-                    elif op=='claim':result=service.queue.claim(request['owner'],request['kind'],request['claim_id'],request['lease_seconds'])
+                    elif op=='admit_native':result=service.admit_native(request.get('asset'))
+                    elif op=='claim':result=service.queue.claim(request['owner'],request['kind'],request['claim_id'],request['lease_seconds'],task_id=request.get('task_id'))
                     elif op=='packet':result=service.packet(request['task'])
                     elif op=='renew':result=service.queue.renew(request['task'],request['lease_seconds'])
                     elif op=='provider_start':result=service.provider_start(request)
