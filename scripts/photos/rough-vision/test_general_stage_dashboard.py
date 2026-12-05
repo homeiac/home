@@ -39,9 +39,16 @@ class DashboardTest(unittest.TestCase):
             self.assertIn('title="MMAction2 actions"',text)
             self.assertIn('title="Gather existing context"',text)
             self.assertIn('title="Choose extra detail"',text)
+            nodes={line.split('id="',1)[1].split('"',1)[0]:line for line in text.splitlines() if line.startswith('household_general_thin_node{')}
+            self.assertIn('subtitle="verified"',nodes['source'])
+            self.assertIn('title="Verify source match"',nodes['source'])
+            self.assertIn('subtitle="completed"',nodes['frames'])
+            self.assertIn('subtitle="reused"',nodes['pose'])
             def stale(sql,args=None):return SimpleNamespace(fetchone=lambda: ('changed','b') if sql.startswith('SELECT n.') else result)
             db.execute.side_effect=stale
             text=collect(selection,store);self.assertIn('state="withheld"} 1',text)
+            self.assertNotIn('subtitle="verified"',text)
+            self.assertNotIn('subtitle="completed"',text)
             value['stages'][0]['state']='corrupt'
             with self.assertRaisesRegex(ValueError,'stage_metrics_pg_value'):collect(selection,store)
 

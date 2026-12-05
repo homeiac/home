@@ -21,6 +21,9 @@ class StagesTest(unittest.TestCase):
         inp,q,p=fixture();before=copy.deepcopy(q);result=project(inp,q,p)
         self.assertEqual([d['disposition'] for d in result['decisions']],['compatible_reuse','compatible_reuse','withheld_incompatible'])
         self.assertEqual([s['scope'] for s in result['specific_enrichment']],['video','early']);self.assertEqual(q,before)
+        states={s['id']:s['state'] for s in result['stages']}
+        self.assertEqual(states['source'],'verified');self.assertEqual(states['frames'],'completed')
+        self.assertEqual(states['pose'],'reused');self.assertEqual(states['tracking'],'reused')
     def test_changed_source_cannot_reuse(self):
         inp,q,p=fixture();inp['specialist_enrichment']['results']['reviewed_current'][0]['source_sha256']='wrong'
         self.assertTrue(all(not d['selected'] for d in project(inp,q,p)['decisions']))

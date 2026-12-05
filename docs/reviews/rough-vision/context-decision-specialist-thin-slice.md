@@ -27,6 +27,13 @@ for reused stages. Publication has exact immutable ACK replay and fresh native
 source/readback checks. Committed save state is reported separately from the
 immutable precommit projection.
 
+Status describes the operation, not the age of its inputs. **Verify source match**
+is **verified** after comparing the recorded source version and evidence binding
+with the current index. **Read saved frame data** is **completed**: the finite run
+read its existing frame records, not newly decoded video pixels. Existing poses,
+tracks and descriptions remain **reused**. Display/query overrides correct old
+receipts without changing their immutable bytes. Changed sources stay withheld.
+
 The executive and detailed dashboards have a separate four-example row, with
 six cards, two backend charts, a plain-English pipeline and an execution
 waterfall. Counts come from the existing PostgreSQL evaluation index and
