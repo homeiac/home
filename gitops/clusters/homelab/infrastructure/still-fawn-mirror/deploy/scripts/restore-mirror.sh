@@ -41,7 +41,7 @@ if [[ "$remote" == false ]]; then
 fi
 [[ $(hostname -s) == still-fawn && $EUID == 0 ]] || fail 'Must run as root on still-fawn'
 export LC_ALL=C
-if [[ "$mode" == restore || "$mode" == finish-boot ]]; then
+if [[ "$mode" == restore || "$mode" == finish-boot || "$mode" == verify ]]; then
   command -v flock >/dev/null || fail 'Missing flock'
   exec 9>/run/lock/still-fawn-mirror-restore.lock
   flock -n 9 || fail 'Another restoration is running'
