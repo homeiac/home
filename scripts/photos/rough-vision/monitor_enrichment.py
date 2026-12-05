@@ -38,7 +38,26 @@ def snapshot(db, now: float) -> dict:
         owners=db.execute(f'''SELECT t.profile,t.kind,t.owner,a.receipt->>'physical_host',count(*),max(t.updated)
             FROM {SCHEMA}.rough_tasks t LEFT JOIN {SCHEMA}.rough_attempts a ON a.lease=t.lease
             WHERE t.status='running' AND t.deadline>=%s GROUP BY 1,2,3,4''',(now,)).fetchall()
+        mac_reuse = db.execute(f'''
+            SELECT t.profile, count(DISTINCT t.asset)
+            FROM {SCHEMA}.rough_tasks t
+            JOIN {SCHEMA}.rough_attempts a ON a.lease=t.lease
+            JOIN {SCHEMA}.result_context rc
+                ON rc.run=a.receipt->'publication'->>'run' AND rc.video_id=t.asset
+                AND rc.model='linked_generic_v1'
+            JOIN {SCHEMA}.context_references c
+                ON (c.context_id,c.video_id,c.version_id)=(rc.context_id,rc.video_id,rc.version_id)
+            JOIN household_video_index.partition_data p ON p.asset=t.asset
+                 AND p.source_version=t.payload->>'source_sha256'
+            JOIN household_video_index.provenance_data b ON b.asset=t.asset
+                 AND b.binding_digest=t.payload->>'binding_digest'
+            WHERE t.kind='general_chunk' AND t.status='complete'
+                AND c.kind='tracking_profile'
+                AND c.reference->>'method'='reused_committed_mac_preparation'
+            GROUP BY t.profile
+        ''').fetchall()
     return {'observed':now,'up':True,'groups':groups,'sources':sources,'owners':owners,
+            'mac_reuse':mac_reuse,
             'attention':[dict(zip(('profile','task','asset','stage','scope','state','owner','deadline',
                                   'updated','reason','trace_context','physical_host','last_error'),r)) for r in attention],
             'attention_detail_limit':200,'attention_counts_are_not_limited':True}
@@ -62,6 +81,9 @@ def metrics(report: dict) -> str:
     for (profile,stage),count in errors.items():emit('worker_errors',count,profile=profile,stage=stage)
     for profile,start in first.items():emit('last_progress_timestamp_seconds',done.get(profile,start),profile=profile)
     for profile,state,count in report['sources']:emit('videos',count,profile=profile,state=state)
+    reused = dict(report.get('mac_reuse', []))
+    for profile in {profile for profile, _, _ in report['sources']}:
+        emit('videos_using_mac_pose', reused.get(profile, 0), profile=profile, physical_host='Mac')
     for profile,stage,owner,host,count,updated in report['owners']:
         emit('owned_tasks',count,profile=profile,stage=stage,owner=owner or 'unknown',physical_host=host or 'unknown')
         emit('owner_updated_timestamp_seconds',updated,profile=profile,stage=stage,owner=owner or 'unknown',physical_host=host or 'unknown')

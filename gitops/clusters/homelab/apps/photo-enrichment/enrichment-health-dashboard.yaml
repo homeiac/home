@@ -47,24 +47,24 @@ data:
     <= time()+5 and max(video_enrichment_health_up{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) == 1)", "instant":
     true, "legendFormat": "", "range": false, "refId": "A"}], "title": "Time since a task was saved", "type": "stat"}, {"datasource":
     {"type": "prometheus", "uid": "prometheus"}, "fieldConfig": {"defaults": {"noValue": "Unknown", "unit": "short"}, "overrides":
-    []}, "gridPos": {"h": 8, "w": 12, "x": 0, "y": 8}, "id": 7, "options": {"legend": {"displayMode": "table", "placement":
+    []}, "gridPos": {"h": 8, "w": 12, "x": 0, "y": 12}, "id": 7, "options": {"legend": {"displayMode": "table", "placement":
     "bottom"}, "tooltip": {"mode": "multi"}}, "targets": [{"expr": "sum by (profile,stage,state) (video_enrichment_health_tasks{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",profile=~\"$profile\"})
     and on() ((max(video_enrichment_health_observed_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}))
     > time()-120 and (max(video_enrichment_health_observed_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}))
     <= time()+5 and max(video_enrichment_health_up{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) == 1)", "instant":
     false, "legendFormat": "{{profile}} / {{stage}} / {{state}}", "range": true, "refId": "A"}], "title": "Task states by
     stage", "type": "timeseries"}, {"datasource": {"type": "prometheus", "uid": "prometheus"}, "fieldConfig": {"defaults":
-    {"noValue": "Unknown", "unit": "short"}, "overrides": []}, "gridPos": {"h": 8, "w": 12, "x": 12, "y": 8}, "id": 8, "options":
+    {"noValue": "Unknown", "unit": "short"}, "overrides": []}, "gridPos": {"h": 8, "w": 12, "x": 12, "y": 12}, "id": 8, "options":
     {"legend": {"displayMode": "table", "placement": "bottom"}, "tooltip": {"mode": "multi"}}, "targets": [{"expr": "sum by
     (owner,physical_host,stage) (video_enrichment_health_owned_tasks{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",profile=~\"$profile\"})
     and on() ((max(video_enrichment_health_observed_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}))
     > time()-120 and (max(video_enrichment_health_observed_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}))
     <= time()+5 and max(video_enrichment_health_up{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) == 1)", "instant":
     false, "legendFormat": "{{physical_host}} / {{owner}} / {{stage}}", "range": true, "refId": "A"}], "title": "Current task
-    owners and physical hosts", "type": "timeseries"}, {"gridPos": {"h": 8, "w": 24, "x": 0, "y": 16}, "id": 9, "options":
+    owners and physical hosts", "type": "timeseries"}, {"gridPos": {"h": 8, "w": 24, "x": 0, "y": 20}, "id": 9, "options":
     {"alertName": "VideoEnrichment", "dashboardAlerts": false, "maxItems": 20, "sortOrder": 1, "stateFilter": {"error": true,
     "firing": true, "noData": true, "normal": false, "pending": true}, "viewMode": "list"}, "title": "Video alerts", "type":
-    "alertlist"}, {"gridPos": {"h": 6, "w": 24, "x": 0, "y": 24}, "id": 10, "options": {"content": "Piglet checks the durable
+    "alertlist"}, {"gridPos": {"h": 6, "w": 24, "x": 0, "y": 28}, "id": 10, "options": {"content": "Piglet checks the durable
     queue every 30 seconds. Alerts use the existing Alertmanager notification route. A held task needs inspection; it is never
     automatically sent to the model again. Saved sibling results remain usable.\n\n**Tasks are not videos or processes.**
     A task may prepare a source, describe a chunk/actor batch, or summarize a video. Host names come from saved execution
@@ -72,8 +72,17 @@ data:
     profiles have separate counts.\n\nThe private operator report on Piglet is `/var/lib/household-video/coordinator-v1/enrichment-health/current.json`.
     It contains task, video, owner, error and available trace references. Media, names and captions are excluded from metrics.
     [Open the pipeline and trace view](/d/household-video-daft).", "mode": "markdown"}, "title": "How to use this view", "type":
-    "text"}], "refresh": "30s", "schemaVersion": 39, "tags": ["video", "rough-indexing", "health"], "templating": {"list":
-    [{"allValue": ".*", "current": {"text": "All", "value": "$__all"}, "datasource": {"type": "prometheus", "uid": "prometheus"},
-    "includeAll": true, "label": "Workload profile", "multi": true, "name": "profile", "options": [], "query": {"query": "label_values(video_enrichment_health_tasks,
+    "text"}, {"datasource": {"type": "prometheus", "uid": "prometheus"}, "description": "Videos with at least one saved chunk
+    that used verified Mac pose preparation. Each video counts once per profile. See the live task chart for current claims.",
+    "fieldConfig": {"defaults": {"noValue": "Unknown", "unit": "short"}, "overrides": []}, "gridPos": {"h": 4, "w": 24, "x":
+    0, "y": 8}, "id": 11, "options": {"colorMode": "value", "graphMode": "none", "reduceOptions": {"calcs": ["lastNotNull"],
+    "values": false}}, "targets": [{"expr": "sum(video_enrichment_health_videos_using_mac_pose{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",profile=~\"$profile\"})
+    and on() ((max(video_enrichment_health_observed_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}))
+    > time()-120 and (max(video_enrichment_health_observed_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}))
+    <= time()+5 and max(video_enrichment_health_up{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}) == 1)", "instant":
+    true, "legendFormat": "", "range": false, "refId": "A"}], "title": "Videos using Mac pose preparation", "type": "stat"}],
+    "refresh": "30s", "schemaVersion": 39, "tags": ["video", "rough-indexing", "health"], "templating": {"list": [{"allValue":
+    ".*", "current": {"text": "All", "value": "$__all"}, "datasource": {"type": "prometheus", "uid": "prometheus"}, "includeAll":
+    true, "label": "Workload profile", "multi": true, "name": "profile", "options": [], "query": {"query": "label_values(video_enrichment_health_tasks,
     profile)", "refId": "profiles"}, "refresh": 1, "type": "query"}]}, "time": {"from": "now-3h", "to": "now"}, "title": "Video
-    enrichment health", "uid": "video-enrichment-health", "version": 1}'
+    enrichment health", "uid": "video-enrichment-health", "version": 2}'
