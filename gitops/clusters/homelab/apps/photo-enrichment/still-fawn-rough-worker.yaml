@@ -131,10 +131,10 @@ spec:
         resources:
           requests:
             cpu: 500m
-            memory: 192Mi
+            memory: 512Mi
           limits:
-            cpu: '2'
-            memory: 768Mi
+            cpu: '3'
+            memory: 2560Mi
       volumes:
       - name: runtime
         emptyDir: {}
