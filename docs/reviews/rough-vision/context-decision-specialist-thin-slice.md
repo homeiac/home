@@ -1,5 +1,10 @@
 # Context, decisions and specific details
 
+The next database-backed design is documented separately in
+[Video enrichment: target design](../../architecture/video-enrichment-target.md),
+with its target ER model and complete C4 diagram set. That document describes
+intended changes; this review retains the finite implementation's history.
+
 The finite successor adds three explicit operations around the saved general
 description: gather existing information, decide which supported details fill a
 known gap, and retain compatible specialist observations alongside the general

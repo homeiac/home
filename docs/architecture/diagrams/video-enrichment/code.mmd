@@ -1,0 +1,52 @@
+classDiagram
+  class JobIdentity {
+    video_id
+    version_id
+    chunk_ids
+    operation_id
+    producer_profile
+  }
+  class CandidateResult {
+    scope
+    attributes
+    evidence_references
+    confidence_basis
+  }
+  class WritePreparer {
+    prepare(job, candidate) PreparedWrite
+  }
+  class PreparedWrite {
+    operation_id
+    video_id
+    version_id
+    chunk_id
+    result_rows
+    context_links
+    dependency_links
+  }
+  class ResultRepository {
+    publish(write) CommitReceipt
+    find_operation(operation_id) CommitReceipt
+  }
+  class CommitReceipt {
+    operation_id
+    result_keys
+    committed_at
+  }
+  class ResultQuery {
+    by_video(video_id)
+    by_chunk(chunk_id)
+  }
+  class PostgreSQL {
+    primary_keys
+    composite_foreign_keys
+    unique_operation_keys
+    transaction
+  }
+  JobIdentity --> WritePreparer : trusted ownership
+  CandidateResult --> WritePreparer : model output
+  WritePreparer --> PreparedWrite : validates and binds once
+  PreparedWrite --> ResultRepository
+  ResultRepository --> PostgreSQL : one transaction
+  ResultRepository --> CommitReceipt : after commit
+  ResultQuery --> PostgreSQL : indexed queries

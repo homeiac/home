@@ -1,0 +1,32 @@
+flowchart TB
+  subgraph lan["Private LAN / Tailscale — target placement"]
+    browser["User browser"]
+    gateway["Traefik<br/>Private HTTPS entry"]
+    subgraph piglet["Piglet host"]
+      coordinator["Coordinator and persistent publisher<br/>Native service"]
+      evidence[("Existing media and evidence storage")]
+    end
+    subgraph mac["Mac worker"]
+      daft["Daft worker process"]
+      gpu["Apple GPU<br/>Pose / supported local models"]
+    end
+    subgraph services["Existing homelab services"]
+      pg[("PostgreSQL index")]
+      grafana["Grafana"]
+      telemetry["OTel collector and trace backend"]
+    end
+  end
+  provider["Authorized external model service<br/>Existing subscription route"]
+  browser --> gateway --> grafana
+  gateway --> coordinator
+  coordinator --> pg
+  coordinator --> evidence
+  coordinator -->|Claims and registered IDs| daft
+  daft --> gpu
+  daft -->|Read retained inputs| evidence
+  daft -->|Result request| coordinator
+  daft -->|Selected evidence only| provider
+  daft --> telemetry
+  coordinator --> telemetry
+  grafana --> telemetry
+  grafana -->|Read-only progress| pg

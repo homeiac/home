@@ -1,0 +1,30 @@
+flowchart TB
+  subgraph worker["Daft worker — target components"]
+    source["Verify source match"]
+    frames["Read saved frames"]
+    pose["Pose estimation<br/>Reuse or find body positions"]
+    tracks["Multi-person tracking<br/>Follow each person"]
+    chunks["Clip construction<br/>Assign stable chunk IDs"]
+    action["MMAction2 temporal action modeling<br/>Candidate labels and timestamps"]
+    context["Gather existing context<br/>Descriptions, audio, location, face records"]
+    generic["Generic enrichment<br/>Describe each clip"]
+    decision["Choose additional detail<br/>Evidence and capability policy"]
+    specific["Specific enrichment<br/>Reuse or run approved specialist"]
+  end
+  subgraph server["Publisher — target components"]
+    prepare["Prepare typed write<br/>Job-owned video and chunk IDs"]
+    repo["Result repository<br/>One transaction"]
+    query["Result queries<br/>Database joins"]
+  end
+  db[("PostgreSQL<br/>Primary and composite foreign keys")]
+  source --> frames --> pose --> tracks --> chunks --> action
+  source --> context
+  frames --> context
+  tracks --> context
+  action -->|Available outputs; unknown is allowed| context
+  chunks --> generic
+  context --> generic --> decision --> specific
+  generic -->|Save independently| prepare
+  specific -->|Add detail without replacing generic| prepare
+  prepare --> repo --> db
+  query --> db

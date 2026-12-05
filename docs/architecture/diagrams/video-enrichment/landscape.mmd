@@ -1,0 +1,14 @@
+flowchart LR
+  person["Library owner<br/>Person"]
+  ingest["Existing ingest and media library<br/>Software system"]
+  enrich["Video enrichment<br/>Software system"]
+  search["Search and knowledge index<br/>Software system"]
+  observe["Grafana and telemetry<br/>Software system"]
+  provider["Authorized model provider<br/>External software system"]
+  person -->|Find videos and inspect detail| search
+  person -->|Inspect progress and timings| observe
+  ingest -->|Video IDs, saved evidence and context| enrich
+  enrich -->|Add results linked to the same IDs| search
+  enrich -->|Selected evidence for inference| provider
+  provider -->|Candidate descriptions and attributes| enrich
+  enrich -->|Progress and real traces| observe

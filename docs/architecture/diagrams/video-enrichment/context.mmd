@@ -1,0 +1,12 @@
+flowchart LR
+  owner["Library owner<br/>Person<br/>Searches videos and corrects context"]
+  library["Existing ingest<br/>External system<br/>Videos, frames, descriptions, audio and identities"]
+  system["Video enrichment<br/>Target software system<br/>General descriptions plus optional specific detail"]
+  provider["Authorized model provider<br/>External system"]
+  consumer["Search and dashboards<br/>External systems"]
+  owner -->|Requests and corrections| system
+  library -->|Existing video identity and evidence| system
+  system -->|Selected evidence| provider
+  provider -->|Candidate results| system
+  system -->|Linked results and measured progress| consumer
+  consumer -->|Searchable detail and pipeline view| owner

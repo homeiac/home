@@ -1,0 +1,74 @@
+erDiagram
+  VIDEO ||--o{ VIDEO_VERSION : has
+  VIDEO_VERSION ||--o{ CHUNK : contains
+  VIDEO_VERSION ||--o{ RUN : owns
+  RUN ||--o{ RESULT : produces
+  CHUNK o|--o{ RESULT : scopes
+  VIDEO_VERSION ||--o{ CONTEXT_REFERENCE : registers
+  RESULT ||--o{ RESULT_CONTEXT : uses
+  CONTEXT_REFERENCE ||--o{ RESULT_CONTEXT : supplies
+  RESULT ||--o{ RESULT_DEPENDENCY : adds_to
+  RESULT ||--o{ RESULT_DEPENDENCY : predecessor
+  VIDEO {
+    text video_id PK "existing asset ID"
+  }
+  VIDEO_VERSION {
+    uuid version_id PK
+    text video_id FK
+    text source_hash
+    text evidence_version
+  }
+  CHUNK {
+    uuid chunk_id PK
+    text video_id FK
+    uuid version_id FK
+    text clipping_profile
+    bigint start_pts
+    bigint end_pts
+    text time_base
+  }
+  RUN {
+    text run PK "stable operation ID"
+    text video_id FK
+    uuid version_id FK
+    text producer_profile
+    text request_digest
+    timestamp committed_at
+  }
+  RESULT {
+    text run PK,FK
+    text model PK
+    text window_id PK
+    text video_id FK
+    uuid version_id FK
+    uuid chunk_id FK "null only for whole video"
+    text scope_kind
+    jsonb attributes
+  }
+  CONTEXT_REFERENCE {
+    uuid context_id PK
+    text video_id FK
+    uuid version_id FK
+    text kind
+    text source_record_id
+    text authority
+    jsonb locator_and_version
+  }
+  RESULT_CONTEXT {
+    text run PK,FK
+    text model PK,FK
+    text window_id PK,FK
+    uuid context_id PK,FK
+    text video_id FK
+    uuid version_id FK
+  }
+  RESULT_DEPENDENCY {
+    text run PK,FK
+    text model PK,FK
+    text window_id PK,FK
+    text input_run PK,FK
+    text input_model PK,FK
+    text input_window_id PK,FK
+    text video_id FK
+    uuid version_id FK
+  }
