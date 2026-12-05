@@ -33,13 +33,17 @@ def dashboard() -> dict:
             p['options']={'legend':{'displayMode':'table','placement':'bottom','calcs':['lastNotNull','max']},'tooltip':{'mode':'multi'}}
         panels.append(p)
     for i,(title,expr,description) in enumerate([
+        ('Backfill ETA','max by(reason) ('+metric('eta_seconds')+')'+gate,
+         'Combined Mac + Piglet ETA: pending and in-progress candidates divided by the trailing 15-minute resolution pace across the entire backfill. Each source-current whole-video refresh or confirmed GPS skip counts once, regardless of which hosts processed its chunks. Backend ETAs are never averaged. Held videos are excluded and remain in Needs review and Videos remaining. Assumes a similar future input mix; requires five resolutions and five minutes of history. Stale data or no recent progress withholds the estimate.'),
         ('Videos in scope',value('scope'),'Frozen authorized completed-video candidates. Incomplete and unprocessed library videos are excluded.'),
         ('Whole videos refreshed',value('videos','state="refreshed"'),'Source-current whole-video results committed to PostgreSQL, after their exact chunk descriptions. Replays do not add credit.'),
         ('Skipped · no location',value('videos','state="skipped"'),'Successful preflight found no useful saved location context. These are resolved candidates, not refreshed descriptions.'),
         ('Videos remaining',value('videos','state=~"pending|in_progress|needs_review"'),'All unresolved candidates, including review rows. Pending eligibility has not yet been determined.'),
-        ('Videos in progress',value('videos','state="in_progress"'),'Durable started work or admitted tasks. This is not a count of live processes.'),
         ('Needs review',value('videos','state="needs_review"'),'Read errors, held/failed/expired tasks, changed sources or unverified completion receipts.')]):
-        panel(title,expr,i*4,1,description=description)
+        panel(title,expr,i*4,1,unit='s' if i==0 else 'short',description=description)
+        if i==0:
+            panels[-1]['fieldConfig']['defaults'].update(noValue='Unavailable',displayName='${__field.labels.reason}')
+            panels[-1]['options']['textMode']='value_and_name'
     for i,(title,name,unit) in enumerate([
         ('Results saved per minute by backend · videos','saved_per_minute','suffix: videos/min'),
         ('Results saved by backend','saved','suffix: videos')]):
@@ -72,15 +76,19 @@ def dashboard() -> dict:
           'Includes saved summaries/chunks and successful skip receipts. An old value after all work is resolved does not mean failure.')
     panels.append({'id':len(panels)+1,'type':'text','title':'Scope, execution and completion',
         'gridPos':{'x':0,'y':32,'w':24,'h':5},'options':{'mode':'markdown','content':
-        '**Daft backfill:** saved location preflight → reuse ingested evidence → describe chunks → save whole-video summary. '
+        '**Distributed Daft backfill:** PostgreSQL GPS preflight queue → Still-Fawn evidence pages → independently claimed Mac/Piglet chunk descriptions → exact per-video join → whole-video summary. '
         '**Face repair:** verify retained keyframes → timeline eligibility → native Immich recognition → synchronize real identity links. '
+        'Daft executes each stage and retries the same claim ID. PostgreSQL SKIP LOCKED claims, leases and atomic saves protect ownership across hosts. Saved provider replies are recovered without launching the model again; unknown outcomes are held. '
         'No media extraction is repeated. Old descriptions are preserved.\n\n'
-        '**ETA is not yet estimated:** remaining candidates include videos whose GPS eligibility is unknown. '
+        '**ETA uses recent candidate-resolution pace:** pending and in-progress candidates divided by unique verified refreshes plus confirmed skips per second over the last 15 minutes. '
+        'Held videos stay visible in Needs review and Videos remaining, but do not hide the runnable-queue estimate. Their repair time is not estimated. '
+        'It assumes a similar future mix of eligible videos and skips; larger or harder remaining videos can change the estimate. '
+        'The top card remains visible with the reason when an estimate is unavailable. '
         'Skipped videos and refreshed videos remain separate. Backend lines identify actual coordinator hosts, not the external model provider’s GPU. '
-        'Only backends with observed tasks (plus the configured coordinator) appear; absent hosts are not fabricated zeroes. '
+        'Registered fleet backends and observed task hosts appear. Zero output is not proof of a healthy worker; active claims are leases, not process occupancy. '
         'Graphs accumulate from observer installation; prior publications are included in the starting total.\n\n'
         '[Pipeline and execution traces](/d/household-video-daft) · [Queue health and alerts](/d/video-enrichment-health)'}})
-    return {'uid':UID,'title':'Video GPS and face backfill','schemaVersion':39,'version':1,
+    return {'uid':UID,'title':'Video GPS and face backfill','schemaVersion':39,'version':4,
         'refresh':'30s','timezone':'browser','tags':['video','backfill','Daft'],
         'time':{'from':'now-3h','to':'now'},'panels':panels,
         'links':[{'title':'Video library overview','url':'/d/household-video-daft','type':'link'}],

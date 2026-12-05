@@ -1,0 +1,78 @@
+# Distributed GPS description backfill
+
+The authorized completed-video manifest remains the scope. Daft executes and retries
+each stage. The existing PostgreSQL `rough_tasks` / `rough_attempts` tables own work
+across hosts through `FOR UPDATE SKIP LOCKED`, attempt leases and atomic saves.
+There is no additional scheduler, distributed lock service or result database.
+
+Mac and Piglet run independently supervised Daft workers using their existing
+sign-ins. Still-Fawn renders the existing evidence pages through the established
+adapter. These host labels identify execution clients, not the remote provider's
+hardware. An available GPU alone does not make a host an authenticated model client.
+The library workers and their reservations remain unchanged.
+
+Each worker prioritizes ready summaries, then independent chunks, then GPS
+preflight/admission. A chunk publication triggers the existing exact-membership
+video join. Siblings can run on different hosts; a held request cannot monopolize
+the queue. The `general_backfill` kind is an intake handler in the existing queue,
+not a new queue implementation. It saves confirmed location skips in PostgreSQL.
+
+The active attempt pointer and sealed stage plans live on persistent worker
+storage. Daft retries and service restarts reuse the claim ID and saved provider
+reply. A request with an unknown outcome stays held; it is never automatically
+reissued. The established per-owner local process lock only protects the local
+receipt directory from overlapping service processes. PostgreSQL owns cross-host
+claims. Piglet's systemd units reconnect to the persistent pod after replacement;
+Mac LaunchAgents survive chat closure but do not establish login-free reboot recovery.
+
+## Repeatable rollout
+
+Use private absolute paths for `DEPLOYMENT` (the original deployment) and `FLEET`
+(the new deployment receipts). Plans contain scope identifiers and stay outside Git.
+
+1. Run `verify_backfill_queue.py --plan DEPLOYMENT/adapter-plan.json --output FLEET/queue-verification.json`.
+   It tests real concurrent PostgreSQL transactions in disposable schemas and
+   verifies exact replay, source fences and atomic saves without calling a model.
+2. Run `deploy_backfill_fleet.py --deployment DEPLOYMENT --output FLEET` to stage
+   immutable server and worker bundles. This leaves the running baseline intact.
+   `--piglet-workers` and `--mac-workers` select additive client counts (default
+   four each); these defaults are not a measured maximum or a provider quota.
+3. Run `compare_backfill_speed.py --deployment DEPLOYMENT --release FLEET/release/release.json --output FLEET/baseline.json`.
+   The default measurement is the preceding five minutes, with exact output
+   identities retained privately. Do not replace an unfavorable baseline.
+4. Run `migrate_backfill_fleet.py --deployment DEPLOYMENT --release FLEET/release/release.json --output FLEET/migration --apply`.
+   It pauses only the old manifest launcher, lets already-started refresh children
+   finish, then retires that launcher and admits remaining candidates. Failed and
+   ambiguous legacy attempts remain held. Completed results and face repairs stay
+   intact. Without `--apply`, it only captures a snapshot.
+5. Run `deploy_backfill_fleet.py --deployment DEPLOYMENT --output FLEET --activate`.
+   A retained migration receipt is required. This installs distinct native services.
+6. Run `check_backfill_fleet.py --fleet FLEET --require-both-backends` to verify
+   service state, fresh source-current publications from both hosts, and absence
+   of duplicate provider starts. Busy processes alone do not pass.
+7. After a full five-minute window following activation, run
+   `compare_backfill_speed.py --deployment DEPLOYMENT --release FLEET/release/release.json --baseline FLEET/baseline.json --after-activation FLEET/activated.json --output FLEET/comparison.json`.
+   Retain every comparison, including failures. The speed gate requires both more
+   whole-video saves and more resolved candidates in the equal-duration window.
+   Sequential cohorts can differ in complexity and GPS eligibility; report that
+   caveat rather than claiming a controlled causal benchmark.
+8. Only after the speed gate passes, install the observer with
+   `install_video_backfill_monitor.py --deployment DEPLOYMENT --fleet FLEET/fleet.json --output FLEET/monitor-install.json`.
+   Generate the dashboard, commit and merge the Flux change, reconcile, then run
+   `verify_video_backfill_dashboard.py --profile PROFILE --require-numeric-eta --output FLEET/grafana-verification`.
+
+All scripts above are in `scripts/photos/rough-vision/`. A failed rollout must be
+reconciled from its receipts; do not delete attempts or replay the old manifest
+with newly invented claim IDs. The general queue's saved-reply recovery path is
+the authority for provider reconciliation.
+
+## Dashboard accounting
+
+[Video GPS and face backfill](https://grafana.app.home.panderosystems.com/d/video-gps-face-backfill)
+keeps ETA in the first, top-left card. It combines each source's one verified
+whole-video completion or confirmed location skip across all hosts. It never sums
+chunks into video counts or averages backend ETAs. Held items remain separate and
+do not hide the runnable estimate. The legacy face repair scope stays separate.
+Backend lines show actual committed model-client hosts; task leases do not prove
+current process occupancy. The observer reads fleet intake facts from PostgreSQL
+and old face/skip receipts from their retained volume.

@@ -23,6 +23,27 @@ class Service:
         self.repo=Repository(db,clock.tracer)
         self.queue=GeneralQueue(db,self.profile,self.repo)
 
+    def backfill_step(self, owner: str, claim_id: str) -> dict:
+        """Use the existing SKIP LOCKED queue for one repeatable GPS intake stage."""
+        task=self.queue.claim(owner,'general_backfill',claim_id,1200)
+        if task is None:return {'status':'no_eligible_work'}
+        if not task['current_attempt']:return {'status':'held','reason':'replaced_attempt'}
+        if task['status']=='complete':return task['attempt_receipt']['backfill']
+        try:
+            context=self.location_preflight(task['asset'])
+            if not context['eligible'] and context['availability']['recorded_location']=='read_error':
+                raise ValueError('location_metadata_read_error')
+            if context['eligible']:
+                admission=self.refresh_native(task['asset'],self.profile)
+                result={'asset':task['asset'],'status':'prepared',
+                        'child_ids':admission['preparation']['child_ids']}
+            else:
+                result={'asset':task['asset'],'status':'skipped_no_saved_location'}
+            return self.queue.finish_backfill(task,result)
+        except Exception as exc:
+            self.queue.report_error(task,type(exc).__name__,self.clock.carrier())
+            raise
+
     def location_preflight(self, asset: str) -> dict:
         """Check existing context for an explicitly allowed backfill source."""
         if asset not in self.config.get('refresh_assets',[]):raise ValueError('explicit_refresh_asset_required')
@@ -334,6 +355,7 @@ def main() -> None:
                     if op=='admit_saved':result=service.admit_saved(request['asset'])
                     elif op=='refresh_native':result=service.refresh_native(request['asset'],request['refresh_id'])
                     elif op=='location_preflight':result=service.location_preflight(request['asset'])
+                    elif op=='backfill_step':result=service.backfill_step(request['owner'],request['claim_id'])
                     elif op=='admit_native':result=service.admit_native(request.get('asset'), request.get('lane'))
                     elif op=='ready_work':result=service.ready_work()
                     elif op=='claim':result=service.queue.claim(request['owner'],request['kind'],request['claim_id'],request['lease_seconds'],task_id=request.get('task_id'))

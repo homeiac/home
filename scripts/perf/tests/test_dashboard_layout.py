@@ -10,8 +10,8 @@ from dashboard_layout import check_layout
 
 
 def layout():
-    titles = ["Items complete or reused", "Items queued or running", "Stage completion",
-              "Failed or withheld", "Time to drain queue", "Last progress report",
+    titles = ["Time to drain queue", "Items complete or reused", "Items queued or running", "Stage completion",
+              "Failed or withheld", "Last progress report",
               "Results saved per minute by backend (15 min)", "Results saved by backend"]
     panels = [{"id": 1, "type": "row", "title": "Workload", "gridPos": {"y": 0, "h": 1}}]
     for i, title in enumerate(titles):
@@ -29,6 +29,16 @@ def test_expected_and_served_nested_layouts():
     nested["panels"][0]["panels"] = nested["panels"][1:]
     nested["panels"] = nested["panels"][:1]
     assert check_layout({"dashboard": nested}, "Workload")["status"] == "pass"
+
+
+def test_eta_cannot_be_hidden_after_progress_cards():
+    document = layout()
+    titles = [p['title'] for p in document['panels'][1:7]]
+    titles = titles[1:5] + titles[:1] + titles[5:]
+    for panel, title in zip(document['panels'][1:7], titles):
+        panel['title'] = title
+    with pytest.raises(ValueError, match='layout:'):
+        check_layout(document, 'Workload')
 
 
 @pytest.mark.parametrize("field,value", [("x", 1), ("w", 8), ("y", 2), ("h", 5), ("x", True)])

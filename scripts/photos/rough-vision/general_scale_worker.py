@@ -22,6 +22,15 @@ from rollout_io import pin, seal
 
 def execute(plan_path: str) -> str:
     plan=json.loads(Path(plan_path).read_bytes());root=Path(plan['output'])
+    if plan['kind']=='general_backfill':
+        client=session(plan['config'],plan['release']);client.response_timeout=180
+        clock=GeneralScaleTelemetry(root/'telemetry',plan['profile'],plan['physical_host'],'Daft / GPS backfill intake')
+        try:
+            with clock.span('Check GPS and prepare backfill chunks'):
+                result=client.call('backfill_step',owner=plan['owner'],claim_id=plan['claim_id'],trace_context=clock.carrier())['result']
+            seal(root/'outcome.json',encoded(result))
+            return json.dumps(result)
+        finally:clock.flush()
     if plan.get('recover_only') and not (root/'provider'/'result.json').is_file():
         raise ValueError('saved_provider_result_required')
     client=session(plan['config'],plan['release'])
@@ -38,7 +47,8 @@ def execute(plan_path: str) -> str:
             if not task['current_attempt']:
                 return json.dumps({'status':'held','reason':'replaced_attempt','task':task['id']})
             if task['status']=='complete':
-                return json.dumps({'status':'recovered_completion','receipt':task['attempt_receipt']['publication']})
+                return json.dumps({'status':'recovered_completion','asset':task['asset'],'task':task['id'],
+                                   'receipt':task['attempt_receipt']['publication']})
             seal(root/'task.json',encoded({k:v for k,v in task.items() if k not in
                 ('replayed_claim','status','deadline','attempt_receipt')}))
             with clock.span('Read prepared evidence views'):
@@ -147,6 +157,10 @@ def main() -> None:
             lock_root.mkdir(parents=True, exist_ok=True)
             lock = (lock_root / (digest([plan['profile'], plan['owner']]) + '.lock')).open('a')
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        if plan.get('backfill_fleet'):
+            from run_backfill_fleet import main as fleet
+            fleet(args.plan)
+            return
         if plan.get('intake_only'):
             while True:
                 try:

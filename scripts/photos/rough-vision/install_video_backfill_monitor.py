@@ -24,9 +24,14 @@ def main() -> None:
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--deployment',type=Path,required=True)
     parser.add_argument('--output',type=Path,required=True)
+    parser.add_argument('--fleet',type=Path,help='Registered distributed backfill fleet.json')
     args=parser.parse_args();plan=json.loads((args.deployment/'worker-plan.json').read_bytes())
     config={'profile':plan['profile'],'output':plan['output'],
             'manifest':plan['backfill_manifest'],'backend':plan['physical_host']}
+    if args.fleet:
+        fleet=json.loads(args.fleet.read_bytes())
+        if fleet['profile']!=plan['profile']:raise ValueError('fleet_profile_mismatch')
+        config['backends']=sorted({w['host'] for w in fleet['workers']})
     if not config['profile'].startswith('general-gps-backfill-') or not config['output'].startswith('/state/rough-general/attempts/backfill-'):
         raise ValueError('backfill_plan_required')
     files={n:Path(__file__).with_name(n).read_text() for n in

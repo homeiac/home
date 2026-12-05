@@ -132,6 +132,26 @@ def main() -> None:
             replay = q.claim('free-worker','general_chunk','free-claim',60)
             assert replay['status']=='superseded_attempt' and replay['current_attempt'] is False
             checks.append('old_claim_replay_marks_replaced_attempt')
+            # GPS intake uses the SAME task/lease path on competing hosts.
+            q.task('video-a','general_backfill','gps-backfill',payload('video-a','gps-backfill'))
+            q.task('video-b','general_backfill','gps-backfill',payload('video-b','gps-backfill'))
+            def intake(host):
+                with connect() as other:
+                    return queue.GeneralQueue(IsolatedConnection(other,index),'general-test').claim(
+                        host,'general_backfill','same-stage-request',60)
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                intake_claims=list(pool.map(intake,['Mac','Piglet']))
+            assert len({t['asset'] for t in intake_claims})==2
+            checks.append('backfill_skip_locked_distinct_cross_host_ownership')
+            for owned in intake_claims:
+                result={'asset':owned['asset'],'status':'skipped_no_saved_location'}
+                assert q.finish_backfill(owned,result)==result
+                before=db.execute(f'SELECT updated FROM {schema}.rough_tasks WHERE id=%s',(owned['id'],)).fetchone()
+                assert q.finish_backfill(owned,result)==result
+                assert before==db.execute(f'SELECT updated FROM {schema}.rough_tasks WHERE id=%s',(owned['id'],)).fetchone()
+                replay=q.claim(owned['owner'],'general_backfill','same-stage-request',60)
+                assert replay['lease']==owned['lease'] and replay['status']=='complete'
+            checks.append('backfill_saved_reply_replay_preserves_resolution_clock')
             print(json.dumps({'checks':checks,'count':len(checks),'models_called':0,'production_rows_modified':0,
                               'queue_sha256':digest(Path(queue.__file__).read_text())}))
         finally:
