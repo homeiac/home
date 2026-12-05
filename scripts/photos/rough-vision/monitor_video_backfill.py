@@ -1,0 +1,186 @@
+"""Read finite backfill receipts and committed PostgreSQL outputs for Prometheus.
+
+This observer never queues work or calls a model. Private identifiers stay in its
+configuration/readback; metrics expose only bounded states, stages and backends.
+"""
+import argparse
+from collections import Counter
+import inspect
+import json
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+import time
+
+from enrichment_server import connect
+from enrichment_repository import SCHEMA
+
+
+def receipt_snapshot(root: Path, manifest: dict) -> dict:
+    """Read only the approved manifest's durable receipt files."""
+    descriptions = {}
+    last_progress = 0
+    for row in manifest['description_candidates']:
+        if not row['whole_video_saved'] or not row['scopes_without_gps_adapter']:
+            continue
+        folder = root/'descriptions'/row['asset']
+        done = folder/'complete.json'
+        if done.exists():
+            value = json.loads(done.read_bytes())
+            if value['asset'] != row['asset']:
+                raise ValueError('receipt_owner')
+            state = value['status']
+            last_progress = max(last_progress, done.stat().st_mtime)
+        elif any(folder.glob('failure-*.json')):
+            state = 'needs_review'
+        elif folder.exists():
+            state = 'in_progress'
+        else:
+            state = 'pending'
+        descriptions[row['asset']] = state
+    faces = Counter(scope_videos=len(manifest['face_candidates']), scope_frames=0,
+                    repaired_frames=0, submitted_videos=0, synced_videos=0)
+    for row in manifest['face_candidates']:
+        folder = root/'faces'/row['asset']
+        ids = set(row['frame_assets'])
+        faces['scope_frames'] += len(ids)
+        for name in ('readback.json', 'after-visibility.json'):
+            path = folder/name
+            if path.exists():
+                value = json.loads(path.read_bytes())
+                if value['asset'] != row['asset']:
+                    raise ValueError('face_receipt_owner')
+                faces['repaired_frames'] += len({f['id'] for f in value['frames']
+                    if f['id'] in ids and f['visibility'] == 'timeline'})
+                break
+        faces['submitted_videos'] += (folder/'recognition-jobs.json').exists()
+        faces['synced_videos'] += (folder/'identity-sync.json').exists()
+    return {'descriptions': descriptions, 'faces': dict(faces), 'last_progress': last_progress}
+
+
+def read_receipts(config: dict) -> dict:
+    """Use the existing Kubernetes transport to the retained Piglet volume."""
+    k = ['/var/lib/household-video/kubectl', '--kubeconfig',
+         '/var/lib/household-video/kubeconfig', '--request-timeout=10s']
+    pods = json.loads(subprocess.check_output(k+['get','pods','-n','claudecodeui',
+        '-l','app=video-codex-agent','-o','json'], timeout=12))['items']
+    pod = next(x['metadata']['name'] for x in pods if x['status']['phase']=='Running'
+               and x['spec'].get('nodeName')=='k3s-vm-pumped-piglet-gpu')
+    code = ('import json,sys\nfrom pathlib import Path\nfrom collections import Counter\n'
+            + inspect.getsource(receipt_snapshot)
+            + '\np=json.load(sys.stdin);print(json.dumps(receipt_snapshot(Path(p["output"]),p["manifest"])))')
+    return json.loads(subprocess.check_output(k+['exec','-i','-n','claudecodeui',pod,
+        '-c','implementer','--','python3','-c',code], input=json.dumps(config).encode(), timeout=20))
+
+
+def read_tasks(db, profile: str) -> list:
+    """Count only source-current tasks with their actual execution/publication facts."""
+    with db.transaction():
+        db.execute('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY')
+        db.execute("SET LOCAL statement_timeout='10s'")
+        return db.execute(f'''SELECT t.asset,t.kind,t.status,
+            coalesce(a.receipt->>'physical_host','unknown'),t.updated,t.deadline,
+            coalesce(n.source_version=t.payload->>'source_sha256'
+              AND b.binding_digest=t.payload->>'binding_digest',false),
+            EXISTS(SELECT 1 FROM {SCHEMA}.model_results r
+              WHERE r.run='general-'||t.id AND r.model='linked_generic_v1'),t.scope
+            FROM {SCHEMA}.rough_tasks t
+            LEFT JOIN {SCHEMA}.rough_attempts a ON a.lease=t.lease
+            LEFT JOIN household_video_index.partition_data n ON n.asset=t.asset
+            LEFT JOIN household_video_index.provenance_data b ON b.asset=t.asset
+            WHERE t.profile=%s AND t.kind IN ('general_chunk','general_video')''',
+            (profile,)).fetchall()
+
+
+def summarize(config: dict, receipts: dict, tasks: list, now: float) -> dict:
+    """Keep skips, saved videos, chunks, held work and backend attribution distinct."""
+    by_asset = {}
+    for task in tasks:
+        if task[0] not in receipts['descriptions']:
+            raise ValueError('task_outside_manifest')
+        by_asset.setdefault(task[0], []).append(task)
+    states = Counter({s:0 for s in ('refreshed','skipped','pending','in_progress','needs_review')})
+    for asset, receipt in receipts['descriptions'].items():
+        rows = by_asset.get(asset, [])
+        if any(not r[6] for r in rows):
+            state = 'needs_review'
+        elif any(r[1]=='general_video' and r[2]=='complete' and r[7] for r in rows):
+            state = 'refreshed'
+        elif any(r[2] in ('failed','withheld','reconciliation_required','superseded') or
+                 (r[2]=='running' and (r[5] or 0)<now) for r in rows):
+            state = 'needs_review'
+        elif receipt == 'skipped_no_saved_location':
+            state = 'skipped'
+        elif receipt in ('complete','needs_review'):
+            state = 'needs_review'  # A local complete marker is not database proof.
+        elif rows or receipt == 'in_progress':
+            state = 'in_progress'
+        else:
+            state = 'pending'
+        states[state] += 1
+    backends = {}
+    known = {r[3] for r in tasks} | {config['backend']}
+    for backend in sorted(known):
+        for stage in ('general_video','general_chunk'):
+            rows = [r for r in tasks if r[3]==backend and r[1]==stage]
+            saved = {(r[0],r[8]):r for r in rows if r[2]=='complete' and r[6] and r[7]}
+            backends[(backend,stage)] = {
+                'saved':len(saved),
+                'saved_per_minute':sum(now-900 < r[4] <= now for r in saved.values())/15,
+                'active_claims':sum(r[2]=='running' and (r[5] or 0)>=now and r[6] for r in rows)}
+    return {'up':True,'observed':now,'profile':config['profile'],
+        'scope':len(receipts['descriptions']),'states':dict(states),'faces':receipts['faces'],
+        'backends':[{'backend':b,'stage':s,**v} for (b,s),v in backends.items()],
+        'last_progress':max([receipts['last_progress']]+[r[4] for r in tasks if r[2]=='complete' and r[6] and r[7]])}
+
+
+def metrics(report: dict) -> str:
+    """Expose bounded aggregate labels; a failed read emits no healthy counters."""
+    lines=[]
+    def emit(name, value, **labels):
+        labels={'profile':report['profile'], **labels}
+        pairs=','.join(f'{k}={json.dumps(str(v))}' for k,v in sorted(labels.items()))
+        lines.append(f'video_backfill_{name}{{{pairs}}} {value}')
+    emit('up',int(report['up']));emit('observed_timestamp_seconds',report['observed'])
+    if report['up']:
+        emit('scope',report['scope'])
+        emit('last_progress_timestamp_seconds',report['last_progress'])
+        for state,value in report['states'].items():emit('videos',value,state=state)
+        for name,value in report['faces'].items():emit('face_'+name,value)
+        for row in report['backends']:
+            for name in ('saved','saved_per_minute','active_claims'):
+                emit(name,row[name],backend=row['backend'],stage=row['stage'])
+    return '\n'.join(lines)+'\n'
+
+
+def atomic(path: Path, raw: bytes) -> None:
+    """Publish complete observer files atomically; private reports remain private."""
+    path.parent.mkdir(parents=True,exist_ok=True)
+    fd,name=tempfile.mkstemp(prefix='.backfill-',dir=path.parent)
+    try:
+        with os.fdopen(fd,'wb') as stream:
+            stream.write(raw);stream.flush();os.fsync(stream.fileno())
+        os.chmod(name,0o644 if path.suffix=='.prom' else 0o600)
+        os.replace(name,path)
+    finally:
+        if os.path.exists(name):os.unlink(name)
+
+
+def main() -> None:
+    parser=argparse.ArgumentParser(description=__doc__)
+    for name in ('config','output','report'):parser.add_argument('--'+name,type=Path,required=True)
+    args=parser.parse_args();config=json.loads(args.config.read_bytes())
+    now=time.time()
+    try:
+        receipts=read_receipts(config)
+        with connect() as db:tasks=read_tasks(db,config['profile'])
+        report=summarize(config,receipts,tasks,now)
+    except Exception as exc:
+        report={'up':False,'observed':now,'profile':config['profile'],'error':type(exc).__name__}
+    atomic(args.report,json.dumps(report,sort_keys=True).encode())
+    atomic(args.output,metrics(report).encode())
+    print(json.dumps(report))
+
+
+if __name__=='__main__':main()
