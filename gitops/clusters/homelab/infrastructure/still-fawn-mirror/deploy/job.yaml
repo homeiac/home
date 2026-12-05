@@ -1,0 +1,72 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: still-fawn-mirror-maintenance
+  namespace: kube-system
+spec:
+  # Boot the host, then change this to false in Git for the read-only inspection.
+  suspend: true
+  backoffLimit: 0
+  activeDeadlineSeconds: 900
+  # No TTL: Flux would recreate a garbage-collected Job and run it again.
+  template:
+    metadata:
+      labels:
+        app: still-fawn-mirror-maintenance
+      annotations:
+        maintenance.home/run: "2026-12-04-inspect-01"
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      # The maintenance runner must not depend on the host being repaired.
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: kubernetes.io/hostname
+                    operator: NotIn
+                    values:
+                      - k3s-vm-still-fawn
+      containers:
+        - name: maintenance
+          image: dtzar/helm-kubectl:3.19.1
+          command: ["/bin/bash", "/scripts/run-job.sh"]
+          env:
+            - name: MIRROR_MODE
+              value: inspect
+            - name: REPLACEMENT_DISK
+              value: ""
+            - name: REPLACEMENT_SERIAL
+              value: ""
+            - name: CONFIRM_REPLACEMENT_SERIAL
+              value: ""
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 250m
+              memory: 128Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: scripts
+              mountPath: /scripts
+              readOnly: true
+            - name: ssh
+              mountPath: /ssh
+              readOnly: true
+      volumes:
+        - name: scripts
+          configMap:
+            name: still-fawn-mirror-scripts
+        - name: ssh
+          secret:
+            secretName: proxmox-ssh-key
+            defaultMode: 0400
+            items:
+              - key: id_rsa
+                path: id_rsa

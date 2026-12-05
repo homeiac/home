@@ -1,5 +1,7 @@
 # Why Kubernetes Killed Ansible (You Just Haven't Noticed Yet)
 
+> **December 2026 maintenance example:** [Restoring still-fawn's disk mirror](2026-12-04-still-fawn-mirror-disk-replacement.md) applies this Job + SSH + dedicated Flux reconciler pattern with a generated script ConfigMap. For one-time disk operations, retain completed Jobs (no cleanup TTL), disable automatic retries, and guard against replay on the target host. The source manifests start suspended in inspection mode.
+
 **Date:** 2026-02-16
 **Tags:** gitops, ansible, terraform, kubernetes, bare-metal, homelab, configuration-management, ssh, proxmox, automation, pyinfra, saltstack, daemonset, ansible-alternative
 
