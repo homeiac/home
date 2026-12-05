@@ -15,7 +15,7 @@ metadata:
   labels:
     app: download-browser
 spec:
-  replicas: 1
+  replicas: 0  # Approved rough-indexing-only mode; preserve PVCs.
   strategy:
     type: Recreate   # single profile directory; never two Firefox instances on it
   selector:

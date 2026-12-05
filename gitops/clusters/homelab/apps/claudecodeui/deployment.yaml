@@ -6,7 +6,7 @@ metadata:
   labels:
     app: claudecodeui
 spec:
-  replicas: 1
+  replicas: 0  # Approved rough-indexing-only mode; preserve PVCs.
   selector:
     matchLabels:
       app: claudecodeui

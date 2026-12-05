@@ -1,5 +1,29 @@
 {
   "rough_indexing_enabled": true,
   "legacy_enrichment_enabled": false,
-  "reason": "Only rough indexing is authorized; retain existing evidence without running legacy Daft extraction, MMAction classification, or face backfill."
+  "reason": "User-approved rough-indexing-only mode on Piglet; stop competing applications and backfills while retaining all data.",
+  "retired_host_services": [
+    "household-mmaction-library.service",
+    "household-mmaction-faces.service",
+    "household-mmaction-metrics.service",
+    "household-mmaction-custody.service",
+    "household-video-daft-ray.service",
+    "household-video-adopter.service",
+    "household-video-chunks.service",
+    "household-video-source.service",
+    "household-video-mac-dispatch.service",
+    "household-video-evidence-coverage.service",
+    "knowledge-index-audio-story.service",
+    "knowledge-index-enrich.service",
+    "knowledge-index-frigate-metrics.service",
+    "photo-bonsai-bridge.service",
+    "photo-enrichment-gui.service",
+    "photo-enrichment-worker.service",
+    "cricket-highlights-ssd.service"
+  ],
+  "preserved_host_services": [
+    "household-video-rough.service",
+    "household-video-index.service",
+    "video-enrichment-health.timer"
+  ]
 }
