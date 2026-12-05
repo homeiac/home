@@ -57,6 +57,26 @@ class ScopeTests(unittest.TestCase):
         self.assertEqual(result['chunks'][0]['extent_kind'],'sample_point')
         self.assertEqual(result['scope_id'],'clip-0')
 
+    def test_unsupported_actor_cannot_reject_independent_scene_claims(self):
+        child = scoped_input(packet(), 'clip-0')
+        child['track_map'] = {'T1': 'track-a'}
+        response = unknown('clip-0')
+        claim = response['scopes'][0]['description']
+        def actor(track):
+            return {'track': track, 'roles': [], **{
+                key: copy.deepcopy(claim) for key in ('appearance', 'activity', 'face_visibility')}}
+        response['scopes'][0]['actors'] = [actor('T1'), actor('T99')]
+        original = copy.deepcopy(response)
+        policy = {'version':1,'mode':'finite_saved_result_reuse','new_model_calls':0,'specialists':[]}
+        result = prepare_result('operation', child, response, policy, {})
+        self.assertEqual(response, original)
+        scoped = result['results'][0]['value']['scope']
+        self.assertEqual([record['track'] for record in scoped['actors']], ['T1'])
+        self.assertEqual(scoped['description']['value'], claim['value'])
+        response['scopes'][0]['actors'].append(actor('T1'))
+        result = prepare_result('operation', child, response, policy, {})
+        self.assertEqual(result['results'][0]['value']['scope']['actors'], [])
+
     def test_other_scope_answer_is_rejected(self):
         child=scoped_input(packet(),'clip-0')
         with self.assertRaisesRegex(ValueError,'complete_scope_set'):

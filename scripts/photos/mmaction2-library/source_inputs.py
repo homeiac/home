@@ -36,7 +36,7 @@ def native_snapshot() -> tuple[list[dict], dict]:
     return jobs, stages
 
 
-def prepare_source(job: dict, stages: list[dict], root: Path, profile: str) -> dict:
+def prepare_source(job: dict, stages: list[dict], root: Path, profile: str, *, stage_frames: bool = True) -> dict:
     """Require native manifest binding, full frame digests and current PG provenance."""
     if job['state'] not in ('complete', 'reused'):
         raise ValueError('native_'+job['state'])
@@ -78,6 +78,9 @@ def prepare_source(job: dict, stages: list[dict], root: Path, profile: str) -> d
         source_path = (path.parent/sample['file']).resolve()
         if not source_path.is_file():
             raise ValueError('missing_frame_custody')
+        if not stage_frames:
+            normalized.append({**sample, 'file': str(source_path), 'retained_path': str(source_path)})
+            continue
         data = source_path.read_bytes()
         if hashlib.sha256(data).hexdigest() != sample['sha256']:
             raise ValueError('frame_digest_mismatch')
