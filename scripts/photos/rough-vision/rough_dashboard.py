@@ -32,7 +32,7 @@ def panels(y=0,detail=False):
             'targets':[{'refId':'A','expr':query,'instant':True,'range':False}],
             'fieldConfig':{'defaults':{'unit':unit,'decimals':1 if i==2 else 0,'noValue':'Unavailable','color':{'mode':'fixed','fixedColor':'blue'}},'overrides':[]},
             'options':{'reduceOptions':{'calcs':['lastNotNull'],'values':False},'graphMode':'none','colorMode':'value'},
-            'links':[{'title':'Pipeline and execution waterfall','url':DETAIL,'targetBlank':False}]})
+            'links':[{'title':'Video Processing dashboard','url':DETAIL,'targetBlank':False}]})
     chart_titles = (('Videos saved per minute', 'Total videos saved by host') if detail else
                     ('Results saved per minute by backend · videos','Results saved by backend'))
     for i,(title,query,unit) in enumerate(zip(chart_titles, (rates,totals), ('suffix: videos/min','suffix: videos'))):
@@ -61,9 +61,11 @@ def panels(y=0,detail=False):
         h=40
     return result,h
 
-def add(dashboard,detail=False):
+def add(dashboard,detail=False,trace_details=True):
     if detail:
         new,height=panels(detail=True)
+        if not trace_details:
+            new,height=new[:9],12
         for p in dashboard['panels']:p['gridPos']['y']+=height
         dashboard['panels']=new+dashboard['panels']
     else:
@@ -73,6 +75,6 @@ def add(dashboard,detail=False):
     variables.append({'name':'rough_profile','label':'Rough profile','type':'query','datasource':DS,
         'query':{'query':'label_values(household_rough_scope, profile)','refId':'profile'},'refresh':1,'includeAll':False,
         'current':{'text':'07b6e28b7469a73e','value':'07b6e28b7469a73e'},'options':[]})
-    if detail:variables.append({'name':'rough_trace_id','label':'Pipeline trace ID','type':'textbox','query':'05d938ccc27768ab0a7696bdbea647e7',
+    if detail and trace_details:variables.append({'name':'rough_trace_id','label':'Pipeline trace ID','type':'textbox','query':'05d938ccc27768ab0a7696bdbea647e7',
         'current':{'text':'05d938ccc27768ab0a7696bdbea647e7','value':'05d938ccc27768ab0a7696bdbea647e7'},'options':[]})
     return dashboard

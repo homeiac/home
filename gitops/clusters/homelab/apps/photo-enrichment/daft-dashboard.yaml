@@ -353,7 +353,7 @@ data:
     \ \"calcs\": [\n            \"lastNotNull\"\n          ],\n          \"values\"\
     : false\n        },\n        \"graphMode\": \"none\",\n        \"colorMode\":\
     \ \"value\"\n      },\n      \"links\": [\n        {\n          \"title\": \"\
-    Pipeline and execution waterfall\",\n          \"url\": \"/d/household-video-daft?var-general_case=case-3\"\
+    Video Processing dashboard\",\n          \"url\": \"/d/household-video-daft\"\
     ,\n          \"targetBlank\": false\n        }\n      ]\n    },\n    {\n     \
     \ \"id\": 24102,\n      \"type\": \"stat\",\n      \"title\": \"Items queued /\
     \ running\",\n      \"datasource\": {\n        \"type\": \"prometheus\",\n   \
@@ -380,7 +380,7 @@ data:
     \ \"calcs\": [\n            \"lastNotNull\"\n          ],\n          \"values\"\
     : false\n        },\n        \"graphMode\": \"none\",\n        \"colorMode\":\
     \ \"value\"\n      },\n      \"links\": [\n        {\n          \"title\": \"\
-    Pipeline and execution waterfall\",\n          \"url\": \"/d/household-video-daft?var-general_case=case-3\"\
+    Video Processing dashboard\",\n          \"url\": \"/d/household-video-daft\"\
     ,\n          \"targetBlank\": false\n        }\n      ]\n    },\n    {\n     \
     \ \"id\": 24103,\n      \"type\": \"stat\",\n      \"title\": \"Stage completion\"\
     ,\n      \"datasource\": {\n        \"type\": \"prometheus\",\n        \"uid\"\
@@ -408,23 +408,23 @@ data:
     \   \"options\": {\n        \"reduceOptions\": {\n          \"calcs\": [\n   \
     \         \"lastNotNull\"\n          ],\n          \"values\": false\n       \
     \ },\n        \"graphMode\": \"none\",\n        \"colorMode\": \"value\"\n   \
-    \   },\n      \"links\": [\n        {\n          \"title\": \"Pipeline and execution\
-    \ waterfall\",\n          \"url\": \"/d/household-video-daft?var-general_case=case-3\"\
-    ,\n          \"targetBlank\": false\n        }\n      ]\n    },\n    {\n     \
-    \ \"id\": 24104,\n      \"type\": \"stat\",\n      \"title\": \"Failed or withheld\"\
-    ,\n      \"datasource\": {\n        \"type\": \"prometheus\",\n        \"uid\"\
-    : \"prometheus\"\n      },\n      \"gridPos\": {\n        \"x\": 12,\n       \
-    \ \"y\": 53,\n        \"w\": 4,\n        \"h\": 4\n      },\n      \"description\"\
-    : \"Closed four-video test, separate from the 633-video cricket campaign. Existing\
-    \ descriptions, frames, poses, tracks, transcripts, locations and face links are\
-    \ reused. New work gathers their context, decides whether approved extra details\
-    \ fill gaps, and saves those details alongside the general results. No new model\
-    \ calls. Scores remain uncertain model estimates; face links are candidates. General\
-    \ scaling is off.\",\n      \"targets\": [\n        {\n          \"refId\": \"\
-    A\",\n          \"expr\": \"sum(household_general_thin_sources{job=\\\"proxmox-node-exporter\\\
-    \",instance=\\\"pumped-piglet\\\",scope=\\\"general-stages-four-videos\\\",state=\\\
-    \"withheld\\\"}) and on() ((max(household_general_thin_observed_timestamp_seconds{job=\\\
-    \"proxmox-node-exporter\\\",instance=\\\"pumped-piglet\\\",scope=\\\"general-stages-four-videos\\\
+    \   },\n      \"links\": [\n        {\n          \"title\": \"Video Processing\
+    \ dashboard\",\n          \"url\": \"/d/household-video-daft\",\n          \"\
+    targetBlank\": false\n        }\n      ]\n    },\n    {\n      \"id\": 24104,\n\
+    \      \"type\": \"stat\",\n      \"title\": \"Failed or withheld\",\n      \"\
+    datasource\": {\n        \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\
+    \n      },\n      \"gridPos\": {\n        \"x\": 12,\n        \"y\": 53,\n   \
+    \     \"w\": 4,\n        \"h\": 4\n      },\n      \"description\": \"Closed four-video\
+    \ test, separate from the 633-video cricket campaign. Existing descriptions, frames,\
+    \ poses, tracks, transcripts, locations and face links are reused. New work gathers\
+    \ their context, decides whether approved extra details fill gaps, and saves those\
+    \ details alongside the general results. No new model calls. Scores remain uncertain\
+    \ model estimates; face links are candidates. General scaling is off.\",\n   \
+    \   \"targets\": [\n        {\n          \"refId\": \"A\",\n          \"expr\"\
+    : \"sum(household_general_thin_sources{job=\\\"proxmox-node-exporter\\\",instance=\\\
+    \"pumped-piglet\\\",scope=\\\"general-stages-four-videos\\\",state=\\\"withheld\\\
+    \"}) and on() ((max(household_general_thin_observed_timestamp_seconds{job=\\\"\
+    proxmox-node-exporter\\\",instance=\\\"pumped-piglet\\\",scope=\\\"general-stages-four-videos\\\
     \"})) > time()-90 and (max(household_general_thin_observed_timestamp_seconds{job=\\\
     \"proxmox-node-exporter\\\",instance=\\\"pumped-piglet\\\",scope=\\\"general-stages-four-videos\\\
     \"})) <= time()+5)\",\n          \"instant\": true,\n          \"range\": false\n\
@@ -436,7 +436,7 @@ data:
     \ \"calcs\": [\n            \"lastNotNull\"\n          ],\n          \"values\"\
     : false\n        },\n        \"graphMode\": \"none\",\n        \"colorMode\":\
     \ \"value\"\n      },\n      \"links\": [\n        {\n          \"title\": \"\
-    Pipeline and execution waterfall\",\n          \"url\": \"/d/household-video-daft?var-general_case=case-3\"\
+    Video Processing dashboard\",\n          \"url\": \"/d/household-video-daft\"\
     ,\n          \"targetBlank\": false\n        }\n      ]\n    },\n    {\n     \
     \ \"id\": 24105,\n      \"type\": \"stat\",\n      \"title\": \"Time to drain\
     \ queue\",\n      \"datasource\": {\n        \"type\": \"prometheus\",\n     \
@@ -457,14 +457,14 @@ data:
     \   \"reduceOptions\": {\n          \"calcs\": [\n            \"lastNotNull\"\n\
     \          ],\n          \"values\": false\n        },\n        \"graphMode\"\
     : \"none\",\n        \"colorMode\": \"value\"\n      },\n      \"links\": [\n\
-    \        {\n          \"title\": \"Pipeline and execution waterfall\",\n     \
-    \     \"url\": \"/d/household-video-daft?var-general_case=case-3\",\n        \
-    \  \"targetBlank\": false\n        }\n      ]\n    },\n    {\n      \"id\": 24106,\n\
-    \      \"type\": \"stat\",\n      \"title\": \"Last durable progress\",\n    \
-    \  \"datasource\": {\n        \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\
-    \n      },\n      \"gridPos\": {\n        \"x\": 20,\n        \"y\": 53,\n   \
-    \     \"w\": 4,\n        \"h\": 4\n      },\n      \"description\": \"Closed four-video\
-    \ test, separate from the 633-video cricket campaign. Existing descriptions, frames,\
+    \        {\n          \"title\": \"Video Processing dashboard\",\n          \"\
+    url\": \"/d/household-video-daft\",\n          \"targetBlank\": false\n      \
+    \  }\n      ]\n    },\n    {\n      \"id\": 24106,\n      \"type\": \"stat\",\n\
+    \      \"title\": \"Last durable progress\",\n      \"datasource\": {\n      \
+    \  \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\n      },\n    \
+    \  \"gridPos\": {\n        \"x\": 20,\n        \"y\": 53,\n        \"w\": 4,\n\
+    \        \"h\": 4\n      },\n      \"description\": \"Closed four-video test,\
+    \ separate from the 633-video cricket campaign. Existing descriptions, frames,\
     \ poses, tracks, transcripts, locations and face links are reused. New work gathers\
     \ their context, decides whether approved extra details fill gaps, and saves those\
     \ details alongside the general results. No new model calls. Scores remain uncertain\
@@ -485,7 +485,7 @@ data:
     \ \"calcs\": [\n            \"lastNotNull\"\n          ],\n          \"values\"\
     : false\n        },\n        \"graphMode\": \"none\",\n        \"colorMode\":\
     \ \"value\"\n      },\n      \"links\": [\n        {\n          \"title\": \"\
-    Pipeline and execution waterfall\",\n          \"url\": \"/d/household-video-daft?var-general_case=case-3\"\
+    Video Processing dashboard\",\n          \"url\": \"/d/household-video-daft\"\
     ,\n          \"targetBlank\": false\n        }\n      ]\n    },\n    {\n     \
     \ \"id\": 24107,\n      \"type\": \"timeseries\",\n      \"title\": \"Videos saved\
     \ per minute\",\n      \"datasource\": {\n        \"type\": \"prometheus\",\n\
@@ -535,100 +535,14 @@ data:
     : false\n          }\n        },\n        \"overrides\": []\n      },\n      \"\
     options\": {\n        \"legend\": {\n          \"displayMode\": \"table\",\n \
     \         \"placement\": \"bottom\"\n        },\n        \"tooltip\": {\n    \
-    \      \"mode\": \"multi\"\n        }\n      }\n    },\n    {\n      \"id\": 24109,\n\
-    \      \"type\": \"nodeGraph\",\n      \"title\": \"How the video is enriched\"\
-    ,\n      \"datasource\": {\n        \"type\": \"prometheus\",\n        \"uid\"\
-    : \"prometheus\"\n      },\n      \"gridPos\": {\n        \"x\": 0,\n        \"\
-    y\": 64,\n        \"w\": 10,\n        \"h\": 24\n      },\n      \"description\"\
-    : \"Logical pipeline with saved-result status for the selected example. Body positions,\
-    \ person tracking, short clips and MMAction2 action modeling stay explicit. Context\
-    \ includes the information used by the original saved description. The new run\
-    \ rechecks that context; it does not rerun earlier stages.\",\n      \"targets\"\
-    : [\n        {\n          \"refId\": \"nodes\",\n          \"expr\": \"household_general_thin_node{job=\\\
-    \"proxmox-node-exporter\\\",instance=\\\"pumped-piglet\\\",scope=\\\"general-stages-four-videos\\\
-    \",case=~\\\"$general_case\\\"} and on() ((max(household_general_thin_observed_timestamp_seconds{job=\\\
-    \"proxmox-node-exporter\\\",instance=\\\"pumped-piglet\\\",scope=\\\"general-stages-four-videos\\\
-    \"})) > time()-90 and (max(household_general_thin_observed_timestamp_seconds{job=\\\
-    \"proxmox-node-exporter\\\",instance=\\\"pumped-piglet\\\",scope=\\\"general-stages-four-videos\\\
-    \"})) <= time()+5)\",\n          \"instant\": true,\n          \"format\": \"\
-    table\"\n        },\n        {\n          \"refId\": \"edges\",\n          \"\
-    expr\": \"household_general_thin_edge{job=\\\"proxmox-node-exporter\\\",instance=\\\
-    \"pumped-piglet\\\",scope=\\\"general-stages-four-videos\\\",case=~\\\"$general_case\\\
-    \"} and on() ((max(household_general_thin_observed_timestamp_seconds{job=\\\"\
-    proxmox-node-exporter\\\",instance=\\\"pumped-piglet\\\",scope=\\\"general-stages-four-videos\\\
-    \"})) > time()-90 and (max(household_general_thin_observed_timestamp_seconds{job=\\\
-    \"proxmox-node-exporter\\\",instance=\\\"pumped-piglet\\\",scope=\\\"general-stages-four-videos\\\
-    \"})) <= time()+5)\",\n          \"instant\": true,\n          \"format\": \"\
-    table\"\n        }\n      ],\n      \"transformations\": [\n        {\n      \
-    \    \"id\": \"convertFieldType\",\n          \"filter\": {\n            \"id\"\
-    : \"byRefId\",\n            \"options\": \"nodes\"\n          },\n          \"\
-    options\": {\n            \"conversions\": [\n              {\n              \
-    \  \"targetField\": \"fixedX\",\n                \"destinationType\": \"number\"\
-    \n              },\n              {\n                \"targetField\": \"fixedY\"\
-    ,\n                \"destinationType\": \"number\"\n              },\n       \
-    \       {\n                \"targetField\": \"nodeRadius\",\n                \"\
-    destinationType\": \"number\"\n              }\n            ]\n          }\n \
-    \       },\n        {\n          \"id\": \"organize\",\n          \"filter\":\
-    \ {\n            \"id\": \"byRefId\",\n            \"options\": \"nodes\"\n  \
-    \        },\n          \"options\": {\n            \"excludeByName\": {\n    \
-    \          \"Time\": true,\n              \"Value\": true,\n              \"Value\
-    \ #nodes\": true,\n              \"__name__\": true,\n              \"job\": true,\n\
-    \              \"instance\": true,\n              \"profile\": true,\n       \
-    \       \"scope\": true,\n              \"case\": true,\n              \"trace_id\"\
-    : true\n            },\n            \"indexByName\": {},\n            \"renameByName\"\
-    : {}\n          }\n        },\n        {\n          \"id\": \"organize\",\n  \
-    \        \"filter\": {\n            \"id\": \"byRefId\",\n            \"options\"\
-    : \"edges\"\n          },\n          \"options\": {\n            \"excludeByName\"\
-    : {\n              \"Time\": true,\n              \"Value\": true,\n         \
-    \     \"Value #edges\": true,\n              \"__name__\": true,\n           \
-    \   \"job\": true,\n              \"instance\": true,\n              \"profile\"\
-    : true,\n              \"scope\": true,\n              \"case\": true,\n     \
-    \         \"trace_id\": true\n            },\n            \"indexByName\": {},\n\
-    \            \"renameByName\": {}\n          }\n        }\n      ],\n      \"\
-    options\": {\n        \"nodes\": {\n          \"mainStatUnit\": \"none\"\n   \
-    \     },\n        \"edges\": {\n          \"mainStatUnit\": \"none\"\n       \
-    \ }\n      }\n    },\n    {\n      \"id\": 24110,\n      \"type\": \"traces\"\
-    ,\n      \"title\": \"What ran and how long it took\",\n      \"datasource\":\
-    \ {\n        \"type\": \"tempo\",\n        \"uid\": \"photo-tempo\"\n      },\n\
-    \      \"gridPos\": {\n        \"x\": 10,\n        \"y\": 64,\n        \"w\":\
-    \ 14,\n        \"h\": 24\n      },\n      \"description\": \"Actual new context,\
-    \ decision, saved-specialist reuse and publication operations. The root links\
-    \ to the earlier generic-description trace. Reused poses/tracks/actions have no\
-    \ invented inference spans. Provider-internal timing remains unknown.\",\n   \
-    \   \"targets\": [\n        {\n          \"refId\": \"A\",\n          \"queryType\"\
-    : \"traceql\",\n          \"query\": \"$general_trace\",\n          \"datasource\"\
-    : {\n            \"type\": \"tempo\",\n            \"uid\": \"photo-tempo\"\n\
-    \          }\n        }\n      ],\n      \"options\": {},\n      \"links\": [\n\
-    \        {\n          \"title\": \"Open full trace in Explore\",\n          \"\
-    url\": \"/explore?left=%7B%22datasource%22%3A%20%22photo-tempo%22%2C%20%22queries%22%3A%20%5B%7B%22refId%22%3A%20%22A%22%2C%20%22queryType%22%3A%20%22traceql%22%2C%20%22query%22%3A%20%22${general_trace}%22%7D%5D%2C%20%22range%22%3A%20%7B%22from%22%3A%20%22now-24h%22%2C%20%22to%22%3A%20%22now%22%7D%7D\"\
-    ,\n          \"targetBlank\": false\n        }\n      ]\n    },\n    {\n     \
-    \ \"id\": 24111,\n      \"type\": \"text\",\n      \"title\": \"Where it runs\
-    \ and what this test covers\",\n      \"gridPos\": {\n        \"x\": 0,\n    \
-    \    \"y\": 88,\n        \"w\": 24,\n        \"h\": 4\n      },\n      \"options\"\
-    : {\n        \"mode\": \"markdown\",\n        \"content\": \"Closed four-video\
-    \ test, separate from the 633-video cricket campaign. Existing descriptions, frames,\
-    \ poses, tracks, transcripts, locations and face links are reused. New work gathers\
-    \ their context, decides whether approved extra details fill gaps, and saves those\
-    \ details alongside the general results. No new model calls. Scores remain uncertain\
-    \ model estimates; face links are candidates. General scaling is off.\\n\\n**Find\
-    \ body positions:** pose estimation. **Follow each person:** multi-person tracking.\
-    \ **Make short clips:** baseline windows, including short cut fragments. **Identify\
-    \ actions:** MMAction2 temporal modeling; unavailable where no qualified saved\
-    \ labels exist. Unknown actions do not block a useful general description.\\n\\\
-    n**Extra details:** current policy fills missing batter/bowler role candidates\
-    \ using compatible reviewed cricket evidence. It does not run an unregistered\
-    \ specialist. Saved specialist observations cover their own timestamps, not an\
-    \ entire clip. The general result is saved independently.\\n\\n**Mac:** Daft runs\
-    \ the context and routing stages. **Piglet:** checks sources and saves results\
-    \ in PostgreSQL. **Still-Fawn:** hosts Tempo trace storage. Each completed video\
-    \ counts once in the saved-video charts.\"\n      }\n    },\n    {\n      \"id\"\
-    : 24000,\n      \"type\": \"row\",\n      \"title\": \"Cricket rough enrichment\
-    \ \\u00b7 633 videos\",\n      \"collapsed\": false,\n      \"gridPos\": {\n \
-    \       \"x\": 0,\n        \"y\": 92,\n        \"w\": 24,\n        \"h\": 1\n\
-    \      },\n      \"panels\": []\n    },\n    {\n      \"id\": 24001,\n      \"\
-    type\": \"stat\",\n      \"title\": \"Items complete or reused\",\n      \"datasource\"\
+    \      \"mode\": \"multi\"\n        }\n      }\n    },\n    {\n      \"id\": 24000,\n\
+    \      \"type\": \"row\",\n      \"title\": \"Cricket rough enrichment \\u00b7\
+    \ 633 videos\",\n      \"collapsed\": false,\n      \"gridPos\": {\n        \"\
+    x\": 0,\n        \"y\": 64,\n        \"w\": 24,\n        \"h\": 1\n      },\n\
+    \      \"panels\": []\n    },\n    {\n      \"id\": 24001,\n      \"type\": \"\
+    stat\",\n      \"title\": \"Items complete or reused\",\n      \"datasource\"\
     : {\n        \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\n    \
-    \  },\n      \"gridPos\": {\n        \"x\": 0,\n        \"y\": 93,\n        \"\
+    \  },\n      \"gridPos\": {\n        \"x\": 0,\n        \"y\": 65,\n        \"\
     w\": 4,\n        \"h\": 4\n      },\n      \"description\": \"Frozen 633-video\
     \ album. Counts are unique rough candidate video sets, not accepted actions, claims\
     \ or model calls. Missing custody remains blocked. Confidence is an uncalibrated\
@@ -651,12 +565,12 @@ data:
     \ \"calcs\": [\n            \"lastNotNull\"\n          ],\n          \"values\"\
     : false\n        },\n        \"graphMode\": \"none\",\n        \"colorMode\":\
     \ \"value\"\n      },\n      \"links\": [\n        {\n          \"title\": \"\
-    Pipeline and execution waterfall\",\n          \"url\": \"/d/household-video-daft/video-processing-progress\"\
+    Video Processing dashboard\",\n          \"url\": \"/d/household-video-daft/video-processing-progress\"\
     ,\n          \"targetBlank\": false\n        }\n      ]\n    },\n    {\n     \
     \ \"id\": 24002,\n      \"type\": \"stat\",\n      \"title\": \"Items queued /\
     \ running\",\n      \"datasource\": {\n        \"type\": \"prometheus\",\n   \
     \     \"uid\": \"prometheus\"\n      },\n      \"gridPos\": {\n        \"x\":\
-    \ 4,\n        \"y\": 93,\n        \"w\": 4,\n        \"h\": 4\n      },\n    \
+    \ 4,\n        \"y\": 65,\n        \"w\": 4,\n        \"h\": 4\n      },\n    \
     \  \"description\": \"Frozen 633-video album. Counts are unique rough candidate\
     \ video sets, not accepted actions, claims or model calls. Missing custody remains\
     \ blocked. Confidence is an uncalibrated model self-assessment. Sparse retained\
@@ -678,12 +592,12 @@ data:
     \ \"calcs\": [\n            \"lastNotNull\"\n          ],\n          \"values\"\
     : false\n        },\n        \"graphMode\": \"none\",\n        \"colorMode\":\
     \ \"value\"\n      },\n      \"links\": [\n        {\n          \"title\": \"\
-    Pipeline and execution waterfall\",\n          \"url\": \"/d/household-video-daft/video-processing-progress\"\
+    Video Processing dashboard\",\n          \"url\": \"/d/household-video-daft/video-processing-progress\"\
     ,\n          \"targetBlank\": false\n        }\n      ]\n    },\n    {\n     \
     \ \"id\": 24003,\n      \"type\": \"stat\",\n      \"title\": \"Stage completion\"\
     ,\n      \"datasource\": {\n        \"type\": \"prometheus\",\n        \"uid\"\
     : \"prometheus\"\n      },\n      \"gridPos\": {\n        \"x\": 8,\n        \"\
-    y\": 93,\n        \"w\": 4,\n        \"h\": 4\n      },\n      \"description\"\
+    y\": 65,\n        \"w\": 4,\n        \"h\": 4\n      },\n      \"description\"\
     : \"Frozen 633-video album. Counts are unique rough candidate video sets, not\
     \ accepted actions, claims or model calls. Missing custody remains blocked. Confidence\
     \ is an uncalibrated model self-assessment. Sparse retained source evidence; no\
@@ -710,12 +624,12 @@ data:
     \ \"calcs\": [\n            \"lastNotNull\"\n          ],\n          \"values\"\
     : false\n        },\n        \"graphMode\": \"none\",\n        \"colorMode\":\
     \ \"value\"\n      },\n      \"links\": [\n        {\n          \"title\": \"\
-    Pipeline and execution waterfall\",\n          \"url\": \"/d/household-video-daft/video-processing-progress\"\
+    Video Processing dashboard\",\n          \"url\": \"/d/household-video-daft/video-processing-progress\"\
     ,\n          \"targetBlank\": false\n        }\n      ]\n    },\n    {\n     \
     \ \"id\": 24004,\n      \"type\": \"stat\",\n      \"title\": \"Failed or withheld\"\
     ,\n      \"datasource\": {\n        \"type\": \"prometheus\",\n        \"uid\"\
     : \"prometheus\"\n      },\n      \"gridPos\": {\n        \"x\": 12,\n       \
-    \ \"y\": 93,\n        \"w\": 4,\n        \"h\": 4\n      },\n      \"description\"\
+    \ \"y\": 65,\n        \"w\": 4,\n        \"h\": 4\n      },\n      \"description\"\
     : \"Frozen 633-video album. Counts are unique rough candidate video sets, not\
     \ accepted actions, claims or model calls. Missing custody remains blocked. Confidence\
     \ is an uncalibrated model self-assessment. Sparse retained source evidence; no\
@@ -737,12 +651,12 @@ data:
     \ \"calcs\": [\n            \"lastNotNull\"\n          ],\n          \"values\"\
     : false\n        },\n        \"graphMode\": \"none\",\n        \"colorMode\":\
     \ \"value\"\n      },\n      \"links\": [\n        {\n          \"title\": \"\
-    Pipeline and execution waterfall\",\n          \"url\": \"/d/household-video-daft/video-processing-progress\"\
+    Video Processing dashboard\",\n          \"url\": \"/d/household-video-daft/video-processing-progress\"\
     ,\n          \"targetBlank\": false\n        }\n      ]\n    },\n    {\n     \
     \ \"id\": 24005,\n      \"type\": \"stat\",\n      \"title\": \"Time to drain\
     \ queue\",\n      \"datasource\": {\n        \"type\": \"prometheus\",\n     \
     \   \"uid\": \"prometheus\"\n      },\n      \"gridPos\": {\n        \"x\": 16,\n\
-    \        \"y\": 93,\n        \"w\": 4,\n        \"h\": 4\n      },\n      \"description\"\
+    \        \"y\": 65,\n        \"w\": 4,\n        \"h\": 4\n      },\n      \"description\"\
     : \"Frozen 633-video album. Counts are unique rough candidate video sets, not\
     \ accepted actions, claims or model calls. Missing custody remains blocked. Confidence\
     \ is an uncalibrated model self-assessment. Sparse retained source evidence; no\
@@ -774,13 +688,13 @@ data:
     \   \"options\": {\n        \"reduceOptions\": {\n          \"calcs\": [\n   \
     \         \"lastNotNull\"\n          ],\n          \"values\": false\n       \
     \ },\n        \"graphMode\": \"none\",\n        \"colorMode\": \"value\"\n   \
-    \   },\n      \"links\": [\n        {\n          \"title\": \"Pipeline and execution\
-    \ waterfall\",\n          \"url\": \"/d/household-video-daft/video-processing-progress\"\
+    \   },\n      \"links\": [\n        {\n          \"title\": \"Video Processing\
+    \ dashboard\",\n          \"url\": \"/d/household-video-daft/video-processing-progress\"\
     ,\n          \"targetBlank\": false\n        }\n      ]\n    },\n    {\n     \
     \ \"id\": 24006,\n      \"type\": \"stat\",\n      \"title\": \"Last durable progress\"\
     ,\n      \"datasource\": {\n        \"type\": \"prometheus\",\n        \"uid\"\
     : \"prometheus\"\n      },\n      \"gridPos\": {\n        \"x\": 20,\n       \
-    \ \"y\": 93,\n        \"w\": 4,\n        \"h\": 4\n      },\n      \"description\"\
+    \ \"y\": 65,\n        \"w\": 4,\n        \"h\": 4\n      },\n      \"description\"\
     : \"Frozen 633-video album. Counts are unique rough candidate video sets, not\
     \ accepted actions, claims or model calls. Missing custody remains blocked. Confidence\
     \ is an uncalibrated model self-assessment. Sparse retained source evidence; no\
@@ -801,13 +715,13 @@ data:
     \   \"options\": {\n        \"reduceOptions\": {\n          \"calcs\": [\n   \
     \         \"lastNotNull\"\n          ],\n          \"values\": false\n       \
     \ },\n        \"graphMode\": \"none\",\n        \"colorMode\": \"value\"\n   \
-    \   },\n      \"links\": [\n        {\n          \"title\": \"Pipeline and execution\
-    \ waterfall\",\n          \"url\": \"/d/household-video-daft/video-processing-progress\"\
+    \   },\n      \"links\": [\n        {\n          \"title\": \"Video Processing\
+    \ dashboard\",\n          \"url\": \"/d/household-video-daft/video-processing-progress\"\
     ,\n          \"targetBlank\": false\n        }\n      ]\n    },\n    {\n     \
     \ \"id\": 24007,\n      \"type\": \"timeseries\",\n      \"title\": \"Videos saved\
     \ per minute\",\n      \"datasource\": {\n        \"type\": \"prometheus\",\n\
     \        \"uid\": \"prometheus\"\n      },\n      \"gridPos\": {\n        \"x\"\
-    : 0,\n        \"y\": 97,\n        \"w\": 12,\n        \"h\": 7\n      },\n   \
+    : 0,\n        \"y\": 69,\n        \"w\": 12,\n        \"h\": 7\n      },\n   \
     \   \"description\": \"Frozen 633-video album. Counts are unique rough candidate\
     \ video sets, not accepted actions, claims or model calls. Missing custody remains\
     \ blocked. Confidence is an uncalibrated model self-assessment. Sparse retained\
@@ -835,7 +749,7 @@ data:
     \      \"type\": \"timeseries\",\n      \"title\": \"Total videos saved by host\"\
     ,\n      \"datasource\": {\n        \"type\": \"prometheus\",\n        \"uid\"\
     : \"prometheus\"\n      },\n      \"gridPos\": {\n        \"x\": 12,\n       \
-    \ \"y\": 97,\n        \"w\": 12,\n        \"h\": 7\n      },\n      \"description\"\
+    \ \"y\": 69,\n        \"w\": 12,\n        \"h\": 7\n      },\n      \"description\"\
     : \"Frozen 633-video album. Counts are unique rough candidate video sets, not\
     \ accepted actions, claims or model calls. Missing custody remains blocked. Confidence\
     \ is an uncalibrated model self-assessment. Sparse retained source evidence; no\
@@ -857,106 +771,32 @@ data:
     \   },\n        \"overrides\": []\n      },\n      \"options\": {\n        \"\
     legend\": {\n          \"displayMode\": \"table\",\n          \"placement\": \"\
     bottom\"\n        },\n        \"tooltip\": {\n          \"mode\": \"multi\"\n\
-    \        }\n      }\n    },\n    {\n      \"id\": 24009,\n      \"type\": \"nodeGraph\"\
-    ,\n      \"title\": \"Pipeline \\u00b7 declared dependencies\",\n      \"datasource\"\
-    : {\n        \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\n    \
-    \  },\n      \"gridPos\": {\n        \"x\": 0,\n        \"y\": 104,\n        \"\
-    w\": 10,\n        \"h\": 24\n      },\n      \"description\": \"Stage topology\
-    \ from the selected processing contract. These edges are declared dependencies;\
-    \ execution, skips, reuse and errors must be read in the selected trace. Worker/service\
-    \ names are attributes, not pipeline nodes.\",\n      \"targets\": [\n       \
-    \ {\n          \"refId\": \"nodes\",\n          \"expr\": \"household_rough_pipeline_node{job=\\\
-    \"proxmox-node-exporter\\\",instance=\\\"pumped-piglet\\\",profile=~\\\"$rough_profile\\\
-    \"}\",\n          \"instant\": true,\n          \"format\": \"table\"\n      \
-    \  },\n        {\n          \"refId\": \"edges\",\n          \"expr\": \"household_rough_pipeline_edge{job=\\\
-    \"proxmox-node-exporter\\\",instance=\\\"pumped-piglet\\\",profile=~\\\"$rough_profile\\\
-    \"}\",\n          \"instant\": true,\n          \"format\": \"table\"\n      \
-    \  }\n      ],\n      \"transformations\": [\n        {\n          \"id\": \"\
-    convertFieldType\",\n          \"filter\": {\n            \"id\": \"byRefId\"\
-    ,\n            \"options\": \"nodes\"\n          },\n          \"options\": {\n\
-    \            \"conversions\": [\n              {\n                \"targetField\"\
-    : \"fixedX\",\n                \"destinationType\": \"number\"\n             \
-    \ },\n              {\n                \"targetField\": \"fixedY\",\n        \
-    \        \"destinationType\": \"number\"\n              },\n              {\n\
-    \                \"targetField\": \"nodeRadius\",\n                \"destinationType\"\
-    : \"number\"\n              }\n            ]\n          }\n        },\n      \
-    \  {\n          \"id\": \"organize\",\n          \"filter\": {\n            \"\
-    id\": \"byRefId\",\n            \"options\": \"nodes\"\n          },\n       \
-    \   \"options\": {\n            \"excludeByName\": {\n              \"Time\":\
-    \ true,\n              \"Value\": true,\n              \"Value #nodes\": true,\n\
-    \              \"__name__\": true,\n              \"job\": true,\n           \
-    \   \"instance\": true,\n              \"profile\": true\n            },\n   \
-    \         \"indexByName\": {},\n            \"renameByName\": {}\n          }\n\
-    \        },\n        {\n          \"id\": \"organize\",\n          \"filter\"\
-    : {\n            \"id\": \"byRefId\",\n            \"options\": \"edges\"\n  \
-    \        },\n          \"options\": {\n            \"excludeByName\": {\n    \
-    \          \"Time\": true,\n              \"Value\": true,\n              \"Value\
-    \ #edges\": true,\n              \"__name__\": true,\n              \"job\": true,\n\
-    \              \"instance\": true,\n              \"profile\": true\n        \
-    \    },\n            \"indexByName\": {},\n            \"renameByName\": {}\n\
-    \          }\n        }\n      ],\n      \"options\": {\n        \"nodes\": {\n\
-    \          \"mainStatUnit\": \"none\"\n        },\n        \"edges\": {\n    \
-    \      \"mainStatUnit\": \"none\"\n        }\n      }\n    },\n    {\n      \"\
-    id\": 24010,\n      \"type\": \"traces\",\n      \"title\": \"Selected pipeline\
-    \ execution \\u00b7 nested waterfall\",\n      \"datasource\": {\n        \"type\"\
-    : \"tempo\",\n        \"uid\": \"photo-tempo\"\n      },\n      \"gridPos\": {\n\
-    \        \"x\": 10,\n        \"y\": 104,\n        \"w\": 14,\n        \"h\": 24\n\
-    \      },\n      \"description\": \"Actual SDK spans for the selected trace ID.\
-    \ Expand stage children. Parallel/overlapping durations are not additive. Missing\
-    \ remote provider queue and GPU timing remains unknown. Default trace is the first\
-    \ committed source preparation with asynchronous clip enrichment; video-summary\
-    \ coverage remains explicit.\",\n      \"targets\": [\n        {\n          \"\
-    refId\": \"A\",\n          \"queryType\": \"traceql\",\n          \"query\": \"\
-    $rough_trace_id\",\n          \"datasource\": {\n            \"type\": \"tempo\"\
-    ,\n            \"uid\": \"photo-tempo\"\n          }\n        }\n      ],\n  \
-    \    \"options\": {},\n      \"links\": [\n        {\n          \"title\": \"\
-    Open full trace in Explore\",\n          \"url\": \"/explore?left=%7B%22datasource%22%3A%20%22photo-tempo%22%2C%20%22queries%22%3A%20%5B%7B%22refId%22%3A%20%22A%22%2C%20%22queryType%22%3A%20%22traceql%22%2C%20%22query%22%3A%20%22${rough_trace_id}%22%7D%5D%2C%20%22range%22%3A%20%7B%22from%22%3A%20%22now-24h%22%2C%20%22to%22%3A%20%22now%22%7D%7D\"\
-    ,\n          \"targetBlank\": false\n        }\n      ]\n    },\n    {\n     \
-    \ \"id\": 24011,\n      \"type\": \"text\",\n      \"title\": \"Scope, confidence\
-    \ and tracing coverage\",\n      \"gridPos\": {\n        \"x\": 0,\n        \"\
-    y\": 128,\n        \"w\": 24,\n        \"h\": 4\n      },\n      \"options\":\
-    \ {\n        \"mode\": \"markdown\",\n        \"content\": \"Frozen 633-video\
-    \ album. Counts are unique rough candidate video sets, not accepted actions, claims\
-    \ or model calls. Missing custody remains blocked. Confidence is an uncalibrated\
-    \ model self-assessment. Sparse retained source evidence; no whole-video clarity\
-    \ claim. Piglet owns tasks and retries; Mac MPS fills pose gaps; ChatGPT Luna\
-    \ enriches clips. Compatible reuse is separately reported; no reuse credit is\
-    \ currently claimed.\\n\\n**Left:** pipeline stages and declared dependencies.\
-    \ **Right:** actual execution selected by Trace ID. Stage and intra-stage operations\
-    \ share a timeline. Asynchronous children may outlive their scheduling span. Click\
-    \ a span for worker/backend and error attributes. Missing stages remain coverage\
-    \ gaps. Trace-to-logs is not yet verified for this workload.\\n\\n**Execution\
-    \ hosts:** Mac runs Daft, tracking and MPS pose work, and submits enrichment requests.\
-    \ Piglet owns the queue and PostgreSQL saves. ChatGPT Luna runs at the external\
-    \ provider. Still-Fawn hosts Tempo trace storage. The saved-video charts count\
-    \ each completed video once. See the live host chart above for separate worker\
-    \ assignments.\"\n      }\n    },\n    {\n      \"id\": 100,\n      \"type\":\
-    \ \"text\",\n      \"title\": \"NEW \\u00b7 actor actions and native faces\",\n\
-    \      \"gridPos\": {\n        \"x\": 0,\n        \"y\": 132,\n        \"w\":\
-    \ 24,\n        \"h\": 3\n      },\n      \"options\": {\n        \"mode\": \"\
-    markdown\",\n        \"content\": \"**Done** requires current PostgreSQL/OpenLABEL\
-    \ receipts, complete retained-frame face indexing with actual Immich IDs, and\
-    \ retained samples covering the video extent without gaps over 750 ms. This is\
-    \ sampled evidence, not every frame. Model scores are **unreviewed candidates**,\
-    \ not verified actions, cricket roles or people. All videos remain in Total, including\
-    \ withheld metadata and missing custody. Historical extraction is shown separately\
-    \ below.\"\n      }\n    },\n    {\n      \"id\": 101,\n      \"title\": \"All\
-    \ videos\",\n      \"type\": \"stat\",\n      \"datasource\": {\n        \"type\"\
-    : \"prometheus\",\n        \"uid\": \"prometheus\"\n      },\n      \"gridPos\"\
-    : {\n        \"x\": 0,\n        \"y\": 135,\n        \"w\": 4,\n        \"h\"\
-    : 4\n      },\n      \"description\": \"\",\n      \"targets\": [\n        {\n\
-    \          \"refId\": \"A\",\n          \"expr\": \"(max(household_mmaction_total))\
-    \ and on() (max(household_mmaction_observed_timestamp_seconds) > time()-120 and\
-    \ max(household_mmaction_observed_timestamp_seconds) <= time()+5)\",\n       \
-    \   \"legendFormat\": \"All videos\",\n          \"instant\": true,\n        \
-    \  \"range\": false\n        }\n      ],\n      \"fieldConfig\": {\n        \"\
-    defaults\": {\n          \"unit\": \"short\",\n          \"decimals\": 0,\n  \
-    \        \"noValue\": \"Unavailable\",\n          \"custom\": {\n            \"\
-    drawStyle\": \"line\",\n            \"lineWidth\": 2,\n            \"fillOpacity\"\
-    : 5,\n            \"spanNulls\": false\n          },\n          \"color\": {\n\
-    \            \"mode\": \"fixed\",\n            \"fixedColor\": \"blue\"\n    \
-    \      }\n        },\n        \"overrides\": []\n      },\n      \"options\":\
-    \ {\n        \"reduceOptions\": {\n          \"calcs\": [\n            \"lastNotNull\"\
+    \        }\n      }\n    },\n    {\n      \"id\": 100,\n      \"type\": \"text\"\
+    ,\n      \"title\": \"NEW \\u00b7 actor actions and native faces\",\n      \"\
+    gridPos\": {\n        \"x\": 0,\n        \"y\": 76,\n        \"w\": 24,\n    \
+    \    \"h\": 3\n      },\n      \"options\": {\n        \"mode\": \"markdown\"\
+    ,\n        \"content\": \"**Done** requires current PostgreSQL/OpenLABEL receipts,\
+    \ complete retained-frame face indexing with actual Immich IDs, and retained samples\
+    \ covering the video extent without gaps over 750 ms. This is sampled evidence,\
+    \ not every frame. Model scores are **unreviewed candidates**, not verified actions,\
+    \ cricket roles or people. All videos remain in Total, including withheld metadata\
+    \ and missing custody. Historical extraction is shown separately below.\"\n  \
+    \    }\n    },\n    {\n      \"id\": 101,\n      \"title\": \"All videos\",\n\
+    \      \"type\": \"stat\",\n      \"datasource\": {\n        \"type\": \"prometheus\"\
+    ,\n        \"uid\": \"prometheus\"\n      },\n      \"gridPos\": {\n        \"\
+    x\": 0,\n        \"y\": 79,\n        \"w\": 4,\n        \"h\": 4\n      },\n \
+    \     \"description\": \"\",\n      \"targets\": [\n        {\n          \"refId\"\
+    : \"A\",\n          \"expr\": \"(max(household_mmaction_total)) and on() (max(household_mmaction_observed_timestamp_seconds)\
+    \ > time()-120 and max(household_mmaction_observed_timestamp_seconds) <= time()+5)\"\
+    ,\n          \"legendFormat\": \"All videos\",\n          \"instant\": true,\n\
+    \          \"range\": false\n        }\n      ],\n      \"fieldConfig\": {\n \
+    \       \"defaults\": {\n          \"unit\": \"short\",\n          \"decimals\"\
+    : 0,\n          \"noValue\": \"Unavailable\",\n          \"custom\": {\n     \
+    \       \"drawStyle\": \"line\",\n            \"lineWidth\": 2,\n            \"\
+    fillOpacity\": 5,\n            \"spanNulls\": false\n          },\n          \"\
+    color\": {\n            \"mode\": \"fixed\",\n            \"fixedColor\": \"blue\"\
+    \n          }\n        },\n        \"overrides\": []\n      },\n      \"options\"\
+    : {\n        \"reduceOptions\": {\n          \"calcs\": [\n            \"lastNotNull\"\
     \n          ],\n          \"values\": false\n        },\n        \"orientation\"\
     : \"horizontal\",\n        \"displayMode\": \"basic\",\n        \"legend\": {\n\
     \          \"displayMode\": \"table\",\n          \"placement\": \"bottom\",\n\
@@ -965,8 +805,8 @@ data:
     \   },\n    {\n      \"id\": 102,\n      \"title\": \"Done \\u00b7 sampled evidence\"\
     ,\n      \"type\": \"stat\",\n      \"datasource\": {\n        \"type\": \"prometheus\"\
     ,\n        \"uid\": \"prometheus\"\n      },\n      \"gridPos\": {\n        \"\
-    x\": 4,\n        \"y\": 135,\n        \"w\": 4,\n        \"h\": 4\n      },\n\
-    \      \"description\": \"\",\n      \"targets\": [\n        {\n          \"refId\"\
+    x\": 4,\n        \"y\": 79,\n        \"w\": 4,\n        \"h\": 4\n      },\n \
+    \     \"description\": \"\",\n      \"targets\": [\n        {\n          \"refId\"\
     : \"A\",\n          \"expr\": \"(max(household_mmaction_coverage{component=\\\"\
     pipeline_evidence_complete\\\"})) and on() (max(household_mmaction_observed_timestamp_seconds)\
     \ > time()-120 and max(household_mmaction_observed_timestamp_seconds) <= time()+5)\"\
@@ -987,9 +827,9 @@ data:
     \   },\n    {\n      \"id\": 103,\n      \"title\": \"Remaining\",\n      \"type\"\
     : \"stat\",\n      \"datasource\": {\n        \"type\": \"prometheus\",\n    \
     \    \"uid\": \"prometheus\"\n      },\n      \"gridPos\": {\n        \"x\": 8,\n\
-    \        \"y\": 135,\n        \"w\": 4,\n        \"h\": 4\n      },\n      \"\
-    description\": \"\",\n      \"targets\": [\n        {\n          \"refId\": \"\
-    A\",\n          \"expr\": \"((max(household_mmaction_total)) and on() (max(household_mmaction_observed_timestamp_seconds)\
+    \        \"y\": 79,\n        \"w\": 4,\n        \"h\": 4\n      },\n      \"description\"\
+    : \"\",\n      \"targets\": [\n        {\n          \"refId\": \"A\",\n      \
+    \    \"expr\": \"((max(household_mmaction_total)) and on() (max(household_mmaction_observed_timestamp_seconds)\
     \ > time()-120 and max(household_mmaction_observed_timestamp_seconds) <= time()+5))\
     \ - ((max(household_mmaction_coverage{component=\\\"pipeline_evidence_complete\\\
     \"})) and on() (max(household_mmaction_observed_timestamp_seconds) > time()-120\
@@ -1011,7 +851,7 @@ data:
     \   },\n    {\n      \"id\": 104,\n      \"title\": \"Blocked / failed\",\n  \
     \    \"type\": \"stat\",\n      \"datasource\": {\n        \"type\": \"prometheus\"\
     ,\n        \"uid\": \"prometheus\"\n      },\n      \"gridPos\": {\n        \"\
-    x\": 12,\n        \"y\": 135,\n        \"w\": 4,\n        \"h\": 4\n      },\n\
+    x\": 12,\n        \"y\": 79,\n        \"w\": 4,\n        \"h\": 4\n      },\n\
     \      \"description\": \"\",\n      \"targets\": [\n        {\n          \"refId\"\
     : \"A\",\n          \"expr\": \"(sum(household_mmaction_sources{state=~\\\"blocked_.*|failed\\\
     \"})) and on() (max(household_mmaction_observed_timestamp_seconds) > time()-120\
@@ -1033,7 +873,7 @@ data:
     \   },\n    {\n      \"id\": 105,\n      \"title\": \"Action receipts\",\n   \
     \   \"type\": \"stat\",\n      \"datasource\": {\n        \"type\": \"prometheus\"\
     ,\n        \"uid\": \"prometheus\"\n      },\n      \"gridPos\": {\n        \"\
-    x\": 16,\n        \"y\": 135,\n        \"w\": 4,\n        \"h\": 4\n      },\n\
+    x\": 16,\n        \"y\": 79,\n        \"w\": 4,\n        \"h\": 4\n      },\n\
     \      \"description\": \"\",\n      \"targets\": [\n        {\n          \"refId\"\
     : \"A\",\n          \"expr\": \"(max(household_mmaction_coverage{component=\\\"\
     action_evidence_persisted\\\"})) and on() (max(household_mmaction_observed_timestamp_seconds)\
@@ -1055,7 +895,7 @@ data:
     \   },\n    {\n      \"id\": 106,\n      \"title\": \"Observation age\",\n   \
     \   \"type\": \"stat\",\n      \"datasource\": {\n        \"type\": \"prometheus\"\
     ,\n        \"uid\": \"prometheus\"\n      },\n      \"gridPos\": {\n        \"\
-    x\": 20,\n        \"y\": 135,\n        \"w\": 4,\n        \"h\": 4\n      },\n\
+    x\": 20,\n        \"y\": 79,\n        \"w\": 4,\n        \"h\": 4\n      },\n\
     \      \"description\": \"\",\n      \"targets\": [\n        {\n          \"refId\"\
     : \"A\",\n          \"expr\": \"time()-max(household_mmaction_observed_timestamp_seconds)\"\
     ,\n          \"legendFormat\": \"Observation age\",\n          \"instant\": true,\n\
@@ -1075,11 +915,11 @@ data:
     \   },\n    {\n      \"id\": 107,\n      \"title\": \"New pipeline \\u00b7 persisted\
     \ components\",\n      \"type\": \"timeseries\",\n      \"datasource\": {\n  \
     \      \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\n      },\n\
-    \      \"gridPos\": {\n        \"x\": 0,\n        \"y\": 139,\n        \"w\":\
-    \ 12,\n        \"h\": 8\n      },\n      \"description\": \"Unique current source\
-    \ receipts; explicit active result pointer prevents revision/retry duplication.\"\
-    ,\n      \"targets\": [\n        {\n          \"refId\": \"A\",\n          \"\
-    expr\": \"(max(household_mmaction_coverage{component=\\\"action_evidence_persisted\\\
+    \      \"gridPos\": {\n        \"x\": 0,\n        \"y\": 83,\n        \"w\": 12,\n\
+    \        \"h\": 8\n      },\n      \"description\": \"Unique current source receipts;\
+    \ explicit active result pointer prevents revision/retry duplication.\",\n   \
+    \   \"targets\": [\n        {\n          \"refId\": \"A\",\n          \"expr\"\
+    : \"(max(household_mmaction_coverage{component=\\\"action_evidence_persisted\\\
     \"})) and on() (max(household_mmaction_observed_timestamp_seconds) > time()-120\
     \ and max(household_mmaction_observed_timestamp_seconds) <= time()+5)\",\n   \
     \       \"legendFormat\": \"Action receipts\",\n          \"instant\": false,\n\
@@ -1113,7 +953,7 @@ data:
     \ pipeline \\u00b7 queue and blocked states\",\n      \"type\": \"timeseries\"\
     ,\n      \"datasource\": {\n        \"type\": \"prometheus\",\n        \"uid\"\
     : \"prometheus\"\n      },\n      \"gridPos\": {\n        \"x\": 12,\n       \
-    \ \"y\": 139,\n        \"w\": 12,\n        \"h\": 8\n      },\n      \"description\"\
+    \ \"y\": 83,\n        \"w\": 12,\n        \"h\": 8\n      },\n      \"description\"\
     : \"\",\n      \"targets\": [\n        {\n          \"refId\": \"A\",\n      \
     \    \"expr\": \"(max by(state)(household_mmaction_sources)) and on() (max(household_mmaction_observed_timestamp_seconds)\
     \ > time()-120 and max(household_mmaction_observed_timestamp_seconds) <= time()+5)\"\
@@ -1138,7 +978,7 @@ data:
     : 109,\n      \"title\": \"Live work \\u00b7 backend, worker, stage and source\"\
     ,\n      \"type\": \"table\",\n      \"datasource\": {\n        \"type\": \"prometheus\"\
     ,\n        \"uid\": \"prometheus\"\n      },\n      \"gridPos\": {\n        \"\
-    x\": 0,\n        \"y\": 147,\n        \"w\": 24,\n        \"h\": 7\n      },\n\
+    x\": 0,\n        \"y\": 91,\n        \"w\": 24,\n        \"h\": 7\n      },\n\
     \      \"description\": \"Worker-generated progress or actual native face registry\
     \ updates. Stale activity is excluded; an empty table is not proof the service\
     \ is healthy. Observation age and export errors remain visible.\",\n      \"targets\"\
@@ -1161,7 +1001,7 @@ data:
     \ receipt throughput \\u00b7 trailing hour\",\n      \"type\": \"timeseries\"\
     ,\n      \"datasource\": {\n        \"type\": \"prometheus\",\n        \"uid\"\
     : \"prometheus\"\n      },\n      \"gridPos\": {\n        \"x\": 0,\n        \"\
-    y\": 154,\n        \"w\": 12,\n        \"h\": 8\n      },\n      \"description\"\
+    y\": 98,\n        \"w\": 12,\n        \"h\": 8\n      },\n      \"description\"\
     : \"First persisted publication of each current action execution in the trailing\
     \ hour. Later face indexing does not count as another action execution.\",\n \
     \     \"targets\": [\n        {\n          \"refId\": \"A\",\n          \"expr\"\
@@ -1184,12 +1024,12 @@ data:
     \   },\n    {\n      \"id\": 111,\n      \"title\": \"Stage cost \\u00b7 mean\
     \ of retained execution evidence\",\n      \"type\": \"timeseries\",\n      \"\
     datasource\": {\n        \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\
-    \n      },\n      \"gridPos\": {\n        \"x\": 12,\n        \"y\": 154,\n  \
-    \      \"w\": 12,\n        \"h\": 8\n      },\n      \"description\": \"Queue\
-    \ wait and pose/track are per source; NTU/UCF are per actor window. Different\
-    \ denominators are intentional; these are historical means over current receipts.\"\
-    ,\n      \"targets\": [\n        {\n          \"refId\": \"A\",\n          \"\
-    expr\": \"(max by(stage)(household_mmaction_stage_mean_seconds)) and on() (max(household_mmaction_observed_timestamp_seconds)\
+    \n      },\n      \"gridPos\": {\n        \"x\": 12,\n        \"y\": 98,\n   \
+    \     \"w\": 12,\n        \"h\": 8\n      },\n      \"description\": \"Queue wait\
+    \ and pose/track are per source; NTU/UCF are per actor window. Different denominators\
+    \ are intentional; these are historical means over current receipts.\",\n    \
+    \  \"targets\": [\n        {\n          \"refId\": \"A\",\n          \"expr\"\
+    : \"(max by(stage)(household_mmaction_stage_mean_seconds)) and on() (max(household_mmaction_observed_timestamp_seconds)\
     \ > time()-120 and max(household_mmaction_observed_timestamp_seconds) <= time()+5)\"\
     ,\n          \"legendFormat\": \"{{stage}}\",\n          \"instant\": false,\n\
     \          \"range\": true\n        }\n      ],\n      \"fieldConfig\": {\n  \
@@ -1206,7 +1046,7 @@ data:
     \n        }\n      }\n    },\n    {\n      \"id\": 112,\n      \"title\": \"Oldest\
     \ pending source wait\",\n      \"type\": \"stat\",\n      \"datasource\": {\n\
     \        \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\n      },\n\
-    \      \"gridPos\": {\n        \"x\": 0,\n        \"y\": 162,\n        \"w\":\
+    \      \"gridPos\": {\n        \"x\": 0,\n        \"y\": 106,\n        \"w\":\
     \ 6,\n        \"h\": 4\n      },\n      \"description\": \"\",\n      \"targets\"\
     : [\n        {\n          \"refId\": \"A\",\n          \"expr\": \"(max(household_mmaction_oldest_pending_seconds))\
     \ and on() (max(household_mmaction_observed_timestamp_seconds) > time()-120 and\
@@ -1228,7 +1068,7 @@ data:
     \   },\n    {\n      \"id\": 113,\n      \"title\": \"Actual Immich faces indexed\"\
     ,\n      \"type\": \"stat\",\n      \"datasource\": {\n        \"type\": \"prometheus\"\
     ,\n        \"uid\": \"prometheus\"\n      },\n      \"gridPos\": {\n        \"\
-    x\": 6,\n        \"y\": 162,\n        \"w\": 6,\n        \"h\": 4\n      },\n\
+    x\": 6,\n        \"y\": 106,\n        \"w\": 6,\n        \"h\": 4\n      },\n\
     \      \"description\": \"\",\n      \"targets\": [\n        {\n          \"refId\"\
     : \"A\",\n          \"expr\": \"(max(household_mmaction_coverage{component=\\\"\
     native_faces\\\"})) and on() (max(household_mmaction_observed_timestamp_seconds)\
@@ -1250,7 +1090,7 @@ data:
     \   },\n    {\n      \"id\": 114,\n      \"title\": \"Native face frames indexed\"\
     ,\n      \"type\": \"stat\",\n      \"datasource\": {\n        \"type\": \"prometheus\"\
     ,\n        \"uid\": \"prometheus\"\n      },\n      \"gridPos\": {\n        \"\
-    x\": 12,\n        \"y\": 162,\n        \"w\": 6,\n        \"h\": 4\n      },\n\
+    x\": 12,\n        \"y\": 106,\n        \"w\": 6,\n        \"h\": 4\n      },\n\
     \      \"description\": \"\",\n      \"targets\": [\n        {\n          \"refId\"\
     : \"A\",\n          \"expr\": \"(max(household_mmaction_coverage{component=\\\"\
     native_face_frames\\\"})) and on() (max(household_mmaction_observed_timestamp_seconds)\
@@ -1272,7 +1112,7 @@ data:
     \   },\n    {\n      \"id\": 115,\n      \"title\": \"Telemetry export errors\"\
     ,\n      \"type\": \"stat\",\n      \"datasource\": {\n        \"type\": \"prometheus\"\
     ,\n        \"uid\": \"prometheus\"\n      },\n      \"gridPos\": {\n        \"\
-    x\": 18,\n        \"y\": 162,\n        \"w\": 6,\n        \"h\": 4\n      },\n\
+    x\": 18,\n        \"y\": 106,\n        \"w\": 6,\n        \"h\": 4\n      },\n\
     \      \"description\": \"\",\n      \"targets\": [\n        {\n          \"refId\"\
     : \"A\",\n          \"expr\": \"max(household_mmaction_export_errors)\",\n   \
     \       \"legendFormat\": \"Errors\",\n          \"instant\": true,\n        \
@@ -1290,7 +1130,7 @@ data:
     \          \"calcs\": [\n            \"lastNotNull\"\n          ]\n        },\n\
     \        \"tooltip\": {\n          \"mode\": \"multi\"\n        }\n      }\n \
     \   },\n    {\n      \"id\": 1,\n      \"type\": \"text\",\n      \"title\": \"\
-    Video progress\",\n      \"gridPos\": {\n        \"x\": 0,\n        \"y\": 168,\n\
+    Video progress\",\n      \"gridPos\": {\n        \"x\": 0,\n        \"y\": 112,\n\
     \        \"w\": 24,\n        \"h\": 2\n      },\n      \"options\": {\n      \
     \  \"mode\": \"markdown\",\n        \"content\": \"**Videos:** accepted completion,\
     \ including reused results. Left includes blocked/withheld videos. **Index entries:**\
@@ -1299,7 +1139,7 @@ data:
     \    },\n    {\n      \"id\": 2,\n      \"title\": \"Total videos\",\n      \"\
     type\": \"stat\",\n      \"datasource\": {\n        \"type\": \"prometheus\",\n\
     \        \"uid\": \"prometheus\"\n      },\n      \"gridPos\": {\n        \"x\"\
-    : 0,\n        \"y\": 170,\n        \"w\": 4,\n        \"h\": 4\n      },\n   \
+    : 0,\n        \"y\": 114,\n        \"w\": 4,\n        \"h\": 4\n      },\n   \
     \   \"description\": \"\",\n      \"targets\": [\n        {\n          \"refId\"\
     : \"A\",\n          \"expr\": \"sum(max by(state)(household_video_jobs{job=\\\"\
     proxmox-node-exporter\\\",instance=\\\"pumped-piglet\\\",state=~\\\".*\\\"}) and\
@@ -1324,7 +1164,7 @@ data:
     \          \"mode\": \"multi\"\n        }\n      }\n    },\n    {\n      \"id\"\
     : 3,\n      \"title\": \"Complete\",\n      \"type\": \"stat\",\n      \"datasource\"\
     : {\n        \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\n    \
-    \  },\n      \"gridPos\": {\n        \"x\": 4,\n        \"y\": 170,\n        \"\
+    \  },\n      \"gridPos\": {\n        \"x\": 4,\n        \"y\": 114,\n        \"\
     w\": 4,\n        \"h\": 4\n      },\n      \"description\": \"\",\n      \"targets\"\
     : [\n        {\n          \"refId\": \"A\",\n          \"expr\": \"sum(max by(state)(household_video_jobs{job=\\\
     \"proxmox-node-exporter\\\",instance=\\\"pumped-piglet\\\",state=~\\\"complete|reused\\\
@@ -1349,7 +1189,7 @@ data:
     \          \"mode\": \"multi\"\n        }\n      }\n    },\n    {\n      \"id\"\
     : 4,\n      \"title\": \"Left\",\n      \"type\": \"stat\",\n      \"datasource\"\
     : {\n        \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\n    \
-    \  },\n      \"gridPos\": {\n        \"x\": 8,\n        \"y\": 170,\n        \"\
+    \  },\n      \"gridPos\": {\n        \"x\": 8,\n        \"y\": 114,\n        \"\
     w\": 4,\n        \"h\": 4\n      },\n      \"description\": \"\",\n      \"targets\"\
     : [\n        {\n          \"refId\": \"A\",\n          \"expr\": \"(sum(max by(state)(household_video_jobs{job=\\\
     \"proxmox-node-exporter\\\",instance=\\\"pumped-piglet\\\",state=~\\\".*\\\"})\
@@ -1380,7 +1220,7 @@ data:
     \n        }\n      }\n    },\n    {\n      \"id\": 5,\n      \"title\": \"Need\
     \ attention\",\n      \"type\": \"stat\",\n      \"datasource\": {\n        \"\
     type\": \"prometheus\",\n        \"uid\": \"prometheus\"\n      },\n      \"gridPos\"\
-    : {\n        \"x\": 12,\n        \"y\": 170,\n        \"w\": 4,\n        \"h\"\
+    : {\n        \"x\": 12,\n        \"y\": 114,\n        \"w\": 4,\n        \"h\"\
     : 4\n      },\n      \"description\": \"\",\n      \"targets\": [\n        {\n\
     \          \"refId\": \"A\",\n          \"expr\": \"sum(max by(state)(household_video_jobs{job=\\\
     \"proxmox-node-exporter\\\",instance=\\\"pumped-piglet\\\",state=~\\\"failed|withheld_metadata|blocked_source\\\
@@ -1406,7 +1246,7 @@ data:
     : 6,\n      \"title\": \"Waiting for indexing\",\n      \"type\": \"stat\",\n\
     \      \"datasource\": {\n        \"type\": \"prometheus\",\n        \"uid\":\
     \ \"prometheus\"\n      },\n      \"gridPos\": {\n        \"x\": 16,\n       \
-    \ \"y\": 170,\n        \"w\": 4,\n        \"h\": 4\n      },\n      \"description\"\
+    \ \"y\": 114,\n        \"w\": 4,\n        \"h\": 4\n      },\n      \"description\"\
     : \"\",\n      \"targets\": [\n        {\n          \"refId\": \"A\",\n      \
     \    \"expr\": \"max(household_video_index_entries{job=\\\"proxmox-node-exporter\\\
     \",instance=\\\"pumped-piglet\\\",state=\\\"pending\\\"}) and on() (max(household_video_queue_available{job=\\\
@@ -1431,7 +1271,7 @@ data:
     \   },\n    {\n      \"id\": 7,\n      \"title\": \"Data age\",\n      \"type\"\
     : \"stat\",\n      \"datasource\": {\n        \"type\": \"prometheus\",\n    \
     \    \"uid\": \"prometheus\"\n      },\n      \"gridPos\": {\n        \"x\": 20,\n\
-    \        \"y\": 170,\n        \"w\": 4,\n        \"h\": 4\n      },\n      \"\
+    \        \"y\": 114,\n        \"w\": 4,\n        \"h\": 4\n      },\n      \"\
     description\": \"\",\n      \"targets\": [\n        {\n          \"refId\": \"\
     A\",\n          \"expr\": \"time() - max(household_video_observed_timestamp_seconds{job=\\\
     \"proxmox-node-exporter\\\",instance=\\\"pumped-piglet\\\"})\",\n          \"\
@@ -1452,7 +1292,7 @@ data:
     : 8,\n      \"title\": \"Video progress\",\n      \"type\": \"timeseries\",\n\
     \      \"datasource\": {\n        \"type\": \"prometheus\",\n        \"uid\":\
     \ \"prometheus\"\n      },\n      \"gridPos\": {\n        \"x\": 0,\n        \"\
-    y\": 174,\n        \"w\": 12,\n        \"h\": 8\n      },\n      \"description\"\
+    y\": 118,\n        \"w\": 12,\n        \"h\": 8\n      },\n      \"description\"\
     : \"Unique canonical source videos. Reused results count toward completion; retries\
     \ and Daft intermediate rows do not.\",\n      \"targets\": [\n        {\n   \
     \       \"refId\": \"A\",\n          \"expr\": \"sum(max by(state)(household_video_jobs{job=\\\
@@ -1499,7 +1339,7 @@ data:
     \n        }\n      }\n    },\n    {\n      \"id\": 9,\n      \"title\": \"Index\
     \ progress\",\n      \"type\": \"timeseries\",\n      \"datasource\": {\n    \
     \    \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\n      },\n  \
-    \    \"gridPos\": {\n        \"x\": 12,\n        \"y\": 174,\n        \"w\": 12,\n\
+    \    \"gridPos\": {\n        \"x\": 12,\n        \"y\": 118,\n        \"w\": 12,\n\
     \        \"h\": 8\n      },\n      \"description\": \"Native accepted-result outbox.\
     \ Indexed-from-queue excludes the pre-existing index baseline.\",\n      \"targets\"\
     : [\n        {\n          \"refId\": \"A\",\n          \"expr\": \"max(household_video_index_entries{job=\\\
@@ -1540,7 +1380,7 @@ data:
     \   }\n      }\n    },\n    {\n      \"id\": 10,\n      \"title\": \"Native completed\
     \ videos by backend\",\n      \"type\": \"bargauge\",\n      \"datasource\": {\n\
     \        \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\n      },\n\
-    \      \"gridPos\": {\n        \"x\": 0,\n        \"y\": 182,\n        \"w\":\
+    \      \"gridPos\": {\n        \"x\": 0,\n        \"y\": 126,\n        \"w\":\
     \ 12,\n        \"h\": 8\n      },\n      \"description\": \"Existing native pipeline\
     \ completions, including historical work; these are not Daft video completions.\
     \ Colors do not indicate errors. Unknown attribution stays explicit. Reused outputs\
@@ -1568,7 +1408,7 @@ data:
     : 11,\n      \"title\": \"Daft OTel \\u00b7 reported tasks\",\n      \"type\"\
     : \"timeseries\",\n      \"datasource\": {\n        \"type\": \"prometheus\",\n\
     \        \"uid\": \"prometheus\"\n      },\n      \"gridPos\": {\n        \"x\"\
-    : 12,\n        \"y\": 182,\n        \"w\": 12,\n        \"h\": 8\n      },\n \
+    : 12,\n        \"y\": 126,\n        \"w\": 12,\n        \"h\": 8\n      },\n \
     \     \"description\": \"Per-query completed-task counters currently retained\
     \ by the collector, grouped by reporter backend and plan node. New queries start\
     \ new series, so a rate would miss initial completions. Series can expire; this\
@@ -1592,7 +1432,7 @@ data:
     \   },\n    {\n      \"id\": 12,\n      \"title\": \"Daft videos with frames\"\
     ,\n      \"type\": \"stat\",\n      \"datasource\": {\n        \"type\": \"prometheus\"\
     ,\n        \"uid\": \"prometheus\"\n      },\n      \"gridPos\": {\n        \"\
-    x\": 0,\n        \"y\": 190,\n        \"w\": 4,\n        \"h\": 4\n      },\n\
+    x\": 0,\n        \"y\": 134,\n        \"w\": 4,\n        \"h\": 4\n      },\n\
     \      \"description\": \"Committed supplemental PostgreSQL evidence with durable\
     \ frame custody. Separate from native inference completion; source versions and\
     \ retries are explicit.\",\n      \"targets\": [\n        {\n          \"refId\"\
@@ -1616,7 +1456,7 @@ data:
     \   },\n    {\n      \"id\": 13,\n      \"title\": \"Daft retained frames\",\n\
     \      \"type\": \"stat\",\n      \"datasource\": {\n        \"type\": \"prometheus\"\
     ,\n        \"uid\": \"prometheus\"\n      },\n      \"gridPos\": {\n        \"\
-    x\": 4,\n        \"y\": 190,\n        \"w\": 4,\n        \"h\": 4\n      },\n\
+    x\": 4,\n        \"y\": 134,\n        \"w\": 4,\n        \"h\": 4\n      },\n\
     \      \"description\": \"Committed supplemental PostgreSQL evidence with durable\
     \ frame custody. Separate from native inference completion; source versions and\
     \ retries are explicit.\",\n      \"targets\": [\n        {\n          \"refId\"\
@@ -1640,7 +1480,7 @@ data:
     \   },\n    {\n      \"id\": 14,\n      \"title\": \"Daft codec keyframes\",\n\
     \      \"type\": \"stat\",\n      \"datasource\": {\n        \"type\": \"prometheus\"\
     ,\n        \"uid\": \"prometheus\"\n      },\n      \"gridPos\": {\n        \"\
-    x\": 8,\n        \"y\": 190,\n        \"w\": 4,\n        \"h\": 4\n      },\n\
+    x\": 8,\n        \"y\": 134,\n        \"w\": 4,\n        \"h\": 4\n      },\n\
     \      \"description\": \"Committed supplemental PostgreSQL evidence with durable\
     \ frame custody. Separate from native inference completion; source versions and\
     \ retries are explicit.\",\n      \"targets\": [\n        {\n          \"refId\"\
@@ -1664,7 +1504,7 @@ data:
     \   },\n    {\n      \"id\": 15,\n      \"title\": \"Daft retained frames by producer\"\
     ,\n      \"type\": \"bargauge\",\n      \"datasource\": {\n        \"type\": \"\
     prometheus\",\n        \"uid\": \"prometheus\"\n      },\n      \"gridPos\": {\n\
-    \        \"x\": 12,\n        \"y\": 190,\n        \"w\": 12,\n        \"h\": 8\n\
+    \        \"x\": 12,\n        \"y\": 134,\n        \"w\": 12,\n        \"h\": 8\n\
     \      },\n      \"description\": \"Real PostgreSQL frame rows attributed to the\
     \ GPU producer recorded in their validated receipts. Includes retained frame versions,\
     \ not native completed videos.\",\n      \"targets\": [\n        {\n         \
@@ -1687,7 +1527,7 @@ data:
     \n          ]\n        },\n        \"tooltip\": {\n          \"mode\": \"multi\"\
     \n        }\n      }\n    },\n    {\n      \"id\": 16,\n      \"type\": \"text\"\
     ,\n      \"title\": \"Completed-video evidence coverage\",\n      \"gridPos\"\
-    : {\n        \"x\": 0,\n        \"y\": 198,\n        \"w\": 24,\n        \"h\"\
+    : {\n        \"x\": 0,\n        \"y\": 142,\n        \"w\": 24,\n        \"h\"\
     : 3\n      },\n      \"options\": {\n        \"mode\": \"markdown\",\n       \
     \ \"content\": \"Only **completed/reused videos** are included below. **Frames**\
     \ are retained interval samples, not proof of codec keyframes. **Joint receipts**\
@@ -1704,7 +1544,7 @@ data:
     \ latest successful recheck.\"\n      }\n    },\n    {\n      \"id\": 17,\n  \
     \    \"title\": \"Completed cohort\",\n      \"type\": \"stat\",\n      \"datasource\"\
     : {\n        \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\n    \
-    \  },\n      \"gridPos\": {\n        \"x\": 0,\n        \"y\": 201,\n        \"\
+    \  },\n      \"gridPos\": {\n        \"x\": 0,\n        \"y\": 145,\n        \"\
     w\": 4,\n        \"h\": 4\n      },\n      \"description\": \"\",\n      \"targets\"\
     : [\n        {\n          \"refId\": \"A\",\n          \"expr\": \"(max(household_video_evidence_completed))\
     \ and on() ((max(household_video_evidence_observed_timestamp_seconds) > time()\
@@ -1726,7 +1566,7 @@ data:
     \   },\n    {\n      \"id\": 18,\n      \"title\": \"With retained frames\",\n\
     \      \"type\": \"stat\",\n      \"datasource\": {\n        \"type\": \"prometheus\"\
     ,\n        \"uid\": \"prometheus\"\n      },\n      \"gridPos\": {\n        \"\
-    x\": 4,\n        \"y\": 201,\n        \"w\": 4,\n        \"h\": 4\n      },\n\
+    x\": 4,\n        \"y\": 145,\n        \"w\": 4,\n        \"h\": 4\n      },\n\
     \      \"description\": \"\",\n      \"targets\": [\n        {\n          \"refId\"\
     : \"A\",\n          \"expr\": \"(sum(max by(state)(household_video_evidence_coverage{stage=\\\
     \"frames\\\",state=~\\\"recorded|recorded_on_mac\\\"}))) and on() ((max(household_video_evidence_observed_timestamp_seconds)\
@@ -1748,7 +1588,7 @@ data:
     \n        }\n      }\n    },\n    {\n      \"id\": 19,\n      \"title\": \"With\
     \ joint receipts\",\n      \"type\": \"stat\",\n      \"datasource\": {\n    \
     \    \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\n      },\n  \
-    \    \"gridPos\": {\n        \"x\": 8,\n        \"y\": 201,\n        \"w\": 4,\n\
+    \    \"gridPos\": {\n        \"x\": 8,\n        \"y\": 145,\n        \"w\": 4,\n\
     \        \"h\": 4\n      },\n      \"description\": \"\",\n      \"targets\":\
     \ [\n        {\n          \"refId\": \"A\",\n          \"expr\": \"(sum(max by(state)(household_video_evidence_coverage{stage=\\\
     \"joints\\\",state=~\\\"recorded|recorded_on_mac\\\"}))) and on() ((max(household_video_evidence_observed_timestamp_seconds)\
@@ -1770,7 +1610,7 @@ data:
     \n        }\n      }\n    },\n    {\n      \"id\": 20,\n      \"title\": \"With\
     \ action receipts\",\n      \"type\": \"stat\",\n      \"datasource\": {\n   \
     \     \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\n      },\n \
-    \     \"gridPos\": {\n        \"x\": 12,\n        \"y\": 201,\n        \"w\":\
+    \     \"gridPos\": {\n        \"x\": 12,\n        \"y\": 145,\n        \"w\":\
     \ 4,\n        \"h\": 4\n      },\n      \"description\": \"\",\n      \"targets\"\
     : [\n        {\n          \"refId\": \"A\",\n          \"expr\": \"(sum(max by(state)(household_video_evidence_coverage{stage=\\\
     \"actions\\\",state=~\\\"recorded|recorded_on_mac\\\"}))) and on() ((max(household_video_evidence_observed_timestamp_seconds)\
@@ -1792,7 +1632,7 @@ data:
     \n        }\n      }\n    },\n    {\n      \"id\": 21,\n      \"title\": \"With\
     \ supported poses\",\n      \"type\": \"stat\",\n      \"datasource\": {\n   \
     \     \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\n      },\n \
-    \     \"gridPos\": {\n        \"x\": 16,\n        \"y\": 201,\n        \"w\":\
+    \     \"gridPos\": {\n        \"x\": 16,\n        \"y\": 145,\n        \"w\":\
     \ 4,\n        \"h\": 4\n      },\n      \"description\": \"\",\n      \"targets\"\
     : [\n        {\n          \"refId\": \"A\",\n          \"expr\": \"(max(household_video_evidence_positive{stage=\\\
     \"joints\\\"})) and on() ((max(household_video_evidence_observed_timestamp_seconds)\
@@ -1814,7 +1654,7 @@ data:
     \n        }\n      }\n    },\n    {\n      \"id\": 22,\n      \"title\": \"With\
     \ action candidates\",\n      \"type\": \"stat\",\n      \"datasource\": {\n \
     \       \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\n      },\n\
-    \      \"gridPos\": {\n        \"x\": 20,\n        \"y\": 201,\n        \"w\"\
+    \      \"gridPos\": {\n        \"x\": 20,\n        \"y\": 145,\n        \"w\"\
     : 4,\n        \"h\": 4\n      },\n      \"description\": \"\",\n      \"targets\"\
     : [\n        {\n          \"refId\": \"A\",\n          \"expr\": \"(max(household_video_evidence_positive{stage=\\\
     \"actions\\\"})) and on() ((max(household_video_evidence_observed_timestamp_seconds)\
@@ -1836,7 +1676,7 @@ data:
     \n        }\n      }\n    },\n    {\n      \"id\": 23,\n      \"title\": \"Recorded\
     \ evidence coverage\",\n      \"type\": \"timeseries\",\n      \"datasource\"\
     : {\n        \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\n    \
-    \  },\n      \"gridPos\": {\n        \"x\": 0,\n        \"y\": 205,\n        \"\
+    \  },\n      \"gridPos\": {\n        \"x\": 0,\n        \"y\": 149,\n        \"\
     w\": 12,\n        \"h\": 8\n      },\n      \"description\": \"Number of completed\
     \ source versions with recorded stage evidence. Missing receipts are never assumed\
     \ empty.\",\n      \"targets\": [\n        {\n          \"refId\": \"A\",\n  \
@@ -1859,7 +1699,7 @@ data:
     : 24,\n      \"title\": \"Evidence gaps by stage\",\n      \"type\": \"timeseries\"\
     ,\n      \"datasource\": {\n        \"type\": \"prometheus\",\n        \"uid\"\
     : \"prometheus\"\n      },\n      \"gridPos\": {\n        \"x\": 12,\n       \
-    \ \"y\": 205,\n        \"w\": 12,\n        \"h\": 8\n      },\n      \"description\"\
+    \ \"y\": 149,\n        \"w\": 12,\n        \"h\": 8\n      },\n      \"description\"\
     : \"Completed/reused cohort only; no unfinished-video recovery counts.\",\n  \
     \    \"targets\": [\n        {\n          \"refId\": \"A\",\n          \"expr\"\
     : \"(max by(stage,state)(household_video_evidence_coverage{state!~\\\"recorded|recorded_on_mac\\\
@@ -1881,7 +1721,7 @@ data:
     \   },\n    {\n      \"id\": 25,\n      \"title\": \"Which completed videos have\
     \ frames, joints and action candidates?\",\n      \"type\": \"table\",\n     \
     \ \"datasource\": {\n        \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\
-    \n      },\n      \"gridPos\": {\n        \"x\": 0,\n        \"y\": 213,\n   \
+    \n      },\n      \"gridPos\": {\n        \"x\": 0,\n        \"y\": 157,\n   \
     \     \"w\": 24,\n        \"h\": 15\n      },\n      \"description\": \"One row\
     \ per completed asset, with exact stage status. Filter column values to find gaps;\
     \ use asset UUID to join the durable PG record. recorded does not mean positive\
@@ -1912,7 +1752,7 @@ data:
     \     \"id\": 26,\n      \"title\": \"Oldest Mac custody snapshot age\",\n   \
     \   \"type\": \"stat\",\n      \"datasource\": {\n        \"type\": \"prometheus\"\
     ,\n        \"uid\": \"prometheus\"\n      },\n      \"gridPos\": {\n        \"\
-    x\": 0,\n        \"y\": 228,\n        \"w\": 8,\n        \"h\": 4\n      },\n\
+    x\": 0,\n        \"y\": 172,\n        \"w\": 8,\n        \"h\": 4\n      },\n\
     \      \"description\": \"Actual oldest external file-presence check used in this\
     \ coverage generation. Piglet refreshes do not make a Mac snapshot newer. Mac-only\
     \ evidence stays location-qualified.\",\n      \"targets\": [\n        {\n   \
@@ -1935,29 +1775,14 @@ data:
     \        \"tooltip\": {\n          \"mode\": \"multi\"\n        }\n      }\n \
     \   }\n  ],\n  \"links\": [\n    {\n      \"title\": \"Pipeline details\",\n \
     \     \"type\": \"link\",\n      \"url\": \"/d/household-video-flow\"\n    },\n\
-    \    {\n      \"title\": \"Workload overview\",\n      \"type\": \"link\",\n \
-    \     \"url\": \"/d/knowledge-index\"\n    }\n  ],\n  \"templating\": {\n    \"\
-    list\": [\n      {\n        \"name\": \"rough_profile\",\n        \"label\": \"\
-    Rough profile\",\n        \"type\": \"query\",\n        \"datasource\": {\n  \
-    \        \"type\": \"prometheus\",\n          \"uid\": \"prometheus\"\n      \
-    \  },\n        \"query\": {\n          \"query\": \"label_values(household_rough_scope,\
+    \    {\n      \"title\": \"Look up a trace in Explore\",\n      \"type\": \"link\"\
+    ,\n      \"url\": \"/explore\"\n    },\n    {\n      \"title\": \"Workload overview\"\
+    ,\n      \"type\": \"link\",\n      \"url\": \"/d/knowledge-index\"\n    }\n \
+    \ ],\n  \"templating\": {\n    \"list\": [\n      {\n        \"name\": \"rough_profile\"\
+    ,\n        \"label\": \"Rough profile\",\n        \"type\": \"query\",\n     \
+    \   \"datasource\": {\n          \"type\": \"prometheus\",\n          \"uid\"\
+    : \"prometheus\"\n        },\n        \"query\": {\n          \"query\": \"label_values(household_rough_scope,\
     \ profile)\",\n          \"refId\": \"profile\"\n        },\n        \"refresh\"\
     : 1,\n        \"includeAll\": false,\n        \"current\": {\n          \"text\"\
     : \"07b6e28b7469a73e\",\n          \"value\": \"07b6e28b7469a73e\"\n        },\n\
-    \        \"options\": []\n      },\n      {\n        \"name\": \"rough_trace_id\"\
-    ,\n        \"label\": \"Pipeline trace ID\",\n        \"type\": \"textbox\",\n\
-    \        \"query\": \"05d938ccc27768ab0a7696bdbea647e7\",\n        \"current\"\
-    : {\n          \"text\": \"05d938ccc27768ab0a7696bdbea647e7\",\n          \"value\"\
-    : \"05d938ccc27768ab0a7696bdbea647e7\"\n        },\n        \"options\": []\n\
-    \      },\n      {\n        \"name\": \"general_case\",\n        \"label\": \"\
-    Thin-slice example\",\n        \"type\": \"custom\",\n        \"query\": \"Landscape\
-    \ : case-1, Food walk : case-2, Cricket : case-3, Performance : case-4\",\n  \
-    \      \"current\": {\n          \"text\": \"Cricket\",\n          \"value\":\
-    \ \"case-3\"\n        },\n        \"options\": []\n      },\n      {\n       \
-    \ \"name\": \"general_trace\",\n        \"label\": \"Thin-slice trace\",\n   \
-    \     \"type\": \"query\",\n        \"datasource\": {\n          \"type\": \"\
-    prometheus\",\n          \"uid\": \"prometheus\"\n        },\n        \"refresh\"\
-    : 1,\n        \"query\": {\n          \"query\": \"label_values(household_general_thin_node{job=\\\
-    \"proxmox-node-exporter\\\",instance=\\\"pumped-piglet\\\",scope=\\\"general-stages-four-videos\\\
-    \",case=~\\\"$general_case\\\"}, trace_id)\",\n          \"refId\": \"generaltrace\"\
-    \n        },\n        \"options\": []\n      }\n    ]\n  }\n}"
+    \        \"options\": []\n      }\n    ]\n  }\n}"
