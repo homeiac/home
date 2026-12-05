@@ -1,0 +1,25 @@
+sequenceDiagram
+  participant W as Worker
+  participant P as Persistent publisher
+  participant D as PostgreSQL
+  W->>P: Result + job-owned video/version/chunk IDs + operation ID
+  P->>P: Prepare typed rows and evidence links once
+  P->>D: BEGIN
+  P->>D: Admit current source version and insert run and results
+  D->>D: Enforce primary, unique and composite foreign keys
+  alt Ownership mismatch or invalid result
+    D-->>P: Constraint violation
+    P->>D: ROLLBACK
+    P-->>W: Rejected with no partial result
+  else Valid new publication
+    P->>D: COMMIT
+    D-->>P: Committed
+    P-->>W: Operation ID and committed result keys
+  end
+  opt Connection lost and commit outcome uncertain
+    W->>P: Resolve same operation ID
+    P->>D: SELECT committed operation
+    D-->>P: Stored outcome or absent
+    P-->>W: Return stored outcome, or retry same operation
+  end
+  Note over P,D: No routine post-commit reread<br/>No decision recomputation<br/>No duplicate save test

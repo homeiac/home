@@ -1,0 +1,24 @@
+flowchart TB
+  library["Existing ingest and media storage<br/>External system"]
+  provider["Model provider<br/>External system"]
+  subgraph system["Video enrichment system — target containers"]
+    jobs["Coordinator and job API<br/>Python on Piglet<br/>Owns jobs, IDs, retries and admission"]
+    worker["Daft worker<br/>Python on Mac<br/>Reads inputs and computes enrichment"]
+    writer["Publisher and query API<br/>Persistent Python service on Piglet<br/>One constrained transaction; simple queries"]
+    db[("Existing PostgreSQL index<br/>Video/version/chunk keys and results")]
+    media[("Existing evidence storage<br/>Frames and larger artifacts")]
+  end
+  grafana["Grafana and OTel backend<br/>External system"]
+  library -->|Registered source IDs and context| jobs
+  library -->|Retained media| media
+  jobs -->|Claimed video and chunk IDs| worker
+  worker -->|Read saved inputs| media
+  worker -->|Selected inference requests| provider
+  provider -->|Candidate results| worker
+  worker -->|Result plus job-owned IDs| writer
+  writer -->|Transaction or query| db
+  jobs -->|Durable job state| db
+  writer -->|Committed outcome| jobs
+  worker -->|Actual stage spans| grafana
+  writer -->|Prepare and transaction spans| grafana
+  db -->|Read-only progress queries| grafana
