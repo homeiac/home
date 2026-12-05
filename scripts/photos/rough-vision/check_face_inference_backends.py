@@ -1,4 +1,5 @@
 """Read live Immich face settings and inference hosts without exposing credentials."""
+import argparse
 import json
 from pathlib import Path
 import subprocess
@@ -34,6 +35,10 @@ console.log(JSON.stringify({parsed_by:parsedBy,enabled:ml.enabled??null,face_ena
 
 def main() -> None:
     """Report live routing and local deployment availability."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--require-fleet',action='store_true',
+                        help='Require the configured internal route and both ready inference nodes')
+    args = parser.parse_args()
     base = ['kubectl','--kubeconfig',str(Path.home()/'kubeconfig'),'-n','immich-pilot']
     result = subprocess.check_output(base+['exec','-i','deploy/immich-server','--',
         'node','--input-type=module','-'],input=READ,text=True,timeout=25)
@@ -46,7 +51,19 @@ def main() -> None:
     config['inference_node'] = template.get('nodeSelector',{}).get('kubernetes.io/hostname')
     config['in_cluster_ml_replicas'] = deployment['spec']['replicas']
     config['in_cluster_ml_ready'] = deployment.get('status',{}).get('readyReplicas',0)
+    if args.require_fleet:
+        route = 'immich-face-ml-fleet'
+        endpoints = subprocess.check_output(base+['get','endpointslice','-l',
+            'kubernetes.io/service-name='+route,'-o','json'],text=True,timeout=20)
+        nodes = {endpoint['nodeName'] for item in json.loads(endpoints)['items']
+                 for endpoint in item['endpoints']
+                 if endpoint['conditions'].get('ready') is True}
+        config['production_ready_nodes'] = sorted(nodes)
     print(json.dumps(config,indent=2))
+    if args.require_fleet and (config['configured_hosts'] != [route] or
+        not any(h.get('host')==route and h['status']==200 for h in config['health']) or
+        nodes!={'k3s-vm-pumped-piglet-gpu','k3s-vm-still-fawn'}):
+        raise SystemExit('Immich ML fleet is not yet ready on both nodes.')
 
 
 if __name__ == '__main__':

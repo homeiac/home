@@ -107,7 +107,7 @@ def request_batch(packets: list[dict], deployment: str = "immich-sync") -> list[
         text=True,
         capture_output=True,
         check=False,
-        timeout=180,
+        timeout=45 if deployment != 'immich-sync' else 180,
     )
     if result.returncode:
         match = re.search(
@@ -140,10 +140,20 @@ def distribute_requests(packets: list[dict], bridges: tuple[str, ...]) -> list[d
 
     def call(bridge: str, group: list[tuple[int,dict]]) -> list[tuple[int,dict]]:
         deployment = "immich-sync" if bridge == "piglet" else "immich-face-bridge-"+bridge
-        values = request_batch([packet for _,packet in group],deployment)
-        if hosts[bridge] and any(value.get("node") != hosts[bridge] for value in values):
+        packets = [packet for _,packet in group]
+        actual = bridge
+        try:
+            values = request_batch(packets,deployment)
+        except (RuntimeError,subprocess.TimeoutExpired):
+            if bridge == "piglet":
+                raise
+            # Reuse the identical retained frame/key. Native uploads deduplicate
+            # their deterministic bytes if the first bridge lost the reply.
+            values = request_batch(packets,"immich-sync")
+            actual = "piglet"
+        if hosts[actual] and any(value.get("node") != hosts[actual] for value in values):
             raise ValueError("Unexpected face bridge node")
-        return [(index,{**value,"bridge":bridge}) for (index,_),value in zip(group,values,strict=True)]
+        return [(index,{**value,"bridge":actual}) for (index,_),value in zip(group,values,strict=True)]
 
     with ThreadPoolExecutor(max_workers=len(bridges)) as pool:
         futures = [pool.submit(call,bridge,group) for bridge,group in groups.items() if group]

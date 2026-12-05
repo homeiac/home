@@ -155,3 +155,14 @@ def test_distributed_face_batch_preserves_order_and_checks_node():
     with patch("cricket.immich_frames.request_batch", side_effect=response):
         with pytest.raises(ValueError, match="Unexpected face bridge node"):
             distribute_requests(packets, routes)
+
+
+def test_face_fallback_preserves_packet_and_credits_actual_bridge():
+    from cricket.immich_frames import distribute_requests
+
+    packet = {"asset":ASSET,"frame_asset":FRAME}
+    with patch("cricket.immich_frames.request_batch",
+               side_effect=[RuntimeError("Immich frame bridge failed"),[{"frame_asset":FRAME}]]) as bridge:
+        assert distribute_requests([packet],("still-fawn",)) == [{"frame_asset":FRAME,"bridge":"piglet"}]
+        assert [call.args for call in bridge.call_args_list] == [
+            ([packet],"immich-face-bridge-still-fawn"),([packet],"immich-sync")]
