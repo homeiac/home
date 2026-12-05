@@ -3,6 +3,7 @@ kind: Kustomization
 resources:
   - ingress.yaml
   - observability.yaml
+  - library-eta
   - enrichment-health-alerts.yaml
   - enrichment-health-dashboard.yaml
   - video-backfill-dashboard.yaml

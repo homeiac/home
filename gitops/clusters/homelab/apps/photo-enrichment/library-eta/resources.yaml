@@ -1,0 +1,102 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: photo-library-eta-now
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: photo-library-eta-now
+  template:
+    metadata:
+      labels:
+        app: photo-library-eta-now
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: eta
+          image: python:3.11.15-slim-bookworm@sha256:d29f48a31a8b408ed19272ca1e7b10ebae13b240a27e862d3d4217c528e2e0c3
+          command: [python, -Bu, /app/query_endpoint.py]
+          env:
+            - name: PROMETHEUS_URL
+              value: http://kube-prometheus-stack-prometheus.monitoring.svc.cluster.local:9090
+          ports:
+            - name: http
+              containerPort: 8080
+          readinessProbe:
+            httpGet:
+              path: /-/ready
+              port: http
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          resources:
+            requests:
+              cpu: 10m
+              memory: 24Mi
+            limits:
+              cpu: 100m
+              memory: 64Mi
+          volumeMounts:
+            - name: config
+              mountPath: /app
+              readOnly: true
+      volumes:
+        - name: config
+          configMap:
+            name: photo-library-eta-config
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: photo-library-eta-now
+spec:
+  selector:
+    app: photo-library-eta-now
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-datasource-photo-library-eta
+  labels:
+    grafana_datasource: '1'
+data:
+  photo-library-eta.yaml: |
+    apiVersion: 1
+    datasources:
+      - name: Current library ETA
+        uid: photo-library-eta-now
+        type: prometheus
+        access: proxy
+        url: http://photo-library-eta-now.monitoring.svc.cluster.local:8080
+        editable: false
+        jsonData:
+          httpMethod: GET
+          prometheusType: Prometheus
+---
+apiVersion: autoscaling.k8s.io/v1
+kind: VerticalPodAutoscaler
+metadata:
+  name: fleet-deployment-photo-library-eta-now
+  labels:
+    app.kubernetes.io/managed-by: homelab-vpa-coverage
+spec:
+  targetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: photo-library-eta-now
+  recommenders:
+    - name: homelab-fleet
+  updatePolicy:
+    updateMode: 'Off'

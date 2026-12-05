@@ -2,6 +2,7 @@
 from copy import deepcopy
 
 PROFILE = 'general-daft-library-v1'
+CURRENT_ETA_SOURCE = {'type': 'prometheus', 'uid': 'photo-library-eta-now'}
 NODES = (
     ('source', 'Check the video'),
     ('frames', 'Read saved frames'),
@@ -40,41 +41,56 @@ def emit_topology(emit, states: dict | None = None) -> None:
              source=source, target=target)
 
 
-def add(dashboard: dict, stat_panel, detail: bool = True) -> dict:
-    """Put the same library executive summary on both existing dashboards."""
-    from generate_health_dashboard import BASE, GATE, metric
-    from rough_dashboard import panels as rough_panels
+def live(name: str, labels: str = '') -> str:
+    from generate_health_dashboard import metric
 
-    def live(name: str, labels: str = '') -> str:
-        return metric(name, labels).replace('profile=~"$profile"', f'profile="{PROFILE}"')
+    return metric(name, labels).replace('profile=~"$profile"', f'profile="{PROFILE}"')
 
-    row = {'id':24200,'type':'row','title':'Executive summary · library rough indexing',
-           'collapsed':False,'gridPos':{'x':0,'y':0,'w':24,'h':1},'panels':[]}
-    def video_count(selector: str = '', offset: str = '') -> str:
-        total = f'sum({live("videos")}{offset})'
-        if not selector:
-            return total
-        return f'(sum({live("videos", selector)}{offset}) or (0 * {total}))'
 
-    def queue_gate(offset: str = '', at: str = 'time()') -> str:
-        def series(name: str) -> str:
-            return f'max(video_enrichment_health_{name}{{{BASE}}}{offset})'
-        stamp = f'({series("queue_observed_timestamp_seconds")} or {series("observed_timestamp_seconds")})'
-        up = f'({series("queue_up")} or {series("up")})'
-        return f' and on() ({stamp} > {at}-120 and {stamp} <= {at}+5 and {up} == 1)'
+def video_count(selector: str = '', offset: str = '') -> str:
+    total = f'sum({live("videos")}{offset})'
+    if not selector:
+        return total
+    return f'(sum({live("videos", selector)}{offset}) or (0 * {total}))'
 
+
+def queue_gate(offset: str = '', at: str = 'time()') -> str:
+    from generate_health_dashboard import BASE
+
+    def series(name: str) -> str:
+        return f'max(video_enrichment_health_{name}{{{BASE}}}{offset})'
+    stamp = f'({series("queue_observed_timestamp_seconds")} or {series("observed_timestamp_seconds")})'
+    up = f'({series("queue_up")} or {series("up")})'
+    return f' and on() ({stamp} > {at}-120 and {stamp} <= {at}+5 and {up} == 1)'
+
+
+def eta_query() -> str:
+    """The same query is pinned in both panels and the current-time endpoint."""
     current_queue = queue_gate()
     runnable = video_count('state=~"pending|running"') + current_queue
     complete = 'state="complete"'
-    past_gate = queue_gate(' offset 15m', 'time()-900')
-    past = video_count(complete, ' offset 15m') + past_gate
+    past = video_count(complete, ' offset 15m') + queue_gate(' offset 15m', 'time()-900')
     saved_in_window = f'(({video_count(complete) + current_queue}) - ({past}))'
-    eta = f'((900 * ({runnable})) / ({saved_in_window} > 0)) or (({runnable}) == 0)'
-    overview = [row, stat_panel(
-        24212,'Runnable queue ETA',[(eta,'')],0,1,4,4,'stat',unit='s',
-        description=('Time to finish waiting and processing videos at the measured whole-video save rate '
-                     'over the last 15 minutes. Videos that need source prep are counted separately. '
-                     'Unavailable when metrics are stale or no net new videos were saved.'))]
+    return f'((900 * ({runnable})) / ({saved_in_window} > 0)) or (({runnable}) == 0)'
+
+
+def add(dashboard: dict, stat_panel, detail: bool = True) -> dict:
+    """Put the same library executive summary on both existing dashboards."""
+    from generate_health_dashboard import GATE
+    from rough_dashboard import panels as rough_panels
+
+    row = {'id':24200,'type':'row','title':'Executive summary · library rough indexing',
+           'collapsed':False,'gridPos':{'x':0,'y':0,'w':24,'h':1},'panels':[]}
+    current_queue = queue_gate()
+    complete = 'state="complete"'
+    eta = stat_panel(
+        24212,'Current runnable queue ETA',[(eta_query(),'')],0,1,4,4,'stat',unit='s',
+        description=('Current estimate based on whole videos saved in the last 15 minutes, '
+                     'regardless of the dashboard time range. Videos that need source prep are counted separately. '
+                     'Unavailable when metrics are stale or no net new videos were saved.'))
+    eta['datasource'] = CURRENT_ETA_SOURCE.copy()
+    eta['targets'][0].update(datasource=CURRENT_ETA_SOURCE.copy(), instant=True, range=False)
+    overview = [row, eta]
     for panel_id, title, selector, x, width in (
             (24201, 'Videos registered', '', 4, 3),
             (24202, 'Whole videos saved', complete, 7, 4),
@@ -154,3 +170,7 @@ def add(dashboard: dict, stat_panel, detail: bool = True) -> dict:
         panel['gridPos']['y'] += 52
     dashboard['panels'] = overview + dashboard['panels']
     return dashboard
+
+
+if __name__ == '__main__':
+    print(eta_query())
