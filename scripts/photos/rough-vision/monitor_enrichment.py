@@ -77,8 +77,31 @@ def snapshot(db, now: float) -> dict:
             WHERE t.profile<>%s AND t.kind='prepare' AND t.status='complete'
                 AND t.updated>%s AND t.owner ~ '^rough-mac-prepare-[0-9]+$'
         ''',(PROFILE,PROFILE,now-900)).fetchone()[0]
+        video_hosts = db.execute(f'''
+            SELECT s.profile, COALESCE(final.host,'Unknown'), count(*)
+            FROM {SCHEMA}.rough_campaign_sources s
+            LEFT JOIN LATERAL (
+                SELECT COALESCE(a.receipt->>'physical_host',
+                    CASE WHEN t.kind='video' AND t.owner ~ '^rough-mac-video-[0-9]+$'
+                         THEN 'Mac' END) AS host
+                FROM {SCHEMA}.rough_tasks t
+                JOIN {SCHEMA}.rough_attempts a ON a.lease=t.lease AND a.status='complete'
+                LEFT JOIN {SCHEMA}.rough_outputs o ON o.digest=t.result_digest AND o.task=t.id
+                WHERE t.profile=s.profile AND t.asset=s.asset AND t.status='complete'
+                    AND ((t.kind='general_video' AND a.receipt ? 'publication'
+                          AND t.payload->>'source_version'=s.source_version
+                          AND t.payload->>'source_sha256'=s.source_sha256
+                          AND t.payload->>'binding_digest'=s.binding_digest)
+                      OR (t.kind='video' AND o.source_version=s.source_version
+                          AND o.source_sha256=s.source_sha256 AND o.binding_digest=s.binding_digest))
+                ORDER BY t.updated DESC,t.id DESC LIMIT 1
+            ) final ON true
+            WHERE s.status='complete'
+            GROUP BY 1,2
+        ''').fetchall()
     return {'observed':now,'up':True,'groups':groups,'sources':sources,'owners':owners,
             'mac_reuse':mac_reuse,'host_work':host_work,'mac_pose_completed':mac_pose,
+            'video_hosts':video_hosts,
             'attention':[dict(zip(('profile','task','asset','stage','scope','state','owner','deadline',
                                   'updated','reason','trace_context','physical_host','last_error'),r)) for r in attention],
             'attention_detail_limit':200,'attention_counts_are_not_limited':True}
@@ -103,8 +126,14 @@ def metrics(report: dict) -> str:
     for profile,start in first.items():emit('last_progress_timestamp_seconds',done.get(profile,start),profile=profile)
     for profile,state,count in report['sources']:emit('videos',count,profile=profile,state=state)
     reused = dict(report.get('mac_reuse', []))
+    saved_by_host = {(profile,host): count for profile,host,count in report.get('video_hosts', [])}
     for profile in {profile for profile, _, _ in report['sources']}:
         emit('videos_using_mac_pose', reused.get(profile, 0), profile=profile, physical_host='Mac')
+        hosts = {'Mac','Piglet','Still-Fawn'} | {
+            host for saved_profile, host in saved_by_host if saved_profile == profile}
+        for host in sorted(hosts):
+            emit('videos_saved_by_host', saved_by_host.get((profile,host), 0),
+                 profile=profile, rough_profile=profile[:16], physical_host=host)
     if any(profile == PROFILE for profile, _, _ in report['sources']):
         emit_topology(emit)
         host_work = Counter({'Mac':0, 'Piglet':0, 'Still-Fawn':0})

@@ -112,7 +112,7 @@ def main():
     for existing in panels:
         existing['gridPos']['y'] += 36
     panels = action_panels(panel) + panels
-    dashboard={'uid':'household-video-daft','title':'Video processing · progress','schemaVersion':39,'version':11,
+    dashboard={'uid':'household-video-daft','title':'Video processing · progress','schemaVersion':39,'version':12,
         'tags':['daft','otel','household-video'],'timezone':'browser','refresh':'30s',
         'time':{'from':'now-24h','to':'now'},'panels':panels,
         'links':[{'title':'Pipeline details','type':'link','url':'/d/household-video-flow'},

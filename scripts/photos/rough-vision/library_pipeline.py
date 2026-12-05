@@ -82,9 +82,17 @@ def add(dashboard: dict, stat_panel) -> None:
             ('Mac','green','dash'), ('Piglet','blue','solid'), ('Still-Fawn','orange','dot'))
     ]
     overview.append(claims)
+    saved = stat_panel(24209,'Total library videos saved by host',
+                       [(live('videos_saved_by_host')+GATE,'{{physical_host}}')],
+                       0,20,24,8,'timeseries',unit='suffix: videos',
+                       description=('Each video is credited once to the host that ran and saved its final '
+                                    'summary. Clip, pose and tracking work has its own task chart.'))
+    saved['fieldConfig']['defaults']['custom']['lineInterpolation'] = 'stepAfter'
+    saved['fieldConfig']['overrides'] = deepcopy(claims['fieldConfig']['overrides'])
+    overview.append(saved)
     graph = deepcopy(next(p for p in rough_panels(detail=True)[0] if p['id'] == 24009))
     graph.update(id=24207,title='How library rough indexing works',
-                 gridPos={'x':0,'y':20,'w':24,'h':24},
+                 gridPos={'x':0,'y':28,'w':24,'h':24},
                  description=('Declared workflow for all library videos. This graph stays the same '
                               'when you select an individual execution trace. Saved evidence and '
                               'compatible extra details are used where available.'))
@@ -92,5 +100,5 @@ def add(dashboard: dict, stat_panel) -> None:
         target['expr'] = live(series)
     overview.append(graph)
     for panel in dashboard['panels']:
-        panel['gridPos']['y'] += 44
+        panel['gridPos']['y'] += 52
     dashboard['panels'] = overview + dashboard['panels']
