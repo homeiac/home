@@ -15,7 +15,7 @@ class SupervisorTest(unittest.TestCase):
         server.poll.return_value = None
         awake.poll.return_value = None
         tunnel.poll.return_value = None
-        with patch.object(supervisor, 'policy', side_effect=[(4, 4), (0, 0)]), \
+        with patch.object(supervisor, 'policy', side_effect=[(4, 4, 8192), (0, 0, 8192)]), \
              patch.object(supervisor.time, 'monotonic', side_effect=[0, 0, 61, 61]), \
              patch.object(supervisor.time, 'sleep', side_effect=[None, SystemExit]), \
              patch.object(supervisor, 'start', return_value=server), \

@@ -1,1 +1,1 @@
-{"enabled": true, "slots": 6, "offered": 6}
+{"enabled": true, "slots": 8, "offered": 8, "context_per_slot": 6144}

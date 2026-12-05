@@ -21,7 +21,10 @@ def policy():
         raise ValueError("Invalid Mac worker policy")
     if type(doc["offered"]) is not int or not 1 <= doc["offered"] <= 20:
         raise ValueError("Invalid client concurrency")
-    return (doc["slots"], doc["offered"]) if doc["enabled"] else (0, 0)
+    context = doc.get("context_per_slot", 8192)
+    if type(context) is not int or context not in (6144, 8192):
+        raise ValueError("Invalid context per slot")
+    return (doc["slots"], doc["offered"], context) if doc["enabled"] else (0, 0, context)
 
 
 def stop(process):
@@ -38,7 +41,7 @@ def main():
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
     os.umask(0o077)
     server = tunnel = awake = None
-    current = desired = (0, 0)
+    current = desired = (0, 0, 8192)
     refresh = 0
     try:
         while True:
@@ -54,10 +57,11 @@ def main():
                 stop(awake)
                 server = tunnel = awake = None
                 current = desired
-            slots, offered = current
+            slots, offered, context = current
             if slots and server is None:
-                server = start(slots, PORT, subprocess.DEVNULL, ROOT / "server.key", offered)
-                logging.info("Started Metal with %d slots and up to %d requests", slots, offered)
+                server = start(slots, PORT, subprocess.DEVNULL, ROOT / "server.key", offered, context)
+                logging.info("Started Metal with %d slots, %d tokens per slot, up to %d requests",
+                             slots, context, offered)
             if server is not None and (awake is None or awake.poll() is not None):
                 awake = keep_awake(server)
                 logging.info("Keeping the model awake on AC power; display sleep remains enabled")

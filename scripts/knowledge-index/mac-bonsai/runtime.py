@@ -7,9 +7,11 @@ import subprocess
 ROOT = Path.home() / "Library/Application Support/knowledge-index-bonsai"
 
 
-def start(slots, port, log, key_file=None, offered=None):
+def start(slots, port, log, key_file=None, offered=None, context_per_slot=8192):
     if not 1 <= slots <= 20:
         raise ValueError("Expected 1 to 20 measured slots")
+    if context_per_slot not in (6144, 8192):
+        raise ValueError("Expected a qualified 6144- or 8192-token context")
     release = ROOT / "prism-b10828-a153697"
     binary = next(release.rglob("llama-server"))
     args = [
@@ -29,7 +31,7 @@ def start(slots, port, log, key_file=None, offered=None):
         "-np",
         str(slots),
         "-c",
-        str(slots * 8192),
+        str(slots * context_per_slot),
         "-b",
         "512",
         "-ub",
