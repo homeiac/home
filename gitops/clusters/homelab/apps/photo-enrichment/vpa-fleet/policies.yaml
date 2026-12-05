@@ -1157,6 +1157,23 @@ apiVersion: autoscaling.k8s.io/v1
 kind: VerticalPodAutoscaler
 metadata:
   namespace: monitoring
+  name: fleet-alertmanager-kube-prometheus-stack-alertmanager
+  labels:
+    app.kubernetes.io/managed-by: homelab-vpa-coverage
+spec:
+  targetRef:
+    apiVersion: monitoring.coreos.com/v1
+    kind: Alertmanager
+    name: kube-prometheus-stack-alertmanager
+  recommenders:
+  - name: homelab-fleet
+  updatePolicy:
+    updateMode: 'Off'
+---
+apiVersion: autoscaling.k8s.io/v1
+kind: VerticalPodAutoscaler
+metadata:
+  namespace: monitoring
   name: fleet-cronjob-audio-worker-reconcile
   labels:
     app.kubernetes.io/managed-by: homelab-vpa-coverage
@@ -1310,31 +1327,14 @@ apiVersion: autoscaling.k8s.io/v1
 kind: VerticalPodAutoscaler
 metadata:
   namespace: monitoring
-  name: fleet-statefulset-alertmanager-kube-prometheus-stack-alertmanager
+  name: fleet-prometheus-kube-prometheus-stack-prometheus
   labels:
     app.kubernetes.io/managed-by: homelab-vpa-coverage
 spec:
   targetRef:
-    apiVersion: apps/v1
-    kind: StatefulSet
-    name: alertmanager-kube-prometheus-stack-alertmanager
-  recommenders:
-  - name: homelab-fleet
-  updatePolicy:
-    updateMode: 'Off'
----
-apiVersion: autoscaling.k8s.io/v1
-kind: VerticalPodAutoscaler
-metadata:
-  namespace: monitoring
-  name: fleet-statefulset-prometheus-kube-prometheus-stack-prometheus
-  labels:
-    app.kubernetes.io/managed-by: homelab-vpa-coverage
-spec:
-  targetRef:
-    apiVersion: apps/v1
-    kind: StatefulSet
-    name: prometheus-kube-prometheus-stack-prometheus
+    apiVersion: monitoring.coreos.com/v1
+    kind: Prometheus
+    name: kube-prometheus-stack-prometheus
   recommenders:
   - name: homelab-fleet
   updatePolicy:

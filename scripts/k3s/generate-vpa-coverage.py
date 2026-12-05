@@ -13,7 +13,10 @@ FLEET_LABEL = 'app.kubernetes.io/managed-by'
 FLEET_NAME = 'homelab-vpa-coverage'
 RECOMMENDER = 'homelab-fleet'
 RENDERER = ('claudecodeui', 'Deployment', 'video-rough-still-fawn')
-KINDS = {'Deployment', 'StatefulSet', 'DaemonSet', 'CronJob', 'ReplicaSet', 'ReplicationController', 'Job'}
+RESOURCE_KINDS = ('deployment,statefulset,daemonset,cronjob,replicaset,rc,job,pod,'
+                  'prometheuses.monitoring.coreos.com,alertmanagers.monitoring.coreos.com')
+KINDS = {'Deployment', 'StatefulSet', 'DaemonSet', 'CronJob', 'ReplicaSet', 'ReplicationController', 'Job',
+         'Prometheus', 'Alertmanager'}
 
 
 def identity(obj: dict) -> tuple[str, str, str]:
@@ -100,7 +103,7 @@ def main() -> None:
         command = ['kubectl', '--kubeconfig', str(args.kubeconfig), 'get', kinds, '-A', '-o', 'json']
         return json.loads(subprocess.check_output(command, timeout=45))['items']
 
-    resources = {identity(obj): obj for obj in get('deployment,statefulset,daemonset,cronjob,replicaset,rc,job,pod')}
+    resources = {identity(obj): obj for obj in get(RESOURCE_KINDS)}
     for path in args.planned:
         for obj in yaml.safe_load_all(path.read_text()):
             if obj and obj['kind'] in KINDS:
@@ -130,13 +133,17 @@ def main() -> None:
     counts: Counter[str] = Counter()
     for pod in filter(active_pod, resources.values()):
         key = root(pod, resources)
-        if key in coverage:
-            status = coverage[key].get('status', {})
+        status = coverage.get(key, {}).get('status', {})
+        unsupported = next((condition.get('message', 'Unsupported VPA target')
+                            for condition in status.get('conditions', [])
+                            if condition.get('type') == 'ConfigUnsupported' and condition.get('status') == 'True'), None)
+        if key in coverage and not unsupported:
             if status.get('recommendation', {}).get('containerRecommendations'):
                 counts['has_recommendation'] += 1
             counts['covered'] += 1
         else:
-            missing.append({'pod': '/'.join(identity(pod)), 'target': '/'.join(key)})
+            missing.append({'pod': '/'.join(identity(pod)), 'target': '/'.join(key),
+                            'reason': unsupported or 'No VPA policy'})
             counts['uncovered'] += 1
     print(json.dumps({'new_policy_count': len(new), 'existing_policy_count': len(current),
                       'active_pods': dict(counts), 'uncovered': missing, 'excluded': excluded}, indent=2))
