@@ -49,9 +49,29 @@ inspection also reads the original video's Immich GPS/place metadata by verified
 asset ID. `inspect_saved_video_context.py` reads existing `photo_context` GPS
 enrichment and legacy captions/ASR using path/alias and size association. Recorded
 coordinates/place and model-derived GPS-context summaries are presented separately.
-No lookup, landmark inference or new enrichment runs are started. Missing context
-is explicit: the general native video adapter currently leaves external location
-context empty, even though a separate GPS-context enrichment pipeline exists.
+No lookup, landmark inference or new enrichment runs are started.
+
+The general native adapter loads original-asset Immich GPS/place metadata, the
+existing Immich metadata snapshot, completed GPS-based `photo_context` summaries,
+and matching `photo_place_cache` nearby candidates. Legacy rows are matched by
+path/alias and size and remain hints; original metadata is bound by verified asset
+ID. Both whole-video and chunk prompts receive the context. Prompts require place
+attribution and distinguish recorded location from model suggestions and nearby
+landmarks that are not necessarily visible. Availability is explicit on missing
+data or an Immich read failure. No new geocoding/provider calls are made.
+
+Verify the exact checkout's adapter against one source-current video without
+installing code, admitting work, or regenerating descriptions:
+
+```sh
+python3 scripts/photos/rough-vision/verify_video_location_context.py --asset VERIFIED_ASSET_UUID
+python3 -m unittest discover -s scripts/photos/rough-vision -p test_general_location_context.py -v
+```
+
+The release installer includes the location loader. A code commit does not deploy
+it or rewrite already prepared immutable packets or stored descriptions. Newly
+admitted native packets use the adapter from the installed release. Reusing old
+saved packets retains their original context.
 
 Use `--offline` with the same asset and output directory to reproduce animations
 from the saved local export. This does not recheck current server state. The
@@ -79,6 +99,21 @@ when detection was marked complete: the face-library dispatcher skips completed
 coverage rather than refreshing later person assignments. Always inspect live
 links before concluding that Immich recognition failed. This command refreshes
 only the private local snapshot; it does not repair or mutate the index.
+
+For an unassigned face, inspect detection completion, embedding count, person
+groups and original keyframe visibility with the repeatable read-only diagnostic:
+
+```sh
+python3 scripts/photos/rough-vision/diagnose_video_faces.py --asset VERIFIED_ASSET_UUID
+```
+
+In Immich v3.4.2, `facesRecognizedAt` is set by face detection; it does not prove
+person assignment. Archived keyframes can match an existing person but cannot
+become core faces that create a new person group. The frame importer intentionally
+uploads keyframes as `archive`. Do not substitute tracking IDs for missing person
+groups or silently unarchive frames. The diagnostic reports API permission errors
+explicitly; a 403 on administrative queue/config reads is not a failed face job.
+Implementation reference: [Immich v3.4.2 person service](https://github.com/immich-app/immich/blob/v3.4.2/server/src/services/person.service.ts#L513-L596).
 
 ```sh
 python3 -m unittest discover -s scripts/photos/rough-vision -p test_saved_tracking.py -v

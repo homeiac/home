@@ -38,12 +38,12 @@ def saved_mac_preparation(db, spec: dict) -> dict | None:
     return {'evidence': value, 'digest': evidence['preparation']}
 
 
-def saved_context(spec: dict) -> tuple[dict, dict, list]:
+def saved_context(spec: dict, connection) -> tuple[dict, dict, list]:
     """Match saved caption and audio jobs using the existing hint-only rule."""
     path, _, size, *_ = json.loads(spec['source_version'])
     suffix = path.removeprefix('/external/gphotos/')
     ledger = Path('/local-3TB-backup/photo-enrichment/audio-story/ledger.sqlite3')
-    captions, audio, segments = [], [], []
+    captions, audio, segments, matched_paths = [], [], [], []
     if ledger.is_file():
         with sqlite3.connect(ledger.as_uri() + '?mode=ro', uri=True) as db:
             db.row_factory = sqlite3.Row
@@ -56,6 +56,7 @@ def saved_context(spec: dict) -> tuple[dict, dict, list]:
                 paths = [value['path'], *json.loads(value['aliases'] or '[]')]
                 if not any(p and (p == suffix or p.endswith('/' + suffix)) for p in paths):
                     continue
+                matched_paths.extend(paths)
                 captions.append({k: value[k] for k in ('id','visual_summary','visual_source','visual_hash')})
                 audio.append({k: value[k] for k in ('id','audio_state','audio_hash','language')})
                 if value['audio_state'] == 'speech':
@@ -66,11 +67,13 @@ def saved_context(spec: dict) -> tuple[dict, dict, list]:
                                          'speaker_track': None})
     previous = {'captions': captions, 'binding': 'path_alias_and_size_only',
                 'keyframes': {'reused_retained_samples': len(spec['samples'])}}
-    context = {'asset': spec['asset'], 'saved_audio': audio, 'saved_immich': [],
-               'saved_locations': [], 'saved_reconciliations': [], 'saved_luna_captions': [],
+    from general_location_context import load
+    location=load(connection,spec,matched_paths)
+    context = {'asset': spec['asset'], 'saved_audio': audio, **location,
+               'saved_reconciliations': [], 'saved_luna_captions': [],
                'user_context': None, 'binding': 'saved audio matched by path or alias and size',
-               'availability': {'audio': 'matched' if audio else 'no_matching_saved_audio',
-                                'other_external_context': 'not_loaded_by_native_adapter'}}
+               'availability': {**location['availability'],
+                                'audio': 'matched' if audio else 'no_matching_saved_audio'}}
     return previous, context, segments
 
 
@@ -154,7 +157,7 @@ def build(db, spec: dict) -> dict:
         SELECT to_jsonb(r) FROM household_video_action_evaluation.current_rough_visibility r
         WHERE asset=%s AND source_sha256=%s AND binding_digest=%s''',
         (asset,spec['source_sha256'],spec['binding_digest'])).fetchall()]
-    previous, context, segments = saved_context(spec)
+    previous, context, segments = saved_context(spec, db)
     return {**identity, 'native_input_sha256':digest(spec), 'scopes':scopes,'panels':selected,
             'images':[], 'track_map':{v:k for k,v in track_map.items()},
             'tracking':{'method':('reused_committed_mac_preparation' if preparation else
