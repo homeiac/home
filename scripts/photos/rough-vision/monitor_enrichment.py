@@ -93,25 +93,34 @@ def snapshot(db, now: float) -> dict:
                 AND c->'payload'->>'render_engine'='Daft'
         ''',(now-900,PROFILE)).fetchone()
         video_hosts = db.execute(f'''
-            SELECT s.profile, COALESCE(final.host,'Unknown'), count(*)
-            FROM {SCHEMA}.rough_campaign_sources s
-            LEFT JOIN LATERAL (
-                SELECT COALESCE(a.receipt->>'physical_host',
-                    CASE WHEN t.kind='video' AND t.owner ~ '^rough-mac-video-[0-9]+$'
-                         THEN 'Mac' END) AS host
-                FROM {SCHEMA}.rough_tasks t
+            WITH completed_sources AS MATERIALIZED (
+                SELECT profile,asset,source_version,source_sha256,binding_digest
+                FROM {SCHEMA}.rough_campaign_sources WHERE status='complete'
+            ), current_saves AS (
+                SELECT s.profile,s.asset,t.updated,t.id,a.receipt->>'physical_host' AS host
+                FROM completed_sources s
+                JOIN {SCHEMA}.rough_tasks t USING(profile,asset)
                 JOIN {SCHEMA}.rough_attempts a ON a.lease=t.lease AND a.status='complete'
-                LEFT JOIN {SCHEMA}.rough_outputs o ON o.digest=t.result_digest AND o.task=t.id
-                WHERE t.profile=s.profile AND t.asset=s.asset AND t.status='complete'
-                    AND ((t.kind='general_video' AND a.receipt ? 'publication'
-                          AND t.payload->>'source_version'=s.source_version
-                          AND t.payload->>'source_sha256'=s.source_sha256
-                          AND t.payload->>'binding_digest'=s.binding_digest)
-                      OR (t.kind='video' AND o.source_version=s.source_version
-                          AND o.source_sha256=s.source_sha256 AND o.binding_digest=s.binding_digest))
-                ORDER BY t.updated DESC,t.id DESC LIMIT 1
-            ) final ON true
-            WHERE s.status='complete'
+                WHERE t.kind='general_video' AND t.status='complete' AND a.receipt ? 'publication'
+                  AND t.payload->>'source_version'=s.source_version
+                  AND t.payload->>'source_sha256'=s.source_sha256
+                  AND t.payload->>'binding_digest'=s.binding_digest
+                UNION ALL
+                SELECT s.profile,s.asset,t.updated,t.id,COALESCE(a.receipt->>'physical_host',
+                    CASE WHEN t.owner ~ '^rough-mac-video-[0-9]+$' THEN 'Mac' END)
+                FROM completed_sources s
+                JOIN {SCHEMA}.rough_tasks t USING(profile,asset)
+                JOIN {SCHEMA}.rough_attempts a ON a.lease=t.lease AND a.status='complete'
+                JOIN {SCHEMA}.rough_outputs o ON o.digest=t.result_digest AND o.task=t.id
+                WHERE t.kind='video' AND t.status='complete'
+                  AND o.source_version=s.source_version AND o.source_sha256=s.source_sha256
+                  AND o.binding_digest=s.binding_digest
+            ), final AS (
+                SELECT DISTINCT ON (profile,asset) profile,asset,host
+                FROM current_saves ORDER BY profile,asset,updated DESC,id DESC
+            )
+            SELECT s.profile, COALESCE(final.host,'Unknown'), count(*)
+            FROM completed_sources s LEFT JOIN final USING(profile,asset)
             GROUP BY 1,2
         ''').fetchall()
     return {'observed':now,'up':True,'groups':groups,'sources':sources,'owners':owners,
