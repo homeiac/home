@@ -42,7 +42,7 @@ if 'mac' in p['bridges'].split(','):
   probe.connect('/run/household-video-face-mac/bridge.sock')
   probe.sendall(b'{"ping":true}\n')
   response=json.loads(probe.makefile('rb').readline(1024))
-  if response!={'ok':True,'platform':'darwin','engine':'Daft'}:raise ValueError('mac_daft_not_ready')
+  if any(response.get(k)!=v for k,v in {'ok':True,'platform':'darwin','engine':'Daft'}.items()):raise ValueError('mac_daft_not_ready')
 path=system/unit
 text=f"""[Unit]
 Description=Retained video frame face backfill via Daft and Immich
