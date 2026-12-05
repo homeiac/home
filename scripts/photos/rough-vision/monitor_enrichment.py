@@ -58,12 +58,18 @@ def snapshot(db, now: float) -> dict:
             GROUP BY t.profile
         ''').fetchall()
         host_work = db.execute(f'''
-            SELECT a.receipt->>'physical_host', count(*)
+            SELECT a.receipt->>'physical_host', t.kind, count(*)
             FROM {SCHEMA}.rough_tasks t JOIN {SCHEMA}.rough_attempts a ON a.lease=t.lease
             WHERE t.profile=%s AND t.kind IN ('general_chunk','general_video')
                 AND t.status='complete' AND t.updated>%s
-            GROUP BY 1
+            GROUP BY 1,2
         ''',(PROFILE,now-900)).fetchall()
+        queue_reasons = db.execute(f'''
+            SELECT status,COALESCE(reason,'unspecified'),count(*)
+            FROM {SCHEMA}.rough_campaign_sources
+            WHERE profile=%s AND status NOT IN ('pending','running','complete')
+            GROUP BY 1,2
+        ''',(PROFILE,)).fetchall()
         mac_pose = db.execute(f'''
             SELECT count(*)
             FROM {SCHEMA}.rough_tasks t
@@ -77,6 +83,15 @@ def snapshot(db, now: float) -> dict:
             WHERE t.profile<>%s AND t.kind='prepare' AND t.status='complete'
                 AND t.updated>%s AND t.owner ~ '^rough-mac-prepare-[0-9]+$'
         ''',(PROFILE,PROFILE,now-900)).fetchone()[0]
+        still_fawn_clips, still_fawn_recent = db.execute(f'''
+            SELECT count(*),count(*) FILTER (WHERE t.updated>%s)
+            FROM {SCHEMA}.rough_tasks t
+            JOIN {SCHEMA}.rough_attempts a ON a.lease=t.lease AND a.status='complete'
+            CROSS JOIN LATERAL jsonb_array_elements(a.receipt->'preparation'->'chunks') AS c
+            WHERE t.profile=%s AND t.kind='general_prepare' AND t.status='complete'
+                AND c->'payload'->>'render_host'='Still-Fawn'
+                AND c->'payload'->>'render_engine'='Daft'
+        ''',(now-900,PROFILE)).fetchone()
         video_hosts = db.execute(f'''
             SELECT s.profile, COALESCE(final.host,'Unknown'), count(*)
             FROM {SCHEMA}.rough_campaign_sources s
@@ -101,6 +116,9 @@ def snapshot(db, now: float) -> dict:
         ''').fetchall()
     return {'observed':now,'up':True,'groups':groups,'sources':sources,'owners':owners,
             'mac_reuse':mac_reuse,'host_work':host_work,'mac_pose_completed':mac_pose,
+            'still_fawn_clips_rendered':still_fawn_clips,
+            'still_fawn_recent_clips':still_fawn_recent,
+            'queue_reasons':queue_reasons,
             'video_hosts':video_hosts,
             'attention':[dict(zip(('profile','task','asset','stage','scope','state','owner','deadline',
                                   'updated','reason','trace_context','physical_host','last_error'),r)) for r in attention],
@@ -135,11 +153,56 @@ def metrics(report: dict) -> str:
             emit('videos_saved_by_host', saved_by_host.get((profile,host), 0),
                  profile=profile, rough_profile=profile[:16], physical_host=host)
     if any(profile == PROFILE for profile, _, _ in report['sources']):
-        emit_topology(emit)
+        def stage_state(kind: str, recent: bool = False, backlog: bool = False) -> str:
+            observed = {state: count for profile, stage, state, count, *_ in report['groups']
+                        if profile==PROFILE and stage==kind}
+            if observed.get('running'):
+                return 'Running'
+            if observed.get('pending') or backlog:
+                return 'Queued'
+            if recent:
+                return 'Recently saved'
+            if observed.get('failed') or observed.get('reconciliation_required'):
+                return 'Blocked'
+            return 'Waiting'
+        native_backlog=any(p==PROFILE and state=='pending' and count for p,state,count in report['sources'])
+        recent_prepare=any(p==PROFILE and kind=='general_prepare' and state=='complete' and updated>report['observed']-900
+                           for p,kind,state,_,_,updated,*_ in report['groups'])
+        prepared=stage_state('general_prepare',recent_prepare,native_backlog)
+        recent_chunk=any(kind=='general_chunk' and count for _,kind,count in report.get('host_work',[]))
+        recent_summary=any(kind=='general_video' and count for _,kind,count in report.get('host_work',[]))
+        described=stage_state('general_chunk',recent_chunk)
+        summarized=stage_state('general_video',recent_summary)
+        states={node:prepared for node in ('source','frames','clips','context')}
+        states.update(pose='Recently saved' if report.get('mac_pose_completed') else 'Waiting',
+                      tracking='Recently saved' if report.get('mac_pose_completed') else 'Waiting',
+                      describe=described,decision='Recently saved' if recent_chunk else 'Waiting',
+                      specialist='Optional',summary=summarized,
+                      save='Recently saved' if recent_chunk or recent_summary else 'Waiting')
+        emit_topology(emit,states)
         host_work = Counter({'Mac':0, 'Piglet':0, 'Still-Fawn':0})
-        for host, count in report.get('host_work', []):
+        stages = Counter({
+            ('Mac','Prepare poses and tracks'):report.get('mac_pose_completed',0),
+            ('Still-Fawn','Render clip evidence'):report.get('still_fawn_recent_clips',0),
+            ('Mac','Describe clips'):0,('Mac','Summarize videos'):0,
+            ('Piglet','Describe clips'):0,('Piglet','Summarize videos'):0,
+        })
+        for host, kind, count in report.get('host_work', []):
             host_work[host or 'Unknown'] += count
+            stage = {'general_chunk':'Describe clips','general_video':'Summarize videos'}[kind]
+            stages[(host or 'Unknown',stage)] += count
+        for (host, stage), count in stages.items():
+            emit('library_stage_tasks_saved_per_minute', count/15,
+                 profile=PROFILE, physical_host=host, work=stage)
+        emit('library_whole_videos_saved_per_minute',
+             sum(count for _,kind,count in report.get('host_work', []) if kind=='general_video')/15,
+             profile=PROFILE)
+        for status, reason, count in report.get('queue_reasons', []):
+            emit('library_video_queue_reasons', count, profile=PROFILE, state=status, reason=reason)
         host_work['Mac'] += report.get('mac_pose_completed', 0)
+        host_work['Still-Fawn'] += report.get('still_fawn_recent_clips', 0)
+        emit('still_fawn_clips_rendered', report.get('still_fawn_clips_rendered', 0),
+             profile=PROFILE, physical_host='Still-Fawn')
         for host, count in host_work.items():
             emit('library_host_tasks_saved_per_minute', count/15, profile=PROFILE, physical_host=host)
     for profile,stage,owner,host,count,updated in report['owners']:
