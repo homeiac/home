@@ -58,9 +58,9 @@ def collect(selection: dict, store) -> str:
             emit('specialist_sets_reused',len(value['specific_enrichment']),case=case_id)
     emit('scope',len(selection['items']));emit('sources',done,state='complete');emit('sources',withheld,state='withheld')
     emit('sources',0,state='pending');emit('observed_timestamp_seconds',now)
-    emit('last_progress_timestamp_seconds',latest);emit('results',done,backend='saved-results/daft')
+    emit('last_progress_timestamp_seconds',latest);emit('results',done,backend='Mac + Piglet',engine='Daft / saved results')
     # Closed finite evaluation: no ongoing production throughput or drain estimate.
-    emit('results_per_minute',0,backend='saved-results/daft');emit('active_tasks',0)
+    emit('results_per_minute',0,backend='Mac + Piglet',engine='Daft / saved results');emit('active_tasks',0)
     return '\n'.join(lines)+'\n'
 
 if __name__=='__main__':

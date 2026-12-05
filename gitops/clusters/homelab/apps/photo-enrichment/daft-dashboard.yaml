@@ -293,40 +293,45 @@ data:
     \        {\n          \"title\": \"Open full trace in Explore\",\n          \"\
     url\": \"/explore?left=%7B%22datasource%22%3A%20%22photo-tempo%22%2C%20%22queries%22%3A%20%5B%7B%22refId%22%3A%20%22A%22%2C%20%22queryType%22%3A%20%22traceql%22%2C%20%22query%22%3A%20%22${general_trace}%22%7D%5D%2C%20%22range%22%3A%20%7B%22from%22%3A%20%22now-24h%22%2C%20%22to%22%3A%20%22now%22%7D%7D\"\
     ,\n          \"targetBlank\": false\n        }\n      ]\n    },\n    {\n     \
-    \ \"id\": 24111,\n      \"type\": \"text\",\n      \"title\": \"What this test\
-    \ covers\",\n      \"gridPos\": {\n        \"x\": 0,\n        \"y\": 36,\n   \
-    \     \"w\": 24,\n        \"h\": 4\n      },\n      \"options\": {\n        \"\
-    mode\": \"markdown\",\n        \"content\": \"Closed four-video test, separate\
-    \ from the 633-video cricket campaign. Existing descriptions, frames, poses, tracks,\
-    \ transcripts, locations and face links are reused. New work gathers their context,\
-    \ decides whether approved extra details fill gaps, and saves those details alongside\
-    \ the general results. No new model calls. Scores remain uncertain model estimates;\
-    \ face links are candidates. General scaling is off.\\n\\n**Find body positions:**\
-    \ pose estimation. **Follow each person:** multi-person tracking. **Make short\
-    \ clips:** baseline windows, including short cut fragments. **Identify actions:**\
-    \ MMAction2 temporal modeling; unavailable where no qualified saved labels exist.\
-    \ Unknown actions do not block a useful general description.\\n\\n**Extra details:**\
-    \ current policy fills missing batter/bowler role candidates using compatible\
-    \ reviewed cricket evidence. It does not run an unregistered specialist. Saved\
-    \ specialist observations cover their own timestamps, not an entire clip. The\
-    \ general result is saved independently.\"\n      }\n    },\n    {\n      \"id\"\
-    : 24000,\n      \"type\": \"row\",\n      \"title\": \"Cricket rough enrichment\
-    \ \\u00b7 633 videos\",\n      \"collapsed\": false,\n      \"gridPos\": {\n \
-    \       \"x\": 0,\n        \"y\": 40,\n        \"w\": 24,\n        \"h\": 1\n\
-    \      },\n      \"panels\": []\n    },\n    {\n      \"id\": 24001,\n      \"\
-    type\": \"stat\",\n      \"title\": \"Items complete or reused\",\n      \"datasource\"\
-    : {\n        \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\n    \
-    \  },\n      \"gridPos\": {\n        \"x\": 0,\n        \"y\": 41,\n        \"\
-    w\": 4,\n        \"h\": 4\n      },\n      \"description\": \"Frozen 633-video\
-    \ album. Counts are unique rough candidate video sets, not accepted actions, claims\
-    \ or model calls. Missing custody remains blocked. Confidence is an uncalibrated\
-    \ model self-assessment. Sparse retained source evidence; no whole-video clarity\
-    \ claim. Piglet owns tasks and retries; Mac MPS fills pose gaps; ChatGPT Luna\
-    \ enriches clips. Compatible reuse is separately reported; no reuse credit is\
-    \ currently claimed.\",\n      \"targets\": [\n        {\n          \"refId\"\
-    : \"A\",\n          \"expr\": \"sum(household_rough_sources{job=\\\"proxmox-node-exporter\\\
-    \",instance=\\\"pumped-piglet\\\",profile=~\\\"$rough_profile\\\",state=~\\\"\
-    complete\\\"}) and on() ((max(household_rough_observed_timestamp_seconds{job=\\\
+    \ \"id\": 24111,\n      \"type\": \"text\",\n      \"title\": \"Where it runs\
+    \ and what this test covers\",\n      \"gridPos\": {\n        \"x\": 0,\n    \
+    \    \"y\": 36,\n        \"w\": 24,\n        \"h\": 4\n      },\n      \"options\"\
+    : {\n        \"mode\": \"markdown\",\n        \"content\": \"Closed four-video\
+    \ test, separate from the 633-video cricket campaign. Existing descriptions, frames,\
+    \ poses, tracks, transcripts, locations and face links are reused. New work gathers\
+    \ their context, decides whether approved extra details fill gaps, and saves those\
+    \ details alongside the general results. No new model calls. Scores remain uncertain\
+    \ model estimates; face links are candidates. General scaling is off.\\n\\n**Find\
+    \ body positions:** pose estimation. **Follow each person:** multi-person tracking.\
+    \ **Make short clips:** baseline windows, including short cut fragments. **Identify\
+    \ actions:** MMAction2 temporal modeling; unavailable where no qualified saved\
+    \ labels exist. Unknown actions do not block a useful general description.\\n\\\
+    n**Extra details:** current policy fills missing batter/bowler role candidates\
+    \ using compatible reviewed cricket evidence. It does not run an unregistered\
+    \ specialist. Saved specialist observations cover their own timestamps, not an\
+    \ entire clip. The general result is saved independently.\\n\\n**Mac:** Daft stages,\
+    \ reading saved inputs, context and routing. **Piglet:** source checks, PostgreSQL\
+    \ and saving results. **still-fawn:** Tempo trace storage, not credited with enrichment.\
+    \ Grafana currently runs on Piglet. The backend charts count each completed video\
+    \ once for the combined Mac \\u2192 Piglet path, not once per host. Earlier legend\
+    \ names identify software only; they do not establish a physical host.\"\n   \
+    \   }\n    },\n    {\n      \"id\": 24000,\n      \"type\": \"row\",\n      \"\
+    title\": \"Cricket rough enrichment \\u00b7 633 videos\",\n      \"collapsed\"\
+    : false,\n      \"gridPos\": {\n        \"x\": 0,\n        \"y\": 40,\n      \
+    \  \"w\": 24,\n        \"h\": 1\n      },\n      \"panels\": []\n    },\n    {\n\
+    \      \"id\": 24001,\n      \"type\": \"stat\",\n      \"title\": \"Items complete\
+    \ or reused\",\n      \"datasource\": {\n        \"type\": \"prometheus\",\n \
+    \       \"uid\": \"prometheus\"\n      },\n      \"gridPos\": {\n        \"x\"\
+    : 0,\n        \"y\": 41,\n        \"w\": 4,\n        \"h\": 4\n      },\n    \
+    \  \"description\": \"Frozen 633-video album. Counts are unique rough candidate\
+    \ video sets, not accepted actions, claims or model calls. Missing custody remains\
+    \ blocked. Confidence is an uncalibrated model self-assessment. Sparse retained\
+    \ source evidence; no whole-video clarity claim. Piglet owns tasks and retries;\
+    \ Mac MPS fills pose gaps; ChatGPT Luna enriches clips. Compatible reuse is separately\
+    \ reported; no reuse credit is currently claimed.\",\n      \"targets\": [\n \
+    \       {\n          \"refId\": \"A\",\n          \"expr\": \"sum(household_rough_sources{job=\\\
+    \"proxmox-node-exporter\\\",instance=\\\"pumped-piglet\\\",profile=~\\\"$rough_profile\\\
+    \",state=~\\\"complete\\\"}) and on() ((max(household_rough_observed_timestamp_seconds{job=\\\
     \"proxmox-node-exporter\\\",instance=\\\"pumped-piglet\\\",profile=~\\\"$rough_profile\\\
     \"})) > time()-90 and (max(household_rough_observed_timestamp_seconds{job=\\\"\
     proxmox-node-exporter\\\",instance=\\\"pumped-piglet\\\",profile=~\\\"$rough_profile\\\
@@ -619,23 +624,28 @@ data:
     \ **Right:** actual execution selected by Trace ID. Stage and intra-stage operations\
     \ share a timeline. Asynchronous children may outlive their scheduling span. Click\
     \ a span for worker/backend and error attributes. Missing stages remain coverage\
-    \ gaps. Trace-to-logs is not yet verified for this workload.\"\n      }\n    },\n\
-    \    {\n      \"id\": 100,\n      \"type\": \"text\",\n      \"title\": \"NEW\
-    \ \\u00b7 actor actions and native faces\",\n      \"gridPos\": {\n        \"\
-    x\": 0,\n        \"y\": 80,\n        \"w\": 24,\n        \"h\": 3\n      },\n\
-    \      \"options\": {\n        \"mode\": \"markdown\",\n        \"content\": \"\
-    **Done** requires current PostgreSQL/OpenLABEL receipts, complete retained-frame\
-    \ face indexing with actual Immich IDs, and retained samples covering the video\
-    \ extent without gaps over 750 ms. This is sampled evidence, not every frame.\
-    \ Model scores are **unreviewed candidates**, not verified actions, cricket roles\
-    \ or people. All videos remain in Total, including withheld metadata and missing\
-    \ custody. Historical extraction is shown separately below.\"\n      }\n    },\n\
-    \    {\n      \"id\": 101,\n      \"title\": \"All videos\",\n      \"type\":\
-    \ \"stat\",\n      \"datasource\": {\n        \"type\": \"prometheus\",\n    \
-    \    \"uid\": \"prometheus\"\n      },\n      \"gridPos\": {\n        \"x\": 0,\n\
-    \        \"y\": 83,\n        \"w\": 4,\n        \"h\": 4\n      },\n      \"description\"\
-    : \"\",\n      \"targets\": [\n        {\n          \"refId\": \"A\",\n      \
-    \    \"expr\": \"(max(household_mmaction_total)) and on() (max(household_mmaction_observed_timestamp_seconds)\
+    \ gaps. Trace-to-logs is not yet verified for this workload.\\n\\n**Execution\
+    \ hosts:** Mac runs Daft, tracking and MPS pose work, and submits enrichment requests.\
+    \ Piglet owns the queue and PostgreSQL saves. ChatGPT Luna runs at the external\
+    \ provider; it is not a Mac or Piglet GPU job. still-fawn hosts Tempo trace storage;\
+    \ Grafana currently runs on Piglet. Each completed video is counted once for the\
+    \ combined Mac \\u2192 Piglet path; this is not a per-host speed comparison.\"\
+    \n      }\n    },\n    {\n      \"id\": 100,\n      \"type\": \"text\",\n    \
+    \  \"title\": \"NEW \\u00b7 actor actions and native faces\",\n      \"gridPos\"\
+    : {\n        \"x\": 0,\n        \"y\": 80,\n        \"w\": 24,\n        \"h\"\
+    : 3\n      },\n      \"options\": {\n        \"mode\": \"markdown\",\n       \
+    \ \"content\": \"**Done** requires current PostgreSQL/OpenLABEL receipts, complete\
+    \ retained-frame face indexing with actual Immich IDs, and retained samples covering\
+    \ the video extent without gaps over 750 ms. This is sampled evidence, not every\
+    \ frame. Model scores are **unreviewed candidates**, not verified actions, cricket\
+    \ roles or people. All videos remain in Total, including withheld metadata and\
+    \ missing custody. Historical extraction is shown separately below.\"\n      }\n\
+    \    },\n    {\n      \"id\": 101,\n      \"title\": \"All videos\",\n      \"\
+    type\": \"stat\",\n      \"datasource\": {\n        \"type\": \"prometheus\",\n\
+    \        \"uid\": \"prometheus\"\n      },\n      \"gridPos\": {\n        \"x\"\
+    : 0,\n        \"y\": 83,\n        \"w\": 4,\n        \"h\": 4\n      },\n    \
+    \  \"description\": \"\",\n      \"targets\": [\n        {\n          \"refId\"\
+    : \"A\",\n          \"expr\": \"(max(household_mmaction_total)) and on() (max(household_mmaction_observed_timestamp_seconds)\
     \ > time()-120 and max(household_mmaction_observed_timestamp_seconds) <= time()+5)\"\
     ,\n          \"legendFormat\": \"All videos\",\n          \"instant\": true,\n\
     \          \"range\": false\n        }\n      ],\n      \"fieldConfig\": {\n \

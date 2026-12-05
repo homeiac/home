@@ -67,7 +67,7 @@ def test_charts_cover_actual_shared_registry_and_entire_dashboard(works, cumulat
     pairs = operator.executive_targets(works, cumulative=cumulative)
     chart = {legend.split(" · ", 1)[0] for _, legend in pairs}
     assert chart == {operator.OPERATORS[k].title for k in expected}
-    assert len(chart) == 19
+    assert len(chart) == len(expected)
     assert len(set(legend for _, legend in pairs)) == len(pairs)
     for expr, legend in pairs:
         assert expr.strip()
@@ -122,7 +122,7 @@ def test_useful_outputs_keep_provenance_and_native_units(works):
     )
 
 
-def test_known_owners_and_service_bindings_survive_missing_observations(table):
+def test_known_owners_and_service_bindings_survive_missing_observations(table, works):
     (target,) = table["targets"]
     assert (
         target["instant"] and not target["range"] and target["format"] == "time_series"
@@ -151,7 +151,8 @@ def test_known_owners_and_service_bindings_survive_missing_observations(table):
     numeric = {c["targetField"] for c in numbers["options"]["conversions"]}
     assert numeric == {"state", "rate", "remaining", "occupancy", "age"}
     for measurement in numeric:
-        assert query.count(f"group_left({measurement})") == 19
+        expected = {w.key for w in works} | {operator.REGISTRY_KEYS[k] for k in operator.registered_ids()} | {'semantic'}
+        assert query.count(f"group_left({measurement})") == len(expected)
         assert f'count_values("{measurement}",' in query
         sentinel = "Unobserved" if measurement == "state" else "Unknown"
         assert f'"{measurement}","{sentinel}"' in query
