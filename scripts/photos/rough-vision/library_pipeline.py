@@ -62,23 +62,24 @@ def add(dashboard: dict, stat_panel, detail: bool = True) -> dict:
         panel_id = 24210 if state=='not_complete' else 24201+index
         column = {'not_complete':2, 'pending':3, 'running':4, 'blocked':5}.get(state,index)
         overview.append(stat_panel(panel_id,title,[(query+GATE,title)],column*4,1,
-                                   4,4,'stat',description='Unique videos. Remaining includes blocked videos.'))
+                                   4,4,'stat',unit='locale',
+                                   description='Unique videos. Remaining includes blocked videos.'))
     rate = live('library_stage_tasks_saved_per_minute')+GATE
     host = stat_panel(24206,'Who is doing what · saved tasks/min',[(rate,'')],
-                      0,5,24,7,'table',
+                      0,5,24,8,'table',
                       description='Actual saves over the last 15 minutes. Each row identifies one host and step.')
     host['targets'][0].update(instant=True,range=False,format='table')
     host['fieldConfig']['defaults']['decimals']=2
     host['options']={'showHeader':True,'sortBy':[{'displayName':'Host','desc':False}]}
     host['transformations']=[{'id':'organize','options':{
-        'excludeByName':{k:True for k in ('Time','__name__','job','instance','profile')},
+        'excludeByName':{k:True for k in ('Time','__name__','job','instance','profile','hostname')},
         'indexByName':{'physical_host':0,'work':1,'Value':2},
         'renameByName':{'physical_host':'Host','work':'Step','Value':'Tasks/min'},
     }}]
     overview.append(host)
     claims = stat_panel(24208,'Tasks saved per minute by host',
                         [(live('library_host_tasks_saved_per_minute') + GATE,'{{physical_host}}')],
-                        0,12,12,8,'timeseries',unit='suffix: tasks/min',
+                        0,13,12,8,'timeseries',unit='suffix: tasks/min',
                         description=('Rolling 15-minute average. Piglet saves clip and summary tasks. '
                                      'Mac saves pose and tracking preparations for matching library video versions. '
                                      'Still-Fawn saves rendered clip evidence. '
@@ -97,13 +98,13 @@ def add(dashboard: dict, stat_panel, detail: bool = True) -> dict:
     overview.append(claims)
     saved = stat_panel(24209,'Total library videos saved by host',
                        [(live('videos_saved_by_host')+GATE,'{{physical_host}}')],
-                       12,12,12,8,'timeseries',unit='suffix: videos',
+                       12,13,12,8,'timeseries',unit='suffix: videos',
                        description=('Each video is credited once to the host that ran and saved its final '
                                     'summary. Clip, pose and tracking work has its own task chart.'))
     saved['fieldConfig']['defaults']['custom']['lineInterpolation'] = 'stepAfter'
     saved['fieldConfig']['overrides'] = deepcopy(claims['fieldConfig']['overrides'])
     overview.append(saved)
-    height = 20
+    height = 21
     if not detail:
         for panel in dashboard['panels']:
             panel['gridPos']['y'] += height
@@ -111,17 +112,17 @@ def add(dashboard: dict, stat_panel, detail: bool = True) -> dict:
         return dashboard
     blockers = stat_panel(24211,'What is blocking the remaining videos',
                           [(live('library_video_queue_reasons')+GATE,'')],
-                          0,20,24,7,'table',description='Blocked, failed or withheld source videos by reason.')
+                          0,21,24,7,'table',description='Blocked, failed or withheld source videos by reason.')
     blockers['targets'][0].update(instant=True,range=False,format='table')
     blockers['options']={'showHeader':True,'sortBy':[{'displayName':'Videos','desc':True}]}
     blockers['transformations']=[{'id':'organize','options':{
-        'excludeByName':{k:True for k in ('Time','__name__','job','instance','profile','state')},
+        'excludeByName':{k:True for k in ('Time','__name__','job','instance','profile','state','hostname')},
         'renameByName':{'reason':'Reason','Value':'Videos'},
     }}]
     overview.append(blockers)
     graph = deepcopy(next(p for p in rough_panels(detail=True)[0] if p['id'] == 24009))
     graph.update(id=24207,title='How library rough indexing works',
-                 gridPos={'x':0,'y':27,'w':24,'h':24},
+                 gridPos={'x':0,'y':28,'w':24,'h':24},
                  description=('Live, color-coded status from the library queue and recent saves. '
                               'Blue is running, yellow is queued, green is recently saved, gray is waiting, '
                               'red is blocked and purple is optional. Applies to the whole workload.'))
@@ -129,6 +130,6 @@ def add(dashboard: dict, stat_panel, detail: bool = True) -> dict:
         target['expr'] = live(series)+GATE
     overview.append(graph)
     for panel in dashboard['panels']:
-        panel['gridPos']['y'] += 51
+        panel['gridPos']['y'] += 52
     dashboard['panels'] = overview + dashboard['panels']
     return dashboard
