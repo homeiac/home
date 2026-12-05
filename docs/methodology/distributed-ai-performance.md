@@ -546,6 +546,34 @@ independent fleet execution. Do not require artificial partitioning where the
 algorithm has a demonstrated indivisible dependency; state that exception and
 keep other independent work runnable.
 
+#### Separate execution retries from durable ownership
+
+Use the executor's native retry policy for repeatable computation. For example,
+configure Daft's function retries and pass a stable claim ID into every
+re-execution. Use the canonical durable queue for cross-host ownership,
+source-version checks and final publication. [Daft function retries](https://docs.daft.ai/en/stable/custom-code/func/)
+
+- A claim transaction selects and records one eligible unit. With PostgreSQL, a
+  queue can use `FOR UPDATE SKIP LOCKED` and commit the attempt and lease before
+  model calls, file transfers or other expensive work. A replay of the same
+  claim ID returns that attempt and indicates if a newer attempt superseded it.
+  [PostgreSQL locking clauses](https://www.postgresql.org/docs/15/sql-select.html#SQL-FOR-UPDATE-SHARE)
+- Record the provider request identity before dispatch. Reuse a compatible saved
+  reply and use provider idempotency or status lookup where available. Hold an
+  unknown outcome for reconciliation. Lease expiry alone cannot establish what
+  the provider executed.
+- Publish the result and mark the unit complete in one short transaction.
+  Enforce source, version and scope ownership with database keys and a current
+  attempt check. For a lost commit reply, replay the same operation ID. An exact
+  replay returns the committed receipt and changed content conflicts.
+- Trace claim, input preparation, provider call and commit separately. Count
+  distinct committed results at the requested scope. An active worker,
+  attempted inference, replay or saved clip does not add another finished video.
+
+The [video queue example](../blog/2026-12-04-daft-postgres-video-queue-locking.md)
+shows a concrete claim, the lost-reply cases and how a claim failure appeared in
+the trace.
+
 #### Execute the independence counterexamples
 
 Exercise the actual queue, runner, result writer and join through separate worker
@@ -554,8 +582,11 @@ backend/quality qualification. The acceptance record must include:
 
 - One source with chunks completing out of order on at least two distinct backend
   adapters; another source completes while one chunk of the first is stalled.
-- A killed chunk retries under a new attempt while completed sibling digests and
-  model-call counts remain unchanged; a stale worker's completion is rejected.
+- Lost claim and commit replies replay their identities. Duplicate delivery leaves
+  one durable result. A repeatable failure can retry safely, and a killed worker
+  with an unknown provider outcome holds for reconciliation before another call.
+  Completed siblings keep their digests and model-call counts, and an older
+  attempt cannot publish over the current one.
 - Coordinator restart, duplicate delivery, access/version change and a crash
   between result persistence and acceptance recover without lost or double credit.
 - Boundary overlap and short/last-chunk fixtures match the declared serial
