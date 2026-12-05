@@ -25,16 +25,23 @@ data:
     \    page = Image.new('RGB', (width*2, height*2), '#dddddd')\n    for i, tile\
     \ in enumerate(tiles):\n        page.paste(tile, ((i%2)*width, (i//2)*height))\n\
     \    stream = io.BytesIO()\n    page.save(stream, format='PNG')\n    return stream.getvalue()\n\
-    \n\ndef main() -> None:\n    \"\"\"Run one page through Daft on the pinned Still-Fawn\
-    \ pod.\"\"\"\n    import daft\n\n    if os.environ.get('WORKER_NODE') != 'k3s-vm-still-fawn':\n\
-    \        raise ValueError('wrong_worker_node')\n    raw = sys.stdin.buffer.read(8\
-    \ * 1024 * 1024 + 1)\n    if not raw or len(raw) > 8 * 1024 * 1024:\n        raise\
-    \ ValueError('page_request_size')\n\n    @daft.func(return_dtype=daft.DataType.string(),\
-    \ max_retries=1)\n    def page(packet: str) -> str:\n        return base64.b64encode(draw_page(json.loads(packet))).decode()\n\
-    \n    frame = daft.from_pylist([{'packet':raw.decode()}])\n    result = frame.select(page(frame['packet']).alias('png')).to_arrow().to_pylist()[0]\n\
-    \    print(json.dumps({**result, 'physical_host':'Still-Fawn', 'engine':'Daft',\n\
-    \                      'input_sha256':hashlib.sha256(raw).hexdigest()}))\n\n\n\
-    if __name__ == '__main__':\n    main()\n"
+    \n\ndef main() -> None:\n    \"\"\"Render one page or a bounded batch through\
+    \ Daft on Still-Fawn.\"\"\"\n    import daft\n\n    if os.environ.get('WORKER_NODE')\
+    \ != 'k3s-vm-still-fawn':\n        raise ValueError('wrong_worker_node')\n   \
+    \ batch = sys.argv[1:] == ['--batch']\n    maximum = (16 if batch else 8) * 1024\
+    \ * 1024\n    raw = sys.stdin.buffer.read(maximum + 1)\n    if not raw or len(raw)\
+    \ > maximum:\n        raise ValueError('page_request_size')\n    packets = json.loads(raw)\
+    \ if batch else [json.loads(raw)]\n    if not isinstance(packets, list) or not\
+    \ 1 <= len(packets) <= 12:\n        raise ValueError('page_batch_size')\n\n  \
+    \  @daft.func(return_dtype=daft.DataType.string(), max_retries=1)\n    def page(packet:\
+    \ str) -> str:\n        return base64.b64encode(draw_page(json.loads(packet))).decode()\n\
+    \n    frame = daft.from_pylist([{'index':index, 'packet':json.dumps(packet)}\n\
+    \                             for index, packet in enumerate(packets)])\n    output\
+    \ = frame.select(frame['index'], page(frame['packet']).alias('png')).to_arrow().to_pylist()\n\
+    \    rendered = [item['png'] for item in sorted(output, key=lambda item: item['index'])]\n\
+    \    result = {'pages': rendered} if batch else {'png': rendered[0]}\n    print(json.dumps({**result,\
+    \ 'physical_host':'Still-Fawn', 'engine':'Daft',\n                      'input_sha256':hashlib.sha256(raw).hexdigest()}))\n\
+    \n\nif __name__ == '__main__':\n    main()\n"
 ---
 apiVersion: apps/v1
 kind: Deployment

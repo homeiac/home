@@ -42,21 +42,29 @@ def draw_page(items: list[dict]) -> bytes:
 
 
 def main() -> None:
-    """Run one page through Daft on the pinned Still-Fawn pod."""
+    """Render one page or a bounded batch through Daft on Still-Fawn."""
     import daft
 
     if os.environ.get('WORKER_NODE') != 'k3s-vm-still-fawn':
         raise ValueError('wrong_worker_node')
-    raw = sys.stdin.buffer.read(8 * 1024 * 1024 + 1)
-    if not raw or len(raw) > 8 * 1024 * 1024:
+    batch = sys.argv[1:] == ['--batch']
+    maximum = (16 if batch else 8) * 1024 * 1024
+    raw = sys.stdin.buffer.read(maximum + 1)
+    if not raw or len(raw) > maximum:
         raise ValueError('page_request_size')
+    packets = json.loads(raw) if batch else [json.loads(raw)]
+    if not isinstance(packets, list) or not 1 <= len(packets) <= 12:
+        raise ValueError('page_batch_size')
 
     @daft.func(return_dtype=daft.DataType.string(), max_retries=1)
     def page(packet: str) -> str:
         return base64.b64encode(draw_page(json.loads(packet))).decode()
 
-    frame = daft.from_pylist([{'packet':raw.decode()}])
-    result = frame.select(page(frame['packet']).alias('png')).to_arrow().to_pylist()[0]
+    frame = daft.from_pylist([{'index':index, 'packet':json.dumps(packet)}
+                             for index, packet in enumerate(packets)])
+    output = frame.select(frame['index'], page(frame['packet']).alias('png')).to_arrow().to_pylist()
+    rendered = [item['png'] for item in sorted(output, key=lambda item: item['index'])]
+    result = {'pages': rendered} if batch else {'png': rendered[0]}
     print(json.dumps({**result, 'physical_host':'Still-Fawn', 'engine':'Daft',
                       'input_sha256':hashlib.sha256(raw).hexdigest()}))
 
