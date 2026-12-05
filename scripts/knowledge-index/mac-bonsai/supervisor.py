@@ -10,7 +10,7 @@ import urllib.request
 
 from runtime import ROOT, start
 
-POLICY_URL = "https://raw.githubusercontent.com/homeiac/home/codex/photo-enrichment-217/scripts/knowledge-index/mac-bonsai/policy.json"
+POLICY_URL = "https://raw.githubusercontent.com/homeiac/home/refs/heads/codex/photo-enrichment-217/scripts/knowledge-index/mac-bonsai/policy.json"
 PORT = 19476
 
 
