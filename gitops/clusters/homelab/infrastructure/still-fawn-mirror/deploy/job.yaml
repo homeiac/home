@@ -4,7 +4,7 @@ metadata:
   name: still-fawn-mirror-maintenance
   namespace: kube-system
 spec:
-  # Read-only Flux preflight passed for this exact blank replacement.
+  # Mirror attached; finish only boot-file setup after the initial udev metadata race.
   suspend: false
   backoffLimit: 0
   activeDeadlineSeconds: 900
@@ -14,7 +14,7 @@ spec:
       labels:
         app: still-fawn-mirror-maintenance
       annotations:
-        maintenance.home/run: "2026-12-04-restore-01"
+        maintenance.home/run: "2026-12-04-finish-boot-01"
     spec:
       restartPolicy: Never
       automountServiceAccountToken: false
@@ -34,7 +34,7 @@ spec:
           command: ["/bin/bash", "/scripts/run-job.sh"]
           env:
             - name: MIRROR_MODE
-              value: restore
+              value: finish-boot
             - name: REPLACEMENT_DISK
               value: /dev/disk/by-id/ata-P3-2TB_9C61027520081
             - name: REPLACEMENT_SERIAL

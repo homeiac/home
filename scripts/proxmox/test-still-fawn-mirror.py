@@ -53,6 +53,8 @@ class MirrorGuards(unittest.TestCase):
         self.assertNotEqual(self.pool_check("restore", rows), 0)
         self.assertEqual(self.pool_check("verify", rows), 0)
         self.assertNotEqual(self.pool_check("verify", rows, "resilver in progress"), 0)
+        self.assertEqual(self.pool_check("finish-boot", rows + "  (resilvering)", "resilver in progress"), 0)
+        self.assertNotEqual(self.pool_check("finish-boot", rows.replace("ONLINE 0 0 0", "FAULTED 0 0 0")), 0)
 
     def test_extra_vdev_errors_and_wrong_survivor_are_refused(self) -> None:
         rows = f"rpool ONLINE 0 0 0\n{SOURCE} ONLINE 0 0 0"
@@ -83,10 +85,11 @@ class MirrorGuards(unittest.TestCase):
             return result.returncode, args, payload
 
     def test_restore_requires_matching_confirmation(self) -> None:
-        for confirm in ("", "WRONG"):
-            result, args, _ = self.run_job("restore", TARGET, "NEW123", confirm)
-            self.assertNotEqual(result, 0)
-            self.assertFalse(args)
+        for mode in ("restore", "finish-boot"):
+            for confirm in ("", "WRONG"):
+                result, args, _ = self.run_job(mode, TARGET, "NEW123", confirm)
+                self.assertNotEqual(result, 0)
+                self.assertFalse(args)
 
     def test_shell_injection_and_partition_arguments_are_refused(self) -> None:
         for target, serial in ((TARGET + "';id", "NEW123"), (TARGET + "-part3", "NEW123"), (TARGET, "$(id)")):
@@ -123,8 +126,8 @@ class MirrorGuards(unittest.TestCase):
         self.assertNotEqual(cm["metadata"]["name"], "still-fawn-mirror-scripts")
         self.assertEqual(cm["data"]["restore-mirror.sh"], (SCRIPTS / "restore-mirror.sh").read_text())
         env = {e["name"]: e["value"] for e in pod["containers"][0]["env"]}
-        self.assertIn(env["MIRROR_MODE"], ("inspect", "plan", "restore", "verify"))
-        if env["MIRROR_MODE"] == "restore":
+        self.assertIn(env["MIRROR_MODE"], ("inspect", "plan", "restore", "finish-boot", "verify"))
+        if env["MIRROR_MODE"] in ("restore", "finish-boot"):
             self.assertTrue(env["REPLACEMENT_SERIAL"])
             self.assertEqual(env["CONFIRM_REPLACEMENT_SERIAL"], env["REPLACEMENT_SERIAL"])
             self.assertNotIn(env["REPLACEMENT_SERIAL"], ("TPBF2509220070101290", "TPBF2211070040100214"))
