@@ -1,0 +1,80 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: immich-machine-learning-still-fawn
+  namespace: immich-pilot
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: immich-machine-learning-still-fawn
+  template:
+    metadata:
+      labels:
+        app: immich-machine-learning-still-fawn
+    spec:
+      automountServiceAccountToken: false
+      nodeSelector:
+        kubernetes.io/hostname: k3s-vm-still-fawn
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: ml
+          image: ghcr.io/immich-app/immich-machine-learning:v3.4.2@sha256:72db2089878746176c1a5083272cd2d73e4270f839596b42bdf6b12887bbbb89
+          env:
+            - name: MACHINE_LEARNING_MODEL_REVISION
+              value: v2
+            - name: MACHINE_LEARNING_REQUEST_THREADS
+              value: '1'
+            - name: MACHINE_LEARNING_MODEL_INTER_OP_THREADS
+              value: '1'
+            - name: MACHINE_LEARNING_MODEL_INTRA_OP_THREADS
+              value: '1'
+            - name: MACHINE_LEARNING_MAX_BATCH_SIZE__OCR
+              value: '1'
+          ports:
+            - name: http
+              containerPort: 3003
+          startupProbe:
+            httpGet:
+              path: /ping
+              port: http
+            periodSeconds: 5
+            failureThreshold: 36
+          readinessProbe:
+            httpGet:
+              path: /ping
+              port: http
+          resources:
+            requests:
+              cpu: 250m
+              memory: 512Mi
+            limits:
+              cpu: '1'
+              memory: 2Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: model-cache
+              mountPath: /cache
+      volumes:
+        - name: model-cache
+          emptyDir:
+            sizeLimit: 2Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: immich-machine-learning-still-fawn
+  namespace: immich-pilot
+spec:
+  selector:
+    app: immich-machine-learning-still-fawn
+  ports:
+    - name: http
+      port: 3003
+      targetPort: http
