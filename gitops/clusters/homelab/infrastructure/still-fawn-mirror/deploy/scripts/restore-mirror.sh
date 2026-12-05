@@ -61,7 +61,7 @@ if [[ "$mode" == inspect ]]; then
   zpool status -v rpool
   sgdisk --info=2 "$source_disk"
   sgdisk --info=3 "$source_disk"
-  proxmox-boot-tool status
+  flock -n /run/lock/still-fawn-mirror-restore.lock proxmox-boot-tool status || fail 'Boot status unavailable or maintenance in progress'
   exit 0
 fi
 [[ -b "$source_disk" && -b "$target" ]] || fail 'Source or replacement is absent'

@@ -14,7 +14,7 @@ spec:
       labels:
         app: still-fawn-mirror-maintenance
       annotations:
-        maintenance.home/run: "2026-12-04-finish-boot-01"
+        maintenance.home/run: "2026-12-04-finish-boot-02"
     spec:
       restartPolicy: Never
       automountServiceAccountToken: false
