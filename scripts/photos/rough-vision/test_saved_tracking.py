@@ -7,7 +7,7 @@ import tempfile
 import unittest
 
 from PIL import Image
-from render_saved_tracking import render_frame, scopes, validate, write_gif, transcript_segments, transcript_html, face_identity_labels
+from render_saved_tracking import render_frame, scopes, validate, write_gif, transcript_segments, transcript_html, face_identity_labels, location_evidence, location_html
 
 
 class SavedTrackingTests(unittest.TestCase):
@@ -79,6 +79,23 @@ class SavedTrackingTests(unittest.TestCase):
 
     def test_missing_person_link_never_invents_identity(self):
         self.assertEqual(face_identity_labels({'asset':'a','faces':[]},None),{})
+
+    def test_recorded_gps_and_enrichment_remain_separate(self):
+        snapshot={'asset_metadata':{'asset':'a','city':'Town','state':'Town','country':'Country',
+                   'latitude':12.3,'longitude':45.6,'source':'live_immich_asset_metadata'}}
+        context={'asset':'a','binding':'path_size_hint','gps_enrichment':[{'status':'done','summary':'Possible <landmark>'}]}
+        value=location_evidence('a',snapshot,context)
+        self.assertEqual(value['place'],'Town, Country')
+        self.assertEqual(value['coordinates'],{'latitude':12.3,'longitude':45.6})
+        markup=location_html(value)
+        self.assertIn('model output',markup)
+        self.assertIn('Possible &lt;landmark&gt;',markup)
+        with self.assertRaises(ValueError):location_evidence('b',snapshot,context)
+
+    def test_location_absence_is_not_inferred(self):
+        value=location_evidence('a',None,None)
+        self.assertIsNone(value['place']);self.assertIsNone(value['coordinates'])
+        self.assertIn('No completed saved GPS-context enrichment',location_html(value))
 
 
 if __name__=='__main__':unittest.main()

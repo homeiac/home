@@ -6,19 +6,29 @@ alter index state, rerun inference, or publish media.
 
 ```sh
 python3 scripts/photos/rough-vision/count_saved_videos.py
-python3 scripts/photos/rough-vision/query_video_example.py
+python3 scripts/photos/rough-vision/query_video_example.py --exclude PREVIOUS_ASSET_UUID
 python3 scripts/photos/rough-vision/query_video_example.py --asset VERIFIED_ASSET_UUID
 python3 scripts/photos/rough-vision/inspect_saved_face_identity.py \
   --asset VERIFIED_ASSET_UUID --output /private/tmp/video-review/face-identities.json
+python3 scripts/photos/rough-vision/inspect_saved_video_context.py \
+  --asset VERIFIED_ASSET_UUID --output /private/tmp/video-review/context.json
 python3 scripts/photos/rough-vision/render_saved_tracking.py \
   --asset VERIFIED_ASSET_UUID --output /private/tmp/video-review
 ```
 
-The candidate query searches source-current whole-video descriptions for saved
-face links and actor evidence. Its rank favors existing pose coverage; it is not
+The candidate query searches source-current whole-video descriptions for native
+face records and existing action/tracking evidence. Its rank favors pose coverage; it is not
 an accuracy score. The count command separates registered inventory, base index,
 processing states, and distinct videos with current descriptions. The cricket
 album is a separate scope. Missing descriptions do not mean missing videos.
+
+`query_video_example.py --coverage` checks which evidence sets overlap.
+`--kind specialist` reads saved cricket scene/chunk descriptions separately.
+`--kind legacy --asset UUID` combines an existing path/size-matched whole-video
+caption with already saved actor-window boundaries. It explicitly marks missing
+chunk narratives rather than generating descriptions. The renderer accepts the
+same mode as `--description-kind legacy`; these windows are not completed general
+description chunks and the coverage denominator is the explicitly selected video.
 
 The renderer requires Pillow. If ffmpeg is available, it also creates compact MP4
 animations and verifies that each decodes. Output includes a local HTML review,
@@ -33,6 +43,15 @@ association is a hint, not verified audio identity or speaker attribution. A
 segment crossing a chunk boundary is shown in full, with its original bounds.
 Use `--offline --report-only` to update descriptions/transcripts from the local
 export without rerendering animations or contacting the server.
+
+Location appears in the review and animations when available. The face-identity
+inspection also reads the original video's Immich GPS/place metadata by verified
+asset ID. `inspect_saved_video_context.py` reads existing `photo_context` GPS
+enrichment and legacy captions/ASR using path/alias and size association. Recorded
+coordinates/place and model-derived GPS-context summaries are presented separately.
+No lookup, landmark inference or new enrichment runs are started. Missing context
+is explicit: the general native video adapter currently leaves external location
+context empty, even though a separate GPS-context enrichment pipeline exists.
 
 Use `--offline` with the same asset and output directory to reproduce animations
 from the saved local export. This does not recheck current server state. The

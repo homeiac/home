@@ -35,7 +35,11 @@ for(let start=0;start<packet.frames.length;start+=8){
  }));
  result.push(...batch.flat());
 }
-console.log(JSON.stringify(result));
+const exif=original.exifInfo||{};
+console.log(JSON.stringify({faces:result,asset_metadata:{
+ city:exif.city||null,state:exif.state||null,country:exif.country||null,
+ latitude:exif.latitude??null,longitude:exif.longitude??null,
+ source:'live_immich_asset_metadata',asset:original.id}}));
 '''
 
 READ = BOOT + r'''
@@ -49,9 +53,9 @@ with database() as db:
  script='const packet='+json.dumps(packet)+';\n'+p['api']
  run=subprocess.run(['/var/lib/household-video/kubectl','--kubeconfig','/var/lib/household-video/kubeconfig','-n','immich-pilot','exec','-i','deploy/immich-sync','--','node','--input-type=module','-'],input=script,text=True,capture_output=True,timeout=25)
  if run.returncode:raise RuntimeError('Immich read failed: '+run.stderr[-400:])
- live=json.loads(run.stdout);by={r['face_id']:r for r in live}
+ response=json.loads(run.stdout);live=response['faces'];by={r['face_id']:r for r in live}
  matched=[by[r[0]] for r in rows if r[0] in by]
- result={'asset':p['asset'],'observed':time.time(),'frames_checked':len(frames),'saved_faces':len(rows),
+ result={'asset':p['asset'],'asset_metadata':response['asset_metadata'],'observed':time.time(),'frames_checked':len(frames),'saved_faces':len(rows),
   'saved_person_links':sum(r[2] is not None for r in rows),'saved_observed_range':[min(r[3] for r in rows),max(r[3] for r in rows)],
   'live_faces':len(live),'matched_saved_face_ids':len(matched),
   'live_person_links':sum(bool(r['person_id']) for r in matched),

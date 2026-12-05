@@ -141,8 +141,33 @@ def face_identity_labels(data: dict, snapshot: dict | None) -> dict:
                 'person_id':person,'basis':'live_immich_person_group','observed':snapshot['observed']}
     return labels
 
+def location_evidence(asset: str, snapshot: dict | None, context: dict | None) -> dict:
+    """Separate asset-bound recorded GPS/place from saved derived enrichment."""
+    metadata=(snapshot or {}).get('asset_metadata') or {}
+    if metadata and metadata.get('asset')!=asset:raise ValueError('location_asset')
+    if context and context.get('asset')!=asset:raise ValueError('location_context_asset')
+    place=', '.join(dict.fromkeys(metadata[k] for k in ('city','state','country') if metadata.get(k)))
+    gps={k:metadata.get(k) for k in ('latitude','longitude')}
+    has_gps=all(type(gps[k]) in (int,float) and math.isfinite(gps[k]) for k in gps)
+    if has_gps and not (-90<=gps['latitude']<=90 and -180<=gps['longitude']<=180):raise ValueError('location_coordinates')
+    return {'place':place or None,'coordinates':gps if has_gps else None,
+        'source':metadata.get('source'),'scope':'video-level metadata; not a per-chunk GPS track',
+        'saved_enrichment':(context or {}).get('gps_enrichment',[]),
+        'enrichment_binding':(context or {}).get('binding')}
+
+def location_html(value: dict) -> str:
+    """Display recorded metadata and model-derived enrichment separately."""
+    text=html.escape(value['place'] or 'No saved place label')
+    if value['coordinates']:
+        gps=value['coordinates'];text+=f' · GPS {gps["latitude"]:.6f}, {gps["longitude"]:.6f}'
+    completed=[r for r in value['saved_enrichment'] if r.get('status')=='done' and r.get('summary')]
+    enrichment=''.join('<p>Saved GPS-context enrichment (model output): '+html.escape(r['summary'])+'</p>' for r in completed)
+    if not enrichment:enrichment='<p>No completed saved GPS-context enrichment was found for this video.</p>'
+    return '<h2>Location</h2><p>'+text+'</p><p>Source: '+html.escape(value['source'] or 'unavailable')+'. '+html.escape(value['scope'])+'</p>'+enrichment
+
 def render_frame(sample: dict, observations: list, faces: list, path: Path,
-                 labels: dict, width: int = 432, face_labels: dict | None = None) -> Image.Image:
+                 labels: dict, width: int = 432, face_labels: dict | None = None,
+                 location: str | None = None) -> Image.Image:
     """Draw only saved boxes and joints in the retained frame's pixel space."""
     raw=path.read_bytes()
     if hashlib.sha256(raw).hexdigest()!=sample['sha256']:raise ValueError('local_frame_hash')
@@ -173,18 +198,23 @@ def render_frame(sample: dict, observations: list, faces: list, path: Path,
         draw.rectangle((l,t,r,b),outline='#42eaff',width=4)
         label=(face_labels or {}).get(row['face_id'],{}).get('label','Face ?')
         draw.text((l,max(0,t-24)),label,fill='#42eaff',font=ImageFont.load_default(size=20),stroke_width=2,stroke_fill='black')
-    height=round(frame.height*width/frame.width)
+    height=2*round(frame.height*width/frame.width/2)
     frame=frame.resize((width,height),Image.Resampling.LANCZOS)
     output=Image.new('RGB',(width,height+72),'#101827');output.paste(frame,(0,72))
     draw=ImageDraw.Draw(output);font=ImageFont.load_default(size=14)
     draw.text((10,7),f"{sample['time']:.3f}s | saved sample",fill='white',font=font)
     draw.text((10,29),'Color: body + pose | Cyan: Immich face identity',fill='#cbd5e1',font=font)
     draw.text((10,50),'Sampled evidence; no interpolated motion',fill='#cbd5e1',font=font)
+    if location:
+        draw.rectangle((0,output.height-28,width,output.height),fill='#101827')
+        draw.text((10,output.height-23),location,fill='white',font=ImageFont.load_default(size=12))
     return output
 
 def write_gif(path: Path, images: list, times: list) -> None:
     """Hold samples for their source-time interval, with no invented motion."""
-    durations=[max(20,round((b-a)*1000/10)*10) for a,b in zip(times,times[1:])]+[300]
+    # Round absolute relative timestamps, avoiding cumulative per-frame drift.
+    ticks=[round((t-times[0])*100) for t in times]
+    durations=[max(10,(b-a)*10) for a,b in zip(ticks,ticks[1:])]+[300]
     images[0].save(path,save_all=True,append_images=images[1:],duration=durations,loop=0,disposal=2,optimize=False)
     with Image.open(path) as saved:
         if saved.n_frames!=len(images):raise ValueError('animation_frame_count')
@@ -210,8 +240,10 @@ def main() -> None:
     parser.add_argument('--asset',required=True,type=lambda s:str(UUID(s)))
     parser.add_argument('--output',required=True,type=Path)
     parser.add_argument('--offline',action='store_true')
+    parser.add_argument('--description-kind',choices=['general','specialist','legacy'],default='general')
     parser.add_argument('--report-only',action='store_true',help='With --offline, refresh text without rendering animations again')
     parser.add_argument('--face-links',type=Path,help='Private live Immich snapshot from inspect_saved_face_identity.py')
+    parser.add_argument('--context',type=Path,help='Existing GPS context export from inspect_saved_video_context.py')
     args=parser.parse_args();os.umask(0o077)
     if args.report_only and not args.offline:parser.error('--report-only requires --offline')
     root=args.output.resolve();root.mkdir(parents=True,exist_ok=True,mode=0o700)
@@ -220,7 +252,7 @@ def main() -> None:
         descriptions=json.loads((root/'query.json').read_bytes())
         data=json.loads((root/'evidence.json').read_bytes())
     else:
-        descriptions=query(args.asset)
+        descriptions=query(args.asset,kind=args.description_kind)
         selected=scopes(descriptions)
         if not selected or selected[0]['kind']!='video':raise ValueError('saved_video_description_required')
         shared=selected[0]['result']['shared']
@@ -236,6 +268,10 @@ def main() -> None:
     identity_path=args.face_links or root/'face-identities.json'
     identity_snapshot=json.loads(identity_path.read_bytes()) if identity_path.is_file() else None
     face_labels=face_identity_labels(data,identity_snapshot)
+    context_path=args.context or root/'context.json'
+    context=next((r for r in json.loads(context_path.read_bytes()) if r['asset']==args.asset),None) if context_path.is_file() else None
+    if context and context['source_version']!=descriptions['results'][0]['result']['shared']['source_version']:raise ValueError('context_source_version')
+    location=location_evidence(args.asset,identity_snapshot,context)
     if args.report_only and json.loads((root/'report.json').read_bytes()).get('face_labels',{})!=face_labels:
         raise ValueError('face_labels_changed_rerender_required')
     selected=scopes(descriptions)
@@ -247,7 +283,7 @@ def main() -> None:
     if not args.report_only:
         for sample in data['samples']:
             rendered.append(render_frame(sample,[r for r in data['observations'] if r['sample_id']==sample['id']],
-                [r for r in data['faces'] if r['sample_id']==sample['id']],frames/(sample['sha256']+'.jpg'),labels,face_labels=face_labels))
+                [r for r in data['faces'] if r['sample_id']==sample['id']],frames/(sample['sha256']+'.jpg'),labels,face_labels=face_labels,location=location['place']))
         rendered[0].save(root/'first-frame.png');rendered[len(rendered)//2].save(root/'middle-frame.png')
         # Quantize each saved sample once, then reuse it across overlapping chunks.
         rendered=[frame.quantize(colors=256) for frame in rendered]
@@ -274,10 +310,12 @@ def main() -> None:
         'observations':len(data['observations']),'anonymous_tracks':len(labels),
         'track_labels':labels,'scopes':entries,'saved_review_notes':sorted({a['reason'] for a in reviews}),
         'face_labels':face_labels,'distinct_face_people':len({r['person_id'] for r in face_labels.values()}),
+        'location':location,'description_kind':descriptions.get('description_kind','general'),
+        'saved_audio_states':sorted({a['audio_state'] for a in selected[0]['result']['shared'].get('context',{}).get('saved_audio',[]) if a.get('audio_state')}),
         'new_model_calls':0,'policy':'Saved samples at source-time intervals; no interpolation. Joints shown only with saved score >= 0.5. Numbered faces use native Immich person groups, consistently across all chunks; body tracks are separate. Face ? means no verified person link was supplied.'}
     save_json(root/'report.json',report)
     whole=next(e for e in entries if e['id']=='video')
-    (root/'transcript.txt').write_text('Saved automatic transcript (verbatim, may contain recognition errors).\nAssociation: path/alias + file-size hint; speaker unverified.\n\n'+
+    (root/'transcript.txt').write_text('Saved automatic transcript (verbatim, may contain recognition errors).\nAssociation: path/alias + file-size hint; speaker unverified.\nSaved audio status: '+', '.join(report['saved_audio_states'])+'\n\n'+
         '\n'.join(f'{s["start"]:.2f}–{s["end"]:.2f}s  {s["text"]}' for s in whole['transcript_segments'])+'\n')
     esc=html.escape
     cards=[]
@@ -290,7 +328,9 @@ def main() -> None:
                    if face_labels else 'No person-link snapshot supplied; face identities remain unknown.')
     page='<!doctype html><meta charset="utf-8"><title>Saved video tracking review</title><style>body{background:#101827;color:#e5e7eb;font:17px system-ui;max-width:1100px;margin:40px auto;padding:20px}a{color:#67e8f9}main{display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:24px}section{background:#1e293b;border-radius:16px;padding:20px}img,video{width:100%;max-width:432px}h2{font-size:20px}p{line-height:1.6}</style>'
     page+='<style>td{vertical-align:top;padding:7px;border-bottom:1px solid #475569}td:first-child{white-space:nowrap;font-size:13px}table{width:100%}</style>'
-    page+=f'<h1>Saved video + chunk tracking</h1><p><a href="{report["immich_url"]}">Open original video in Immich</a> · <a href="transcript.txt">Full timestamped transcript</a></p><p>{esc(report["policy"])}</p><p>{esc(identity_note)}</p><p>Descriptions below are saved model suggestions, not confirmed facts. Review note: {esc(note)}</p><p>{frame_count} retained frames; {len(entries)-1} overlapping chunks. Query coverage: {report["search_coverage_videos"]} videos with current whole-video descriptions.</p><main>'+''.join(cards)+'</main>'
+    page+='<p>Saved audio status: '+esc(', '.join(report['saved_audio_states']) or 'unavailable')+'</p>'
+    coverage=descriptions.get('coverage_basis',f'{report["search_coverage_videos"]} videos with current {report["description_kind"]} whole-video descriptions')
+    page+=f'<h1>Saved video + chunk tracking</h1><p><a href="{report["immich_url"]}">Open original video in Immich</a> · <a href="transcript.txt">Full timestamped transcript</a></p>'+location_html(location)+f'<p>{esc(report["policy"])}</p><p>{esc(identity_note)}</p><p>Descriptions below are saved model suggestions, not confirmed facts. Review note: {esc(note)}</p><p>{frame_count} retained frames; {len(entries)-1} overlapping chunks. Query coverage: {esc(coverage)}.</p><main>'+''.join(cards)+'</main>'
     (root/'index.html').write_text(page)
     print(json.dumps({'report':str(root/'index.html'),'animation':str(root/'whole-video.gif'),'chunks':len(entries)-1,'frames':frame_count,'transcript_segments':len(whole['transcript_segments']),'new_model_calls':0},indent=2))
 
