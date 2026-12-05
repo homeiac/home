@@ -48,6 +48,9 @@ Always put ETA/time to finish first: the top-left card immediately below the
 workload heading, before scope, counts, percentages or backend graphs. Keep that
 card visible when the estimate is unavailable, with the actual reason; a note
 elsewhere is not a substitute. State its scope, recent-rate window and assumptions.
+When only part of a workload is held, retain a clearly labeled runnable-queue ETA
+and show held work separately; one held item must not hide a supported estimate
+for the work still progressing. Do not include unknown repair time in that ETA.
 Require served JSON checks plus visual reference comparison; mini rows do not qualify.
 Require the [pipeline DAG and execution waterfall](../../../docs/reference/workload-trace-view.md)
 as an executive-row drill-down while preserving the six-card/two-chart overview.

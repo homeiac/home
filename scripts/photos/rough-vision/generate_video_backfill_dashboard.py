@@ -34,7 +34,7 @@ def dashboard() -> dict:
         panels.append(p)
     for i,(title,expr,description) in enumerate([
         ('Backfill ETA','max by(reason) ('+metric('eta_seconds')+')'+gate,
-         'Estimated time to resolve all remaining candidates at the trailing 15-minute pace, counting each verified whole-video refresh or confirmed location skip once. Assumes the future input mix resembles recent work; this is not a guarantee or a refreshed-video production rate. Needs at least five resolutions and five minutes of history. Held work, stale data or no recent progress withholds the estimate.'),
+         'Estimated time to drain pending and in-progress candidates at the trailing 15-minute pace, counting each verified whole-video refresh or confirmed location skip once. Held videos are excluded from this duration and remain in Needs review and Videos remaining. Their repair time is unknown. Assumes the future input mix resembles recent work; this is not a guarantee or a refreshed-video production rate. Needs five resolutions and five minutes of history. Stale data or no recent progress withholds the estimate.'),
         ('Videos in scope',value('scope'),'Frozen authorized completed-video candidates. Incomplete and unprocessed library videos are excluded.'),
         ('Whole videos refreshed',value('videos','state="refreshed"'),'Source-current whole-video results committed to PostgreSQL, after their exact chunk descriptions. Replays do not add credit.'),
         ('Skipped · no location',value('videos','state="skipped"'),'Successful preflight found no useful saved location context. These are resolved candidates, not refreshed descriptions.'),
@@ -79,14 +79,15 @@ def dashboard() -> dict:
         '**Daft backfill:** saved location preflight → reuse ingested evidence → describe chunks → save whole-video summary. '
         '**Face repair:** verify retained keyframes → timeline eligibility → native Immich recognition → synchronize real identity links. '
         'No media extraction is repeated. Old descriptions are preserved.\n\n'
-        '**ETA uses recent candidate-resolution pace:** remaining candidates divided by unique verified refreshes plus confirmed skips per second over the last 15 minutes. '
+        '**ETA uses recent candidate-resolution pace:** pending and in-progress candidates divided by unique verified refreshes plus confirmed skips per second over the last 15 minutes. '
+        'Held videos stay visible in Needs review and Videos remaining, but do not hide the runnable-queue estimate. Their repair time is not estimated. '
         'It assumes a similar future mix of eligible videos and skips; larger or harder remaining videos can change the estimate. '
         'The top card remains visible with the reason when an estimate is unavailable. '
         'Skipped videos and refreshed videos remain separate. Backend lines identify actual coordinator hosts, not the external model provider’s GPU. '
         'Only backends with observed tasks (plus the configured coordinator) appear; absent hosts are not fabricated zeroes. '
         'Graphs accumulate from observer installation; prior publications are included in the starting total.\n\n'
         '[Pipeline and execution traces](/d/household-video-daft) · [Queue health and alerts](/d/video-enrichment-health)'}})
-    return {'uid':UID,'title':'Video GPS and face backfill','schemaVersion':39,'version':2,
+    return {'uid':UID,'title':'Video GPS and face backfill','schemaVersion':39,'version':3,
         'refresh':'30s','timezone':'browser','tags':['video','backfill','Daft'],
         'time':{'from':'now-3h','to':'now'},'panels':panels,
         'links':[{'title':'Video library overview','url':'/d/household-video-daft','type':'link'}],

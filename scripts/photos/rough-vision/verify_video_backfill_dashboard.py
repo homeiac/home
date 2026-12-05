@@ -2,6 +2,7 @@
 import argparse
 import importlib.util
 import json
+import math
 from pathlib import Path
 import subprocess
 import time
@@ -13,6 +14,7 @@ def main() -> None:
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output',type=Path,required=True)
     parser.add_argument('--profile',required=True)
+    parser.add_argument('--require-numeric-eta',action='store_true')
     args=parser.parse_args();repo=Path(__file__).resolve().parents[3]
     spec=importlib.util.spec_from_file_location('reader',repo/'scripts/knowledge-index/read-workload-dashboard.py')
     reader=importlib.util.module_from_spec(spec);spec.loader.exec_module(reader)
@@ -39,6 +41,11 @@ def main() -> None:
     value=json.loads(run.stdout);atomic(args.output/'readback.json',json.dumps(value,indent=2).encode())
     if not value['provisioned'] or any(value['dashboard'][k]!=expected[k] for k in ('uid','title','panels')):
         raise ValueError('served_dashboard_revision_mismatch')
+    if args.require_numeric_eta:
+        eta=next(p for p in value['panels'] if p['title']=='Backfill ETA')
+        values=[float(s['value'][1]) for t in eta['targets'] for s in t['series']]
+        if len(values)!=1 or not math.isfinite(values[0]) or values[0]<0:
+            raise ValueError('numeric_eta_required')
     for panel in value['panels']:
         for target in panel['targets']:
             if not target['series']:raise ValueError('missing_live_data: '+panel['title'])
