@@ -57,8 +57,28 @@ def snapshot(db, now: float) -> dict:
                 AND c.reference->>'method'='reused_committed_mac_preparation'
             GROUP BY t.profile
         ''').fetchall()
+        host_work = db.execute(f'''
+            SELECT a.receipt->>'physical_host', count(*)
+            FROM {SCHEMA}.rough_tasks t JOIN {SCHEMA}.rough_attempts a ON a.lease=t.lease
+            WHERE t.profile=%s AND t.kind IN ('general_chunk','general_video')
+                AND t.status='complete' AND t.updated>%s
+            GROUP BY 1
+        ''',(PROFILE,now-900)).fetchall()
+        mac_pose = db.execute(f'''
+            SELECT count(*)
+            FROM {SCHEMA}.rough_tasks t
+            JOIN {SCHEMA}.rough_campaign_sources source ON source.profile=t.profile
+                AND source.asset=t.asset
+            JOIN {SCHEMA}.rough_campaign_sources library ON library.profile=%s
+                AND library.asset=t.asset
+                AND library.source_version=source.source_version
+                AND library.source_sha256=source.source_sha256
+                AND library.binding_digest=source.binding_digest
+            WHERE t.profile<>%s AND t.kind='prepare' AND t.status='complete'
+                AND t.updated>%s AND t.owner ~ '^rough-mac-prepare-[0-9]+$'
+        ''',(PROFILE,PROFILE,now-900)).fetchone()[0]
     return {'observed':now,'up':True,'groups':groups,'sources':sources,'owners':owners,
-            'mac_reuse':mac_reuse,
+            'mac_reuse':mac_reuse,'host_work':host_work,'mac_pose_completed':mac_pose,
             'attention':[dict(zip(('profile','task','asset','stage','scope','state','owner','deadline',
                                   'updated','reason','trace_context','physical_host','last_error'),r)) for r in attention],
             'attention_detail_limit':200,'attention_counts_are_not_limited':True}
@@ -87,6 +107,12 @@ def metrics(report: dict) -> str:
         emit('videos_using_mac_pose', reused.get(profile, 0), profile=profile, physical_host='Mac')
     if any(profile == PROFILE for profile, _, _ in report['sources']):
         emit_topology(emit)
+        host_work = Counter({'Mac':0, 'Piglet':0, 'Still-Fawn':0})
+        for host, count in report.get('host_work', []):
+            host_work[host or 'Unknown'] += count
+        host_work['Mac'] += report.get('mac_pose_completed', 0)
+        for host, count in host_work.items():
+            emit('library_host_tasks_saved_per_minute', count/15, profile=PROFILE, physical_host=host)
     for profile,stage,owner,host,count,updated in report['owners']:
         emit('owned_tasks',count,profile=profile,stage=stage,owner=owner or 'unknown',physical_host=host or 'unknown')
         emit('owner_updated_timestamp_seconds',updated,profile=profile,stage=stage,owner=owner or 'unknown',physical_host=host or 'unknown')

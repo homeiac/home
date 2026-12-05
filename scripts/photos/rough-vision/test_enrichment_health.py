@@ -37,7 +37,8 @@ class HealthTests(unittest.TestCase):
 
     def test_library_graph_and_hosts_do_not_select_a_trace(self):
         def stat(panel_id, title, targets, x, y, w, h, kind, **kwargs):
-            return {'id':panel_id,'title':title,'targets':targets,'gridPos':{'y':y}}
+            return {'id':panel_id,'title':title,'targets':targets,'gridPos':{'y':y},
+                    'fieldConfig':{'defaults':{'custom':{}}}}
 
         view = {'panels': [], 'templating': {'list': [{'name':'rough_trace_id'}]}}
         add(view, stat)
@@ -50,5 +51,8 @@ class HealthTests(unittest.TestCase):
         self.assertEqual(graph['type'], 'nodeGraph')
         nodes = dict(NODES)
         self.assertTrue(all(a in nodes and b in nodes for a, b in EDGES))
+        chart = next(p for p in view['panels'] if p['id'] == 24208)
+        self.assertEqual({o['matcher']['options'] for o in chart['fieldConfig']['overrides']},
+                         {'Mac','Piglet','Still-Fawn'})
 
 if __name__=='__main__':unittest.main()

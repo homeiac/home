@@ -63,9 +63,28 @@ def add(dashboard: dict, stat_panel) -> None:
     host['targets'][0]['expr'] = host['targets'][0]['expr'].replace(
         'profile=~"$profile"', f'profile="{PROFILE}"')
     overview.append(host)
+    claims = stat_panel(24208,'Tasks saved per minute by host',
+                        [(live('library_host_tasks_saved_per_minute') + GATE,'{{physical_host}}')],
+                        0,12,24,8,'timeseries',unit='suffix: tasks/min',
+                        description=('Rolling 15-minute average. Piglet saves clip and summary tasks. '
+                                     'Mac saves pose and tracking preparations for matching library video versions. '
+                                     'Still-Fawn shows zero when it has no completed tasks. '
+                                     'Whole-video totals are shown separately above.'))
+    claims['fieldConfig']['defaults']['custom']['lineWidth'] = 2
+    claims['fieldConfig']['defaults']['custom']['showPoints'] = 'always'
+    claims['fieldConfig']['defaults']['decimals'] = 2
+    claims['fieldConfig']['overrides'] = [
+        {'matcher':{'id':'byName','options':name}, 'properties':[
+            {'id':'color','value':{'mode':'fixed','fixedColor':color}},
+            {'id':'custom.lineStyle','value':{'fill':style}},
+        ]}
+        for name, color, style in (
+            ('Mac','green','dash'), ('Piglet','blue','solid'), ('Still-Fawn','orange','dot'))
+    ]
+    overview.append(claims)
     graph = deepcopy(next(p for p in rough_panels(detail=True)[0] if p['id'] == 24009))
     graph.update(id=24207,title='How library rough indexing works',
-                 gridPos={'x':0,'y':12,'w':24,'h':24},
+                 gridPos={'x':0,'y':20,'w':24,'h':24},
                  description=('Declared workflow for all library videos. This graph stays the same '
                               'when you select an individual execution trace. Saved evidence and '
                               'compatible extra details are used where available.'))
@@ -73,5 +92,5 @@ def add(dashboard: dict, stat_panel) -> None:
         target['expr'] = live(series)
     overview.append(graph)
     for panel in dashboard['panels']:
-        panel['gridPos']['y'] += 36
+        panel['gridPos']['y'] += 44
     dashboard['panels'] = overview + dashboard['panels']
