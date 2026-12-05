@@ -16,8 +16,21 @@ const queue=new Queue(stage==='recognition'?QueueName.FacialRecognition:QueueNam
 queue.on('error',()=>{});
 try {
  const states={};
+ const waiting=stage==='detection'?await queue.getJobs(['waiting','active','delayed','prioritized'],0,255,true):[];
+ const wanted=new Set(ids);
+ const inFlight=new Map(waiting
+   .filter(job=>job.name===JobName.AssetDetectFaces&&wanted.has(job.data.id))
+   .map(job=>[job.data.id,job]));
  for(const id of ids){
   const recognition=stage==='recognition';
+  if(inFlight.has(id)){
+   states[id]=await inFlight.get(id).getState();
+   continue;
+  }
+  if(!recognition && waiting.length>=256){
+   states[id]='queue_sample_incomplete';
+   continue;
+  }
   const key=(recognition?'video-keyframe-v1-':'video-keyframe-detection-v1-')+id;
   const job=(await queue.getJob(key)) || await queue.add(
    recognition?JobName.FacialRecognition:JobName.AssetDetectFaces,

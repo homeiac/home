@@ -84,9 +84,13 @@ def perform_native_face_pass(packet: dict, phase) -> str:
             path = folder/'faces'/(asset['id']+'.json')
             registry = json.loads(path.read_bytes())
         if backfill and result['pending']:
-            pending = sorted({r['frame_asset'] for r in registry['frames'] if r['state']!='detected'})
+            missing = [r for r in registry['frames'] if r['state']!='detected']
+            allow_fallback = packet.get('poll',0) >= 2
+            pending = sorted({r['frame_asset'] for r in missing
+                              if allow_fallback or not r.get('upload_created')})
             with phase('immich.submit_or_read_detection_jobs'):
                 result['detection'] = run_jobs(pending, immich_frames.kubectl, 'detection')
+                result['detection']['waiting_for_native_upload_chain'] = len(missing)-len(pending)
         if backfill and result['complete']:
             ids = sorted({f['face_id'] for r in registry['frames'] for f in r['faces'] if not f['person_id']})
             with phase('immich.submit_or_read_recognition_jobs'):
@@ -147,6 +151,7 @@ def run_batch(root: Path, packet: dict, clock) -> None:
     # Upstream native adapter is checkpointed; repeat polls reuse frame assets.
     polls = 30 if run else (8 if os.environ.get('FACE_BATCH_ORDER') == 'full' else 3)
     for attempt in range(polls):
+        request['poll'] = attempt
         frame = daft.from_pylist([{'packet': json.dumps(request)}])
         value = json.loads(frame.select(native_face_pass(frame['packet']).alias('receipt')).to_arrow().to_pylist()[0]['receipt'])
         fsync_json(root/'progress.json', value)

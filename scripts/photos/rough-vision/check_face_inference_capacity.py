@@ -17,7 +17,20 @@ for(const [name,value] of Object.entries(QueueName).filter(([key])=>/face|facial
  const queue=new Queue(value,{...config,connection:{...config.connection,
    connectTimeout:3000,maxRetriesPerRequest:1,retryStrategy:()=>null}});
  queue.on('error',()=>{});
- try{queues[name]={paused:await queue.isPaused(),counts:await queue.getJobCounts()};}
+ try{
+  queues[name]={paused:await queue.isPaused(),counts:await queue.getJobCounts()};
+  if(name==='FaceDetection'){
+   const jobs=await queue.getJobs(['waiting','active','delayed','prioritized'],0,255,true);
+   const duplicates=new Map();
+   for(const job of jobs){
+    if(job.name===JobName.AssetDetectFaces && job.data.id)
+     duplicates.set(job.data.id,(duplicates.get(job.data.id)||0)+1);
+   }
+   queues[name].sampled_jobs=jobs.length;
+   queues[name].duplicate_asset_jobs=[...duplicates.values()].reduce((total,count)=>total+count-1,0);
+   queues[name].manual_jobs=jobs.filter(job=>String(job.id).startsWith('video-keyframe-detection-v1-')).length;
+  }
+ }
  finally{await queue.close();}
 }
 console.log(JSON.stringify({queues,job_names:Object.keys(JobName).filter(name=>/face|facial/i.test(name))}));
