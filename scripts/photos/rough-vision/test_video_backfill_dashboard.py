@@ -6,7 +6,7 @@ import unittest
 import sys
 from generate_video_backfill_dashboard import dashboard
 from install_video_backfill_monitor import INSTALL
-from monitor_video_backfill import estimate_eta,metrics,receipt_snapshot,summarize
+from monitor_video_backfill import estimate_eta,metrics,prometheus_label,receipt_snapshot,summarize
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'perf'))
 from dashboard_layout import check_layout
 
@@ -44,6 +44,15 @@ class BackfillDashboardTests(unittest.TestCase):
         text=metrics({'up':False,'observed':100,'profile':'test'})
         self.assertIn('video_backfill_up{profile="test"} 0',text)
         self.assertNotIn('video_backfill_videos',text)
+
+    def test_eta_label_is_valid_utf8_prometheus_text_not_json_escaping(self):
+        self.assertEqual(prometheus_label('ready · "quoted"\\path\nnext'),
+                         r'"ready · \"quoted\"\\path\nnext"')
+        report=summarize(self.config(),self.receipts(),[],1000)
+        report['eta'].update(seconds=60,reason='Runnable queue · held excluded')
+        text=metrics(report)
+        self.assertIn('reason="Runnable queue · held excluded"} 60',text)
+        self.assertNotIn('\\u00b7',text)
 
     def test_manifest_limits_receipts_and_keyframes(self):
         with tempfile.TemporaryDirectory() as directory:

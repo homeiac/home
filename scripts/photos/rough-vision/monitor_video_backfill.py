@@ -173,7 +173,7 @@ def metrics(report: dict) -> str:
     lines=[]
     def emit(name, value, **labels):
         labels={'profile':report['profile'], **labels}
-        pairs=','.join(f'{k}={json.dumps(str(v))}' for k,v in sorted(labels.items()))
+        pairs=','.join(f'{k}={prometheus_label(v)}' for k,v in sorted(labels.items()))
         lines.append(f'video_backfill_{name}{{{pairs}}} {value}')
     emit('up',int(report['up']));emit('observed_timestamp_seconds',report['observed'])
     if report['up']:
@@ -187,6 +187,15 @@ def metrics(report: dict) -> str:
             for name in ('saved','saved_per_minute','active_claims'):
                 emit(name,row[name],backend=row['backend'],stage=row['stage'])
     return '\n'.join(lines)+'\n'
+
+
+def prometheus_label(value: object) -> str:
+    """Preserve UTF-8; Prometheus labels accept only slash, quote and LF escapes.
+
+    JSON's ASCII Unicode escapes are not valid Prometheus text-format escapes.
+    https://prometheus.io/docs/instrumenting/exposition_formats/#text-format-details
+    """
+    return '"'+str(value).replace('\\','\\\\').replace('"','\\"').replace('\n','\\n')+'"'
 
 
 def atomic(path: Path, raw: bytes) -> None:
