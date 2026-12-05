@@ -9,8 +9,9 @@ import inspect
 import json
 from pathlib import Path
 import subprocess
+import shlex
 
-from enrichment_client import remote
+from enrichment_client import ssh
 from enrichment_repository import encoded
 from monitor_video_backfill import receipt_snapshot
 from rollout_io import seal
@@ -59,6 +60,7 @@ from enrichment_server import connect
 from enrichment_repository import SCHEMA,digest
 from general_scale_queue import GeneralQueue
 config=json.loads(open(p['release']['root']+'/general-config.json').read())
+if config['profile']!=p['profile']:raise ValueError('profile_mismatch')
 sys.path.append(str(__import__('pathlib').Path(config['native_store']).parent))
 import rollout_store as native
 _,snapshot=native.native();jobs,_=snapshot();versions={j['asset']:j['source_version'] for j in jobs}
@@ -104,11 +106,22 @@ def main() -> None:
     pod=next(x['metadata']['name'] for x in pods if x['status']['phase']=='Running' and x['spec'].get('nodeName')=='k3s-vm-pumped-piglet-gpu')
     code='from pathlib import Path\nfrom collections import Counter\n'+inspect.getsource(receipt_snapshot)+DRAIN
     packet={'profile':plan['profile'],'pid':launch['pid'],'output':plan['output'],'manifest':plan['backfill_manifest'],'apply':args.apply}
-    result=json.loads(subprocess.check_output(prefix+['exec','-i','-n','claudecodeui',pod,'-c','implementer','--','python3','-c',code],input=json.dumps(packet).encode(),timeout=1250))
-    seal(args.output/'drain.json',encoded(result))
+    if args.apply and (args.output/'drain.json').exists():
+        result=json.loads((args.output/'drain.json').read_bytes())
+        if result['profile']!=plan['profile'] or result['remaining_refresh_children']:
+            raise ValueError('completed_matching_drain_required')
+    else:
+        result=json.loads(subprocess.check_output(prefix+['exec','-i','-n','claudecodeui',pod,'-c','implementer','--','python3','-c',code],input=json.dumps(packet).encode(),timeout=1250))
+        seal(args.output/'drain.json',encoded(result))
     if args.apply:
-        seeded=remote('pumped-piglet',SEED,{'profile':plan['profile'],'manifest':plan['backfill_manifest'],
-            'receipts':result['receipts'],'release':json.loads(args.release.read_bytes())})
+        packet={'profile':plan['profile'],'manifest':plan['backfill_manifest'],
+            'receipts':result['receipts'],'release':json.loads(args.release.read_bytes())}
+        run=subprocess.run(ssh('pumped-piglet')+[shlex.join(['/usr/bin/python3','-c',SEED])],
+                           input=json.dumps(packet),capture_output=True,text=True,timeout=180)
+        if run.returncode:
+            seal(args.output/'seed-error.json',encoded({'exit':run.returncode,'stderr':run.stderr}))
+            raise RuntimeError('seed_failed_see_private_receipt')
+        seeded=json.loads(run.stdout)
         seal(args.output/'seed.json',encoded(seeded))
         print(json.dumps(seeded))
     else:
