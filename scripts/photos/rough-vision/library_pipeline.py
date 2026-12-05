@@ -56,14 +56,19 @@ def add(dashboard: dict, stat_panel, detail: bool = True) -> dict:
             return total
         return f'(sum({live("videos", selector)}{offset}) or (0 * {total}))'
 
-    runnable = video_count('state=~"pending|running"') + GATE
+    def queue_gate(offset: str = '', at: str = 'time()') -> str:
+        def series(name: str) -> str:
+            return f'max(video_enrichment_health_{name}{{{BASE}}}{offset})'
+        stamp = f'({series("queue_observed_timestamp_seconds")} or {series("observed_timestamp_seconds")})'
+        up = f'({series("queue_up")} or {series("up")})'
+        return f' and on() ({stamp} > {at}-120 and {stamp} <= {at}+5 and {up} == 1)'
+
+    current_queue = queue_gate()
+    runnable = video_count('state=~"pending|running"') + current_queue
     complete = 'state="complete"'
-    past_stamp = f'max(video_enrichment_health_observed_timestamp_seconds{{{BASE}}} offset 15m)'
-    past_up = f'max(video_enrichment_health_up{{{BASE}}} offset 15m)'
-    past_gate = (f' and on() (({past_stamp}) > time()-900-120 and '
-                 f'({past_stamp}) <= time()-900+5 and ({past_up}) == 1)')
+    past_gate = queue_gate(' offset 15m', 'time()-900')
     past = video_count(complete, ' offset 15m') + past_gate
-    saved_in_window = f'(({video_count(complete) + GATE}) - ({past}))'
+    saved_in_window = f'(({video_count(complete) + current_queue}) - ({past}))'
     eta = f'((900 * ({runnable})) / ({saved_in_window} > 0)) or (({runnable}) == 0)'
     overview = [row, stat_panel(
         24212,'Runnable queue ETA',[(eta,'')],0,1,4,4,'stat',unit='s',
@@ -77,7 +82,7 @@ def add(dashboard: dict, stat_panel, detail: bool = True) -> dict:
             (24203, 'Waiting for preparation', 'state="pending"', 15, 3),
             (24204, 'Videos processing', 'state="running"', 18, 3),
             (24205, 'Needs source prep', 'state="blocked"', 21, 3)):
-        overview.append(stat_panel(panel_id,title,[(video_count(selector)+GATE,title)],x,1,
+        overview.append(stat_panel(panel_id,title,[(video_count(selector)+current_queue,title)],x,1,
                                    width,4,'stat',unit='locale',
                                    description='Unique videos. Remaining includes videos that need source prep.'))
     rate = live('library_stage_tasks_saved_per_minute')+GATE

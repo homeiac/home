@@ -10,6 +10,15 @@ class HealthTests(unittest.TestCase):
         self.assertIn('video_enrichment_health_up{} 0',value)
         self.assertNotIn('health_tasks',value)
 
+    def test_detail_timeout_can_keep_an_independently_read_queue(self):
+        value = metrics({'observed':100,'up':False,'queue_observed':103,
+                         'sources':[(PROFILE,'complete',17)]})
+        self.assertIn('video_enrichment_health_up{} 0',value)
+        self.assertIn('video_enrichment_health_queue_up{} 1',value)
+        self.assertIn('video_enrichment_health_queue_observed_timestamp_seconds{} 103',value)
+        self.assertIn(f'video_enrichment_health_videos{{profile="{PROFILE}",state="complete"}} 17',value)
+        self.assertNotIn('videos_saved_by_host',value)
+
     def test_error_counts_and_host_uncertainty_are_preserved(self):
         value=metrics({'observed':100,'up':True,'groups':[
             ('general-test','general_chunk','running',3,80,99,1,2),
@@ -73,6 +82,7 @@ class HealthTests(unittest.TestCase):
             self.assertIn('state="complete"} offset 15m', query)
             self.assertIn('time()-900-120', query)
             self.assertIn('time()-120', query)
+            self.assertIn('health_queue_up', query)
             self.assertIn('> 0', query)
             self.assertNotIn('tasks_saved_per_minute', query)
 

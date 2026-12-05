@@ -17,6 +17,11 @@ from enrichment_repository import SCHEMA
 from library_pipeline import PROFILE, emit_topology
 
 
+def video_totals(db) -> list:
+    return db.execute(f'''SELECT profile,status,count(*) FROM {SCHEMA}.rough_campaign_sources
+        GROUP BY profile,status''').fetchall()
+
+
 def snapshot(db, now: float) -> dict:
     """Use one consistent read transaction; no media files or provider calls."""
     with db.transaction():
@@ -27,8 +32,7 @@ def snapshot(db, now: float) -> dict:
             count(*) FILTER(WHERE t.status='running' AND a.receipt ? 'last_error')
             FROM {SCHEMA}.rough_tasks t LEFT JOIN {SCHEMA}.rough_attempts a ON a.lease=t.lease
             GROUP BY t.profile,t.kind,t.status''',(now,)).fetchall()
-        sources=db.execute(f'''SELECT profile,status,count(*) FROM {SCHEMA}.rough_campaign_sources
-            GROUP BY profile,status''').fetchall()
+        sources=video_totals(db)
         attention=db.execute(f'''SELECT t.profile,t.id,t.asset,t.kind,t.payload->>'scope_id',t.status,t.owner,
             t.deadline,t.updated,t.reason,t.payload->'trace_context',a.receipt->>'physical_host',a.receipt->'last_error'
             FROM {SCHEMA}.rough_tasks t LEFT JOIN {SCHEMA}.rough_attempts a ON a.lease=t.lease
@@ -140,6 +144,10 @@ def metrics(report: dict) -> str:
         pairs=','.join(f'{k}={json.dumps(str(v))}' for k,v in sorted(labels.items()))
         lines.append(f'video_enrichment_health_{name}{{{pairs}}} {value}')
     emit('up',int(report['up']));emit('observed_timestamp_seconds',report['observed'])
+    emit('queue_up',int('sources' in report))
+    if 'sources' in report:
+        emit('queue_observed_timestamp_seconds',report.get('queue_observed',report['observed']))
+        for profile,state,count in report['sources']:emit('videos',count,profile=profile,state=state)
     if not report['up']:return '\n'.join(lines)+'\n'
     done={};first={};expired=Counter();errors=Counter()
     for profile,stage,state,count,queued,updated,late,reported in report['groups']:
@@ -151,7 +159,6 @@ def metrics(report: dict) -> str:
     for (profile,stage),count in expired.items():emit('expired_claims',count,profile=profile,stage=stage)
     for (profile,stage),count in errors.items():emit('worker_errors',count,profile=profile,stage=stage)
     for profile,start in first.items():emit('last_progress_timestamp_seconds',done.get(profile,start),profile=profile)
-    for profile,state,count in report['sources']:emit('videos',count,profile=profile,state=state)
     reused = dict(report.get('mac_reuse', []))
     saved_by_host = {(profile,host): count for profile,host,count in report.get('video_hosts', [])}
     for profile in {profile for profile, _, _ in report['sources']}:
@@ -240,6 +247,14 @@ def main() -> None:
         with connect() as db:report=snapshot(db,time.time())
     except Exception as exc:
         report={'observed':time.time(),'up':False,'error_type':type(exc).__name__,'sqlstate':getattr(exc,'sqlstate',None)}
+        try:
+            with connect() as db, db.transaction():
+                db.execute('SET TRANSACTION READ ONLY')
+                db.execute("SET LOCAL statement_timeout='3s'")
+                report['sources']=video_totals(db)
+                report['queue_observed']=time.time()
+        except Exception as queue_error:
+            report['queue_error_type']=type(queue_error).__name__
     report['check_seconds']=time.monotonic()-start
     atomic(args.report,json.dumps(report,sort_keys=True).encode())
     atomic(args.output,metrics(report).encode())
