@@ -47,12 +47,16 @@ class BackfillDashboardTests(unittest.TestCase):
             root=Path(directory);folder=root/'faces/a';folder.mkdir(parents=True)
             (folder/'after-visibility.json').write_text(json.dumps({'asset':'a','frames':[
                 {'id':'approved','visibility':'timeline'},{'id':'other','visibility':'timeline'}]}))
+            (folder/'recognition-jobs.json').write_text(json.dumps({'error':'queue_unavailable'}))
+            (folder/'identity-sync.json').write_text('{}')
             value=receipt_snapshot(root,{'description_candidates':[
                 {'asset':'a','whole_video_saved':True,'scopes_without_gps_adapter':['video']},
                 {'asset':'b','whole_video_saved':False,'scopes_without_gps_adapter':['clip']}],
                 'face_candidates':[{'asset':'a','frame_assets':['approved']}]})
             self.assertEqual(value['descriptions'],{'a':'pending'})
             self.assertEqual(value['faces']['repaired_frames'],1)
+            self.assertEqual(value['faces']['submitted_videos'],0)
+            self.assertEqual(value['faces']['synced_videos'],0)
 
     def test_six_cards_two_backend_graphs_and_freshness(self):
         panels=dashboard()['panels']

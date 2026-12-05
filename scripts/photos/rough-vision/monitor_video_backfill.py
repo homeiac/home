@@ -54,8 +54,13 @@ def receipt_snapshot(root: Path, manifest: dict) -> dict:
                 faces['repaired_frames'] += len({f['id'] for f in value['frames']
                     if f['id'] in ids and f['visibility'] == 'timeline'})
                 break
-        faces['submitted_videos'] += (folder/'recognition-jobs.json').exists()
-        faces['synced_videos'] += (folder/'identity-sync.json').exists()
+        jobs = folder/'recognition-jobs.json'
+        if jobs.exists():
+            queued = json.loads(jobs.read_bytes())
+            faces['submitted_videos'] += not queued.get('error') and bool(queued.get('jobs'))
+        synced = folder/'identity-sync.json'
+        if synced.exists():
+            faces['synced_videos'] += json.loads(synced.read_bytes()).get('detection_evidence_unchanged') is True
     return {'descriptions': descriptions, 'faces': dict(faces), 'last_progress': last_progress}
 
 
