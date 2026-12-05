@@ -1,4 +1,4 @@
-"""Switch the idle Mac pose-preparation agent to the SQLite handle fix."""
+"""Switch an idle Mac rough worker to the SQLite handle fix."""
 import argparse
 import fcntl
 import hashlib
@@ -16,14 +16,20 @@ def main() -> None:
     """Install a pinned successor, with rollback to the previous agent config."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', type=Path, required=True)
+    parser.add_argument('--kind', choices=('prepare', 'enrich', 'video'), default='prepare')
+    parser.add_argument('--slot', type=int, default=1)
     args = parser.parse_args()
-    label = 'com.panderosystems.video-rough-prepare'
+    if not 1 <= args.slot <= 40:
+        parser.error('--slot must be between 1 and 40')
+    owner = f'rough-mac-{args.kind}-{args.slot}'
+    suffix = '' if args.slot == 1 else f'-{args.slot}'
+    label = f'com.panderosystems.video-rough-{args.kind}{suffix}'
     domain = f'gui/{os.getuid()}'
     plist = Path.home() / 'Library/LaunchAgents' / f'{label}.plist'
     original = plist.read_bytes()
     values = plistlib.loads(original)
     command = values['ProgramArguments']
-    if values['Label'] != label or command[4:] != ['--kind','prepare','--owner','rough-mac-prepare-1']:
+    if values['Label'] != label or command[4:] != ['--kind', args.kind, '--owner', owner]:
         raise ValueError('unexpected_mac_worker_config')
     old = Path(command[1]).parent
     config = json.loads(Path(command[3]).read_bytes())
@@ -32,7 +38,8 @@ def main() -> None:
         if Path(name).name != name or pin(old / name) != expected:
             raise ValueError('mac_worker_file_pin')
     if pin(old / replacement.name) == pin(replacement):
-        raise ValueError('mac_worker_already_fixed')
+        print(json.dumps({'label': label, 'status': 'already_fixed', 'telemetry_sha256': pin(replacement)}))
+        return
     revision = hashlib.sha256(original + replacement.read_bytes()).hexdigest()
     new = old.parent / revision
     new.mkdir(mode=0o700, exist_ok=True)
@@ -46,9 +53,13 @@ def main() -> None:
     seal(args.output / 'old.plist', original)
     replacement_plist = plistlib.dumps(values)
     seal(args.output / 'new.plist', replacement_plist)
-    lock = Path(config['worker_root']) / 'rough-mac-prepare-1' / 'worker.lock'
+    lock = Path(config['worker_root']) / owner / 'worker.lock'
     with lock.open('a') as handle:
-        fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        try:
+            fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            print(json.dumps({'label': label, 'status': 'busy'}))
+            raise SystemExit(75) from None
         subprocess.run(['launchctl','bootout',f'{domain}/{label}'],check=True)
         try:
             shutil.copyfile(args.output / 'new.plist', plist)
