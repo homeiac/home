@@ -128,10 +128,19 @@ def build(db, spec: dict) -> dict:
                    'kind':'baseline_chunk'} for clip in clips)
     selected = [panels[i] for i in witnesses]
     selected_by_sample = {panel['sample']['id']: panel for panel in selected}
+    identities={}
+    if db.execute("SELECT to_regclass('public.household_video_native_face_identity_current') IS NOT NULL").fetchone()[0]:
+        identities={str(face):(str(person) if person else None,revision) for face,person,revision in db.execute(
+            'SELECT face_id,person_id,identity_digest FROM household_video_native_face_identity_current WHERE asset=%s AND source_version=%s',
+            (asset,version)).fetchall()}
     faces = []
     for face, receipt, observed in db.execute('''
         SELECT evidence,receipt_sha256,observed FROM household_video_native_faces
         WHERE asset=%s AND source_version=%s ORDER BY face_id''', (asset,version)).fetchall():
+        identity=identities.get(face['face_id'])
+        if identity is not None:
+            face={**face,'person_id':identity[0],
+                  'identity_status':'native_person_reference' if identity[0] else 'unresolved'}
         panel = selected_by_sample.get(face['sample_id'])
         if panel is None:
             continue
@@ -151,6 +160,7 @@ def build(db, spec: dict) -> dict:
                           'sample_id':face['sample_id'],'face_id':face['face_id'],'person_id':face['person_id'],
                           'frame_asset':face['frame_asset'],'native_receipt_sha256':receipt,
                           'native_observed':observed,'association':'candidate_unique_same_frame_containment',
+                          'native_identity_revision':identity[1] if identity else None,
                           'association_confidence':None,'identity_confidence':None,
                           'native_identity_state':face['identity_status']})
     specialist = [row[0] for row in db.execute('''

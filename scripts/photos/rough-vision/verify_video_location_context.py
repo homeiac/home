@@ -6,6 +6,7 @@ Prints only availability, place labels and context counts; no private paths or A
 import argparse
 import json
 from pathlib import Path
+import subprocess
 from uuid import UUID
 from query_video_example import BOOT, remote
 
@@ -39,4 +40,7 @@ def main() -> None:
     packet={'asset':args.asset,'modules':[(name,(root/(name+'.py')).read_text()) for name in MODULES]}
     print(json.dumps(remote('pumped-piglet',READ,packet),indent=2))
 
-if __name__=='__main__':main()
+if __name__=='__main__':
+    try:main()
+    except subprocess.CalledProcessError as exc:
+        raise SystemExit((exc.stderr or 'Remote location read failed')[-1400:]) from None

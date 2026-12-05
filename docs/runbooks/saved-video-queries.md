@@ -109,8 +109,9 @@ python3 scripts/photos/rough-vision/diagnose_video_faces.py --asset VERIFIED_ASS
 
 In Immich v3.4.2, `facesRecognizedAt` is set by face detection; it does not prove
 person assignment. Archived keyframes can match an existing person but cannot
-become core faces that create a new person group. The frame importer intentionally
-uploads keyframes as `archive`. Do not substitute tracking IDs for missing person
+become core faces that create a new person group. The previous frame importer
+uploaded keyframes as `archive`; the corrected importer uses `timeline`.
+Do not substitute tracking IDs for missing person
 groups or silently unarchive frames. The diagnostic reports API permission errors
 explicitly; a 403 on administrative queue/config reads is not a failed face job.
 Implementation reference: [Immich v3.4.2 person service](https://github.com/immich-app/immich/blob/v3.4.2/server/src/services/person.service.ts#L513-L596).
@@ -118,3 +119,103 @@ Implementation reference: [Immich v3.4.2 person service](https://github.com/immi
 ```sh
 python3 -m unittest discover -s scripts/photos/rough-vision -p test_saved_tracking.py -v
 ```
+
+## Authorized deployment and refresh (writes and model calls)
+
+These commands require an explicit refresh/backfill request. They preserve prior
+results and use the existing Daft execution and durable claim/provider receipts.
+They reuse ingested frames, poses and transcripts; they do not extract media again.
+Private plans and outputs must stay outside Git.
+
+```sh
+python3 scripts/photos/rough-vision/deploy_video_refresh.py \
+  --plan PRIVATE_EXISTING_ADAPTER_PLAN --asset VERIFIED_ASSET_UUID \
+  --request-id GPS_REFRESH_REVISION --output /private/tmp/video-refresh
+python3 scripts/photos/rough-vision/check_video_refresh.py --deployment /private/tmp/video-refresh
+```
+
+The installer deploys an immutable server release and a dedicated Piglet Daft
+worker. The asset allowlist and request ID freeze the refresh. Each chunk has its
+own claim; the summary uses those exact completed children. `--resume` reuses the
+same receipts and returns `already_complete` without inference after completion.
+Unknown provider outcomes are held for review. Running unrelated library workers
+are not hot-patched or restarted by this targeted deployment.
+
+## Native face identities and eligibility
+
+`Face 1` is a presentation label. `face_id` is Immich's actual per-detection UUID;
+`person_id` is the real Immich person-group UUID linking detections across frames.
+Neither is a body-track ID. New keyframes are uploaded with `timeline` visibility
+so native recognition can create groups. This means analysis frames can appear in
+the owner's timeline. Existing archived frames require explicit repair:
+
+```sh
+python3 scripts/photos/rough-vision/deploy_face_adapter.py --output /private/tmp/face-deployment.json
+python3 scripts/photos/rough-vision/repair_video_face_identities.py \
+  --asset VERIFIED_ASSET_UUID --output /private/tmp/face-repair
+python3 scripts/photos/rough-vision/repair_video_face_identities.py \
+  --asset VERIFIED_ASSET_UUID --output /private/tmp/face-repair --apply
+python3 scripts/photos/rough-vision/repair_video_face_identities.py \
+  --asset VERIFIED_ASSET_UUID --output /private/tmp/face-repair --sync-links
+```
+
+The importer deployment backs up the service unit, creates a new immutable code
+revision, and preserves its stopped state; it refuses to interrupt a live worker.
+The repair verifies source-current frame membership, ownership and generated frame
+filenames, backs up visibility, updates only those keyframes, and submits native
+recognition jobs for unassigned detections using stable job IDs. It never assigns
+a person's identity itself or changes detection IDs. API work is bounded to 100
+frames per transport call, with six concurrent reads inside each batch.
+
+`--sync-links` appends verified associations to
+`household_video_native_face_identity_history`; the
+`household_video_native_face_identity_current` view supplies the current association
+to new description packets. Original detection evidence/receipts remain intact.
+Identical associations are no-ops; changes retain history. Missing person links
+remain null. Unarchiving permits grouping but does not guarantee a match for every
+face. Recognition still applies Immich's native thresholds.
+
+## Daft backfill
+
+```sh
+python3 scripts/photos/rough-vision/plan_video_backfill.py --output /private/tmp/video-backfill-plan.json
+python3 scripts/photos/rough-vision/deploy_video_backfill.py \
+  --manifest /private/tmp/video-backfill-plan.json --plan PRIVATE_EXISTING_ADAPTER_PLAN \
+  --output /private/tmp/video-backfill --workers 4
+python3 scripts/photos/rough-vision/check_video_backfill.py --deployment /private/tmp/video-backfill
+```
+
+The read-only planner separates completed whole-video coverage, incomplete
+chunk-only work, videos without general results, and archived-keyframe sources.
+Only completed video candidates from the authorized manifest are considered for
+description backfill. Daft checks existing GPS context first and skips sources
+without useful location context. Read failures are errors, not missing-location
+skips. Exact source/binding digests fence every refresh. Both chunk and whole-video
+results retain previous revisions.
+
+Daft async rows use a shared filesystem slot guard: `--workers` bounds actual
+side effects across executor partitions, rather than relying only on a UDF's
+per-partition concurrency. The run is detached in the existing signed-in Piglet
+pod and stores its plan, per-video receipts and logs on the persistent volume.
+It survives client disconnect; pod replacement requires `--resume` with the same
+manifest/output. `needs_review` rows are not silently marked complete. After the
+face stage, `--resume --reconcile-faces` can revisit face repairs without invoking
+description work. A refresh of person links reads real Immich IDs into PostgreSQL;
+it does not infer identities.
+
+`--resume --reconcile-preflight` rechecks failed location reads that never started
+description work, using the same Daft slot limit. It can resolve confirmed
+missing-location rows; eligible sources remain flagged for a full resume. This
+mode never invokes a model. Each completed run retains its own audit report.
+
+Validation:
+
+```sh
+python3 -m pytest scripts/photos/rough-vision/test_video_refresh.py scripts/photos/rough-vision/test_general_location_context.py -q
+DAFT_PYTHON scripts/photos/rough-vision/test_daft_backfill_slots.py
+```
+
+Use the existing Daft environment for `DAFT_PYTHON`. The concurrency test runs four
+real Daft queries concurrently against the same four-slot guard, without network,
+credentials or model calls. Repeatable readback commands verify live publication
+and identity counts separately from unit tests.

@@ -1,4 +1,4 @@
-"""Submit archived video frames to Immich and retain every native face ID privately.
+"""Submit recognition-eligible video frames and retain native face IDs privately.
 
 Uses the existing sync pod's mounted API key; no credentials leave the pod.
 Uploads are content-deduplicated by Immich and checkpointed after each response.
@@ -42,7 +42,8 @@ if(!id){
  const form=new FormData();
  form.set('assetData',new Blob([Buffer.from(packet.image,'base64')],{type:'image/jpeg'}),'cricket-frame-'+packet.key+'.jpg');
  form.set('fileCreatedAt',original.fileCreatedAt);form.set('fileModifiedAt',original.fileCreatedAt);
- form.set('visibility','archive');
+ // Archived faces cannot seed new person groups in Immich v3.4.2.
+ form.set('visibility','timeline');
  const result=await call('/assets',{method:'POST',body:form});id=result.id;
 }
 const info=await call('/assets/'+encodeURIComponent(id));
@@ -85,8 +86,8 @@ def request(packet: dict) -> dict:
         raise RuntimeError(match[1] if match else "Immich frame bridge failed")
     value = json.loads(result.stdout)
     identifier(value["frame_asset"])
-    if value["visibility"] != "archive" and not packet.get("original_photo"):
-        raise ValueError("Analysis frame is not archived")
+    if value["visibility"] not in ("archive", "timeline") and not packet.get("original_photo"):
+        raise ValueError("Unexpected analysis frame visibility")
     return value
 
 

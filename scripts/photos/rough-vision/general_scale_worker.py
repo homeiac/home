@@ -88,6 +88,10 @@ def execute(plan_path: str) -> str:
 
 def main() -> None:
     parser=argparse.ArgumentParser();parser.add_argument('plan',type=Path);args=parser.parse_args()
+    if json.loads(args.plan.read_bytes()).get('backfill_manifest'):
+        from run_video_backfill import main as backfill
+        backfill(args.plan)
+        return
     # This is framework retry, not a hand-written retry/backoff loop. The fixed
     # plan/claim IDs above make re-execution safe at the external-effect boundary.
     @daft.func(return_dtype=daft.DataType.string(),max_retries=2,on_error='raise',use_process=False)
@@ -99,6 +103,37 @@ def main() -> None:
 
     try:
         plan = json.loads(args.plan.read_bytes())
+        if plan.get('refresh_asset'):
+            root=Path(plan['output']);root.mkdir(parents=True,exist_ok=True)
+            refresh_lock=(root/'refresh.lock').open('a')
+            fcntl.flock(refresh_lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+            client=session(plan['config'],plan['release'])
+            client.response_timeout=180
+            if (root/'refresh-complete.json').exists():
+                receipt=json.loads((root/'refresh-complete.json').read_bytes())
+                client.call('read',operation_id='general-'+receipt['summary_task'])
+                print(json.dumps({'status':'already_complete','new_model_calls':0}),flush=True)
+                return
+            admission=client.call('refresh_native',asset=plan['refresh_asset'],refresh_id=plan['refresh_id'])['result']
+            seal(root/'admission.json',encoded(admission))
+            results=[]
+            for tid in admission['preparation']['child_ids']:
+                path=root/tid/'plan.json'
+                seal(path,encoded({**plan,'kind':'general_chunk','task_id':tid,'claim_id':tid,'output':str(root/tid)}))
+                result=run_plan(path);results.append(result)
+                print(json.dumps(result),flush=True)
+                if result['status'] not in ('complete','recovered_completion'):
+                    raise RuntimeError('refresh_chunk_incomplete')
+            joined=client.call('join',asset=plan['refresh_asset'])['result']
+            if joined is None:raise ValueError('refresh_children_not_terminal')
+            tid=joined['task'];path=root/tid/'plan.json'
+            seal(path,encoded({**plan,'kind':'general_video','task_id':tid,'claim_id':tid,'output':str(root/tid)}))
+            result=run_plan(path);results.append(result)
+            if result['status'] not in ('complete','recovered_completion'):
+                raise RuntimeError('refresh_video_incomplete')
+            seal(root/'refresh-complete.json',encoded({'asset':plan['refresh_asset'],'results':results,'summary_task':tid}))
+            print(json.dumps({'status':'refresh_complete','chunks':len(results)-1,'summary_task':tid}),flush=True)
+            return
         max_tasks = plan.get('drain_max_tasks', 1)
         if max_tasks is not None and (not isinstance(max_tasks, int) or max_tasks < 1):
             raise ValueError('positive_task_limit_required')

@@ -64,6 +64,8 @@ with database() as db:
   'live_top_person_links':sum(bool(r['top_person_id']) for r in matched),
   'api_fields':sorted({f for r in live for f in r['fields']}),
   'person_fields':sorted({f for r in live for f in r['person_fields']})}
+ if db.execute("SELECT to_regclass('public.household_video_native_face_identity_current') IS NOT NULL").fetchone()[0]:
+  result['saved_current_identity_counts']=db.execute('SELECT count(*),count(person_id),count(DISTINCT person_id) FROM household_video_native_face_identity_current WHERE asset=%s',(p['asset'],)).fetchone()
  if p.get('include_links'):result['links']=matched
  print(json.dumps(result))
 '''
