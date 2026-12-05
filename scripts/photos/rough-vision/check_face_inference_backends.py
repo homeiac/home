@@ -1,0 +1,50 @@
+"""Read live Immich face settings and inference hosts without exposing credentials."""
+import json
+from pathlib import Path
+import subprocess
+
+READ = r"""
+import fs from 'node:fs/promises';
+const path=process.env.IMMICH_CONFIG_FILE;
+const raw=path?await fs.readFile(path,'utf8'):'';
+import {createRequire} from 'node:module';
+const require=createRequire('/usr/src/app/server/package.json');
+let parsedBy=null, config={};
+for (const library of ['yaml','js-yaml']){
+ try {const parser=require(library);config=(parser.parse||parser.load)(raw);parsedBy=library;break;}
+ catch{}
+}
+const ml=config?.machineLearning||{};
+function hosts(urls){
+ return [...new Set(urls.flatMap(v=>{try{return [new URL(v).hostname];}catch{return [];}}))];
+}
+const configured=Array.isArray(ml.urls)?ml.urls:[];
+const fallback=[(process.env.IMMICH_MACHINE_LEARNING_URL||'').trim()].filter(Boolean);
+const health=await Promise.all((configured.length?configured:fallback).map(async value=>{
+ try{
+  const url=new URL(value);
+  url.username='';url.password='';url.pathname='/ping';url.search='';url.hash='';
+  return {host:url.hostname,status:(await fetch(url,{signal:AbortSignal.timeout(5000)})).status};
+ }catch{return {status:null};}
+}));
+console.log(JSON.stringify({parsed_by:parsedBy,enabled:ml.enabled??null,face_enabled:ml.facialRecognition?.enabled??null,
+ configured_hosts:hosts(configured),fallback_hosts:hosts(fallback),health}));
+"""
+
+
+def main() -> None:
+    """Report live routing and local deployment availability."""
+    base = ['kubectl','--kubeconfig',str(Path.home()/'kubeconfig'),'-n','immich-pilot']
+    result = subprocess.check_output(base+['exec','-i','deploy/immich-server','--',
+        'node','--input-type=module','-'],input=READ,text=True,timeout=25)
+    config = json.loads(result)
+    result = subprocess.check_output(base+['get','deployment','immich-machine-learning','-o','json'],
+                                     text=True,timeout=20)
+    deployment = json.loads(result)
+    config['in_cluster_ml_replicas'] = deployment['spec']['replicas']
+    config['in_cluster_ml_ready'] = deployment.get('status',{}).get('readyReplicas',0)
+    print(json.dumps(config,indent=2))
+
+
+if __name__ == '__main__':
+    main()

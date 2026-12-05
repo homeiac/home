@@ -1,5 +1,6 @@
 """Small Daft pass through the existing Immich-native archived-frame adapter."""
 import base64
+from contextlib import nullcontext
 import hashlib
 import json
 from pathlib import Path
@@ -30,6 +31,23 @@ def fsync_json(path: Path, value: dict) -> str:
 def native_face_pass(packet_json: str) -> str:
     """Let Immich issue IDs; the existing adapter owns upload and native readback."""
     packet = json.loads(packet_json)
+    clock = trace_clock(Path(packet['folder'])) if packet.get('trace') else None
+    phase = clock.span if clock else nullcontext
+    parent = clock.span('daft.immich_face_pass', carrier=packet['trace']) if clock else nullcontext()
+    with parent:
+        return perform_native_face_pass(packet, phase)
+
+
+def trace_clock(root: Path):
+    """Use the same spans and durable delivery journal as the video workers."""
+    from rollout_telemetry import Telemetry
+    return Telemetry(root, 'face-backfill', 'piglet-daft-immich',
+                     service='household-video-face-backfill',
+                     workload='video-face-backfill', run='retained-frames-v1')
+
+
+def perform_native_face_pass(packet: dict, phase) -> str:
+    """Time externally observable Immich calls and preserve native result IDs."""
     from cricket import immich_frames
     from cricket.face_context import normalize
     original_normalize=immich_frames.normalize
@@ -54,17 +72,18 @@ def native_face_pass(packet_json: str) -> str:
     try:
         asset, prepared, folder = packet['asset'], packet['prepared'], Path(packet['folder'])
         backfill = packet.get('recognition', False)
-        result = immich_frames.synchronize(asset, prepared, folder, reuse_detection=backfill)
+        result = immich_frames.synchronize(asset, prepared, folder, reuse_detection=backfill, phase=phase)
         if backfill and result['complete']:
             from face_recognition_jobs import recognize
             path = folder/'faces'/(asset['id']+'.json')
             registry = json.loads(path.read_bytes())
             ids = sorted({f['face_id'] for r in registry['frames'] for f in r['faces'] if not f['person_id']})
-            recognition = recognize(ids, immich_frames.kubectl)
+            with phase('immich.submit_or_read_recognition_jobs'):
+                recognition = recognize(ids, immich_frames.kubectl)
             result['recognition'] = recognition
             result['complete'] = recognition['complete']
             if recognition['complete'] and ids:
-                immich_frames.synchronize(asset, prepared, folder, reuse_detection=True)
+                immich_frames.synchronize(asset, prepared, folder, reuse_detection=True, phase=phase)
 
     finally:
         immich_frames.request = original_request
@@ -75,27 +94,45 @@ def native_face_pass(packet_json: str) -> str:
 
 def main(root: Path) -> None:
     packet = json.loads((root/'packet.json').read_bytes())
+    if 'canary_root' in packet:
+        run_batch(root, packet, None)
+        return
+    clock = trace_clock(root)
+    try:
+        with clock.span('face.backfill_batch') as span:
+            fsync_json(root/'trace.json', {'trace_id':format(span.get_span_context().trace_id,'032x')})
+            run_batch(root, packet, clock)
+    finally:
+        fsync_json(root/'trace-delivery.json', clock.flush())
+
+
+def run_batch(root: Path, packet: dict, clock) -> None:
+    """Bind retained pixels, wait for Immich, then publish the exact sample results."""
+    phase = clock.span if clock else nullcontext
     run = Path(packet['canary_root']) if 'canary_root' in packet else None
-    input_receipt = json.loads((run/'input-receipt.json').read_bytes()) if run else packet['input_receipt']
-    bundle = Path(input_receipt['directory'])
-    spec = json.loads((bundle/'input.json').read_bytes())
-    jobs, stages = native_snapshot()
-    job = next(j for j in jobs if j['asset'] == spec['asset'])
-    if job['source_version'] != spec['source_version']:
-        raise ValueError('source_changed')
-    asset = {'id': job['asset'], 'owner': job['owner'], 'fingerprint': job['source_version'], 'kind': 'video'}
-    # Small requested pass; every unselected frame remains explicitly pending.
-    indices = list(range(len(spec['samples']))) if packet.get('all_retained_frames') else sorted({0, len(spec['samples'])//2, len(spec['samples'])-1})
-    selected = [spec['samples'][i] for i in packet.get('indices', indices)]
-    images = []
-    for sample in selected:
-        raw = (bundle/sample['file']).read_bytes()
-        if hashlib.sha256(raw).hexdigest() != sample['sha256']:
-            raise ValueError('face_frame_digest')
-        images.append(base64.b64encode(raw).decode())
-    prepared = {'windows': [{'positions': [s['time'] for s in selected], 'frames': images}]}
-    request = {'asset': asset, 'prepared': prepared, 'folder': str(root), 'recognition': run is None}
-    fsync_json(root/'input-binding.json', {'asset': asset, 'samples': selected, 'source_input_sha256': input_receipt['input_sha256']})
+    with phase('face.prepare_retained_frames'):
+        input_receipt = json.loads((run/'input-receipt.json').read_bytes()) if run else packet['input_receipt']
+        bundle = Path(input_receipt['directory'])
+        spec = json.loads((bundle/'input.json').read_bytes())
+        jobs, stages = native_snapshot()
+        job = next(j for j in jobs if j['asset'] == spec['asset'])
+        if job['source_version'] != spec['source_version']:
+            raise ValueError('source_changed')
+        asset = {'id': job['asset'], 'owner': job['owner'], 'fingerprint': job['source_version'], 'kind': 'video'}
+        # Small requested pass; every unselected frame remains explicitly pending.
+        indices = list(range(len(spec['samples']))) if packet.get('all_retained_frames') else sorted({0, len(spec['samples'])//2, len(spec['samples'])-1})
+        selected = [spec['samples'][i] for i in packet.get('indices', indices)]
+        images = []
+        for sample in selected:
+            raw = (bundle/sample['file']).read_bytes()
+            if hashlib.sha256(raw).hexdigest() != sample['sha256']:
+                raise ValueError('face_frame_digest')
+            images.append(base64.b64encode(raw).decode())
+        prepared = {'windows': [{'positions': [s['time'] for s in selected], 'frames': images}]}
+        request = {'asset': asset, 'prepared': prepared, 'folder': str(root), 'recognition': run is None}
+        fsync_json(root/'input-binding.json', {'asset': asset, 'samples': selected, 'source_input_sha256': input_receipt['input_sha256']})
+    if clock:
+        request['trace'] = clock.carrier()
     # Upstream native adapter is checkpointed; repeat polls reuse frame assets.
     for attempt in range(30 if run else 3):
         frame = daft.from_pylist([{'packet': json.dumps(request)}])
@@ -104,7 +141,9 @@ def main(root: Path) -> None:
         if value['complete']:
             break
         if run or attempt < 2:
-            time.sleep(10)
+            wait = 'immich.wait_for_detection' if value['pending'] else 'immich.wait_for_recognition'
+            with phase(wait):
+                time.sleep(10)
     registry_path = root/'faces'/(job['asset']+'.json')
     registry = json.loads(registry_path.read_bytes())
     observations = json.loads((run/'model-result.json').read_bytes())['observations'] if run else []
@@ -140,7 +179,7 @@ def main(root: Path) -> None:
     latest = next(j for j in latest_jobs if j['asset'] == spec['asset'])
     if latest['source_version'] != spec['source_version'] or latest['state'] not in ('complete', 'reused'):
         raise ValueError('native_face_source_changed_before_publication')
-    with database() as db:
+    with phase('postgres.save_and_verify_face_results'), database() as db:
         from psycopg.types.json import Jsonb
         current = db.execute('''SELECT p.source_version,v.binding_digest FROM household_video_index.partitions p
             JOIN household_video_index.provenance_data v USING(asset) WHERE p.asset=%s''', (spec['asset'],)).fetchone()

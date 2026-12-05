@@ -16,6 +16,7 @@ import re
 import struct
 import subprocess
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import nullcontext
 from pathlib import Path
 
 from PIL import Image
@@ -38,13 +39,14 @@ if(original.ownerId!==packet.owner)throw Error('Source owner mismatch');
 const me=await call('/users/me');
 if(me.id!==packet.owner)throw Error('Upload owner mismatch');
 let id=packet.frame_asset;
+let created=false;
 if(!id){
  const form=new FormData();
  form.set('assetData',new Blob([Buffer.from(packet.image,'base64')],{type:'image/jpeg'}),'cricket-frame-'+packet.key+'.jpg');
  form.set('fileCreatedAt',original.fileCreatedAt);form.set('fileModifiedAt',original.fileCreatedAt);
  // Archived faces cannot seed new person groups in Immich v3.4.2.
  form.set('visibility','timeline');
- const result=await call('/assets',{method:'POST',body:form});id=result.id;
+ const result=await call('/assets',{method:'POST',body:form});id=result.id;created=result.status==='created'||result.duplicate===false;
 }
 const info=await call('/assets/'+encodeURIComponent(id));
 if(packet.ensure_timeline && info.visibility==='archive'){
@@ -57,7 +59,7 @@ if(packet.ensure_timeline && info.visibility==='archive'){
 }
 if(info.ownerId!==packet.owner)throw Error('Frame owner mismatch');
 const faces=await call('/faces?id='+encodeURIComponent(id));
-console.log(JSON.stringify({frame_asset:id,visibility:info.visibility,faces}));
+console.log(JSON.stringify({frame_asset:id,visibility:info.visibility,faces,created}));
 """
 
 
@@ -155,7 +157,7 @@ def frame_key(asset: dict, stamp: float | None, image: str) -> str:
 
 
 def synchronize(
-    asset: dict, prepared: dict, folder: Path, *, max_frames: int = 0, reuse_detection: bool = False
+    asset: dict, prepared: dict, folder: Path, *, max_frames: int = 0, reuse_detection: bool = False, phase=nullcontext
 ) -> dict:
     """Checkpoint each frame independently; never assign unnamed detections to Adil."""
     path = folder / "faces" / (asset["id"] + ".json")
@@ -198,7 +200,8 @@ def synchronize(
         }
         if not packet["frame_asset"]:
             packet["image"] = frame_bytes(image, key)
-        response = request(packet)
+        with phase("immich.upload_or_lookup_frame" if "image" in packet else "immich.lookup_frame"):
+            response = request(packet)
         with Image.open(io.BytesIO(base64.b64decode(image, validate=True))) as source:
             width, height = source.size
         prior[stamp] = {
@@ -207,24 +210,27 @@ def synchronize(
             "frame_asset": response["frame_asset"],
             "state": "pending",
             "visibility": response.get("visibility"),
+            "upload_created": bool(old.get("upload_created") or response.get("created")),
             "faces": normalize(response["faces"]),
             "image_width": width,
             "image_height": height,
         }
         value["frames"] = list(prior.values())
         save_private(path, value)
-    done = completed([r["frame_asset"] for r in value["frames"]], asset["owner"])
+    with phase("immich.read_detection_markers"):
+        done = completed([r["frame_asset"] for r in value["frames"]], asset["owner"])
     # Re-read after the completion marker: the initial read may have raced detection.
     for frame in value["frames"]:
         if frame["frame_asset"] in done:
-            response = request(
-                {
-                    "asset": asset["id"],
-                    "owner": asset["owner"],
-                    "frame_asset": frame["frame_asset"],
-                    "original_photo": asset["kind"] == "photo",
-                }
-            )
+            with phase("immich.read_face_result"):
+                response = request(
+                    {
+                        "asset": asset["id"],
+                        "owner": asset["owner"],
+                        "frame_asset": frame["frame_asset"],
+                        "original_photo": asset["kind"] == "photo",
+                    }
+                )
             frame["faces"] = normalize(response["faces"])
             frame["state"] = "detected"
     value["expected_frames"] = len(frames)

@@ -12,6 +12,7 @@ from publish_result import durable
 from source_inputs import database, native_snapshot, prepare_source
 
 BATCH = 12
+OTEL_SITE = Path('/var/lib/household-video/coordinator-v1/mmaction2-library/face-otel-1.45.2')
 METRICS = Path('/var/lib/prometheus/node-exporter/video_face_backfill.prom')
 LINKS = """
     SELECT DISTINCT ON (f.asset,f.sample_id)
@@ -55,6 +56,11 @@ def observe(root: Path, inventory: int) -> list[tuple]:
     complete = sum(row[2] for row in rows)
     fresh = sum(row[3] for row in rows)
     recent = sum(row[4] for row in rows)
+    recent_new_detections = sum(
+        complete and sample in members.get(asset, ()) and observed >= max(started, now-900)
+        and evidence.get('native', {}).get('upload_created',False)
+        for asset,sample,observed,evidence,complete in linked
+    )
     remaining = scope-complete
     held = sum((row[1]-row[2]) for row in rows if (root/'held'/row[0]).exists())
     totals = {'inventory_videos': inventory, 'videos_with_frames': len(rows),
@@ -66,8 +72,8 @@ def observe(root: Path, inventory: int) -> list[tuple]:
     if now-started >= 300 and recent >= 5:
         seconds = min(900, now-started)
         lines += [f'video_face_backfill_frames_per_minute{labels} {recent*60/seconds}']
-        if remaining > held:
-            lines += [f'video_face_backfill_eta_seconds{labels} {(remaining-held)*seconds/recent}']
+        if remaining > held and recent_new_detections >= 5:
+            lines += [f'video_face_backfill_eta_seconds{labels} {(remaining-held)*seconds/recent_new_detections}']
     if not remaining:
         lines += [f'video_face_backfill_eta_seconds{labels} 0']
     temporary = METRICS.with_suffix('.tmp')
@@ -116,7 +122,7 @@ def process(root: Path, job: dict, stages: list[dict]) -> bool:
             subprocess.run(['/var/lib/household-video-daft/venv/bin/python',
                             str(Path(__file__).with_name('native_faces.py')), str(folder)],
                            check=True, stdout=log, stderr=subprocess.STDOUT,
-                           env={**os.environ, 'DAFT_RUNNER':'native'})
+                           env={**os.environ, 'DAFT_RUNNER':'native', 'PYTHONPATH':str(OTEL_SITE)})
         value = json.loads((folder/'native-faces.json').read_bytes())
         return value['native_progress']['complete']
     return True

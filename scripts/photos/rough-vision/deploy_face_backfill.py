@@ -79,6 +79,7 @@ def main() -> None:
     library = photos/'mmaction2-library'
     files = {name:(library/name).read_text() for name in
              ('face_backfill.py','native_faces.py','source_inputs.py','face_recognition_jobs.py')}
+    files['rollout_telemetry.py'] = Path(__file__).with_name('rollout_telemetry.py').read_text()
     files['cricket/immich_frames.py'] = (photos.parent/'knowledge-index/cricket/immich_frames.py').read_text()
     try:
         result = remote('pumped-piglet', DEPLOY, {'files':files,'start':args.start,'replace':args.replace})
