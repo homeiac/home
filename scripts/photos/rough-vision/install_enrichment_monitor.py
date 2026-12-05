@@ -26,6 +26,7 @@ output=pathlib.Path('/var/lib/prometheus/node-exporter/video_enrichment_health.p
 if not output.parent.is_dir():raise ValueError('existing_textfile_collector_required')
 command=[p['server_python'],str(root/'monitor_enrichment.py'),'--output',str(output),'--report',str(base/'current.json')]
 probe=subprocess.run(command,capture_output=True,text=True,check=True,timeout=30)
+if not json.loads(probe.stdout)['up']:raise ValueError('monitor_probe_failed')
 unit='video-enrichment-health'
 service='[Unit]\nDescription=Read-only video enrichment health check\n[Service]\nType=oneshot\nNice=10\nUMask=0077\nTimeoutStartSec=30\nExecStart='+shlex.join(command)+'\n'
 timer='[Unit]\nDescription=Check video enrichment health every 30 seconds\n[Timer]\nOnBootSec=30s\nOnUnitInactiveSec=30s\nUnit='+unit+'.service\n[Install]\nWantedBy=timers.target\n'
@@ -48,7 +49,7 @@ def main() -> None:
     config=json.loads(args.config.read_bytes())
     config=config.get('transport_config',config)
     files={n:Path(__file__).with_name(n).read_text() for n in
-           ('monitor_enrichment.py','enrichment_server.py','enrichment_repository.py')}
+           ('monitor_enrichment.py','enrichment_server.py','enrichment_repository.py','library_pipeline.py')}
     hashes={n:hashlib.sha256(v.encode()).hexdigest() for n,v in files.items()}
     result=remote('pumped-piglet',INSTALL,{'files':files,'hashes':hashes,'revision':digest(hashes),
                                        'server_python':config['server_python']})

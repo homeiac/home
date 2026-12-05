@@ -14,6 +14,7 @@ import time
 
 from enrichment_server import connect
 from enrichment_repository import SCHEMA
+from library_pipeline import PROFILE, emit_topology
 
 
 def snapshot(db, now: float) -> dict:
@@ -84,6 +85,8 @@ def metrics(report: dict) -> str:
     reused = dict(report.get('mac_reuse', []))
     for profile in {profile for profile, _, _ in report['sources']}:
         emit('videos_using_mac_pose', reused.get(profile, 0), profile=profile, physical_host='Mac')
+    if any(profile == PROFILE for profile, _, _ in report['sources']):
+        emit_topology(emit)
     for profile,stage,owner,host,count,updated in report['owners']:
         emit('owned_tasks',count,profile=profile,stage=stage,owner=owner or 'unknown',physical_host=host or 'unknown')
         emit('owner_updated_timestamp_seconds',updated,profile=profile,stage=stage,owner=owner or 'unknown',physical_host=host or 'unknown')
