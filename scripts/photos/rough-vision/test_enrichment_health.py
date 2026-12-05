@@ -1,8 +1,12 @@
 """Ensure errors, missing telemetry and task units cannot look like healthy work."""
+from pathlib import Path
+import importlib.util
 import unittest
+from unittest.mock import patch
+from urllib.parse import parse_qs, urlencode, urlsplit
 from monitor_enrichment import metrics
 from generate_health_dashboard import dashboard
-from library_pipeline import EDGES, NODES, PROFILE, add
+from library_pipeline import CURRENT_ETA_SOURCE, EDGES, NODES, PROFILE, add, eta_query
 
 class HealthTests(unittest.TestCase):
     def test_failed_read_does_not_publish_healthy_queue(self):
@@ -73,6 +77,11 @@ class HealthTests(unittest.TestCase):
             view = add({'panels': []}, stat, detail=detail)
             eta = view['panels'][1]
             self.assertEqual(eta['id'], 24212)
+            self.assertEqual(eta['datasource'], CURRENT_ETA_SOURCE)
+            self.assertEqual(eta['targets'][0]['datasource'], CURRENT_ETA_SOURCE)
+            self.assertTrue(eta['targets'][0]['instant'])
+            self.assertFalse(eta['targets'][0]['range'])
+            self.assertFalse(any(p.get('datasource') == CURRENT_ETA_SOURCE for p in view['panels'][2:]))
             self.assertEqual(eta['gridPos'], {'x': 0, 'y': 1, 'w': 4})
             top = [panel for panel in view['panels'] if panel['gridPos']['y'] == 1]
             self.assertEqual([x for panel in top for x in range(
@@ -85,6 +94,35 @@ class HealthTests(unittest.TestCase):
             self.assertIn('health_queue_up', query)
             self.assertIn('> 0', query)
             self.assertNotIn('tasks_saved_per_minute', query)
+
+    def test_eta_endpoint_ignores_picker_timestamp_and_rejects_other_queries(self):
+        assets = (Path(__file__).resolve().parents[3] /
+                  'gitops/clusters/homelab/apps/photo-enrichment/library-eta')
+        self.assertEqual((assets / 'eta.promql').read_text().strip(), eta_query())
+        spec = importlib.util.spec_from_file_location('eta_endpoint', assets / 'query_endpoint.py')
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        handler = object.__new__(module.endpoint('http://prometheus:9090', eta_query()))
+        with patch.object(module, 'urlopen') as upstream, patch.object(handler, 'send_json') as send:
+            result = upstream.return_value.__enter__.return_value
+            result.status = 200
+            result.read.return_value = b'{"status":"success"}'
+            for historical_end in ('1630000000', '1700000000'):
+                params = urlencode({'query': eta_query(), 'time': historical_end})
+                handler.path = f'/api/v1/query?{params}'
+                handler.do_GET()
+                send.assert_called_with(200, b'{"status":"success"}')
+            handler.path = '/api/v1/query?query=up'
+            handler.do_GET()
+            self.assertEqual(send.call_args.args[0], 400)
+            handler.path = '/api/v1/query_range'
+            handler.do_GET()
+            self.assertEqual(send.call_args.args[0], 404)
+            self.assertEqual(upstream.call_count, 2)
+            for request in upstream.call_args_list:
+                url = urlsplit(request.args[0])
+                self.assertEqual(url.path, '/api/v1/query')
+                self.assertEqual(parse_qs(url.query), {'query': [eta_query()], 'timeout': ['5s']})
 
 
 if __name__=='__main__':unittest.main()
