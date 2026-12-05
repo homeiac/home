@@ -135,7 +135,9 @@ class Service:
             for scope in parent['scopes']:
                 if scope['id']=='video':continue
                 inp=scoped_input(parent,scope['id'])
-                view=render(inp,host,root/'scopes'/digest(scope))
+                remote_pages = saved_run is None and self.config.get('still_fawn_pages', False)
+                with self.clock.span('Render exact clip views', worker_host='Still-Fawn' if remote_pages else 'Piglet'):
+                    view=render(inp,host,root/'scopes'/digest(scope),remote_pages=remote_pages)
                 chunks.append({'scope':scope['id'],'payload':{**view,'parent':payload['parent'],
                     'frame_root':frame_root,'trace_context':source_carrier}})
         result=self.queue.prepared(claim,digest(parent),chunks,{'parent':payload['parent'],'frame_root':frame_root})
