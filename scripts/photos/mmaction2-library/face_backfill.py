@@ -147,7 +147,10 @@ def main(library: Path) -> None:
             hold = root/'held'/asset
             if hold.exists() and time.time()-hold.stat().st_mtime < 900:
                 prior = json.loads(hold.read_text())
-                if prior.get('detail') != 'retained_frame_membership_changed' or prior.get('membership_policy') == 'indexed_subset':
+                stale_detection = prior['state']=='native_jobs_pending_or_failed' and prior.get('detection_retry_policy')!='native_terminal_v2'
+                stale_membership = (prior.get('detail')=='retained_frame_membership_changed'
+                                    and prior.get('membership_policy')!='indexed_subset')
+                if not (stale_detection or stale_membership):
                     continue
             job = by_id.get(asset)
             try:
@@ -155,7 +158,7 @@ def main(library: Path) -> None:
                     raise ValueError('native_source_not_ready')
                 hold.unlink(missing_ok=True)
                 if not process(root, job, stages[job['asset'],job['source_version']]):
-                    durable(hold, {'state':'native_jobs_pending_or_failed','observed':time.time()})
+                    durable(hold, {'state':'native_jobs_pending_or_failed','observed':time.time(),'detection_retry_policy':'native_terminal_v2'})
             except (OSError, ValueError, KeyError, subprocess.SubprocessError) as error:
                 durable(hold, {'state':type(error).__name__,'detail':str(error)[:400],
                                'observed':time.time(),'membership_policy':'indexed_subset'})

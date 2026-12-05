@@ -34,8 +34,10 @@ for path in sorted((backfill/'runs').glob('*/*/*/*'),key=lambda path:path.stat()
   entry[name]={key:value[key] for key in ('error','frames','pending','faces','selected_frames',
                                          'verified_faces','native_complete','complete','observed','trace_id',
                                          'collector_acknowledged','errors') if key in value}
-  if name=='progress' and value.get('recognition'):
-   entry[name]['recognition_jobs']=dict(Counter(value['recognition']['jobs'].values()))
+  if name=='progress':
+   for stage in ('detection','recognition'):
+    if value.get(stage):
+     entry[name][stage+'_jobs']=dict(Counter(value[stage]['jobs'].values()))
  for registry in (path/'faces').glob('*.json'):
   try:frames=json.loads(registry.read_text())['frames']
   except (OSError,ValueError,KeyError):continue

@@ -73,13 +73,18 @@ def perform_native_face_pass(packet: dict, phase) -> str:
         asset, prepared, folder = packet['asset'], packet['prepared'], Path(packet['folder'])
         backfill = packet.get('recognition', False)
         result = immich_frames.synchronize(asset, prepared, folder, reuse_detection=backfill, phase=phase)
-        if backfill and result['complete']:
-            from face_recognition_jobs import recognize
+        if backfill:
+            from face_recognition_jobs import run_jobs
             path = folder/'faces'/(asset['id']+'.json')
             registry = json.loads(path.read_bytes())
+        if backfill and result['pending']:
+            pending = sorted({r['frame_asset'] for r in registry['frames'] if r['state']!='detected'})
+            with phase('immich.submit_or_read_detection_jobs'):
+                result['detection'] = run_jobs(pending, immich_frames.kubectl, 'detection')
+        if backfill and result['complete']:
             ids = sorted({f['face_id'] for r in registry['frames'] for f in r['faces'] if not f['person_id']})
             with phase('immich.submit_or_read_recognition_jobs'):
-                recognition = recognize(ids, immich_frames.kubectl)
+                recognition = run_jobs(ids, immich_frames.kubectl, 'recognition')
             result['recognition'] = recognition
             result['complete'] = recognition['complete']
             if recognition['complete'] and ids:

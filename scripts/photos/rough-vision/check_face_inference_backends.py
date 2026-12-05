@@ -41,6 +41,9 @@ def main() -> None:
     result = subprocess.check_output(base+['get','deployment','immich-machine-learning','-o','json'],
                                      text=True,timeout=20)
     deployment = json.loads(result)
+    template = deployment['spec']['template']['spec']
+    config['inference_image'] = template['containers'][0]['image']
+    config['inference_node'] = template.get('nodeSelector',{}).get('kubernetes.io/hostname')
     config['in_cluster_ml_replicas'] = deployment['spec']['replicas']
     config['in_cluster_ml_ready'] = deployment.get('status',{}).get('readyReplicas',0)
     print(json.dumps(config,indent=2))
