@@ -31,7 +31,12 @@ packets=[{'asset':registry['asset'],'owner':registry['owner'],'frame_asset':r['f
 methods={'serial':lambda:[bridge.request(packet) for packet in packets],
          'piglet':lambda:bridge.distribute_requests(packets,('piglet',)),
          'fleet':lambda:bridge.distribute_requests(packets,('piglet','still-fawn','pve'))}
-if sys.argv[3]=='piglet':del methods['fleet']
+if sys.argv[3]=='mac':
+ del methods['serial']
+ del methods['fleet']
+ methods['mac']=lambda:bridge.distribute_requests(packets,('mac',))
+elif sys.argv[3]=='piglet':
+ del methods['fleet']
 times={name:[] for name in methods}
 expected=None
 for order in (list(methods),list(reversed(methods))):
@@ -45,6 +50,8 @@ for order in (list(methods),list(reversed(methods))):
   if expected!=signature:raise ValueError('native_readback_changed')
   if name=='fleet' and {value['bridge'] for value in values}!={'piglet','still-fawn','pve'}:
    raise ValueError('not_all_fleet_bridges_executed')
+  if name=='mac' and {value['bridge'] for value in values}!={'mac'}:
+   raise ValueError('mac_fell_back_to_piglet')
 print(json.dumps({'frames_per_trial':len(packets),'same_native_results':True,
                   'seconds':times,'median_seconds':{name:statistics.median(v) for name,v in times.items()}}))
 """
@@ -57,7 +64,7 @@ print(result.stdout)
 def main() -> None:
     """Run exact-frame read-only trials without returning private face data."""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--mode',choices=['piglet','fleet'],default='fleet')
+    parser.add_argument('--mode',choices=['piglet','fleet','mac'],default='fleet')
     args = parser.parse_args()
     try:
         print(json.dumps(remote('pumped-piglet',COMPARE,{'mode':args.mode}),indent=2))

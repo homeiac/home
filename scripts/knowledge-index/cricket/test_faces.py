@@ -166,3 +166,18 @@ def test_face_fallback_preserves_packet_and_credits_actual_bridge():
         assert distribute_requests([packet],("still-fawn",)) == [{"frame_asset":FRAME,"bridge":"piglet"}]
         assert [call.args for call in bridge.call_args_list] == [
             ([packet],"immich-face-bridge-still-fawn"),([packet],"immich-sync")]
+
+
+def test_mac_face_route_does_not_credit_piglet_fallback_as_mac():
+    from cricket.immich_frames import distribute_requests
+
+    packets = [{"asset":ASSET,"frame_asset":FRAME}]
+    result = {"frame_asset":FRAME}
+    with patch("cricket.mac_face_transport.request_mac",return_value=[result]) as bridge:
+        assert distribute_requests(packets,("mac",)) == [{**result,"bridge":"mac"}]
+        bridge.assert_called_once_with(packets)
+    with (
+        patch("cricket.mac_face_transport.request_mac",side_effect=RuntimeError("offline")),
+        patch("cricket.immich_frames.request_batch",return_value=[result]),
+    ):
+        assert distribute_requests(packets,("mac",)) == [{**result,"bridge":"piglet"}]

@@ -83,7 +83,7 @@ def observe(root: Path, inventory: int, slots: int = 1, active: int = 0) -> list
         if not complete or sample not in members.get(asset, ()) or observed < started:
             continue
         bridge = (evidence.get('native') or {}).get('bridge')
-        if bridge not in ('piglet','still-fawn','pve'):
+        if bridge not in ('piglet','still-fawn','pve','mac'):
             continue
         counts = backend_counts.setdefault(bridge,[0,0])
         counts[0] += 1

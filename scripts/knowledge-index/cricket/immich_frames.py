@@ -127,7 +127,7 @@ def request_batch(packets: list[dict], deployment: str = "immich-sync") -> list[
 
 def distribute_requests(packets: list[dict], bridges: tuple[str, ...]) -> list[dict]:
     """Route a Daft batch across verified clients, keeping the frame order."""
-    hosts = {"still-fawn":"k3s-vm-still-fawn", "pve":"k3s-vm-pve", "piglet":None}
+    hosts = {"still-fawn":"k3s-vm-still-fawn", "pve":"k3s-vm-pve", "piglet":None, "mac":None}
     if not bridges or len(set(bridges)) != len(bridges) or set(bridges) - hosts.keys():
         raise ValueError("Invalid face bridge selection")
     if not packets:
@@ -143,7 +143,11 @@ def distribute_requests(packets: list[dict], bridges: tuple[str, ...]) -> list[d
         packets = [packet for _,packet in group]
         actual = bridge
         try:
-            values = request_batch(packets,deployment)
+            if bridge == 'mac':
+                from .mac_face_transport import request_mac
+                values = request_mac(packets)
+            else:
+                values = request_batch(packets,deployment)
         except (RuntimeError,subprocess.TimeoutExpired):
             if bridge == "piglet":
                 raise

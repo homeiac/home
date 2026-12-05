@@ -35,6 +35,14 @@ for name,value in p['files'].items():
  files[name]=value.encode()
 revision=hashlib.sha256(json.dumps({n:hashlib.sha256(v).hexdigest() for n,v in files.items()},sort_keys=True).encode()).hexdigest()
 target=source.parent/('retained-face-'+revision)
+if 'mac' in p['bridges'].split(','):
+ import socket
+ with socket.socket(socket.AF_UNIX,socket.SOCK_STREAM) as probe:
+  probe.settimeout(5)
+  probe.connect('/run/household-video-face-mac/bridge.sock')
+  probe.sendall(b'{"ping":true}\n')
+  response=json.loads(probe.makefile('rb').readline(1024))
+  if response!={'ok':True,'platform':'darwin','engine':'Daft'}:raise ValueError('mac_daft_not_ready')
 path=system/unit
 text=f"""[Unit]
 Description=Retained video frame face backfill via Daft and Immich
@@ -81,7 +89,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--start', action='store_true')
     parser.add_argument('--replace', action='store_true', help='Stop an existing backfill revision before replacing it')
-    parser.add_argument('--bridges', default='piglet', choices=['piglet','piglet,still-fawn','piglet,still-fawn,pve'])
+    parser.add_argument('--bridges', default='piglet', choices=['piglet','piglet,still-fawn','piglet,still-fawn,pve','piglet,still-fawn,pve,mac'])
     parser.add_argument('--slots',type=int,choices=range(1,13),default=1)
     parser.add_argument('--batch-order',choices=['default','full'],default='default')
     args = parser.parse_args()
@@ -90,7 +98,8 @@ def main() -> None:
     files = {name:(library/name).read_text() for name in
              ('face_backfill.py','native_faces.py','source_inputs.py','face_recognition_jobs.py')}
     files['rollout_telemetry.py'] = Path(__file__).with_name('rollout_telemetry.py').read_text()
-    files['cricket/immich_frames.py'] = (photos.parent/'knowledge-index/cricket/immich_frames.py').read_text()
+    for name in ('immich_frames.py','mac_face_transport.py'):
+        files['cricket/'+name] = (photos.parent/'knowledge-index/cricket'/name).read_text()
     try:
         command = ssh('pumped-piglet') + [shlex.join(['/usr/bin/python3','-c',DEPLOY])]
         packet = {'files':files,'start':args.start,'replace':args.replace,
