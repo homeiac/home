@@ -165,6 +165,9 @@ def build(db, spec: dict) -> dict:
             'specialist_enrichment':{'mode':'additive_reuse','results':{'reviewed_current':specialist},
                                      'no_generic_overwrite':True},
             'reuse':{'retained_frames':len(frames),'observations':sum(map(len,by_sample.values())),
+                     'supported_pose_observations':sum(
+                         bool(row.get('xy')) and any(score > 0 for score in (row.get('scores') or []))
+                         for panel in panels for row in panel['observations']),
                      'new_pose_calls':0,'new_face_calls':0,'role_only_calls':0,
                      'new_transcription_calls':0,'saved_transcript_segments':len(segments)},
             'coverage':spec['coverage']}

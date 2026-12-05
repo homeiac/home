@@ -22,6 +22,8 @@ from rollout_io import pin, seal
 
 def execute(plan_path: str) -> str:
     plan=json.loads(Path(plan_path).read_bytes());root=Path(plan['output'])
+    if plan.get('recover_only') and not (root/'provider'/'result.json').is_file():
+        raise ValueError('saved_provider_result_required')
     client=session(plan['config'],plan['release'])
     clock=GeneralScaleTelemetry(root/'telemetry',plan['profile'],plan['physical_host'],'Daft / ChatGPT Luna client')
     task=None
