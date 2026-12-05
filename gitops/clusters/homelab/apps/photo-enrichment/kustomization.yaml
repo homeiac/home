@@ -5,6 +5,7 @@ resources:
   - observability.yaml
   - enrichment-health-alerts.yaml
   - enrichment-health-dashboard.yaml
+  - video-backfill-dashboard.yaml
   - dashboard.yaml
   - immich-pilot
   - immich-pet-tagger
