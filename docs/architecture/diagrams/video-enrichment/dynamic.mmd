@@ -21,5 +21,6 @@ sequenceDiagram
     P->>D: SELECT committed operation
     D-->>P: Stored outcome or absent
     P-->>W: Return stored outcome, or retry same operation
+    Note over P,D: An absent lookup may mean a commit is still in flight<br/>The same operation key waits and resolves that race
   end
   Note over P,D: No routine post-commit reread<br/>No decision recomputation<br/>No duplicate save test

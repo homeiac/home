@@ -27,10 +27,8 @@ with database() as db:
    WHERE r.run=%s AND r.model='luna_generic_rough_v1' AND r.window_id='video-and-chunks' ''',(p['run'],)).fetchone()
  if not row:raise ValueError('run_missing')
  value,sha,meta,current=row
- # JSONB normalizes numeric representation (including negative zero/exponents).
- # Verify the immutable original bytes and compare their parsed value to PG.
- retained=(pathlib.Path(meta['host_root'])/'host-validated.json').read_bytes()
- if hashlib.sha256(retained).hexdigest()!=sha or not json_equal(json.loads(retained),value) or meta['projection_sha256']!=sha:raise ValueError('stored_digest')
+ # The database is the normal read authority; immutable files remain audit artifacts.
+ if meta['projection_sha256']!=sha:raise ValueError('stored_receipt_identity')
  if current is not True:raise ValueError('source_no_longer_current')
  roles=[{'scope':scope['id'],'start':scope['start'],'end':scope['end'],'track':a['track'],'role':r['value'],'confidence':r['usable_confidence'],'support_status':r.get('support_status','model_candidate'),'binding_errors':r.get('binding_errors',[]),'basis':r['basis'],'frames':[e['frame_index'] for e in r['evidence']],'face_ids':[f['face_id'] for f in r['face_links']],'speaker_association':r['speaker_association']} for scope in value['scopes'] for a in scope['actors'] for r in a['roles']]
  import copy

@@ -110,8 +110,8 @@ second video library or competing result store from being introduced.
 | Video | Existing `household_video_index.partition_data`; `asset` is the video ID | Existing video identity, not a newly assigned identity |
 | VideoVersion | `household_video_action_evaluation.video_versions` | Immutable source/evidence version for enrichment history |
 | Chunk | `household_video_action_evaluation.video_chunks` | Stable clip identity, source time range, and clipping profile |
-| Run | Existing `household_video_action_evaluation.model_runs`, extended with typed ownership | Operation ID, producer/profile, version, and commit outcome |
-| Result | Existing `household_video_action_evaluation.model_results`, extended with typed ownership | One whole-video or chunk result, independently addressable |
+| Run | Existing `model_runs`, with `household_video_action_evaluation.enrichment_runs` keyed to its existing primary key | Operation ID, typed ownership, version, and commit outcome |
+| Result | Existing `model_results`, with `household_video_action_evaluation.enrichment_result_keys` keyed to its existing composite primary key | One whole-video or chunk result, independently addressable |
 | ContextReference | `household_video_action_evaluation.context_references` | References existing input records; does not duplicate their media |
 | ResultContext | `household_video_action_evaluation.result_context` | Links a result to the existing context it used |
 | ResultDependency | `household_video_action_evaluation.result_dependencies` | Links new enrichment to previous generic or specialist results |
@@ -125,8 +125,11 @@ second video library or competing result store from being introduced.
    versions remain valid history when the current source changes.
 3. **Chunk ID is a primary key.** Each chunk references exactly one video version.
    IDs are generated from the source version, clipping profile, and exact source
-   time bounds. A changed clip boundary or profile creates a different chunk.
+   time bounds and sampling revision. A changed boundary or profile creates a different chunk.
    Labels such as `clip-01` are display labels, not global IDs.
+   Saved witness ranges use closed bounds. A single sampled instant is explicitly
+   a `sample_point`, not a positive-duration clip. Rational times use a canonical
+   common denominator, so equivalent representations cannot create duplicate IDs.
 4. **Run ID is the stable operation key.** The run references its video version.
    The worker receives this identity from the server-owned job. The model cannot
    choose another video, chunk, or producer through its response.
@@ -140,7 +143,7 @@ second video library or competing result store from being introduced.
    whole-video and chunk results for the same operation and producer.
 7. **Results preserve the existing result key.** `(run, model, window_id)` remains
    addressable while `video_id`, `version_id`, `chunk_id`, and `scope_kind` become
-   typed constrained columns. New chunk rows use the chunk ID as `window_id`;
+   typed constrained columns in the ownership attachment. New chunk rows use the chunk ID as `window_id`;
    whole-video rows use a reserved whole-video scope. Compatibility readers can
    assemble the previous video-with-chunks response from these rows.
 8. **Context and predecessor links enforce the same video/version.** Relationship
@@ -149,6 +152,12 @@ second video library or competing result store from being introduced.
 9. **Delete behavior is restrictive.** Results and inputs are not silently deleted
    by cascading a video delete. Explicit retention/deletion workflows must handle
    dependencies. Source-version updates do not mutate historical version rows.
+10. **Legacy rows keep their existing keys.** The four known parent bundles gain
+    typed attachments; other legacy rows are not assigned guessed ownership.
+    A deferred database constraint requires ownership for every `linked_*` result
+    before commit and prevents removing its attachment while the result exists.
+    Version ownership is immutable. A specialist link checks the original owner
+    in the database and prevents a later parent update from changing that owner.
 
 PostgreSQL primary, unique, not-null, check, and foreign-key constraints enforce
 these structural rules; composite keys express cross-table ownership. See
@@ -212,7 +221,7 @@ Retries are visible as retries, not extra completed videos.
 ### Migration and finite acceptance
 
 The documentation is pushed before any schema changes. Implementation then adds
-version/chunk keys and ownership columns to the existing index, backfills the four
+version/chunk keys and typed attachments to the existing index, links the four
 saved examples, and verifies constraints before selecting the new writer. Old
 immutable receipts remain history; normalization adds relational rows and links
 without rerunning their models. Legacy callers remain supported during migration;
@@ -222,7 +231,12 @@ No blanket update of the running 633-video campaign is part of this finite step.
 Acceptance requires real PostgreSQL checks: wrong video/chunk/version combinations
 fail; a partial write rolls back; duplicate retries do not create another result;
 the same operation ID with changed content fails; a lost commit acknowledgement
-can be resolved by one lookup; ordinary reads need no evidence-file access; generic
+can be resolved by a lookup and, when needed, the same operation retry; ordinary reads need no evidence-file access; generic
 and specialist rows remain additive; and the four examples are queryable through
 their video/chunk IDs. Capture actual prepare, transaction and transport durations
 separately. General scaling remains off until this path is verified end to end.
+
+An absent recovery lookup does not prove an in-flight transaction failed. Retrying
+the same operation waits on its unique key, then compares the complete request
+digest, including context and predecessor links. It never creates a new operation
+ID to resolve an uncertain commit.
