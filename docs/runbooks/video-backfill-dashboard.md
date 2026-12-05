@@ -20,13 +20,17 @@ counts describe saved repair receipts, not guaranteed recognition of every face.
 Missing Immich person links remain null. The observer never runs face recognition,
 extracts media, invokes a model, or changes the queue.
 
-ETA estimates time to resolve the remaining candidate set from the trailing
+ETA estimates time to drain pending and in-progress candidates from the trailing
 15-minute pace of unique verified refreshes plus confirmed location skips. This is
 a terminal-disposition forecast, separate from the useful saved-video rate in the
 backend graphs. It assumes a similar future input mix and needs five resolutions
-plus five minutes of history. The first card shows an explicit reason for warming
-up, no recent progress, or held review work; stale/failed monitoring shows
-unavailable. A fully resolved scope shows zero time remaining.
+plus five minutes of history. Held videos are excluded from the duration and remain
+visible in Needs review and Videos remaining; one held row does not hide the
+runnable-queue estimate. The label makes that exclusion explicit. Their repair time
+is unknown. Warming up, no recent progress and stale/failed monitoring still show
+unavailable. Zero with held rows means the runnable queue drained, not that the full
+scope completed. Use `--require-numeric-eta` with the verifier to require a live,
+finite duration when validating this behavior.
 
 `video-backfill-health.timer` runs the independent read-only observer every 30
 seconds on Piglet. It publishes `video_backfill.prom` to the existing node-exporter

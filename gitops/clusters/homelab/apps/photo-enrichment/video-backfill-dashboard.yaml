@@ -11,15 +11,16 @@ data:
   video-gps-face-backfill.json: '{"links": [{"title": "Video library overview", "type": "link", "url": "/d/household-video-daft"}],
     "panels": [{"collapsed": false, "gridPos": {"h": 1, "w": 24, "x": 0, "y": 0}, "id": 1, "panels": [], "title": "Executive
     summary \u00b7 GPS description backfill", "type": "row"}, {"datasource": {"type": "prometheus", "uid": "prometheus"},
-    "description": "Estimated time to resolve all remaining candidates at the trailing 15-minute pace, counting each verified
-    whole-video refresh or confirmed location skip once. Assumes the future input mix resembles recent work; this is not a
-    guarantee or a refreshed-video production rate. Needs at least five resolutions and five minutes of history. Held work,
-    stale data or no recent progress withholds the estimate.", "fieldConfig": {"defaults": {"color": {"fixedColor": "blue",
-    "mode": "fixed"}, "custom": {"axisCenteredZero": false, "drawStyle": "line", "fillOpacity": 8, "lineInterpolation": "linear",
-    "lineWidth": 2, "showPoints": "never", "spanNulls": false}, "decimals": 0, "displayName": "${__field.labels.reason}",
-    "noValue": "Unavailable", "unit": "s"}, "overrides": []}, "gridPos": {"h": 4, "w": 4, "x": 0, "y": 1}, "id": 2, "options":
-    {"colorMode": "value", "graphMode": "none", "reduceOptions": {"calcs": ["lastNotNull"], "values": false}, "textMode":
-    "value_and_name"}, "targets": [{"expr": "max by(reason) (video_backfill_eta_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",profile=~\"$profile\"})
+    "description": "Estimated time to drain pending and in-progress candidates at the trailing 15-minute pace, counting each
+    verified whole-video refresh or confirmed location skip once. Held videos are excluded from this duration and remain in
+    Needs review and Videos remaining. Their repair time is unknown. Assumes the future input mix resembles recent work; this
+    is not a guarantee or a refreshed-video production rate. Needs five resolutions and five minutes of history. Stale data
+    or no recent progress withholds the estimate.", "fieldConfig": {"defaults": {"color": {"fixedColor": "blue", "mode": "fixed"},
+    "custom": {"axisCenteredZero": false, "drawStyle": "line", "fillOpacity": 8, "lineInterpolation": "linear", "lineWidth":
+    2, "showPoints": "never", "spanNulls": false}, "decimals": 0, "displayName": "${__field.labels.reason}", "noValue": "Unavailable",
+    "unit": "s"}, "overrides": []}, "gridPos": {"h": 4, "w": 4, "x": 0, "y": 1}, "id": 2, "options": {"colorMode": "value",
+    "graphMode": "none", "reduceOptions": {"calcs": ["lastNotNull"], "values": false}, "textMode": "value_and_name"}, "targets":
+    [{"expr": "max by(reason) (video_backfill_eta_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",profile=~\"$profile\"})
     and on() ((max(video_backfill_observed_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",profile=~\"$profile\"}))
     > time()-120 and (max(video_backfill_observed_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",profile=~\"$profile\"}))
     <= time()+5 and max(video_backfill_up{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",profile=~\"$profile\"})
@@ -203,15 +204,16 @@ data:
     backfill:** saved location preflight \u2192 reuse ingested evidence \u2192 describe chunks \u2192 save whole-video summary.
     **Face repair:** verify retained keyframes \u2192 timeline eligibility \u2192 native Immich recognition \u2192 synchronize
     real identity links. No media extraction is repeated. Old descriptions are preserved.\n\n**ETA uses recent candidate-resolution
-    pace:** remaining candidates divided by unique verified refreshes plus confirmed skips per second over the last 15 minutes.
-    It assumes a similar future mix of eligible videos and skips; larger or harder remaining videos can change the estimate.
-    The top card remains visible with the reason when an estimate is unavailable. Skipped videos and refreshed videos remain
-    separate. Backend lines identify actual coordinator hosts, not the external model provider\u2019s GPU. Only backends with
-    observed tasks (plus the configured coordinator) appear; absent hosts are not fabricated zeroes. Graphs accumulate from
-    observer installation; prior publications are included in the starting total.\n\n[Pipeline and execution traces](/d/household-video-daft)
-    \u00b7 [Queue health and alerts](/d/video-enrichment-health)", "mode": "markdown"}, "title": "Scope, execution and completion",
-    "type": "text"}], "refresh": "30s", "schemaVersion": 39, "tags": ["video", "backfill", "Daft"], "templating": {"list":
-    [{"datasource": {"type": "prometheus", "uid": "prometheus"}, "includeAll": false, "label": "Backfill run", "multi": false,
-    "name": "profile", "options": [], "query": {"query": "label_values(video_backfill_scope, profile)", "refId": "profiles"},
-    "refresh": 1, "type": "query"}]}, "time": {"from": "now-3h", "to": "now"}, "timezone": "browser", "title": "Video GPS
-    and face backfill", "uid": "video-gps-face-backfill", "version": 2}'
+    pace:** pending and in-progress candidates divided by unique verified refreshes plus confirmed skips per second over the
+    last 15 minutes. Held videos stay visible in Needs review and Videos remaining, but do not hide the runnable-queue estimate.
+    Their repair time is not estimated. It assumes a similar future mix of eligible videos and skips; larger or harder remaining
+    videos can change the estimate. The top card remains visible with the reason when an estimate is unavailable. Skipped
+    videos and refreshed videos remain separate. Backend lines identify actual coordinator hosts, not the external model provider\u2019s
+    GPU. Only backends with observed tasks (plus the configured coordinator) appear; absent hosts are not fabricated zeroes.
+    Graphs accumulate from observer installation; prior publications are included in the starting total.\n\n[Pipeline and
+    execution traces](/d/household-video-daft) \u00b7 [Queue health and alerts](/d/video-enrichment-health)", "mode": "markdown"},
+    "title": "Scope, execution and completion", "type": "text"}], "refresh": "30s", "schemaVersion": 39, "tags": ["video",
+    "backfill", "Daft"], "templating": {"list": [{"datasource": {"type": "prometheus", "uid": "prometheus"}, "includeAll":
+    false, "label": "Backfill run", "multi": false, "name": "profile", "options": [], "query": {"query": "label_values(video_backfill_scope,
+    profile)", "refId": "profiles"}, "refresh": 1, "type": "query"}]}, "time": {"from": "now-3h", "to": "now"}, "timezone":
+    "browser", "title": "Video GPS and face backfill", "uid": "video-gps-face-backfill", "version": 3}'

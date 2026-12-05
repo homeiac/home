@@ -150,20 +150,21 @@ def summarize(config: dict, receipts: dict, tasks: list, now: float) -> dict:
 
 
 def estimate_eta(states: dict, resolved_at: list[float], now: float) -> dict:
-    """Estimate finite candidate resolution at the trailing 15-minute pace."""
-    remaining = sum(states[s] for s in ('pending','in_progress','needs_review'))
+    """Estimate runnable candidate resolution, keeping held work explicit."""
+    remaining = states['pending'] + states['in_progress']
+    held = states['needs_review']
     valid = [t for t in resolved_at if 0 < t <= now]
     recent = sum(now-900 < t for t in valid)
     value = {'seconds':None,'reason':'Warming up','window_seconds':900,
-             'recent_resolved':recent,'remaining':remaining}
+             'recent_resolved':recent,'remaining':remaining,'held':held,
+             'total_remaining':remaining+held,'scope':'runnable_candidates'}
     if remaining == 0:
-        value.update(seconds=0,reason='Complete')
-    elif states['needs_review']:
-        value['reason']='Needs review'
+        value.update(seconds=0,reason='Queue drained · held remain' if held else 'Complete')
     elif not recent:
         value['reason']='No recent progress'
     elif recent >= 5 and now-min(valid) >= 300:
-        value.update(seconds=remaining*900/recent,reason='Estimated · recent pace')
+        value.update(seconds=remaining*900/recent,
+                     reason='Runnable queue · held excluded' if held else 'Estimated · recent pace')
     return value
 
 

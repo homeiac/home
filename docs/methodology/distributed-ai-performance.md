@@ -1129,6 +1129,10 @@ State the estimate's scope, measurement window and assumptions. For a finite
 candidate-review backfill, a clearly labeled recent-pace estimate may use unique
 resolved candidates (verified refreshes plus confirmed skips); that measures
 terminal disposition and must stay separate from useful-output throughput.
+If only a subset is held, show a numeric runnable-queue ETA when its rate supports
+one, alongside the held count. Exclude unknown repair time and label the scope;
+do not suppress healthy-work ETA because a separate row needs review. A drained
+runnable queue with held rows is not full-workload completion.
 
 The executive overview must cover the complete registered workload inventory, not
 only whichever producers currently export a convenient rate. For each workload/stage,
