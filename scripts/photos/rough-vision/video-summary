@@ -1,0 +1,172 @@
+#!/usr/bin/env python3
+"""Look up complete saved video enrichment by filename, Immich URL or asset ID."""
+
+from __future__ import annotations
+
+import argparse
+from datetime import datetime
+import json
+from pathlib import Path
+import shlex
+import subprocess
+import sys
+from urllib.parse import urlencode
+from zoneinfo import ZoneInfo
+
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'server-migration'))
+from start_handoff import ssh
+
+SOCKET = '/run/video-summary.sock'
+PROFILE = 'general-gps-backfill-947c0ed75e1e63ecdc5c'
+
+
+def request(path: str, **params: str) -> list[dict]:
+    """Call the shared read-only service over the existing authenticated host route."""
+    url = 'http://localhost/v1/' + path + '?' + urlencode(params)
+    command = ['curl', '--silent', '--show-error', '--fail-with-body', '--max-time', '140',
+               '--unix-socket', SOCKET, '--', url]
+    result = subprocess.run(ssh('pumped-piglet') + [shlex.join(command)], text=True,
+                            capture_output=True, timeout=150)
+    if result.returncode:
+        raise SystemExit(result.stdout.strip() or 'Video summary service is unavailable.')
+    return json.loads(result.stdout)['results']
+
+
+def show_catalog(rows: list[dict], photos: bool = False) -> None:
+    """Print an easy-to-search table with openable Immich links."""
+    fields = ('Frame Asset','Source Video','Identity Sync','Immich URL') if photos else (
+              'Filename','Completed Jobs','Saved (Pacific)','Immich URL')
+    print('\t'.join(fields))
+    for row in rows:
+        if photos:
+            columns = (row['asset'],row['video_asset'],
+                       'verified' if row['identity_sync_confirmed_for_video'] else 'unverified',
+                       row['immich_url'])
+        else:
+            jobs = [name for key,name in (('library','Library'),('gps_face_backfill','GPS backfill'),
+                                         ('identity_backfill','Identity backfill'))
+                    if row[key]]
+            when = datetime.fromtimestamp(row['saved_at'],ZoneInfo('America/Los_Angeles'))
+            columns = (row['filename'],', '.join(jobs) if jobs else 'Individual refresh',
+                       when.strftime('%Y-%m-%d %H:%M %Z'),row['immich_url'])
+        print('\t'.join(columns))
+
+
+def line(claim: dict) -> str | None:
+    """Render a supported label or quote while preserving uncertainty."""
+    if not claim or claim.get('value') in (None,'unknown') or claim.get('binding_errors'):
+        return None
+    return str(claim['value'])
+
+
+def show_summary(item: dict) -> None:
+    """Show the saved descriptions and the available evidence in reading order."""
+    print(f"# {item['filename']}\n\n{item['immich_url']}\n\n{item['summary'] or 'No saved narrative.'}")
+    for field in ('objects_setting','activity','audio_summary'):
+        if (value:=line(item['original_summary'].get(field))):
+            print(f"- {field.replace('_',' ').capitalize()} — {value}")
+    location = item['recorded_location'] or {}
+    place = location.get('place',{})
+    label = ', '.join(dict.fromkeys(place[k] for k in ('city','state','country') if place.get(k)))
+    print(f"\n## Location\n\n{label or item['location_status'].replace('_',' ')}")
+    if location.get('latitude') is not None:
+        print(f"- GPS {location['latitude']}, {location.get('longitude')}")
+    gps = item.get('gps_enrichment',{})
+    cached = gps.get('wikimedia_nearby')
+    if cached:
+        print('- Wikimedia nearby-place context is available. It describes the area around the saved GPS.')
+        for candidate in cached['context'].get('candidates',[]):
+            label = candidate.get('title') or candidate.get('name')
+            if label:
+                print(f'  - {label}')
+    print('\n## People\n')
+    for person in item['people']['named_people']:
+        print(f"- {person['name']} · Immich · {len(person['evidence'])} linked faces")
+    if not item['people']['named_people']:
+        print('No available named Immich faces.')
+    print(f"\n## Clips ({len(item['clips'])})\n")
+    for clip in item['clips']:
+        scope = clip['scope']
+        print(f"### {scope['start']:.2f}–{scope['end']:.2f}s\n")
+        for field in ('description','objects_setting','activity','audio_summary'):
+            if (value:=line(scope.get(field))):
+                print(f"- {field.replace('_',' ').capitalize()} — {value}")
+        for actor in scope.get('actors',[]):
+            values = [value for key in ('appearance','activity','face_visibility') if (value:=line(actor.get(key)))]
+            values.extend(value for role in (actor.get('roles') or []) if (value:=line(role)))
+            if values:
+                print(f"- Track {actor['track']} (anonymous) — {' · '.join(values)}")
+        if scope.get('coverage_caveat'):
+            print(f"- Coverage — {scope['coverage_caveat']}")
+        print()
+    for child in item['saved_result'].get('child_revisions',[]):
+        if child['status'] != 'complete':
+            print(f"- Clip {child.get('chunk_id', child.get('task','unknown'))} — {child['status']}")
+    print('## Poses, tracking and actions\n')
+    packet = item['saved_preparation']
+    poses = sum(bool(row.get('xy')) and bool(row.get('scores'))
+                for panel in packet.get('panels',[]) for row in panel['observations'])
+    print(f"- Saved preparation — {packet['status'].replace('_',' ')}; {poses} pose observations in the packet.")
+    if packet.get('tracking'):
+        print(f"- Tracking — {packet['tracking'].get('method','unknown')}.")
+    print(f"- Native retained coverage — {item['native_pose_coverage']}.")
+    print(f"- Full native index — {len(item.get('native_frames',[]))} frames and "
+          f"{len(item.get('native_observations',[]))} observations. Full records in `--json`.")
+    for action in item['activity_candidates']:
+        print(f"- {action['scope']} · {action['track'] or 'scene'} · {action['value']}")
+    print(f"- Source-matched action results: {len(item['native_action_results'])}; "
+          f"specialist results: {len(item['current_specialist_enrichment'])}. Full records in `--json`.")
+    print('\n## Transcript\n')
+    if item['transcript_segments']:
+        print('Saved automatic transcript. Speaker attribution and the original audio link may be uncertain.\n')
+        for seg in item['transcript_segments']:
+            print(f"- {seg.get('start')}–{seg.get('end')}s · {seg.get('text')}")
+    else:
+        print('No saved transcript segments.')
+    context = item.get('immich_saved_context',{})
+    print('\n## Saved OCR\n')
+    ocr = [(source,text) for source in context.get('records',[]) for text in source['ocr']]
+    for source,text in ocr:
+        sample = source['sample']
+        print(f"- {str(sample.get('time'))+'s' if sample else 'Original asset'} · {text['text']}")
+    if not ocr:
+        print('No saved text returned. Immich lookup: '+context.get('status','unavailable').replace('_',' '))
+    print('\n## Saved by\n')
+    for publication in item['completed_publications']:
+        profile = publication['profile']
+        job = ('Library rough indexing' if profile == 'general-daft-library-v1' else
+               'GPS backfill' if profile.startswith('general-gps-backfill-') else
+               'Identity backfill' if profile.startswith('general-identity-backfill-') else
+               'Individual refresh')
+        print(f"- {job} · {publication['run']}")
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('video',help='Filename, Immich URL, asset ID, list, or photos')
+    parser.add_argument('--job',choices=('all','library','backfill'),default='all',help='Filter list by job')
+    parser.add_argument('--match',help='Filter list by part of a filename')
+    parser.add_argument('--json',action='store_true',help='Include every saved field and provenance as JSON')
+    args = parser.parse_args()
+    if args.video == 'photos':
+        rows = request('photos', profile=PROFILE)
+    elif args.video == 'list':
+        params = {'job': args.job}
+        if args.match:
+            params['match'] = args.match
+        rows = request('catalog', **params)
+    else:
+        rows = request('videos', video=args.video)
+    if args.json:
+        print(json.dumps(rows,indent=2,ensure_ascii=False))
+    elif args.video in ('list','photos'):
+        show_catalog(rows,photos=args.video=='photos')
+    elif not rows:
+        raise SystemExit('No completed, source-current summary found for '+args.video)
+    else:
+        for item in rows:
+            show_summary(item)
+
+
+if __name__ == '__main__':
+    main()
