@@ -14,7 +14,7 @@ import time
 from threading import Event
 
 from publish_result import durable
-from source_inputs import database, native_snapshot, prepare_source
+from source_inputs import database, native_snapshot, pooled_database, prepare_source
 
 BATCH = 12
 OBSERVER_PAGE = 48
@@ -219,7 +219,7 @@ def retry_allowed(hold: Path, now: float) -> bool:
         return False
     if not isinstance(prior,dict) or 'state' not in prior:
         return False
-    retry_seconds = 120 if prior['state'] in ('QueryCanceled','OperationalError','ConnectionTimeout') else 900
+    retry_seconds = 120 if prior['state'] in ('QueryCanceled','OperationalError','ConnectionTimeout','PoolTimeout') else 900
     if elapsed >= retry_seconds:
         return True
     stale_detection = (prior['state']=='native_jobs_pending_or_failed'
@@ -286,7 +286,8 @@ def main(library: Path) -> None:
     if not (root/'started').exists():
         (root/'started').write_text(str(time.time()))
 
-    dispatch(root,slots,full_batches,stopping)
+    with pooled_database():
+        dispatch(root,slots,full_batches,stopping)
 
 
 def completed_report(report: Future, fallback: list[tuple] | None) -> list[tuple] | None:

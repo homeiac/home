@@ -1,5 +1,6 @@
 """Adapt native source receipts to private model bundles; never claim native jobs."""
 from collections import defaultdict
+from contextlib import contextmanager
 import hashlib
 import json
 import os
@@ -12,14 +13,42 @@ import time
 from contracts import digest, sample_time, validate_samples
 
 STATE = Path('/var/lib/household-video/coordinator-v1')
+_database_pool = None
+
+
+def configure_database() -> None:
+    """Load connection settings from the protected host configuration."""
+    pg_client = str(STATE/'pg-client/current')
+    if pg_client not in sys.path:
+        sys.path.insert(0,pg_client)
+    os.environ['PGSERVICEFILE'] = '/etc/photo-enrichment/pg_service.conf'
+    os.environ['PGPASSFILE'] = '/etc/photo-enrichment/pgpass'
+
+
+@contextmanager
+def pooled_database():
+    """Share bounded Psycopg connections across the face dispatcher threads."""
+    global _database_pool
+    configure_database()
+    wheel = Path(__file__).with_name('psycopg_pool-3.3.0-py3-none-any.whl')
+    if wheel.is_file() and str(wheel) not in sys.path:
+        sys.path.insert(0,str(wheel))
+    from psycopg_pool import ConnectionPool
+    with ConnectionPool('service=photo_pipeline connect_timeout=10',min_size=1,max_size=3,
+                        timeout=20,max_idle=60,max_lifetime=600,open=False) as pool:
+        _database_pool = pool
+        try:
+            yield pool
+        finally:
+            _database_pool = None
 
 
 def database():
-    """Use the existing protected libpq service; keep credentials out of packets."""
-    sys.path.insert(0, str(STATE/'pg-client/current'))
+    """Use the dispatcher pool when active, otherwise use a standalone connection."""
+    if _database_pool is not None:
+        return _database_pool.connection()
+    configure_database()
     import psycopg
-    os.environ['PGSERVICEFILE'] = '/etc/photo-enrichment/pg_service.conf'
-    os.environ['PGPASSFILE'] = '/etc/photo-enrichment/pgpass'
     return psycopg.connect(service='photo_pipeline', connect_timeout=10)
 
 
