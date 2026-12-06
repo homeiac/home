@@ -162,7 +162,7 @@ def main() -> None:
         print(json.dumps(inspect_blockers(),indent=2))
         return
     sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'mmaction2-library'))
-    from face_backfill import OBSERVER_LINKS
+    from face_backfill import LEGACY_OBSERVER_LINKS as OBSERVER_LINKS
     packet = {'apply':args.apply,'status_only':args.status_only,'compare':args.compare,'query':OBSERVER_LINKS,'name':INDEX_NAME,'ddl':DDL}
     command = ssh('pumped-piglet')+[shlex.join(['/usr/bin/python3','-c',PROGRAM])]
     try:

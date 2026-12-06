@@ -84,12 +84,15 @@ def test_observer_pages_membership_and_only_reads_receipts_for_retained_frames(m
         def fetchall(self):
             return self.rows
 
+        def fetchone(self):
+            return (True,)
+
     monkeypatch.setattr(face_backfill, 'database', Database)
     monkeypatch.setattr(face_backfill, 'OBSERVER_PAGE', 2)
     assert face_backfill.read_observation() == (
         [('a', ['sample']), ('c', ['sample'])], [('a', 'sample'), ('c', 'sample')]
     )
-    assert calls[3:] == [
+    assert calls[4:] == [
         (face_backfill.OBSERVER_INVENTORY, (['a', 'b'],)),
         (face_backfill.OBSERVER_LINKS, (['a'],)),
         (face_backfill.OBSERVER_INVENTORY, (['c'],)),

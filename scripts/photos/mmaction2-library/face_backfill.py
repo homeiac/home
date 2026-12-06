@@ -43,7 +43,7 @@ LINKS = """
     ORDER BY f.asset,f.sample_id,f.observed DESC
 """
 
-OBSERVER_LINKS = f"""
+LEGACY_OBSERVER_LINKS = f"""
     SELECT p.asset,f.sample_id,f.observed,
            f.evidence->'native'->>'bridge',
            coalesce(f.evidence->'native'->>'upload_created'='true',false),
@@ -53,9 +53,28 @@ OBSERVER_LINKS = f"""
         SELECT DISTINCT ON (r.sample_id) r.sample_id,r.observed,r.evidence
         FROM public.household_video_native_face_frames r
         WHERE r.asset=p.asset AND r.evidence->>'source_sha256'=p.source_version
-        ORDER BY r.sample_id,r.observed DESC
+        ORDER BY r.sample_id,r.observed DESC,r.source_version DESC
     ) f
     WHERE p.asset=ANY(%s)
+"""
+
+
+OBSERVER_LINKS = """
+    SELECT p.asset,f.sample_id,f.observed,f.bridge,f.upload_created,f.complete
+    FROM household_video_index.partition_data p
+    CROSS JOIN LATERAL (
+        SELECT DISTINCT ON (r.sample_id)
+               r.sample_id,r.observed,r.bridge,r.upload_created,r.complete
+        FROM public.household_video_face_observer r
+        WHERE r.asset=p.asset AND r.source_sha256=p.source_version
+        ORDER BY r.sample_id,r.observed DESC,r.source_version DESC
+    ) f
+    WHERE p.asset=ANY(%s)
+"""
+
+OBSERVER_READY = """
+    SELECT obj_description(to_regclass('public.household_video_face_observer'),'pg_class')
+           = 'native-face-observer-projection-v1-ready'
 """
 
 
@@ -87,6 +106,8 @@ def read_observation() -> tuple[list, list]:
     with database() as db:
         db.execute('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY')
         db.execute("SET LOCAL statement_timeout='20s'")
+        ready = db.execute(OBSERVER_READY).fetchone()[0]
+        links_query = OBSERVER_LINKS if ready else LEGACY_OBSERVER_LINKS
         # Every frame references a partition. Page the small parent table first
         # so all frame membership reads can use the existing (asset, sample) key.
         assets = [row[0] for row in db.execute(OBSERVER_PARTITIONS).fetchall()]
@@ -94,7 +115,7 @@ def read_observation() -> tuple[list, list]:
             page = observer_page(db,OBSERVER_INVENTORY,assets[offset:offset+OBSERVER_PAGE])
             inventory.extend(page)
             if page:
-                projected.extend(observer_page(db,OBSERVER_LINKS,[row[0] for row in page]))
+                projected.extend(observer_page(db,links_query,[row[0] for row in page]))
     return inventory, projected
 
 

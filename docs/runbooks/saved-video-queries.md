@@ -143,6 +143,15 @@ are not hot-patched or restarted by this targeted deployment.
 
 ## Native face identities and eligibility
 
+The face dashboard observer reads a typed PostgreSQL projection of native face
+receipts. The receipt writer's transaction maintains the projection for new
+rows and updates. To initialize it on an existing database, run
+`python3 scripts/photos/rough-vision/install_face_observer_projection.py --apply`.
+The initializer copies missing rows in bounded transactions and checks sampled
+results against the original JSON query before marking the projection ready.
+Use `--status` for progress, `--verify` to compare query results, and `--sizes`
+to measure the original receipt JSON on those pages.
+
 Refresh identity links on existing whole-video summaries and their saved chunks
 with the identity backfill. It runs through the general Daft backfill queue and
 publishes a new revision from the saved narrative, transcript, GPS context, and
