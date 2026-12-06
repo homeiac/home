@@ -1,0 +1,149 @@
+{
+  "observed_at": "2026-12-06T22:56:30.505874+00:00",
+  "runtime_image": "sha256:b2148ea83ed31059bb5afe6ea2fed0f0b43eb5ae875d522f8e8d869cbf48a09b",
+  "passed": false,
+  "checks": [
+    {
+      "check": "unauthenticated_denied",
+      "passed": true
+    },
+    {
+      "case": 1,
+      "check": "exact_response_parity",
+      "passed": true
+    },
+    {
+      "case": 1,
+      "check": "filename_and_immich_link",
+      "passed": true
+    },
+    {
+      "case": 2,
+      "check": "exact_response_parity",
+      "passed": true
+    },
+    {
+      "case": 2,
+      "check": "filename_and_immich_link",
+      "passed": true
+    },
+    {
+      "case": 3,
+      "check": "exact_response_parity",
+      "passed": true
+    },
+    {
+      "case": 3,
+      "check": "filename_and_immich_link",
+      "passed": true
+    },
+    {
+      "case": 4,
+      "check": "exact_response_parity",
+      "passed": true
+    },
+    {
+      "case": 4,
+      "check": "filename_and_immich_link",
+      "passed": true
+    },
+    {
+      "case": 5,
+      "check": "exact_response_parity",
+      "passed": true
+    },
+    {
+      "case": 5,
+      "check": "filename_and_immich_link",
+      "passed": true
+    },
+    {
+      "case": 6,
+      "check": "exact_response_parity",
+      "passed": true
+    },
+    {
+      "case": 6,
+      "check": "filename_and_immich_link",
+      "passed": true
+    },
+    {
+      "check": "completed_video_catalog",
+      "passed": false,
+      "counts": {
+        "kubernetes": 4017
+      },
+      "route_errors": {
+        "piglet": "CalledProcessError"
+      }
+    },
+    {
+      "check": "backfill_video_catalog",
+      "passed": false,
+      "counts": {
+        "kubernetes": 1032
+      },
+      "route_errors": {
+        "piglet": "CalledProcessError"
+      }
+    },
+    {
+      "check": "completed_frame_photos",
+      "passed": true,
+      "counts": {
+        "piglet": 1338,
+        "kubernetes": 1338
+      },
+      "route_errors": {}
+    },
+    {
+      "check": "independent_authorities",
+      "passed": true,
+      "report": {
+        "passed": true,
+        "indexing_passed": false,
+        "unknown_asset_passed": true,
+        "cases": [
+          {
+            "case": 1,
+            "failures": [],
+            "upstream_misses": [],
+            "wikimedia_saved_cache_hit": false
+          },
+          {
+            "case": 2,
+            "failures": [],
+            "upstream_misses": [],
+            "wikimedia_saved_cache_hit": false
+          },
+          {
+            "case": 3,
+            "failures": [],
+            "upstream_misses": [],
+            "wikimedia_saved_cache_hit": false
+          },
+          {
+            "case": 4,
+            "failures": [],
+            "upstream_misses": [],
+            "wikimedia_saved_cache_hit": false
+          },
+          {
+            "case": 5,
+            "failures": [],
+            "upstream_misses": [],
+            "wikimedia_saved_cache_hit": false
+          },
+          {
+            "case": 6,
+            "failures": [],
+            "upstream_misses": [
+              "wikimedia_context_not_passed_to_indexer"
+            ],
+            "wikimedia_saved_cache_hit": true
+          }
+        ]
+      }
+    }
+  ]
+}

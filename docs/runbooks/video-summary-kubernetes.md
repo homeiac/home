@@ -133,8 +133,12 @@ service and default clients intact throughout.
 
 The [deployment receipt](video-summary-kubernetes-deployment.json) records the
 actual image ID, Flux readiness/revision and enabled-search response. The
-[acceptance receipt](video-summary-kubernetes-verification.json) contains only
-aggregate checks and catalog observations; private cases remain outside Git.
+[initial acceptance receipt](video-summary-kubernetes-verification.json) preserves
+the earlier image and timing baseline. The [post-activation compatibility receipt](video-summary-kubernetes-post-activation.json)
+repeats all six full-response and identifier checks, confirms independent authority
+acceptance and frame-photo parity, and retains the two Piglet full-catalog failures
+in its overall `passed=false`. K8s returns both full video catalogs successfully.
+These are aggregate checks only; private cases remain outside Git.
 The [search acceptance receipt](video-summary-search-verification.json) records
 the 36 successful API checks. The [registry replay receipt](video-summary-search-replay-verification.json)
 records real metadata replay with Bonsai forbidden.
