@@ -3,7 +3,8 @@
 import argparse,base64,json,os,re,subprocess,tempfile
 from pathlib import Path
 parser=argparse.ArgumentParser(description=__doc__)
-parser.add_argument('--reference',default='sha256:83fddcba960b6ca020fcf0555f8904385dc6d24372d21864fa6015e08ba63ad3')
+manifest=Path(__file__).resolve().parents[3]/'gitops/clusters/homelab/apps/video-summary/deployment.yaml'
+parser.add_argument('--reference',default=re.search(r'ghcr.io/homeiac/video-summary-service@(sha256:[a-f0-9]{64})',manifest.read_text())[1])
 args=parser.parse_args()
 if not re.fullmatch(r'(?:sha256:[a-f0-9]{64}|sha-[a-f0-9]{40})',args.reference):parser.error('expected immutable digest or commit tag')
 os.environ.setdefault('KUBECONFIG',str(Path.home()/'kubeconfig'))
