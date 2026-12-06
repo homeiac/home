@@ -24,14 +24,18 @@ spec:
       initContainers:
         # libpq refuses group-readable passfiles; copy into a memory-only volume.
         - name: private-config
-          image: ghcr.io/homeiac/video-summary-service@sha256:83fddcba960b6ca020fcf0555f8904385dc6d24372d21864fa6015e08ba63ad3
+          image: ghcr.io/homeiac/video-summary-service@sha256:354666b990a3010032a725bf6d388cbbb892294d75010a0877e771fef8461ffa
           command: [python, -c]
           args:
             - |
               from pathlib import Path
-              for name in ('pg_service.conf', 'pgpass', 'consumer-token'):
+              for name in ('pg_service.conf', 'pgpass', 'consumer-token', 'immich-api-key'):
+                  source = Path('/access') / name
+                  # Existing lookup stays healthy while search credential approval is pending.
+                  if name == 'immich-api-key' and not source.exists():
+                      continue
                   target = Path('/private') / name
-                  target.write_bytes((Path('/access') / name).read_bytes())
+                  target.write_bytes(source.read_bytes())
                   target.chmod(0o600)
           securityContext:
             allowPrivilegeEscalation: false
@@ -45,7 +49,7 @@ spec:
             - {name: private, mountPath: /private}
       containers:
         - name: reader
-          image: ghcr.io/homeiac/video-summary-service@sha256:83fddcba960b6ca020fcf0555f8904385dc6d24372d21864fa6015e08ba63ad3
+          image: ghcr.io/homeiac/video-summary-service@sha256:354666b990a3010032a725bf6d388cbbb892294d75010a0877e771fef8461ffa
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
@@ -53,6 +57,9 @@ spec:
           env:
             - {name: VIDEO_SUMMARY_LISTEN, value: '0.0.0.0:8080'}
             - {name: VIDEO_SUMMARY_RECEIPTS, value: postgres}
+            - {name: VIDEO_SUMMARY_BONSAI_URL, value: 'http://photo-bonsai.immich-pilot.svc.cluster.local:8080/v1/chat/completions'}
+            - {name: VIDEO_SUMMARY_IMMICH_API_URL, value: 'http://immich-server.immich-pilot.svc.cluster.local:2283/api'}
+            - {name: VIDEO_SUMMARY_IMMICH_KEY_FILE, value: /private/immich-api-key}
             - {name: VIDEO_SUMMARY_IMMICH_SERVICE, value: immich_reader}
             - {name: VIDEO_SUMMARY_TOKEN_FILE, value: /private/consumer-token}
             - {name: PGSERVICEFILE, value: /private/pg_service.conf}

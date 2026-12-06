@@ -1,0 +1,86 @@
+[
+  {
+    "url": "https://raw.githubusercontent.com/immich-app/immich/v3.4.2/server/src/controllers/search.controller.ts",
+    "path": "upstream/server/src/controllers/search.controller.ts",
+    "sha256": "7375551c21c917695508731a687d8cd290498dd814d5a96ac93ee8edfc86727e",
+    "retrieved_at_ns": 1796585969376618000
+  },
+  {
+    "url": "https://raw.githubusercontent.com/immich-app/immich/v3.4.2/server/src/controllers/api-key.controller.ts",
+    "path": "upstream/server/src/controllers/api-key.controller.ts",
+    "sha256": "f53945a029108746283d2faa6871979690d6cfa5de6a3b338a2e9aeda859db7b",
+    "retrieved_at_ns": 1796585969521900000
+  },
+  {
+    "url": "https://raw.githubusercontent.com/immich-app/immich/v3.4.2/server/src/controllers/tag.controller.ts",
+    "path": "upstream/server/src/controllers/tag.controller.ts",
+    "sha256": "3bf051cd6f1f98bc5dc5d5cf8540764bea8f8e50cb36102692d5c4d6c26d9b83",
+    "retrieved_at_ns": 1796585969713515000
+  },
+  {
+    "url": "https://raw.githubusercontent.com/immich-app/immich/v3.4.2/server/src/dtos/search.dto.ts",
+    "path": "upstream/server/src/dtos/search.dto.ts",
+    "sha256": "427e1f60c0ba8e342e0f0c3b22a3f787fac3b0404185690bda77c20680752313",
+    "retrieved_at_ns": 1796585969903882000
+  },
+  {
+    "url": "https://raw.githubusercontent.com/immich-app/immich/v3.4.2/server/src/dtos/api-key.dto.ts",
+    "path": "upstream/server/src/dtos/api-key.dto.ts",
+    "sha256": "fec0d499c3025a2475744631631d680eefe2b6d4ae76fffdb882afe3e4598e27",
+    "retrieved_at_ns": 1796585970049081000
+  },
+  {
+    "url": "https://raw.githubusercontent.com/immich-app/immich/v3.4.2/server/src/services/search.service.ts",
+    "path": "upstream/server/src/services/search.service.ts",
+    "sha256": "73979e4b40570b6e74a1705bec9d738b4de94f460f7e40f3ffbd79dd6406dc87",
+    "retrieved_at_ns": 1796585970208111000
+  },
+  {
+    "url": "https://raw.githubusercontent.com/immich-app/immich/v3.4.2/server/src/services/api-key.service.ts",
+    "path": "upstream/server/src/services/api-key.service.ts",
+    "sha256": "580cb4b1856d5fb2aad4cc5a8da0ecb11985cd9fbf34ed6a5476e0ec54179729",
+    "retrieved_at_ns": 1796585970350684000
+  },
+  {
+    "url": "https://raw.githubusercontent.com/immich-app/immich/v3.4.2/server/src/services/smart-info.service.ts",
+    "path": "upstream/server/src/services/smart-info.service.ts",
+    "sha256": "709acd0ce72df5f2216933da5e6bf91f672a30e1371da089dc3eb4233ffed769",
+    "retrieved_at_ns": 1796585970515054000
+  },
+  {
+    "url": "https://raw.githubusercontent.com/immich-app/immich/v3.4.2/server/src/repositories/search.repository.ts",
+    "path": "upstream/server/src/repositories/search.repository.ts",
+    "sha256": "d5f174dff53a02716e38f61ac807e26875c045561e76c35ccc95a71f116a9d17",
+    "retrieved_at_ns": 1796585970675845000
+  },
+  {
+    "url": "https://raw.githubusercontent.com/immich-app/immich/v3.4.2/server/src/utils/search-filter.ts",
+    "path": "upstream/server/src/utils/search-filter.ts",
+    "sha256": "0ae77798ff8eb5e42b52b7522810abc71f00dee501396df129fe9b211a762017",
+    "retrieved_at_ns": 1796585970832031000
+  },
+  {
+    "url": "https://raw.githubusercontent.com/immich-app/immich/v3.4.2/server/src/utils/database.ts",
+    "path": "upstream/server/src/utils/database.ts",
+    "sha256": "f5837dfeae78b748045623bfdf746ee11e61fa6af7df4fdbc43f18783f52a462",
+    "retrieved_at_ns": 1796585971012818000
+  },
+  {
+    "url": "https://raw.githubusercontent.com/immich-app/immich/v3.4.2/server/src/middleware/auth.guard.ts",
+    "path": "upstream/server/src/middleware/auth.guard.ts",
+    "sha256": "e5bdf4b196b756ef1fef7f7d2ef4cd500edc8029c4657adf4e65eebce92b8c20",
+    "retrieved_at_ns": 1796585971197720000
+  },
+  {
+    "url": "https://raw.githubusercontent.com/immich-app/immich/v3.4.2/server/src/enum.ts",
+    "path": "upstream/server/src/enum.ts",
+    "sha256": "18409286d132e43e7415964b9c5fbffcfbc90499d65402a81ac03423c558844f",
+    "retrieved_at_ns": 1796585971354550000
+  },
+  {
+    "url": "https://raw.githubusercontent.com/immich-app/immich/v3.4.2/open-api/immich-openapi-specs.json",
+    "path": "upstream/open-api/immich-openapi-specs.json",
+    "sha256": "b5e0f4cfb68471edd5d57e2fc481cac1f4fb9e1e67124574f9c8f4e0e13d1be4",
+    "retrieved_at_ns": 1796585971537117000
+  }
+]

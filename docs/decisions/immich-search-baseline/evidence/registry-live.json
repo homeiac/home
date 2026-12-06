@@ -1,0 +1,12 @@
+{
+  "passed": true,
+  "query_id": "b7f3401b-9a2a-4a37-a70c-82dbbb101e36",
+  "head_revision": 2,
+  "exact_natural_language_reused": true,
+  "historical_revision_readback": true,
+  "stale_update_rejected": true,
+  "changed_parameters_without_compilation": true,
+  "librarian_media_mutation_grants": false,
+  "media_requests": 0,
+  "model_requests": 0
+}

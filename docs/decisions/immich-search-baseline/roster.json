@@ -1,0 +1,15 @@
+{
+  "inventory_id": "immich-search-discovery",
+  "observed_ns": 1796585878345275000,
+  "assignments": [
+    {
+      "assignment_id": "immich-search-discovery",
+      "owner": "outcome_researcher",
+      "task": "native-search-baseline",
+      "parent_assignment_id": null,
+      "registration_sha256": "66c444a431e4db04c40030fd6585832c73635229bf4623c02fc2e88ec0171056",
+      "registration_captured_ns": 1796585878345275000,
+      "first_work": null
+    }
+  ]
+}

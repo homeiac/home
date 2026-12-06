@@ -1,0 +1,121 @@
+{
+  "version": 1,
+  "work_item": "video-summary-native-search",
+  "scope": "immich-first-query-registry",
+  "evaluated_at_ns": 1796586883691523000,
+  "requirements": [
+    "native-video-search",
+    "intent-translation",
+    "registry-contract",
+    "saved-evidence-lookup"
+  ],
+  "searches": [
+    {
+      "query": "Versioned native media metadata semantic search API and deterministic query registry gaps",
+      "requirements": [
+        "native-video-search",
+        "intent-translation",
+        "registry-contract",
+        "saved-evidence-lookup"
+      ],
+      "evidence": {
+        "path": "research.md",
+        "sha256": "ea21653381eb077015dbe579f82eb93fe775e46f06fa602ba018dc0780c5d890"
+      }
+    }
+  ],
+  "candidates": [
+    {
+      "id": "existing-reader",
+      "kind": "existing",
+      "coverage": {
+        "native-video-search": "gap",
+        "intent-translation": "gap",
+        "registry-contract": "gap",
+        "saved-evidence-lookup": "supported"
+      },
+      "evidence": {
+        "path": "research.md",
+        "sha256": "ea21653381eb077015dbe579f82eb93fe775e46f06fa602ba018dc0780c5d890"
+      },
+      "adoption_cost": "Reuse deployed capabilities through the standalone service",
+      "maintenance": "Existing pinned runtime and versioned adapter"
+    },
+    {
+      "id": "immich",
+      "kind": "framework",
+      "coverage": {
+        "native-video-search": "supported",
+        "intent-translation": "gap",
+        "registry-contract": "gap",
+        "saved-evidence-lookup": "gap"
+      },
+      "evidence": {
+        "path": "research.md",
+        "sha256": "ea21653381eb077015dbe579f82eb93fe775e46f06fa602ba018dc0780c5d890"
+      },
+      "adoption_cost": "Reuse deployed capabilities through the standalone service",
+      "maintenance": "Existing pinned runtime and versioned adapter",
+      "official_sources": [
+        "https://github.com/immich-app/immich/blob/v3.4.2/open-api/immich-openapi-specs.json"
+      ]
+    },
+    {
+      "id": "llama-server",
+      "kind": "framework",
+      "coverage": {
+        "native-video-search": "gap",
+        "intent-translation": "supported",
+        "registry-contract": "gap",
+        "saved-evidence-lookup": "gap"
+      },
+      "evidence": {
+        "path": "research.md",
+        "sha256": "ea21653381eb077015dbe579f82eb93fe775e46f06fa602ba018dc0780c5d890"
+      },
+      "adoption_cost": "Reuse deployed capabilities through the standalone service",
+      "maintenance": "Existing pinned runtime and versioned adapter",
+      "official_sources": [
+        "https://github.com/ggml-org/llama.cpp/tree/master/tools/server"
+      ]
+    },
+    {
+      "id": "postgresql",
+      "kind": "framework",
+      "coverage": {
+        "native-video-search": "gap",
+        "intent-translation": "gap",
+        "registry-contract": "gap",
+        "saved-evidence-lookup": "gap"
+      },
+      "evidence": {
+        "path": "research.md",
+        "sha256": "ea21653381eb077015dbe579f82eb93fe775e46f06fa602ba018dc0780c5d890"
+      },
+      "adoption_cost": "Reuse deployed capabilities through the standalone service",
+      "maintenance": "Existing pinned runtime and versioned adapter",
+      "official_sources": [
+        "https://www.postgresql.org/docs/17/ddl-constraints.html"
+      ]
+    }
+  ],
+  "selected": "immich",
+  "reuse": [
+    "existing-reader",
+    "llama-server",
+    "postgresql"
+  ],
+  "selection_reason": "Reuse native retrieval and existing structured model transport; custom work is limited to the versioned API library contract",
+  "custom_work": [
+    {
+      "requirement": "registry-contract",
+      "framework": "immich",
+      "reason": "Native Immich has no natural-language registration, immutable query revision and parameter replay API; reuse PostgreSQL transactions for these records",
+      "evidence": {
+        "path": "research.md",
+        "sha256": "ea21653381eb077015dbe579f82eb93fe775e46f06fa602ba018dc0780c5d890"
+      }
+    }
+  ],
+  "revisit_when": "A measured saved-summary/transcript/pose predicate requires a separate source-current index"
+}

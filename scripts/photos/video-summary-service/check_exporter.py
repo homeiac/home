@@ -12,7 +12,8 @@ result={}
 for unit in ('video-summary.socket','video-summary-receipts.service','video-summary-receipts.timer'):
  result[unit]=subprocess.run(['systemctl','show',unit,'-p','ActiveState','-p','SubState','-p','Result'],text=True,capture_output=True).stdout
 log=subprocess.run(['journalctl','-u','video-summary-receipts.service','-n','25','--no-pager','-o','cat'],text=True,capture_output=True).stdout
-result['errors']=[line for line in log.splitlines() if line.startswith(('ModuleNotFoundError:','psycopg.errors.','ValueError:','Receipt refresh:'))]
+result['error_frames']=[line.strip() for line in log.splitlines() if 'export_receipts.py' in line and 'line ' in line]
+result['errors']=[line for line in log.splitlines() if line.startswith(('ModuleNotFoundError:','psycopg.errors.','ValueError:','Receipt refresh:','Registered preparation receipts:'))]
 result['release_installed']=Path('/opt/video-summary-receipts/current').exists()
 print(json.dumps(result))
 ''',{})))

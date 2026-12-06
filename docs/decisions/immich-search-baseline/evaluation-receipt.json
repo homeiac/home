@@ -1,0 +1,13 @@
+{
+  "checked_at_ns": 1796586883818372000,
+  "custom_requirements": [
+    "registry-contract"
+  ],
+  "evaluated_at_ns": 1796586883691523000,
+  "evaluation_sha256": "5334a1c012c6e9ecf9550f3b7cdb75a56b1eeb0cb27a52ff3d22cc24798afb75",
+  "evidence_review_still_required": true,
+  "scope": "immich-first-query-registry",
+  "selected": "immich",
+  "status": "passed",
+  "work_item": "video-summary-native-search"
+}

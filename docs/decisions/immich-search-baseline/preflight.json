@@ -1,0 +1,8 @@
+{
+  "check": "smart_goals",
+  "status": "pass",
+  "assignments": [
+    "immich-search-discovery"
+  ],
+  "scope": "bound_prework_records_not_native_enforcement_or_roster_authenticity"
+}

@@ -2,7 +2,7 @@
 
 from contextlib import contextmanager
 from http import HTTPStatus
-from http.server import BaseHTTPRequestHandler, HTTPServer
+from http.server import BaseHTTPRequestHandler, HTTPServer, ThreadingHTTPServer
 import json
 import hmac
 import logging
@@ -15,6 +15,7 @@ from uuid import UUID
 from .immich import enrich, gps_enrichment
 from .photos import completed_photos
 from .reader import by_video, catalog, consolidate
+from . import query_registry
 
 SCHEMA = "household_video_action_evaluation"
 LOGGER = logging.getLogger(__name__)
@@ -46,6 +47,10 @@ def query_video(video: str) -> list[dict]:
 def query_catalog(job: str, match: str | None) -> list[dict]:
     """List completed, source-current video results."""
     with read_database("20s") as db:
+        # Full-library joins otherwise choose repeated scans on low row estimates.
+        # These settings affect only this read-only catalog transaction.
+        db.execute("SET LOCAL enable_nestloop=off")
+        db.execute("SET LOCAL jit=off")
         return catalog(db, SCHEMA, job, match)
 
 
@@ -58,6 +63,14 @@ def video_identifier(value: str) -> str:
             raise ValueError("unsupported video identifier")
         return str(UUID(unquote(url.path.removeprefix("/photos/").strip("/"))))
     return PurePosixPath(value).name
+
+
+def search_configured() -> bool:
+    """Keep additive search unavailable until its dedicated credential is installed."""
+    return bool(os.environ.get('VIDEO_SUMMARY_BONSAI_URL') and
+                os.environ.get('VIDEO_SUMMARY_IMMICH_API_URL') and
+                os.environ.get('VIDEO_SUMMARY_IMMICH_KEY_FILE') and
+                Path(os.environ['VIDEO_SUMMARY_IMMICH_KEY_FILE']).is_file())
 
 
 def dispatch(target: str) -> tuple[HTTPStatus, dict]:
@@ -73,6 +86,8 @@ def dispatch(target: str) -> tuple[HTTPStatus, dict]:
         for value in params.values()
     ):
         return HTTPStatus.BAD_REQUEST, {"error": "invalid_request"}
+    if url.path == '/v1/query-registry' and not search_configured():
+        return HTTPStatus.SERVICE_UNAVAILABLE, {'error': 'search_not_configured'}
     match url.path:
         case "/healthz" if not params:
             return HTTPStatus.OK, {"status": "ok", "api_version": 1}
@@ -90,6 +105,19 @@ def dispatch(target: str) -> tuple[HTTPStatus, dict]:
             rows = query_catalog(params.get("job", "all"), params.get("match"))
         case "/v1/photos" if set(params) == {"profile"} and params["profile"]:
             rows = completed_photos(params["profile"])["frame_photos"]
+        case "/v1/query-registry" if set(params) <= {'query_id','revision','limit','offset'}:
+            try:
+                if 'query_id' in params:
+                    if set(params)-{'query_id','revision'}: raise ValueError()
+                    return HTTPStatus.OK, {'api_version':1, **query_registry.get_definition(
+                        params['query_id'], int(params['revision']) if 'revision' in params else None)}
+                if 'revision' in params: raise ValueError()
+                rows=query_registry.registry_list(int(params.get('limit','50')),int(params.get('offset','0')))
+            except ValueError:
+                return HTTPStatus.BAD_REQUEST, {'error':'invalid_registry_request'}
+        case "/v1/search-schema" if not params:
+            return HTTPStatus.OK, {'api_version':1,'fields':query_registry.FIELDS,'operators':query_registry.OPS,'contract':query_registry.CONTRACT,
+                'search_configured':search_configured(),'providers':['immich_metadata','immich_smart']}
         case "/healthz" | "/v1/videos" | "/v1/catalog" | "/v1/photos":
             return HTTPStatus.BAD_REQUEST, {"error": "invalid_request"}
         case _:
@@ -122,20 +150,59 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def authorized(self) -> bool:
+        bearer=getattr(self.server,'bearer',None)
+        if bearer and self.path!='/healthz':
+            if not hmac.compare_digest(self.headers.get('Authorization','').encode(),('Bearer '+bearer).encode()):
+                self.write_json(HTTPStatus.UNAUTHORIZED,{'error':'unauthorized'})
+                return False
+        return True
+
     def do_GET(self) -> None:
-        if getattr(self.server, 'bearer', None) and self.path != '/healthz':
-            if not hmac.compare_digest(self.headers.get('Authorization', ''),
-                                       'Bearer ' + self.server.bearer):
-                self.write_json(HTTPStatus.UNAUTHORIZED, {'error': 'unauthorized'})
-                return
+        if not self.authorized(): return
         try:
-            status, data = dispatch(self.path)
-            self.write_json(status, data)
-        except (BrokenPipeError, ConnectionResetError, TimeoutError):
+            status,data=dispatch(self.path)
+            self.write_json(status,data)
+        except (BrokenPipeError,ConnectionResetError,TimeoutError):
             return
         except Exception as exc:
-            LOGGER.warning("Saved video read failed (%s)", type(exc).__name__)
-            self.write_json(HTTPStatus.SERVICE_UNAVAILABLE, {"error": "read_unavailable"})
+            LOGGER.warning('Saved video read failed (%s)',type(exc).__name__)
+            self.write_json(HTTPStatus.SERVICE_UNAVAILABLE,{'error':'read_unavailable'})
+
+    def do_POST(self) -> None:
+        if not self.authorized(): return
+        if not search_configured():
+            self.write_json(HTTPStatus.SERVICE_UNAVAILABLE, {'error': 'search_not_configured'})
+            return
+        try:
+            length=int(self.headers.get('Content-Length','0'))
+            if not 0<length<=16384 or self.headers.get('Transfer-Encoding'):
+                raise query_registry.InvalidQuery('invalid_request_size')
+            if self.headers.get_content_type()!='application/json':
+                raise query_registry.InvalidQuery('json_required')
+            body=json.loads(self.rfile.read(length))
+            if not isinstance(body,dict): raise query_registry.InvalidQuery('object_required')
+            if self.path=='/v1/search' and set(body)<={'query','limit','cursor'} and 'query' in body:
+                saved=query_registry.register(body['query'])
+                data=query_registry.execute(saved,saved['params'],body.get('limit',25),body.get('cursor'))
+            elif self.path=='/v1/query' and set(body)<={'query_id','revision','params','limit','cursor'} and {'query_id','params'}<=set(body):
+                saved=query_registry.get_definition(body['query_id'],body.get('revision'))
+                data=query_registry.execute(saved,body['params'],body.get('limit',25),body.get('cursor'))
+            elif self.path=='/v1/query-registry' and set(body)<={'query','query_id','expected_revision'} and 'query' in body:
+                if ('query_id' in body)!=('expected_revision' in body):
+                    raise query_registry.InvalidQuery('update_requires_expected_revision')
+                data={'api_version':1,**query_registry.register(body['query'],body.get('query_id'),body.get('expected_revision'))}
+            else:raise query_registry.InvalidQuery('invalid_search_request')
+            self.write_json(HTTPStatus.OK,data)
+        except query_registry.RevisionConflict:
+            self.write_json(HTTPStatus.CONFLICT,{'error':'query_revision_conflict'})
+        except (ValueError,KeyError,TypeError):
+            self.write_json(HTTPStatus.BAD_REQUEST,{'error':'invalid_search_request'})
+        except (BrokenPipeError,ConnectionResetError,TimeoutError):
+            return
+        except Exception as exc:
+            LOGGER.warning('Saved video search failed (%s)',type(exc).__name__)
+            self.write_json(HTTPStatus.SERVICE_UNAVAILABLE,{'error':'search_unavailable'})
 
 
 class LocalServer(HTTPServer):
@@ -152,7 +219,7 @@ def main() -> None:
         bearer = Path(os.environ['VIDEO_SUMMARY_TOKEN_FILE']).read_text().strip()
         if len(bearer) < 32:
             raise SystemExit('A strong consumer token is required')
-        with HTTPServer(('0.0.0.0', 8080), Handler) as server:
+        with ThreadingHTTPServer(('0.0.0.0', 8080), Handler) as server:
             server.bearer = bearer
             server.serve_forever()
         return
