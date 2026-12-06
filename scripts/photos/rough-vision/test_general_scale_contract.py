@@ -46,6 +46,19 @@ class ScopeTests(unittest.TestCase):
                         [children[0],{**children[1],'status':'complete'}]):
             with self.assertRaises(ValueError):scoped_input(parent,'video',changed)
 
+    def test_face_evidence_does_not_require_body_match_or_cross_the_scope(self):
+        parent = packet()
+        parent['scopes'][1]['retained_frame_indices'] = [0, 2]
+        original = {'face_id':'original','frame_index':None,'evidence_scope':'original_video'}
+        retained = {'face_id':'retained','frame_index':2,'evidence_scope':'retained_frame',
+                    'observation_id':None,'track':None}
+        other = {'face_id':'other','frame_index':1,'evidence_scope':'retained_frame'}
+        parent['face_links'] = [original, retained, other]
+        self.assertEqual(scoped_input(parent,'clip-0')['face_links'], [retained])
+        children = [{**{k:parent[k] for k in ('asset','source_version','source_sha256','binding_digest')},
+                     'scope':f'clip-{i}','status':'failed','reason':'fixture'} for i in range(2)]
+        self.assertEqual(scoped_input(parent,'video',children)['face_links'], parent['face_links'])
+
     def test_fresh_result_has_no_fake_legacy_parent(self):
         child=scoped_input(packet(),'clip-0')
         policy={'version':1,'mode':'finite_saved_result_reuse','new_model_calls':0,'specialists':[]}

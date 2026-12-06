@@ -24,19 +24,29 @@ const r=await fetch(base+'/assets/'+packet.asset,{headers:{'x-api-key':key},sign
 if(!r.ok)throw Error('asset_metadata_read_failed');
 const a=await r.json();if(a.id!==packet.asset)throw Error('asset_identity_mismatch');
 const e=a.exifInfo||{};
+let faces=null;
+if(packet.include_original_faces){
+ try {
+  const response=await fetch(base+'/faces?id='+packet.asset,{headers:{'x-api-key':key},signal:AbortSignal.timeout(8000)});
+  if(response.ok)faces=(await response.json()).filter(f=>f.id&&f.person?.id).map(f=>({
+   face_id:f.id,person_id:f.person.id,person_name:f.person.name||null}));
+ } catch (_) { faces=null; }
+}
 console.log(JSON.stringify({asset:a.id,latitude:e.latitude??null,longitude:e.longitude??null,
+ original_faces:faces,
  place:{city:e.city||null,state:e.state||null,country:e.country||null}}));
 '''
 
-def read_asset_location(asset: str) -> dict:
-    """Read only the selected original asset's recorded GPS and place fields."""
+def read_asset_location(asset: str, *, include_original_faces: bool = False) -> dict:
+    """Read the original asset's metadata and optional existing person assignments."""
     asset=str(UUID(asset))
     command=['/var/lib/household-video/kubectl','--kubeconfig','/var/lib/household-video/kubeconfig',
              '--request-timeout=10s','-n','immich-pilot','exec','-i','deploy/immich-sync',
              '--','node','--input-type=module','-']
     try:
-        result=subprocess.run(command,input='const packet='+json.dumps({'asset':asset})+';\n'+API,
-                              capture_output=True,text=True,timeout=12,check=True)
+        packet={'asset':asset,'include_original_faces':include_original_faces}
+        result=subprocess.run(command,input='const packet='+json.dumps(packet)+';\n'+API,
+                              capture_output=True,text=True,timeout=20 if include_original_faces else 12,check=True)
         value=json.loads(result.stdout)
     except (OSError,subprocess.SubprocessError,json.JSONDecodeError):
         return {'asset':asset,'status':'read_error'}
@@ -105,7 +115,7 @@ def load(db: Any, spec: dict, aliases: list[str], *, metadata_reader: Callable[[
                 'nearby_candidates':cached[0].get('candidates',[]),'retrieved_at':cached[1],
                 'latitude':point[0],'longitude':point[1],
                 'binding':'rounded_camera_GPS_1500m_neighborhood','authority':'nearby_candidates_not_verified_subjects','scope':'video'})
-    return {'saved_immich':saved_immich,'saved_locations':locations,
+    return {'saved_immich':saved_immich,'saved_locations':locations,'original_faces':recorded.get('original_faces'),
         'saved_gps_enrichment':enrichment,'location_policy':LOCATION_POLICY,
         'availability':{'recorded_location':'available' if locations else 'read_error' if recorded.get('status')=='read_error' else 'no_recorded_location',
                         'gps_enrichment':'available' if enrichment else 'no_matching_saved_enrichment',

@@ -46,7 +46,10 @@ def scoped_input(parent: dict, scope_id: str, children: list | None = None) -> d
         raise ValueError('missing_scope_witness')
     tracks = {r['track'] for p in value['panels'] for r in p['observations']}
     value['track_map'] = {k:v for k,v in value['track_map'].items() if k in tracks}
-    value['face_links'] = [f for f in value['face_links'] if f['frame_index'] in frames]
+    retained = set(scope.get('retained_frame_indices', scope['frame_indices']))
+    value['face_links'] = [f for f in value['face_links'] if f['frame_index'] in retained
+                           or (scope_id == 'video' and f.get('evidence_scope') in
+                               ('retained_frame', 'original_video'))]
     value['audio_segments'] = [s for s in value.get('audio_segments', [])
                                if s['start'] <= scope['end'] and s['end'] >= scope['start']]
     # The worker renders this exact panel subset. Original whole-packet images
