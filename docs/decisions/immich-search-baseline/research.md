@@ -170,9 +170,13 @@ recreated with `evidence/fetch_primary_sources.py` and checked with
 `evidence/verify_primary_sources.py`; its manifest is committed, downloaded copies
 are ignored to avoid vendoring the full upstream repository contract.
 
-Native live membership, latency and relevance remain open pending explicit approval
-for the account-scoped `asset.read` key. There is no measured Immich-versus-PostgreSQL
-or DuckDB comparison. First compare the actual native subset with required saved
+The owner subsequently authorized an account-scoped `asset.read`-only key. Direct
+live native qualification passed all six private filename memberships (0.074–0.119 s),
+a ten-video metadata page (0.236 s, cursor available), and a ten-video visual page
+(21.778 s, bounded and unpaginated): [redacted native receipt](evidence/native-live.json).
+An earlier operator-only visual probe timed out at 45 seconds. These timings are
+individual observations, not a latency SLO or relevance/recall evaluation.
+There is no measured Immich-versus-PostgreSQL or DuckDB comparison. First compare the actual native subset with required saved
 summary/transcript predicates; only then benchmark a source/version-keyed PG
 projection and an equivalent DuckDB snapshot. Preserve missingness, provenance,
 refresh watermarks and account scope in both candidates. Do not change producer

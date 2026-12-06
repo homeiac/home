@@ -1,0 +1,181 @@
+{
+  "observed_at": "2026-12-06T22:51:19.093505+00:00",
+  "passed": true,
+  "checks": [
+    {
+      "check": "search_configured",
+      "passed": true
+    },
+    {
+      "check": "unauthorized",
+      "passed": true
+    },
+    {
+      "check": "exact_filename",
+      "passed": true,
+      "case": 1,
+      "seconds": 3.229
+    },
+    {
+      "check": "truthful_summary_availability",
+      "passed": true,
+      "case": 1
+    },
+    {
+      "check": "natural_language_reuse",
+      "passed": true,
+      "case": 1
+    },
+    {
+      "check": "deterministic_replay",
+      "passed": true,
+      "case": 1
+    },
+    {
+      "check": "changed_parameters",
+      "passed": true
+    },
+    {
+      "check": "registered_exact_meaning",
+      "passed": true
+    },
+    {
+      "check": "exact_filename",
+      "passed": true,
+      "case": 2,
+      "seconds": 4.022
+    },
+    {
+      "check": "truthful_summary_availability",
+      "passed": true,
+      "case": 2
+    },
+    {
+      "check": "natural_language_reuse",
+      "passed": true,
+      "case": 2
+    },
+    {
+      "check": "deterministic_replay",
+      "passed": true,
+      "case": 2
+    },
+    {
+      "check": "exact_filename",
+      "passed": true,
+      "case": 3,
+      "seconds": 4.509
+    },
+    {
+      "check": "truthful_summary_availability",
+      "passed": true,
+      "case": 3
+    },
+    {
+      "check": "natural_language_reuse",
+      "passed": true,
+      "case": 3
+    },
+    {
+      "check": "deterministic_replay",
+      "passed": true,
+      "case": 3
+    },
+    {
+      "check": "exact_filename",
+      "passed": true,
+      "case": 4,
+      "seconds": 4.268
+    },
+    {
+      "check": "truthful_summary_availability",
+      "passed": true,
+      "case": 4
+    },
+    {
+      "check": "natural_language_reuse",
+      "passed": true,
+      "case": 4
+    },
+    {
+      "check": "deterministic_replay",
+      "passed": true,
+      "case": 4
+    },
+    {
+      "check": "exact_filename",
+      "passed": true,
+      "case": 5,
+      "seconds": 3.773
+    },
+    {
+      "check": "truthful_summary_availability",
+      "passed": true,
+      "case": 5
+    },
+    {
+      "check": "natural_language_reuse",
+      "passed": true,
+      "case": 5
+    },
+    {
+      "check": "deterministic_replay",
+      "passed": true,
+      "case": 5
+    },
+    {
+      "check": "exact_filename",
+      "passed": true,
+      "case": 6,
+      "seconds": 4.425
+    },
+    {
+      "check": "truthful_summary_availability",
+      "passed": true,
+      "case": 6
+    },
+    {
+      "check": "natural_language_reuse",
+      "passed": true,
+      "case": 6
+    },
+    {
+      "check": "deterministic_replay",
+      "passed": true,
+      "case": 6
+    },
+    {
+      "check": "metadata_pagination",
+      "passed": true
+    },
+    {
+      "check": "unsupported_abstention",
+      "passed": true
+    },
+    {
+      "check": "partial_omissions",
+      "passed": true
+    },
+    {
+      "check": "visual_best_effort",
+      "passed": true,
+      "seconds": 23.706
+    },
+    {
+      "check": "immutable_history_and_update",
+      "passed": true
+    },
+    {
+      "check": "text_binding_pins_revision",
+      "passed": true
+    },
+    {
+      "check": "stale_update_conflict",
+      "passed": true
+    },
+    {
+      "check": "registry_listing",
+      "passed": true
+    }
+  ]
+}
