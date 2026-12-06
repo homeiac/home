@@ -234,10 +234,14 @@ def run_batch(root: Path, packet: dict, clock) -> None:
                 ON CONFLICT(asset,source_version,face_id) DO UPDATE SET receipt_sha256=excluded.receipt_sha256,
                 evidence=excluded.evidence,observed=excluded.observed''',
                 (spec['asset'], spec['source_version'], face['face_id'], face['frame_asset'], pin, Jsonb(face), receipt['finished']))
-        actual = db.execute('SELECT evidence FROM household_video_native_faces WHERE receipt_sha256=%s ORDER BY face_id', (pin,)).fetchall()
+        publication = (spec['asset'],spec['source_version'],pin)
+        actual = db.execute('''SELECT evidence FROM household_video_native_faces
+            WHERE asset=%s AND source_version=%s AND receipt_sha256=%s ORDER BY face_id''',publication).fetchall()
         if sorted([r[0] for r in actual], key=lambda f: f['face_id']) != sorted(native, key=lambda f: f['face_id']):
             raise ValueError('native_face_pg_readback')
-        if db.execute('SELECT count(*) FROM household_video_native_face_frames WHERE receipt_sha256=%s', (pin,)).fetchone()[0] != len(registry['frames']):
+        frame_count = db.execute('''SELECT count(*) FROM household_video_native_face_frames
+            WHERE asset=%s AND source_version=%s AND receipt_sha256=%s''',publication).fetchone()[0]
+        if frame_count != len(registry['frames']):
             raise ValueError('native_face_frame_readback')
     readback = {'receipt_sha256': pin, 'table': 'public.household_video_native_faces',
                 'verified_faces': len(native), 'selected_frames': len(selected), 'total_frames': len(spec['samples']),

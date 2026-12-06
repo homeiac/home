@@ -2,10 +2,12 @@
 from concurrent.futures import FIRST_COMPLETED, Future, ThreadPoolExecutor, wait
 import fcntl
 import hashlib
+from itertools import chain
 import json
 import os
 from pathlib import Path
 import signal
+import sqlite3
 import subprocess
 import sys
 import time
@@ -15,18 +17,25 @@ from publish_result import durable
 from source_inputs import database, native_snapshot, prepare_source
 
 BATCH = 12
+OBSERVER_PAGE = 96
+OBSERVER_INTERVAL = 30
 OTEL_SITE = Path('/var/lib/household-video/coordinator-v1/mmaction2-library/face-otel-1.45.2')
 METRICS = Path('/var/lib/prometheus/node-exporter/video_face_backfill.prom')
+FACE_COMPLETE = """
+    coalesce(f.evidence->'native'->>'state'='detected' AND (
+        f.evidence->'recognition'->>'complete'='true'
+        OR NOT EXISTS (
+            SELECT FROM jsonb_array_elements(
+                CASE WHEN jsonb_typeof(f.evidence->'native'->'faces')='array'
+                     THEN f.evidence->'native'->'faces' ELSE '[{}]'::jsonb END
+            ) AS face WHERE coalesce(face->>'person_id','')=''
+        )
+    ),false)
+"""
 LINKS = """
     SELECT DISTINCT ON (f.asset,f.sample_id)
-        f.asset,f.sample_id,f.observed,f.evidence,
-        coalesce(f.evidence->'native'->>'state'='detected' AND (
-            f.evidence->'recognition'->>'complete'='true'
-            OR (jsonb_typeof(f.evidence->'native'->'faces')='array' AND NOT EXISTS (
-                SELECT FROM jsonb_array_elements(f.evidence->'native'->'faces') face
-                WHERE coalesce(face->>'person_id','')=''
-            ))
-        ),false) AS complete
+        f.asset,f.sample_id,f.observed,{projection},
+        {complete} AS complete
     FROM household_video_native_face_frames f
     JOIN household_video_index.partition_data p ON p.asset=f.asset
         AND p.source_version=f.evidence->>'source_sha256'
@@ -34,20 +43,44 @@ LINKS = """
     ORDER BY f.asset,f.sample_id,f.observed DESC
 """
 
+OBSERVER_LINKS = f"""
+    SELECT p.asset,f.sample_id,f.observed,
+           f.evidence->'native'->>'bridge',
+           coalesce(f.evidence->'native'->>'upload_created'='true',false),
+           {FACE_COMPLETE} AS complete
+    FROM household_video_index.partition_data p
+    CROSS JOIN LATERAL (
+        SELECT DISTINCT ON (r.sample_id) r.sample_id,r.observed,r.evidence
+        FROM public.household_video_native_face_frames r
+        WHERE r.asset=p.asset AND r.evidence->>'source_sha256'=p.source_version
+        ORDER BY r.sample_id,r.observed DESC
+    ) f
+    WHERE p.asset=ANY(%s)
+"""
+
+
+def read_observation() -> tuple[list, list]:
+    """Fetch the source-current reporting projection in indexed asset pages."""
+    with database() as db:
+        db.execute('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY')
+        db.execute("SET LOCAL statement_timeout='8s'")
+        inventory = db.execute('''SELECT asset,array_agg(sample) FROM
+            household_video_index.frame_data GROUP BY asset''').fetchall()
+        projected = []
+        for offset in range(0,len(inventory),OBSERVER_PAGE):
+            assets = [row[0] for row in inventory[offset:offset+OBSERVER_PAGE]]
+            projected.extend(db.execute(OBSERVER_LINKS,(assets,)).fetchall())
+    return inventory, projected
+
 
 def observe(root: Path, inventory: int, slots: int = 1, active: int = 0) -> list[tuple]:
-    """Read current publications and export measured progress in frame units."""
+    """Export a single complete report, preserving the prior one on failure."""
     started = float((root/'started').read_text())
-    with database() as db:
-        db.execute('SET TRANSACTION READ ONLY')
-        db.execute("SET LOCAL statement_timeout='30s'")
-        inventory_rows = db.execute('''SELECT asset,array_agg(sample) FROM
-            household_video_index.frame_data GROUP BY asset''').fetchall()
-        linked = db.execute(LINKS.format(restriction='')).fetchall()
+    inventory_rows, linked = read_observation()
     now = time.time()
     members = {asset:set(samples) for asset,samples in inventory_rows}
     counts = {asset:[0,0,0] for asset in members}
-    for asset,sample,observed,_,complete in linked:
+    for asset,sample,observed,_,_,complete in linked:
         if complete and sample in members.get(asset, ()):
             totals = counts[asset]
             totals[0] += 1
@@ -61,8 +94,8 @@ def observe(root: Path, inventory: int, slots: int = 1, active: int = 0) -> list
     recent = sum(row[4] for row in rows)
     recent_new_detections = sum(
         complete and sample in members.get(asset, ()) and observed >= max(started, now-900)
-        and evidence.get('native', {}).get('upload_created',False)
-        for asset,sample,observed,evidence,complete in linked
+        and upload_created
+        for asset,sample,observed,_,upload_created,complete in linked
     )
     remaining = scope-complete
     held = sum((row[1]-row[2]) for row in rows if (root/'held'/row[0]).exists())
@@ -79,10 +112,9 @@ def observe(root: Path, inventory: int, slots: int = 1, active: int = 0) -> list
         if remaining > held and recent_new_detections >= 5:
             lines += [f'video_face_backfill_eta_seconds{labels} {(remaining-held)*seconds/recent_new_detections}']
     backend_counts = {}
-    for asset,sample,observed,evidence,complete in linked:
+    for asset,sample,observed,bridge,_,complete in linked:
         if not complete or sample not in members.get(asset, ()) or observed < started:
             continue
-        bridge = (evidence.get('native') or {}).get('bridge')
         if bridge not in ('piglet','still-fawn','pve','mac'):
             continue
         counts = backend_counts.setdefault(bridge,[0,0])
@@ -102,15 +134,16 @@ def observe(root: Path, inventory: int, slots: int = 1, active: int = 0) -> list
     return rows
 
 
-def process(root: Path, job: dict, stages: list[dict]) -> bool:
+def process(root: Path, job: dict, stages: list[dict]) -> str:
     """Resume bounded batches using source-bound PostgreSQL and Immich receipts."""
     source_key = hashlib.sha256(job['source_version'].encode()).hexdigest()[:16]
     receipt = prepare_source(job, stages, root/'inputs', 'native-face-backfill-v1', stage_frames=False)
     spec = json.loads((Path(receipt['directory'])/'input.json').read_bytes())
     with database() as db:
         db.execute('SET TRANSACTION READ ONLY')
-        existing = db.execute(LINKS.format(restriction="WHERE f.asset=%s AND f.evidence->>'binding_digest'=%s"),
-                              (job['asset'],spec['binding_digest'])).fetchall()
+        existing = db.execute(LINKS.format(projection='f.evidence',complete=FACE_COMPLETE,
+                              restriction="WHERE f.asset=%s AND f.source_version=%s AND f.evidence->>'binding_digest'=%s"),
+                              (job['asset'],job['source_version'],spec['binding_digest'])).fetchall()
         members = dict(db.execute('''SELECT sample,frame_digest FROM
             household_video_index.frame_data WHERE asset=%s''',(job['asset'],)).fetchall())
     samples = spec['samples']
@@ -144,15 +177,26 @@ def process(root: Path, job: dict, stages: list[dict]) -> bool:
                            check=True, stdout=log, stderr=subprocess.STDOUT,
                            env={**os.environ, 'DAFT_RUNNER':'native', 'PYTHONPATH':str(OTEL_SITE)})
         value = json.loads((folder/'native-faces.json').read_bytes())
-        return value['native_progress']['complete']
-    return True
+        return 'saved' if value['native_progress']['complete'] else 'pending'
+    return 'source_complete'
 
 
 def retry_allowed(hold: Path, now: float) -> bool:
     """Let the existing per-source cooldown protect persistent failures."""
-    if not hold.exists() or now-hold.stat().st_mtime >= 900:
+    try:
+        elapsed = now-hold.stat().st_mtime
+        if elapsed >= 900:
+            return True
+        prior = json.loads(hold.read_text())
+    except FileNotFoundError:
         return True
-    prior = json.loads(hold.read_text())
+    except (OSError,ValueError):
+        return False
+    if not isinstance(prior,dict) or 'state' not in prior:
+        return False
+    retry_seconds = 120 if prior['state'] in ('QueryCanceled','OperationalError','ConnectionTimeout') else 900
+    if elapsed >= retry_seconds:
+        return True
     stale_detection = (prior['state']=='native_jobs_pending_or_failed'
                        and prior.get('detection_retry_policy')!='native_terminal_v2')
     stale_membership = (prior.get('detail')=='retained_frame_membership_changed'
@@ -160,22 +204,25 @@ def retry_allowed(hold: Path, now: float) -> bool:
     return stale_detection or stale_membership
 
 
-def attempt(root: Path, asset: str, job: dict | None, stages: list[dict]) -> None:
+def attempt(root: Path, asset: str, job: dict | None, stages: list[dict]) -> bool:
     """Run exactly one batch for one source using its existing durable receipt."""
     hold = root/'held'/asset
     hold.unlink(missing_ok=True)
     try:
         if not job or job['state'] not in ('complete','reused'):
             raise ValueError('native_source_not_ready')
-        if not process(root, job, stages):
+        outcome = process(root,job,stages)
+        if outcome == 'pending':
             durable(hold, {'state':'native_jobs_pending_or_failed','observed':time.time(),
                            'detection_retry_policy':'native_terminal_v2'})
+        return outcome == 'source_complete'
     except Exception as error:
         # Preserve a retry for this source without cancelling unrelated sources.
         detail = str(error) if isinstance(error, ValueError) else type(error).__name__
         durable(hold, {'state':type(error).__name__,'detail':detail[:250],
                        'observed':time.time(),'membership_policy':'indexed_subset'})
         print(json.dumps({'state':type(error).__name__}), flush=True)
+        return False
 
 
 def queue_assets(rows: list[tuple], full_batches: bool):
@@ -214,33 +261,82 @@ def main(library: Path) -> None:
     if not (root/'started').exists():
         (root/'started').write_text(str(time.time()))
 
+    dispatch(root,slots,full_batches,stopping)
+
+
+def completed_report(report: Future, fallback: list[tuple] | None) -> list[tuple] | None:
+    """A failed report leaves the last good scheduling hint available."""
+    try:
+        return report.result()
+    except Exception as error:
+        print(json.dumps({'state':'observer_failed','error':type(error).__name__}),flush=True)
+        return fallback
+
+
+def dispatch(root: Path, slots: int, full_batches: bool, stopping: Event) -> None:
+    """Run reporting independently. Each worker still verifies its source in PG."""
     active: dict[Future, str] = {}
-    next_scan = 0.0
+    report = None
+    rows = None
+    jobs = {}
+    stages = {}
     candidates = iter(())
-    with ThreadPoolExecutor(max_workers=slots) as pool:
+    next_snapshot = next_report = 0.0
+    no_work_until = {}
+    with ThreadPoolExecutor(max_workers=slots) as pool, ThreadPoolExecutor(max_workers=1) as reporter:
         while not stopping.is_set():
-            for future in tuple(active):
-                if future.done():
-                    future.result()
-                    del active[future]
             now = time.monotonic()
-            if now >= next_scan:
-                jobs, stages = native_snapshot()
-                by_id = {job['asset']:job for job in jobs}
-                rows = observe(root,len(jobs),slots,len(active))
-                candidates = queue_assets(rows,full_batches)
-                next_scan = time.monotonic()+15
+            for future in tuple(active):
+                if not future.done():
+                    continue
+                asset = active.pop(future)
+                try:
+                    if future.result():
+                        job = jobs.get(asset)
+                        if job:
+                            no_work_until[asset] = (job['source_version'],now+900)
+                except Exception as error:
+                    print(json.dumps({'state':'batch_result_failed','error':type(error).__name__}),flush=True)
+
+            if now >= next_snapshot:
+                next_snapshot = now+15
+                try:
+                    snapshot, stages = native_snapshot()
+                    jobs = {job['asset']:job for job in snapshot}
+                    if rows is None:
+                        candidates = (job['asset'] for job in snapshot if job['state'] in ('complete','reused'))
+                except (OSError,ValueError,sqlite3.Error) as error:
+                    print(json.dumps({'state':'source_inventory_unavailable','error':type(error).__name__}),flush=True)
+
+            if report is not None and report.done():
+                updated = completed_report(report,rows)
+                if updated is not rows:
+                    rows = updated
+                    candidates = queue_assets(rows,full_batches)
+                elif rows is not None:
+                    # Prefer the last verified ordering while also admitting new sources.
+                    known = {row[0] for row in rows}
+                    new = (job['asset'] for job in jobs.values()
+                           if job['asset'] not in known and job['state'] in ('complete','reused'))
+                    candidates = chain(queue_assets(rows,full_batches),new)
+                report = None
+                next_report = now+OBSERVER_INTERVAL
+            if report is None and now >= next_report and jobs:
+                report = reporter.submit(observe,root,len(jobs),slots,len(active))
+
             busy = set(active.values())
             while len(active) < slots and not stopping.is_set():
                 asset = next(candidates,None)
                 if asset is None:
                     break
-                if asset in busy or not retry_allowed(root/'held'/asset,time.time()):
+                job = jobs.get(asset)
+                if asset in busy or not job or not retry_allowed(root/'held'/asset,time.time()):
                     continue
-                job = by_id.get(asset)
-                selected = stages.get((asset,job['source_version']),[]) if job else []
-                future = pool.submit(attempt,root,asset,job,selected)
-                active[future] = asset
+                cached = no_work_until.get(asset)
+                if cached and cached[0] == job['source_version'] and cached[1] > now:
+                    continue
+                active[pool.submit(attempt,root,asset,job,
+                                   stages.get((asset,job['source_version']),[]))] = asset
                 busy.add(asset)
             if active:
                 wait(active,timeout=1,return_when=FIRST_COMPLETED)
