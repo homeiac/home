@@ -1,0 +1,111 @@
+{
+  "version": 1,
+  "work_item": "video-summary-query-registry",
+  "scope": "client-natural-language-to-versioned-deterministic-query",
+  "evaluated_at_ns": 1796585454085045000,
+  "requirements": [
+    "natural-language-json",
+    "deterministic-predicates",
+    "versioned-registry",
+    "source-current-media"
+  ],
+  "searches": [
+    {
+      "query": "natural language structured query metadata filters JSONPath durable PostgreSQL registry",
+      "requirements": [
+        "natural-language-json",
+        "deterministic-predicates",
+        "versioned-registry",
+        "source-current-media"
+      ],
+      "evidence": {
+        "path": "research.md",
+        "sha256": "29e144075496085448fafaab8265b15b871ef1f2649ea5a7316a9a5637b4c7f4"
+      }
+    }
+  ],
+  "candidates": [
+    {
+      "id": "existing-reader",
+      "kind": "existing",
+      "coverage": {
+        "natural-language-json": "gap",
+        "deterministic-predicates": "gap",
+        "versioned-registry": "gap",
+        "source-current-media": "supported"
+      },
+      "evidence": {
+        "path": "research.md",
+        "sha256": "29e144075496085448fafaab8265b15b871ef1f2649ea5a7316a9a5637b4c7f4"
+      },
+      "adoption_cost": "Reuse current source SHA, binding and latest-publication joins",
+      "maintenance": "Owned by existing service"
+    },
+    {
+      "id": "postgresql",
+      "kind": "framework",
+      "coverage": {
+        "natural-language-json": "gap",
+        "deterministic-predicates": "supported",
+        "versioned-registry": "supported",
+        "source-current-media": "gap"
+      },
+      "evidence": {
+        "path": "research.md",
+        "sha256": "29e144075496085448fafaab8265b15b871ef1f2649ea5a7316a9a5637b4c7f4"
+      },
+      "official_sources": [
+        "https://www.postgresql.org/docs/16/functions-json.html"
+      ],
+      "adoption_cost": "Native existing database types, constraints and transactions",
+      "maintenance": "Existing PostgreSQL runtime"
+    },
+    {
+      "id": "llama-server",
+      "kind": "framework",
+      "coverage": {
+        "natural-language-json": "supported",
+        "deterministic-predicates": "gap",
+        "versioned-registry": "gap",
+        "source-current-media": "gap"
+      },
+      "evidence": {
+        "path": "research.md",
+        "sha256": "29e144075496085448fafaab8265b15b871ef1f2649ea5a7316a9a5637b4c7f4"
+      },
+      "official_sources": [
+        "https://github.com/ggml-org/llama.cpp/tree/master/tools/server"
+      ],
+      "adoption_cost": "Reuse deployed Bonsai structured-output wire contract",
+      "maintenance": "Existing pinned Bonsai runtime"
+    },
+    {
+      "id": "langchain",
+      "kind": "framework",
+      "coverage": {
+        "natural-language-json": "supported",
+        "deterministic-predicates": "supported",
+        "versioned-registry": "unknown",
+        "source-current-media": "gap"
+      },
+      "evidence": {
+        "path": "research.md",
+        "sha256": "29e144075496085448fafaab8265b15b871ef1f2649ea5a7316a9a5637b4c7f4"
+      },
+      "official_sources": [
+        "https://www.langchain.com/blog/query-construction"
+      ],
+      "adoption_cost": "Additional framework adapters around existing model and PostgreSQL service",
+      "maintenance": "Upstream LangChain plus application adapters",
+      "rejection_reason": "Reuse native deployed structured-output and SQL/JSON capabilities; no vector retriever needed"
+    }
+  ],
+  "selected": "postgresql",
+  "reuse": [
+    "existing-reader",
+    "llama-server"
+  ],
+  "selection_reason": "Compose deployed native capabilities with a thin API adapter; preserve saved source authority",
+  "custom_work": [],
+  "revisit_when": "Semantic retrieval or joins require evidence outside the saved-media projection"
+}

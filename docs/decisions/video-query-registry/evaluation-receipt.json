@@ -1,0 +1,11 @@
+{
+  "checked_at_ns": 1796585454366499000,
+  "custom_requirements": [],
+  "evaluated_at_ns": 1796585454085045000,
+  "evaluation_sha256": "5e6e02bf0c5c2170ed14d38b123e162573cd694f43290361b084eae38cea1b37",
+  "evidence_review_still_required": true,
+  "scope": "client-natural-language-to-versioned-deterministic-query",
+  "selected": "postgresql",
+  "status": "passed",
+  "work_item": "video-summary-query-registry"
+}

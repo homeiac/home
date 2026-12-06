@@ -2,37 +2,48 @@
 
 ## Deployment record
 
-As of 2026-12-06, the Kubernetes implementation is in PR #500, based on the
-standalone Poetry project from PR #499 (`861861d2`). The old Piglet socket and
-its default CLI clients remain the production path. No client cutover, worker
-change or old-service retirement is included.
+As of 2026-12-06, PR #500 is merged at
+`2ae65e5e6fae68651a215eb8725b2aac11ea652a` and Flux has deployed the reader in
+namespace `video-summary`. It reuses PR #499's Poetry project (`861861d2`).
+Piglet's socket and default clients remain active. There is no cutover, worker
+change or old-service retirement.
 
-- Built and registry-verified image:
+- Running and registry-verified image:
   `ghcr.io/homeiac/video-summary-service@sha256:83fddcba960b6ca020fcf0555f8904385dc6d24372d21864fa6015e08ba63ad3`.
-- Source for that image: `61241495be3c0ef777da989b8be25e575dee0382`.
-- Dedicated read-only roles were provisioned in `photo_enrichment` and `immich`;
-  the receipt publisher has writes only to the new receipt tables.
-- Six transport/provenance tests pass; the locked Poetry install, compilation,
-  Kustomize render and server-side resource validation pass.
-- **Not yet deployed or live-qualified:** the Flux resources await merge. Entire
-  Gates reports an account credit failure before its review agent ran; permission
-  to proceed despite that gate has been requested.
-- Receipt exporter installation is also unconfirmed: the inventory-backed Piglet
-  SSH connection timed out during banner exchange, including a longer retry.
-  Do not treat the receipt tables as populated or fresh until the exporter succeeds.
-- The Piglet K3s node initially reported NotReady, then recovered to Ready. The
-  documented API VIP (`https://192.168.4.79:6443`) worked without changing the
-  user's shared kubeconfig, which points directly at Piglet's VM.
-- The independent role-grant audit is blocked by a kubelet proxy failure: the API
-  returned HTTP 502 while dialing Piglet VM port 10250. Role creation succeeded
-  earlier, but the separate least-privilege audit has not passed yet.
-- Six-case live parity, authorized HTTPS requests, Immich-link lookup and completed
-  video/frame-photo catalogs have **not** passed yet. The API's no-model-call path
-  is implemented and egress-restricted, but live enforcement remains to be checked.
+  Image source: `61241495be3c0ef777da989b8be25e575dee0382`.
+- Deployment observed ready 1/1, no restarts. Dedicated database reader audit
+  passed: no mutation grants, ownership, privileged attributes or inherited roles.
+  No Kubernetes token is mounted. The tested Ollama port is blocked by egress.
+- All six complete live responses match Piglet exactly. All six filename, UUID
+  and Immich-link variants agree. Unauthenticated data requests return 401.
+- Completed frame-photo catalog matches Piglet exactly: 1,338 entries.
+- Receipt bridge contains 4,137 fresh preparations (1,051,439,126 bytes). Its
+  first-copy timeout was fixed by bounded pipelining; a subsequent scheduled
+  refresh succeeded with zero copies, zero missing files and 1,338 frame photos.
+- Both current HTTP video catalogs time out at their 20-second query limit.
+  The unchanged query returned all 4,017 rows in 6.866 seconds with transaction-local
+  nested-loop/JIT settings disabled. That scoped fix is prepared for the next image;
+  it is not yet deployed or verified through the HTTP catalog route.
+- Independent authority acceptance did not complete: its first run failed on lookup
+  case 2 and its isolated repeat reached catalog case 3 before a route failure.
+  These are harness/read failures, not reported evidence mismatches.
+  Do not claim full live qualification until this harness passes.
+- VPA `homelab-fleet` is recommendation-only; observed recommendation 203m CPU and
+  250Mi memory. Current request remains 100m/128Mi, memory limit 512Mi.
+
+The Immich-backed search and query registry are prepared separately from the
+running lookup image. Seventeen local transport/validation tests pass. Four live
+synthetic Bonsai translations cover exact metadata, visual best effort, unsupported
+pose counts and partial metadata matches. The native Immich adapter has **not**
+been live-qualified. Dedicated `asset.read` key creation and runtime Secret update
+were rejected by automatic approval review pending explicit user authorization;
+no such key was created by the rejected action. The additive search endpoints return `search_not_configured` until the dedicated
+key is present. This permits the original catalog repair to roll out independently;
+it does not qualify native search or authorize credential creation.
 
 ## Address and callers
 
-The intended stable HTTPS address is
+The deployed stable HTTPS address is
 `https://video-summary.app.home.panderosystems.com`. Flux uses the existing
 Traefik gateway, wildcard DNS and wildcard certificate. The route accepts only
 private LAN/Tailscale sources and requires a bearer token for all data endpoints.
@@ -48,7 +59,8 @@ variables to keep using Piglet.
 
 The API pod has no Kubernetes token, RBAC grant, SSH key or host mount. It runs
 non-root with a read-only filesystem, dropped capabilities and the default
-seccomp profile. Only its two database connections and DNS are allowed out.
+seccomp profile. The currently deployed policy permits only its two database connections and DNS.
+The prepared search policy adds only Bonsai and the native Immich HTTP service.
 The consumer token and database passfiles are copied to a memory-only volume
 with mode 0600; registry access uses the existing pull identity in a separate
 operator-owned Secret.

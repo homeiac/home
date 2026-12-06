@@ -1,0 +1,12 @@
+{
+  "verified_at_ns": 1796586053681624000,
+  "result": "pass",
+  "source_hashes_checked": 14,
+  "endpoint_permissions_checked": 6,
+  "documented_search_capabilities": 12,
+  "production_mutations": 0,
+  "live_search_probe_count": 0,
+  "first_work_at_ns": null,
+  "timing_note": "First research tool invocation was not timestamped locally; do not backdate it from source retrieval. No claim of a measured 600-second comparison window.",
+  "first_archived_source_at_ns": 1796585969376618000
+}

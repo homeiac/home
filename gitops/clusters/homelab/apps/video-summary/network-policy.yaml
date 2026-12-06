@@ -38,3 +38,19 @@ spec:
             matchLabels: {app: immich-postgres}
       ports:
         - {protocol: TCP, port: 5432}
+    # Only new natural-language definitions call Bonsai. Lookup and query-ID replay do not.
+    - to:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: immich-pilot}
+          podSelector:
+            matchLabels: {app: photo-bonsai}
+      ports:
+        - {protocol: TCP, port: 8080}
+    # Native search uses only the dedicated asset.read Immich key.
+    - to:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: immich-pilot}
+          podSelector:
+            matchLabels: {app.kubernetes.io/name: server, app.kubernetes.io/instance: immich}
+      ports:
+        - {protocol: TCP, port: 2283}

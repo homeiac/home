@@ -35,8 +35,8 @@ existing Immich/database access on that host.
 Data endpoints return `{"api_version":1,"results":[...]}`. An empty array means
 no match. An unavailable read returns HTTP 503. Per-section availability is
 also preserved inside a result, including saved evidence and Immich lookups.
-The CLI unwraps the array for scripts. No model calls, ingestion work, or
-Wikimedia requests are triggered by the service.
+The CLI unwraps the array for scripts. These original GET endpoints trigger no model calls, ingestion work or Wikimedia requests.
+The separately described natural-language search path has different model semantics.
 
 Immich links are accepted directly. A future Immich client can call this
 versioned API through an authorized transport. The deployment does not modify
@@ -73,8 +73,10 @@ All data endpoints require the token. `/healthz` only checks the listener.
 LAN/Tailscale access and the existing wildcard certificate are required.
 
 The pod queries PostgreSQL and Immich directly with dedicated SELECT-only roles.
-It cannot access the Kubernetes API, SSH, model servers, host files or the public
-internet. Its egress policy permits only DNS and the two PostgreSQL services.
+It cannot access the Kubernetes API, SSH, host files or the public internet.
+The deployed lookup image permits DNS and the two PostgreSQL services. The proposed
+search rollout adds only the existing Bonsai and Immich HTTP services; it does not
+change inference workers or their resource allocations.
 The existing registry pull Secret is copied into the dedicated namespace by the
 operator. Neither that credential nor database/consumer secrets are committed.
 
@@ -129,3 +131,74 @@ roll out a new pod so the memory-only libpq files are refreshed.
 The VPA uses the existing `homelab-fleet` recommender in recommendation-only mode.
 Initial reader requests are 100m CPU/128Mi with a 512Mi memory ceiling; inspect
 actual recommendations and largest catalog responses before changing those values.
+
+## Natural-language search and query registry
+
+Implementation is prepared; see the deployment record for what is actually live.
+Native Immich search is the first backend. No DuckDB index or custom PostgreSQL
+media index is installed. The existing lookup endpoints remain the source for
+saved-summary, preparation, transcript, pose and provenance details.
+
+| Endpoint | Request / purpose |
+| --- | --- |
+| `POST /v1/search` | `{"query":"Videos whose filename contains EXAMPLE","limit":25}` compiles or reuses a definition, then returns results, query ID, revision and parameters. |
+| `POST /v1/query` | `{"query_id":"RETURNED_UUID","revision":1,"params":{"originalfilename_like":"ANOTHER"},"limit":25}` executes the saved definition with new parameters. No Bonsai call. |
+| `GET /v1/query-registry` | List current definitions; optional `limit` and `offset`. |
+| `GET /v1/query-registry?query_id=UUID&revision=1` | Retrieve an immutable historical definition and its hash. Omit revision for the current head. |
+| `POST /v1/query-registry` | `{"query":"..."}` registers without searching; add `query_id` and `expected_revision` to append an updated revision. Stale updates return 409. |
+| `GET /v1/search-schema` | The exposed native fields and contract version. |
+
+All routes require the same private consumer authorization. The convenience
+client is `scripts/photos/video-summary-service/search`:
+
+```sh
+scripts/photos/video-summary-service/search 'Videos whose filename contains EXAMPLE'
+scripts/photos/video-summary-service/search --registry
+scripts/photos/video-summary-service/search --query-id RETURNED_UUID --revision 1 --params PRIVATE_PARAMS_JSON
+scripts/photos/video-summary-service/search --registry --update --query-id RETURNED_UUID --revision 1 'Updated natural-language condition'
+```
+
+Responses distinguish `supported`, `best_effort` and `not_possible`. A supported
+empty result is a valid search. Unsupported requests produce no media query;
+partial searches disclose omitted conditions. Best-effort visual search ranks
+video preview images, not complete video events. Its result is bounded top-K,
+with no invented pagination or recall guarantee. Metadata search returns an
+opaque `next_cursor`, accepted as `cursor` on the next request.
+
+Bonsai receives only the client's query and the public search contract, not media
+or search results. The service validates the native field/operator/type whitelist,
+then deterministically extracts concrete values into typed parameters. String
+pattern values are escaped as literal substrings. SQL, executable expressions,
+caller-selected URLs, filesystem fields, asset-type overrides and trash-policy
+overrides are not accepted. Queries search account-visible, non-trashed videos.
+Named people/tags/albums currently require known UUIDs; name resolution and
+relative date anchoring remain explicit gaps.
+
+Definitions and their SHA-256 hashes are append-only in `video_summary_queries`.
+A separate librarian role can write only this registry, never media tables.
+Exact natural-language reuse is pinned to its saved revision. Replay with the
+returned ID **and revision** preserves the definition; omitting revision chooses
+the latest head. Results can change as the Immich library changes. A response's
+`original_compilation_explanation` describes the initial request; `params` describe
+the current execution. Updating parameter values does not silently rewrite history.
+
+Only compilation of a new/updated intent calls Bonsai. Metadata replay and the
+original lookup/catalog endpoints are model-free. **Immich smart text search may
+compute an embedding even on query-ID replay**; `execution_model_calls` reports
+this distinction. This is retrieval, not new media ingestion or summarization.
+
+Before the search rollout, provision the library with `provision_query_registry.py`
+and obtain explicit authorization for `probe_immich_search.py --provision` with
+an authorized `--bootstrap-secret`. The latter creates an account-scoped
+`asset.read` key, records it in the private state directory, and adds it to the
+operator-owned runtime Secret. Do not copy the bootstrap key into the pod.
+Then build/pin an immutable image and merge the prepared Flux manifests. Re-run
+native membership, registry reuse, original lookup acceptance and catalog checks.
+
+`probe_query_compiler.py` uses four synthetic intents; `verify_query_registry.py`
+checks the actual PostgreSQL library with synthetic records and no media/model
+requests. `probe_immich_search.py` checks native API latency and private-case
+membership without printing identifiers. The experimental full PostgreSQL media
+projection is isolated in `search_projection_experiment.py`; it is excluded from
+the runtime image and is not an execution backend. See the
+[native baseline and indexing gaps](../../../docs/decisions/immich-search-baseline/research.md).
