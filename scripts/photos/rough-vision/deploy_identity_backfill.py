@@ -6,6 +6,7 @@ from pathlib import Path
 import shlex
 import subprocess
 import sys
+import time
 
 from enrichment_client import ssh
 from enrichment_repository import digest, encoded
@@ -177,6 +178,7 @@ def main() -> None:
     mode.add_argument('--pilot',type=int,help='Run only the first N entries as a pilot')
     mode.add_argument('--apply',action='store_true',help='Admit remaining entries and start the full worker set')
     mode.add_argument('--status',action='store_true')
+    mode.add_argument('--wait',action='store_true',help='Watch durable receipts until no pending or running work remains')
     mode.add_argument('--resume',action='store_true',help='Relaunch the full set after a pod replacement')
     parser.add_argument('--piglet-workers',type=int,choices=range(1,5),default=2)
     parser.add_argument('--mac',action='store_true',help='Also launch one worker on the installed Mac Daft runtime')
@@ -193,7 +195,7 @@ def main() -> None:
         state_root='/var/lib/household-video/coordinator-v1/general-rough/'+profile)
     release_file=root/'release/release.json'
     if not release_file.exists():
-        if args.status or args.resume:
+        if args.status or args.wait or args.resume:
             raise SystemExit('Identity backfill release is not installed.')
         adapter_path=root/'adapter-plan.json'
         seal(adapter_path,encoded(adapter))
@@ -201,7 +203,18 @@ def main() -> None:
                         '--output',str(root/'release')],check=True)
     release=json.loads(release_file.read_bytes())
     selected=manifest[:args.pilot] if args.pilot else manifest if args.apply else []
-    result=server({'profile':profile,'release':release,'sources':selected,'verify':args.verify})
+    request={'profile':profile,'release':release,'sources':selected,'verify':args.verify}
+    if args.wait:
+        previous=None
+        while True:
+            result=server(request)
+            if result!=previous:
+                print(json.dumps(result),flush=True)
+                previous=result
+            if not any(row['state'] in ('pending','running') for row in result['states']):
+                return
+            time.sleep(30)
+    result=server(request)
     if args.status:
         result['workers']=worker_status(root)
     if not args.status and (args.pilot or args.resume or args.apply):

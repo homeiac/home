@@ -160,7 +160,8 @@ python3 scripts/photos/rough-vision/deploy_identity_backfill.py \
 ```
 
 Reuse the same options with `--status --verify` to check pilot results and then
-with `--apply --piglet-workers 2 --mac` to admit the full manifest. Keep the
+with `--apply --piglet-workers 2 --mac` to admit the full manifest. Use `--wait`
+with the same paths to follow durable receipts until the queue drains. Keep the
 manifest and worker receipts private. The same manifest has the same campaign
 and job IDs. If a newer summary or source appeared after the audit, build a fresh
 manifest to reconcile that source against its latest saved revision.
