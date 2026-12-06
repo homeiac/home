@@ -1,5 +1,6 @@
 """Read fleet services, unique PostgreSQL output and observer ETA; no model calls."""
 import argparse
+from collections import Counter
 import json
 import os
 from pathlib import Path
@@ -49,10 +50,59 @@ print(json.dumps({'observed':time.time(),'stages':stages,'fresh_saved_since_hand
  'dashboard':json.loads(report.read_bytes()) if report.exists() else None}))
 """
 
+COMPLETE = r'''
+import json,sys
+p=json.load(sys.stdin);sys.path.insert(0,p['release']['root'])
+from enrichment_server import connect
+from enrichment_repository import SCHEMA
+with connect() as db:
+ db.execute('SET TRANSACTION READ ONLY')
+ db.execute("SET LOCAL statement_timeout='20s'")
+ rows=db.execute(f"""
+  SELECT t.asset,k.run,e.committed_at::text,
+         coalesce(r.result->'shared'->'context' ? 'location_policy',false),
+         coalesce(r.result->'shared'->'context'->'saved_locations'->0,'null'::jsonb)<>'null'::jsonb,
+         ARRAY(SELECT child->>'status' FROM jsonb_array_elements(
+            coalesce(r.result->'child_revisions','[]'::jsonb)) child)
+  FROM {SCHEMA}.rough_tasks t
+  JOIN household_video_index.partition_data n ON n.asset=t.asset AND n.source_version=t.payload->>'source_sha256'
+  JOIN household_video_index.provenance_data b ON b.asset=t.asset AND b.binding_digest=t.payload->>'binding_digest'
+  JOIN {SCHEMA}.enrichment_result_keys k ON k.run='general-'||t.id AND k.video_id=t.asset
+      AND k.model='linked_generic_v1' AND k.scope_kind='video'
+  JOIN {SCHEMA}.enrichment_runs e USING(run,video_id,version_id)
+  JOIN {SCHEMA}.model_results r USING(run,model,window_id)
+  WHERE t.profile=%s AND t.kind='general_video' AND t.status='complete'
+  ORDER BY e.committed_at DESC,t.asset
+ """,(p['profile'],)).fetchall()
+print(json.dumps(rows))
+'''
+
+
+def list_completed(plan: dict) -> dict:
+    """List current whole-video receipts and their attached chunk outcomes."""
+    rows = remote('pumped-piglet', COMPLETE, plan)
+    videos = [
+        {'asset': asset, 'run': run, 'committed_at': committed_at,
+         'location_adapter': adapter, 'has_recorded_location': has_location,
+         'chunks': dict(Counter(statuses)),
+         'immich_url': 'https://immich.app.home.panderosystems.com/photos/' + asset}
+        for asset, run, committed_at, adapter, has_location, statuses in rows
+    ]
+    return {'profile': plan['profile'], 'completed_whole_videos': len(videos),
+            'with_all_planned_chunks_complete': sum(
+                bool(video['chunks']) and set(video['chunks']) == {'complete'} for video in videos
+            ), 'videos': videos}
+
+
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--fleet',type=Path,required=True)
-    parser.add_argument('--require-both-backends',action='store_true')
+    mode=parser.add_mutually_exclusive_group()
+    mode.add_argument('--require-both-backends',action='store_true')
+    mode.add_argument('--list-complete',action='store_true',help='List source-current saved videos and chunk outcomes')
     args=parser.parse_args();root=args.fleet;plan=json.loads((root/'fleet.json').read_bytes())
+    if args.list_complete:
+        print(json.dumps(list_completed(plan),indent=2))
+        raise SystemExit(0)
     migration=json.loads((root/'migration/drain.json').read_bytes())
     result=remote('pumped-piglet',READ,{**plan,'since':migration['observed']})
     result['mac_services']=[]
