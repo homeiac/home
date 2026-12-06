@@ -45,16 +45,20 @@ def read_batch(route: str, packets: list[dict]) -> dict:
 
 
 def eligible_batches(root: Path, size: int) -> list[list[dict]]:
-    """Use existing frame asset IDs only, which selects the adapter's GET path."""
+    """Use settled native receipts and existing frame IDs, which select the GET path."""
     batches = []
     seen = set()
+    cutoff = time.time() - 900
     paths = root.glob('face-backfill/runs/*/*/*/*/faces/*.json')
     for path in sorted(paths, key=lambda item: item.stat().st_mtime, reverse=True):
         try:
+            receipt = json.loads((path.parent.parent / 'result.json').read_bytes())
+            if not receipt['native_complete'] or receipt['observed'] > cutoff:
+                continue
             registry = json.loads(path.read_bytes())
         except FileNotFoundError:
             continue
-        if registry['asset'] in seen:
+        if registry['asset'] != receipt['source'] or registry['asset'] in seen:
             continue
         rows = [row for row in registry['frames'] if row['state'] == 'detected' and row.get('frame_asset')]
         if len(rows) < 4:
