@@ -1,0 +1,6 @@
+*
+!Dockerfile
+!pyproject.toml
+!poetry.lock
+!video_summary_service
+!video_summary_service/*.py

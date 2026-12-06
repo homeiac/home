@@ -6,6 +6,8 @@ from __future__ import annotations
 import argparse
 from datetime import datetime
 import json
+import os
+import urllib.request
 from pathlib import Path
 import shlex
 import subprocess
@@ -22,7 +24,15 @@ PROFILE = 'general-gps-backfill-947c0ed75e1e63ecdc5c'
 
 def request(path: str, **params: str) -> list[dict]:
     """Call the shared read-only service over the existing authenticated host route."""
-    url = 'http://localhost/v1/' + path + '?' + urlencode(params)
+    if base := os.environ.get('VIDEO_SUMMARY_URL'):
+        if not base.startswith('https://'):
+            raise SystemExit('VIDEO_SUMMARY_URL requires HTTPS')
+        token = Path(os.environ['VIDEO_SUMMARY_TOKEN_FILE']).read_text().strip()
+        request = urllib.request.Request(base.rstrip('/') + '/v1/' + path + '?' + urlencode(params),
+                                         headers={'Authorization': 'Bearer ' + token})
+        with urllib.request.urlopen(request, timeout=150) as response:
+            return json.load(response)['results']
+    url = 'http://localhost/v1/'  + path + '?' + urlencode(params)
     command = ['curl', '--silent', '--show-error', '--fail-with-body', '--max-time', '140',
                '--unix-socket', SOCKET, '--', url]
     result = subprocess.run(ssh('pumped-piglet') + [shlex.join(command)], text=True,

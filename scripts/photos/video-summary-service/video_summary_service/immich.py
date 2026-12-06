@@ -1,6 +1,8 @@
 """Read saved Immich location, names and OCR for exact source and keyframe IDs."""
 
 import json
+import os
+import psycopg
 import subprocess
 from uuid import UUID
 
@@ -46,6 +48,14 @@ def records(sources: dict) -> dict:
           AND (f."personGroupId" IS NULL OR p."personGroupId" IS NOT NULL)
     ) faces ON true;
     ROLLBACK;'''
+    if os.environ.get('VIDEO_SUMMARY_IMMICH_SERVICE'):
+        with psycopg.connect(service=os.environ['VIDEO_SUMMARY_IMMICH_SERVICE'],
+                             connect_timeout=10, autocommit=True) as db:
+            with db.transaction():
+                db.execute('SET TRANSACTION READ ONLY')
+                db.execute("SET LOCAL statement_timeout='15s'")
+                query = sql[sql.index('WITH requested'):sql.rindex('ROLLBACK;')].strip().rstrip(';')
+                return {(r['video'], r['asset']): r for (r,) in db.execute(query).fetchall()}
     command = KUBECTL + ['-n','immich-pilot','exec','-i','deploy/immich-postgres','--',
                          'psql','-XqAt','-v','ON_ERROR_STOP=1','-U','immich','-d','immich']
     result = subprocess.run(command,input=sql,text=True,capture_output=True,timeout=25,check=True)
@@ -64,7 +74,7 @@ def enrich(results: list[dict]) -> None:
             for video,asset in entries[offset:offset+300]:
                 batch.setdefault(video,[]).append(asset)
             found.update(records(batch))
-    except (OSError,ValueError,subprocess.SubprocessError) as exc:
+    except (OSError,ValueError,subprocess.SubprocessError,psycopg.Error) as exc:
         for item in results:
             item['immich_saved_context'] = {'status':'read_unavailable','error_type':type(exc).__name__}
         return

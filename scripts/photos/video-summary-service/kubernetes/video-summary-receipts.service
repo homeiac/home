@@ -1,0 +1,15 @@
+[Unit]
+Description=Export saved video receipts for the Kubernetes reader
+After=network-online.target
+[Service]
+Type=oneshot
+ExecStart=/opt/photo-enrichment/context/venv/bin/python /opt/video-summary-receipts/current/export_receipts.py
+WorkingDirectory=/opt/video-summary-receipts/current
+Environment=PGSERVICEFILE=/etc/video-summary-receipts/pg_service.conf
+Environment=PGPASSFILE=/etc/video-summary-receipts/pgpass
+Environment=PYTHONDONTWRITEBYTECODE=1
+ProtectSystem=strict
+ProtectHome=read-only
+PrivateTmp=true
+NoNewPrivileges=true
+TimeoutStartSec=12min

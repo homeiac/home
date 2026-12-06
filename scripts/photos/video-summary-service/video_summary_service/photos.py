@@ -6,6 +6,7 @@ from pathlib import Path
 import subprocess
 
 from .context import KUBECTL
+from . import receipts
 
 
 def photo_receipts(root, manifest: dict) -> dict:
@@ -37,6 +38,8 @@ def photo_receipts(root, manifest: dict) -> dict:
 
 def completed_photos(profile: str) -> dict:
     """Read the same deployment and profile the dashboard observes."""
+    if receipts.enabled():
+        return receipts.photos(profile)
     command = subprocess.run(['systemctl','show','video-backfill-health.service','-p','ExecStart',
                               '--value'],capture_output=True,text=True,check=True,timeout=10).stdout
     config_paths = [Path(part) for part in command.split()

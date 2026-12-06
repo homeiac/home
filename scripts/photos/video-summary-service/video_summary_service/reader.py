@@ -6,6 +6,7 @@ from pathlib import Path
 from uuid import UUID
 
 from .context import claims, place_label
+from . import receipts
 
 
 def unique(rows: list) -> list:
@@ -64,7 +65,7 @@ def saved_packet(spec: dict | None, identity: dict) -> dict:
     if not path.is_absolute() or not path.is_relative_to('/var/lib/household-video/coordinator-v1'):
         return {'status':'unrecognized_saved_path'}
     try:
-        raw = path.read_bytes()
+        raw = receipts.preparation_bytes(str(path), spec['sha256']) if receipts.enabled() else path.read_bytes()
         packet = json.loads(raw)
         actual = hashlib.sha256(raw).hexdigest()
     except (OSError, ValueError, TypeError):

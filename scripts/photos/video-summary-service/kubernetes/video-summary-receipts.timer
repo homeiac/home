@@ -1,0 +1,8 @@
+[Unit]
+Description=Refresh saved video receipts every five minutes
+[Timer]
+OnBootSec=1min
+OnUnitInactiveSec=5min
+Persistent=true
+[Install]
+WantedBy=timers.target

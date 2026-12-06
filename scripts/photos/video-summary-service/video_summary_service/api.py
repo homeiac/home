@@ -4,10 +4,11 @@ from contextlib import contextmanager
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, HTTPServer
 import json
+import hmac
 import logging
 import os
 import socket
-from pathlib import PurePosixPath
+from pathlib import Path, PurePosixPath
 from urllib.parse import parse_qsl, unquote, urlsplit
 from uuid import UUID
 
@@ -122,6 +123,11 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_GET(self) -> None:
+        if getattr(self.server, 'bearer', None) and self.path != '/healthz':
+            if not hmac.compare_digest(self.headers.get('Authorization', ''),
+                                       'Bearer ' + self.server.bearer):
+                self.write_json(HTTPStatus.UNAUTHORIZED, {'error': 'unauthorized'})
+                return
         try:
             status, data = dispatch(self.path)
             self.write_json(status, data)
@@ -140,6 +146,16 @@ class LocalServer(HTTPServer):
 
 def main() -> None:
     """Serve on the inherited private socket."""
+    if os.environ.get('VIDEO_SUMMARY_LISTEN'):
+        if os.environ['VIDEO_SUMMARY_LISTEN'] != '0.0.0.0:8080':
+            raise SystemExit('Unsupported listener')
+        bearer = Path(os.environ['VIDEO_SUMMARY_TOKEN_FILE']).read_text().strip()
+        if len(bearer) < 32:
+            raise SystemExit('A strong consumer token is required')
+        with HTTPServer(('0.0.0.0', 8080), Handler) as server:
+            server.bearer = bearer
+            server.serve_forever()
+        return
     if os.environ.get("LISTEN_PID") != str(os.getpid()) or os.environ.get("LISTEN_FDS") != "1":
         raise SystemExit("Start this service through its systemd socket")
     with LocalServer("", Handler, bind_and_activate=False) as server:
