@@ -110,7 +110,9 @@ if p['mode']=='status':
         db.execute("SET LOCAL statement_timeout='10s'")
         ready=db.execute("SELECT obj_description(to_regclass('public.household_video_face_observer'),'pg_class')").fetchone()[0]
         rows=db.execute('SELECT count(*) FROM public.household_video_face_observer').fetchone()[0]
-    print(json.dumps({'projected_receipts':rows,'ready':ready=='native-face-observer-projection-v1-ready'}))
+        estimate=db.execute("SELECT reltuples::bigint FROM pg_class WHERE oid='public.household_video_native_face_frames'::regclass").fetchone()[0]
+    print(json.dumps({'projected_receipts':rows,'source_receipts_estimated':estimate,
+                      'ready':ready=='native-face-observer-projection-v1-ready'}))
 elif p['mode']=='sizes':
     print(json.dumps({'pages':json_sizes()}))
 elif p['mode']=='verify':
