@@ -59,17 +59,30 @@ OBSERVER_LINKS = f"""
 """
 
 
+OBSERVER_PARTITIONS = 'SELECT asset FROM household_video_index.partition_data ORDER BY asset'
+OBSERVER_INVENTORY = """
+    SELECT asset,array_agg(sample ORDER BY sample)
+    FROM household_video_index.frame_data
+    WHERE asset=ANY(%s)
+    GROUP BY asset
+"""
+
+
 def read_observation() -> tuple[list, list]:
-    """Fetch the source-current reporting projection in indexed asset pages."""
+    """Read indexed inventory and face receipts in source-consistent pages."""
+    inventory = []
+    projected = []
     with database() as db:
         db.execute('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY')
         db.execute("SET LOCAL statement_timeout='8s'")
-        inventory = db.execute('''SELECT asset,array_agg(sample) FROM
-            household_video_index.frame_data GROUP BY asset''').fetchall()
-        projected = []
-        for offset in range(0,len(inventory),OBSERVER_PAGE):
-            assets = [row[0] for row in inventory[offset:offset+OBSERVER_PAGE]]
-            projected.extend(db.execute(OBSERVER_LINKS,(assets,)).fetchall())
+        # Every frame references a partition. Page the small parent table first
+        # so all frame membership reads can use the existing (asset, sample) key.
+        assets = [row[0] for row in db.execute(OBSERVER_PARTITIONS).fetchall()]
+        for offset in range(0,len(assets),OBSERVER_PAGE):
+            page = db.execute(OBSERVER_INVENTORY,(assets[offset:offset+OBSERVER_PAGE],)).fetchall()
+            inventory.extend(page)
+            if page:
+                projected.extend(db.execute(OBSERVER_LINKS,([row[0] for row in page],)).fetchall())
     return inventory, projected
 
 

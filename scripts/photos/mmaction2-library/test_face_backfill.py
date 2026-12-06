@@ -53,3 +53,42 @@ def test_dispatches_while_observer_blocks_and_survives_its_failure(tmp_path,monk
     assert observed_failure.is_set()
     assert not dispatcher.is_alive()
     assert list((tmp_path/'held').iterdir()) == []
+
+
+def test_observer_pages_membership_and_only_reads_receipts_for_retained_frames(monkeypatch):
+    import face_backfill
+
+    calls = []
+
+    class Database:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_):
+            pass
+
+        def execute(self, query, params=()):
+            calls.append((query, params))
+            self.rows = []
+            if query == face_backfill.OBSERVER_PARTITIONS:
+                self.rows = [('a',), ('b',), ('c',)]
+            elif query == face_backfill.OBSERVER_INVENTORY:
+                self.rows = [(asset, ['sample']) for asset in params[0] if asset != 'b']
+            elif query == face_backfill.OBSERVER_LINKS:
+                self.rows = [(asset, 'sample') for asset in params[0]]
+            return self
+
+        def fetchall(self):
+            return self.rows
+
+    monkeypatch.setattr(face_backfill, 'database', Database)
+    monkeypatch.setattr(face_backfill, 'OBSERVER_PAGE', 2)
+    assert face_backfill.read_observation() == (
+        [('a', ['sample']), ('c', ['sample'])], [('a', 'sample'), ('c', 'sample')]
+    )
+    assert calls[3:] == [
+        (face_backfill.OBSERVER_INVENTORY, (['a', 'b'],)),
+        (face_backfill.OBSERVER_LINKS, (['a'],)),
+        (face_backfill.OBSERVER_INVENTORY, (['c'],)),
+        (face_backfill.OBSERVER_LINKS, (['c'],)),
+    ]
