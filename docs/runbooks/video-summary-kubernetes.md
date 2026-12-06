@@ -34,16 +34,20 @@ change or old-service retirement.
 - VPA `homelab-fleet` is recommendation-only; observed recommendation 203m CPU and
   250Mi memory. Current request remains 100m/128Mi, memory limit 512Mi.
 
-The Immich-backed search and query-registry code is included in the running image,
-but the API reports `search_configured=false` and returns HTTP 503
-`search_not_configured` before compilation or registry writes. Seventeen local transport/validation tests pass. Four live
-synthetic Bonsai translations cover exact metadata, visual best effort, unsupported
-pose counts and partial metadata matches. The native Immich adapter has **not**
-been live-qualified. Dedicated `asset.read` key creation and runtime Secret update
-were rejected by automatic approval review pending explicit user authorization;
-no such key was created by the rejected action. The additive search endpoints return `search_not_configured` until the dedicated
-key is present. This permits the original catalog repair to roll out independently;
-it does not qualify native search or authorize credential creation.
+The owner explicitly authorized a dedicated `asset.read`-only key on 2026-12-06.
+It was created using the existing owner browser session, validated through
+`/api-keys/me`, and stored in the operator-owned runtime Secret without logging
+or committing its value. Existing worker credentials were not changed. Direct
+native API qualification passed all six private filename memberships, metadata
+pagination availability and bounded visual results. Metadata took 0.236 seconds;
+visual search took 21.778 seconds. An earlier operator-only visual probe timed
+out; no inference worker settings were changed. See the
+[native receipt](../decisions/immich-search-baseline/evidence/native-live.json).
+
+Credential generation `1` activates this key through a Flux pod rollout. Full
+natural-language API and registry verification remains pending that rollout.
+Eighteen transport/validation tests pass; four live synthetic Bonsai translations
+and the existing PostgreSQL registry qualification also pass.
 
 ## Address and callers
 
@@ -65,7 +69,7 @@ The API pod has no Kubernetes token, RBAC grant, SSH key or host mount. It runs
 non-root with a read-only filesystem, dropped capabilities and the default
 seccomp profile. The deployed egress policy permits the two database connections, DNS, Bonsai and
 the native Immich HTTP service. Existing GET lookups never call the model client.
-The dedicated native key is absent; the configuration guard prevents search calls.
+The dedicated native key grants only `asset.read`; it cannot mutate Immich or create keys.
 The consumer token and database passfiles are copied to a memory-only volume
 with mode 0600; registry access uses the existing pull identity in a separate
 operator-owned Secret.
@@ -128,8 +132,8 @@ records the instrumented real-data reads. `verify_k8s.py` continues independent
 checks after a route failure; its overall comparison still reports Piglet's
 unavailable full catalogs rather than hiding that baseline failure.
 
-Native search activation remains separate: obtain explicit approval for the
-`asset.read` key, provision it without committing credentials, then bump a public
+For future authorized key rotation, provision the replacement without committing
+credentials, then bump a public
 `spec.template.metadata.annotations["video-summary.home/credential-generation"]`
 value in the Deployment through Git/Flux. The new pod's init copy picks up the
 key. Verify native case membership, semantic result limitations and API query-ID

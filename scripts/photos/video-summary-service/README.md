@@ -134,8 +134,8 @@ actual recommendations and largest catalog responses before changing those value
 
 ## Natural-language search and query registry
 
-The code is deployed, but native search remains disabled until its dedicated key
-is authorized and installed. See the deployment record for current verification.
+The dedicated native key is authorized and installed. Credential generation `1`
+activates it through Flux. See the deployment record for current API verification.
 Native Immich search is the first backend. No DuckDB index or custom PostgreSQL
 media index is installed. The existing lookup endpoints remain the source for
 saved-summary, preparation, transcript, pose and provenance details.
@@ -193,10 +193,19 @@ and obtain explicit authorization for `probe_immich_search.py --provision` with
 an authorized `--bootstrap-secret`. The latter creates an account-scoped
 `asset.read` key, records it in the private state directory, and adds it to the
 operator-owned runtime Secret. Do not copy the bootstrap key into the pod.
-The code and manifests are deployed with search guarded off. After authorized
-credential provisioning, roll out a new pod through Flux so the private init copy
+When existing API keys cannot delegate `asset.read`, an authorized owner can create
+`video-summary-search-readonly` with only `asset.read` in Immich Account Settings.
+`receive_immich_key.py --state PRIVATE_DIRECTORY` provides a one-use loopback form
+that validates and saves the displayed key with mode 0600 without printing it.
+Then use `probe_immich_search.py --provision --state PRIVATE_DIRECTORY` to install
+the saved dedicated key; this does not need a bootstrap credential.
+After credential provisioning, roll out a new pod through Flux so the private init copy
 includes the new key. For future code updates, build and pin a new image. Re-run
 native membership, registry reuse, original lookup acceptance and catalog checks.
+`verify_search_api.py --cases PRIVATE_CASES --token-file PRIVATE_TOKEN` exercises
+the authenticated natural-language endpoint, ID/parameter replay, pagination,
+abstention, best-effort results, registry history and stale-update conflicts.
+It retains synthetic registry entries and prints only aggregate checks.
 
 `probe_query_compiler.py` uses four synthetic intents; `verify_query_registry.py`
 checks the actual PostgreSQL library with synthetic records and no media/model

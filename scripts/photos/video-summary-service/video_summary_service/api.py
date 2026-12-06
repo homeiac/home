@@ -198,7 +198,10 @@ class Handler(BaseHTTPRequestHandler):
             self.write_json(HTTPStatus.CONFLICT,{'error':'query_revision_conflict'})
         except (ValueError,KeyError,TypeError):
             self.write_json(HTTPStatus.BAD_REQUEST,{'error':'invalid_search_request'})
-        except (BrokenPipeError,ConnectionResetError,TimeoutError):
+        except TimeoutError:
+            LOGGER.warning('Saved video search upstream timed out')
+            self.write_json(HTTPStatus.SERVICE_UNAVAILABLE,{'error':'search_unavailable'})
+        except (BrokenPipeError,ConnectionResetError):
             return
         except Exception as exc:
             LOGGER.warning('Saved video search failed (%s)',type(exc).__name__)

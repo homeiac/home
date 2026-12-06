@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify deployment identity and disabled-search behavior without media output."""
+"""Verify deployment identity and current search behavior without media output."""
 import argparse,json,os,urllib.request,urllib.error
 from pathlib import Path
 from datetime import datetime,timezone
@@ -14,7 +14,8 @@ headers={'Authorization':'Bearer '+a.token_file.read_text().strip(),'Content-Typ
 base='https://video-summary.app.home.panderosystems.com'
 with urllib.request.urlopen(urllib.request.Request(base+'/v1/search-schema',headers=headers),timeout=15) as response:schema=json.load(response)
 try:
- with urllib.request.urlopen(urllib.request.Request(base+'/v1/search',headers=headers,data=b'{"query":"all videos"}'),timeout=15) as response:result={'status':response.status}
+ with urllib.request.urlopen(urllib.request.Request(base+'/v1/search',headers=headers,data=b'{"query":"all videos","limit":1}'),timeout=150) as response:
+  body=json.load(response);result={'status':response.status,'query_status':body.get('status'),'result_count':body.get('result_count')}
 except urllib.error.HTTPError as e:result={'status':e.code,**json.load(e)}
 print(json.dumps({'observed_at':datetime.now(timezone.utc).isoformat(),'flux_ready':any(c['type']=='Ready' and c['status']=='True' for c in flux['status']['conditions']),'flux_revision':flux['status']['lastAppliedRevision'],
  'desired_image':deployment['spec']['template']['spec']['containers'][0]['image'],
