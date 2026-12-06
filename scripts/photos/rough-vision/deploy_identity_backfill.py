@@ -1,6 +1,7 @@
 """Admit and run source-scoped identity catch-up on the existing Daft backfill queue."""
 import argparse
 import json
+import os
 from pathlib import Path
 import shlex
 import subprocess
@@ -51,6 +52,10 @@ with connect() as db:
           FROM {SCHEMA}.rough_tasks t LEFT JOIN {SCHEMA}.rough_attempts a ON a.lease=t.lease
           WHERE t.profile=%s AND (a.receipt ? 'last_error' OR t.reason IS NOT NULL)
           GROUP BY 1 ORDER BY 1''',(profile,)).fetchall()
+    workers=db.execute(f'''SELECT t.owner,count(*) FROM {SCHEMA}.rough_tasks t
+          JOIN {SCHEMA}.rough_attempts a ON a.lease=t.lease
+          WHERE t.profile=%s AND t.status='complete' AND a.receipt->'backfill'->>'status'='identity_refreshed'
+          GROUP BY 1 ORDER BY 1''',(profile,)).fetchall()
     verified=None
     if p['verify']:
         checked=db.execute(f'''WITH sample AS MATERIALIZED (
@@ -73,7 +78,7 @@ with connect() as db:
         verified=dict(zip(('saved_scopes','preserved_descriptions_and_context','whole_videos_with_all_expected_links'),checked))
 print(json.dumps({'profile':profile,'accepted_sources':seeded,'verification':verified,
     'states':[dict(zip(('state','outcome','videos','saved_scopes','model_calls','provider_starts'),r)) for r in rows],
-    'error_counts':errors}))
+    'saved_by_worker':dict(workers),'error_counts':errors}))
 """
 
 WORKER_STATUS = r'''
@@ -126,12 +131,14 @@ def launch_mac(source: Path, root: Path, plan: dict, *, resume: bool) -> None:
     marker = base / ('resumed.json' if resume else 'launch.json')
     if marker.exists():
         return
-    python = Path(plan['config']['mps_runtime']) / 'venv/bin/python'
+    runtime=Path(plan['config']['mps_runtime'])
+    python = runtime / 'venv/bin/python'
     if not python.is_file():
         raise ValueError('mac_daft_runtime_missing')
     with (base/'worker.log').open('ab') as stream:
         child = subprocess.Popen([str(python),str(source/'general_scale_worker.py'),str(path)],
-                                 stdin=subprocess.DEVNULL,stdout=stream,stderr=stream,start_new_session=True)
+                                 stdin=subprocess.DEVNULL,stdout=stream,stderr=stream,start_new_session=True,
+                                 env={**os.environ,'PYTHONPATH':str(runtime.parent/'rough-vision/rollout/otel-site')})
     seal(marker,encoded({'pid':child.pid}))
 
 
@@ -202,8 +209,11 @@ def main() -> None:
             ('Piglet',str(slot)) for slot in range(1,args.piglet_workers+1)]
         if args.mac and not args.pilot:
             workers.append(('Mac','1'))
+        running={worker['owner'] for worker in worker_status(root) if worker.get('alive')} if args.resume else set()
         for host,slot in workers:
             owner=profile+'-'+host.lower()+'-'+slot
+            if owner in running:
+                continue
             output=('/state/rough-general/attempts/'+owner if host=='Piglet' else
                     str(root/'workers'/owner/'attempts'))
             plan={'profile':profile,'owner':owner,'physical_host':host,'config':adapter['transport_config'],
