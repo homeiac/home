@@ -1,7 +1,9 @@
 """Small Daft pass through the existing Immich-native archived-frame adapter."""
 import base64
+from contextlib import nullcontext
 import hashlib
 import json
+import os
 from pathlib import Path
 import socket
 import sys
@@ -30,10 +32,28 @@ def fsync_json(path: Path, value: dict) -> str:
 def native_face_pass(packet_json: str) -> str:
     """Let Immich issue IDs; the existing adapter owns upload and native readback."""
     packet = json.loads(packet_json)
+    clock = trace_clock(Path(packet['folder'])) if packet.get('trace') else None
+    phase = clock.span if clock else nullcontext
+    parent = clock.span('daft.immich_face_pass', carrier=packet['trace']) if clock else nullcontext()
+    with parent:
+        return perform_native_face_pass(packet, phase)
+
+
+def trace_clock(root: Path):
+    """Use the same spans and durable delivery journal as the video workers."""
+    from rollout_telemetry import Telemetry
+    return Telemetry(root, 'face-backfill', 'piglet-daft-immich',
+                     service='household-video-face-backfill',
+                     workload='video-face-backfill', run='retained-frames-v1')
+
+
+def perform_native_face_pass(packet: dict, phase) -> str:
+    """Time externally observable Immich calls and preserve native result IDs."""
     from cricket import immich_frames
     from cricket.face_context import normalize
     original_normalize=immich_frames.normalize
     immich_frames.normalize=lambda faces:normalize(faces,preserve_native_geometry=True)
+    original_kubectl = immich_frames.kubectl
     immich_frames.kubectl = lambda deployment: [
         '/var/lib/household-video/kubectl', '--kubeconfig', '/var/lib/household-video/kubeconfig',
         '-n', 'immich-pilot', 'exec', '-i', 'deploy/'+deployment, '--']
@@ -51,47 +71,103 @@ def native_face_pass(packet_json: str) -> str:
     immich_frames.request = request_with_retry
     # Current Immich separates personGroupId; the API remains authoritative.
     try:
-        result = immich_frames.synchronize(packet['asset'], packet['prepared'], Path(packet['folder']))
+        asset, prepared, folder = packet['asset'], packet['prepared'], Path(packet['folder'])
+        backfill = packet.get('recognition', False)
+        nodes = tuple(os.environ.get('FACE_BRIDGES','piglet').split(','))
+        shard = int(hashlib.sha256(asset['id'].encode()).hexdigest()[:8],16) % len(nodes)
+        # Route a whole batch to one node. Concurrent source batches, rather
+        # than one Node process per bridge per batch, create the parallelism.
+        bridge_node = nodes[shard]
+        def distributed_bridge(packets: list[dict]) -> list[dict]:
+            with phase('daft.dispatch_immich_client_batch', **{'face.bridge':bridge_node}):
+                return immich_frames.distribute_requests(packets,(bridge_node,))
+        bridge = distributed_bridge if backfill else None
+        result = immich_frames.synchronize(asset, prepared, folder, reuse_detection=backfill, phase=phase, bridge=bridge)
+        if backfill:
+            from face_recognition_jobs import run_jobs
+            path = folder/'faces'/(asset['id']+'.json')
+            registry = json.loads(path.read_bytes())
+        if backfill and result['pending']:
+            missing = [r for r in registry['frames'] if r['state']!='detected']
+            allow_fallback = packet.get('poll',0) >= 2
+            pending = sorted({r['frame_asset'] for r in missing
+                              if allow_fallback or not r.get('upload_created')})
+            with phase('immich.submit_or_read_detection_jobs'):
+                result['detection'] = run_jobs(pending, immich_frames.kubectl, 'detection')
+                result['detection']['waiting_for_native_upload_chain'] = len(missing)-len(pending)
+        if backfill and result['complete']:
+            ids = sorted({f['face_id'] for r in registry['frames'] for f in r['faces'] if not f['person_id']})
+            with phase('immich.submit_or_read_recognition_jobs'):
+                recognition = run_jobs(ids, immich_frames.kubectl, 'recognition')
+            result['recognition'] = recognition
+            result['complete'] = recognition['complete']
+            if recognition['complete'] and ids:
+                immich_frames.synchronize(asset, prepared, folder, reuse_detection=True, phase=phase, bridge=bridge)
+
     finally:
         immich_frames.request = original_request
         immich_frames.normalize = original_normalize
+        immich_frames.kubectl = original_kubectl
     return json.dumps({**result, 'observed': time.time(), 'daft': daft.__version__, 'worker': socket.gethostname()})
 
 
 def main(root: Path) -> None:
     packet = json.loads((root/'packet.json').read_bytes())
-    run = Path(packet['canary_root'])
-    input_receipt = json.loads((run/'input-receipt.json').read_bytes())
-    bundle = Path(input_receipt['directory'])
-    spec = json.loads((bundle/'input.json').read_bytes())
-    jobs, stages = native_snapshot()
-    job = next(j for j in jobs if j['asset'] == spec['asset'])
-    if job['source_version'] != spec['source_version']:
-        raise ValueError('source_changed')
-    asset = {'id': job['asset'], 'owner': job['owner'], 'fingerprint': job['source_version'], 'kind': 'video'}
-    # Small requested pass; every unselected frame remains explicitly pending.
-    indices = list(range(len(spec['samples']))) if packet.get('all_retained_frames') else sorted({0, len(spec['samples'])//2, len(spec['samples'])-1})
-    selected = [spec['samples'][i] for i in indices]
-    images = []
-    for sample in selected:
-        raw = (bundle/sample['file']).read_bytes()
-        if hashlib.sha256(raw).hexdigest() != sample['sha256']:
-            raise ValueError('face_frame_digest')
-        images.append(base64.b64encode(raw).decode())
-    prepared = {'windows': [{'positions': [s['time'] for s in selected], 'frames': images}]}
-    request = {'asset': asset, 'prepared': prepared, 'folder': str(root)}
-    fsync_json(root/'input-binding.json', {'asset': asset, 'samples': selected, 'source_input_sha256': input_receipt['input_sha256']})
+    if 'canary_root' in packet:
+        run_batch(root, packet, None)
+        return
+    clock = trace_clock(root)
+    try:
+        with clock.span('face.backfill_batch') as span:
+            fsync_json(root/'trace.json', {'trace_id':format(span.get_span_context().trace_id,'032x')})
+            run_batch(root, packet, clock)
+    finally:
+        fsync_json(root/'trace-delivery.json', clock.flush())
+
+
+def run_batch(root: Path, packet: dict, clock) -> None:
+    """Bind retained pixels, wait for Immich, then publish the exact sample results."""
+    phase = clock.span if clock else nullcontext
+    run = Path(packet['canary_root']) if 'canary_root' in packet else None
+    with phase('face.prepare_retained_frames'):
+        input_receipt = json.loads((run/'input-receipt.json').read_bytes()) if run else packet['input_receipt']
+        bundle = Path(input_receipt['directory'])
+        spec = json.loads((bundle/'input.json').read_bytes())
+        jobs, stages = native_snapshot()
+        job = next(j for j in jobs if j['asset'] == spec['asset'])
+        if job['source_version'] != spec['source_version']:
+            raise ValueError('source_changed')
+        asset = {'id': job['asset'], 'owner': job['owner'], 'fingerprint': job['source_version'], 'kind': 'video'}
+        # Small requested pass; every unselected frame remains explicitly pending.
+        indices = list(range(len(spec['samples']))) if packet.get('all_retained_frames') else sorted({0, len(spec['samples'])//2, len(spec['samples'])-1})
+        selected = [spec['samples'][i] for i in packet.get('indices', indices)]
+        images = []
+        for sample in selected:
+            raw = (bundle/sample['file']).read_bytes()
+            if hashlib.sha256(raw).hexdigest() != sample['sha256']:
+                raise ValueError('face_frame_digest')
+            images.append(base64.b64encode(raw).decode())
+        prepared = {'windows': [{'positions': [s['time'] for s in selected], 'frames': images}]}
+        request = {'asset': asset, 'prepared': prepared, 'folder': str(root), 'recognition': run is None}
+        fsync_json(root/'input-binding.json', {'asset': asset, 'samples': selected, 'source_input_sha256': input_receipt['input_sha256']})
+    if clock:
+        request['trace'] = clock.carrier()
     # Upstream native adapter is checkpointed; repeat polls reuse frame assets.
-    for attempt in range(30):
+    polls = 30 if run else (8 if os.environ.get('FACE_BATCH_ORDER') == 'full' else 3)
+    for attempt in range(polls):
+        request['poll'] = attempt
         frame = daft.from_pylist([{'packet': json.dumps(request)}])
         value = json.loads(frame.select(native_face_pass(frame['packet']).alias('receipt')).to_arrow().to_pylist()[0]['receipt'])
         fsync_json(root/'progress.json', value)
         if value['complete']:
             break
-        time.sleep(10)
+        if attempt + 1 < polls:
+            wait = 'immich.wait_for_detection' if value['pending'] else 'immich.wait_for_recognition'
+            with phase(wait):
+                time.sleep(10)
     registry_path = root/'faces'/(job['asset']+'.json')
     registry = json.loads(registry_path.read_bytes())
-    result = json.loads((run/'model-result.json').read_bytes())
+    observations = json.loads((run/'model-result.json').read_bytes())['observations'] if run else []
     native = []
     for frame in registry['frames']:
         sample = next(s for s in selected if s['time'] == frame['timestamp'])
@@ -111,7 +187,7 @@ def main(root: Path) -> None:
                     'provenance': {'registry_sha256': hashlib.sha256(registry_path.read_bytes()).hexdigest(),
                                    'frame_key': frame['key'], 'native_state': frame['state']}}
             if item['native_image_extent']!=[width,height]:raise ValueError('native_face_extent_mismatch')
-            item['body_link'] = face_link(item, result['observations'] if item['geometry_status']=='in_bounds' else [])
+            item['body_link'] = face_link(item, observations if item['geometry_status']=='in_bounds' else [])
             if item['geometry_status']!='in_bounds':item['body_link'].update(status='unlinked_invalid_native_geometry',reason='native_box_out_of_bounds; original coordinates retained')
             native.append(item)
     receipt = {'asset': spec['asset'], 'source_version': spec['source_version'], 'source_sha256': spec['source_sha256'],
@@ -124,7 +200,7 @@ def main(root: Path) -> None:
     latest = next(j for j in latest_jobs if j['asset'] == spec['asset'])
     if latest['source_version'] != spec['source_version'] or latest['state'] not in ('complete', 'reused'):
         raise ValueError('native_face_source_changed_before_publication')
-    with database() as db:
+    with phase('postgres.save_and_verify_face_results'), database() as db:
         from psycopg.types.json import Jsonb
         current = db.execute('''SELECT p.source_version,v.binding_digest FROM household_video_index.partitions p
             JOIN household_video_index.provenance_data v USING(asset) WHERE p.asset=%s''', (spec['asset'],)).fetchone()
@@ -137,7 +213,8 @@ def main(root: Path) -> None:
         for frame in registry['frames']:
             sample = next(s for s in selected if s['time'] == frame['timestamp'])
             evidence = {'sample': sample, 'native': frame, 'binding_digest': spec['binding_digest'],
-                        'source_sha256': spec['source_sha256'], 'profile': spec['profile']}
+                        'source_sha256': spec['source_sha256'], 'profile': spec['profile'],
+                        'recognition': value.get('recognition')}
             db.execute('''INSERT INTO household_video_native_face_frames VALUES(%s,%s,%s,%s,%s,%s,%s)
                 ON CONFLICT(asset,source_version,sample_id) DO UPDATE SET receipt_sha256=excluded.receipt_sha256,
                 evidence=excluded.evidence,observed=excluded.observed''',
@@ -147,14 +224,24 @@ def main(root: Path) -> None:
             receipt_sha256 text NOT NULL,evidence jsonb NOT NULL,observed double precision NOT NULL,
             PRIMARY KEY(asset,source_version,face_id))''')
         for face in native:
+            if not run:
+                old = db.execute('''SELECT evidence->'body_link' FROM household_video_native_faces
+                    WHERE asset=%s AND source_version=%s AND face_id=%s''',
+                    (spec['asset'], spec['source_version'], face['face_id'])).fetchone()
+                if old and old[0]:
+                    face['body_link'] = old[0]
             db.execute('''INSERT INTO household_video_native_faces VALUES(%s,%s,%s,%s,%s,%s,%s)
                 ON CONFLICT(asset,source_version,face_id) DO UPDATE SET receipt_sha256=excluded.receipt_sha256,
                 evidence=excluded.evidence,observed=excluded.observed''',
                 (spec['asset'], spec['source_version'], face['face_id'], face['frame_asset'], pin, Jsonb(face), receipt['finished']))
-        actual = db.execute('SELECT evidence FROM household_video_native_faces WHERE receipt_sha256=%s ORDER BY face_id', (pin,)).fetchall()
+        publication = (spec['asset'],spec['source_version'],pin)
+        actual = db.execute('''SELECT evidence FROM household_video_native_faces
+            WHERE asset=%s AND source_version=%s AND receipt_sha256=%s ORDER BY face_id''',publication).fetchall()
         if sorted([r[0] for r in actual], key=lambda f: f['face_id']) != sorted(native, key=lambda f: f['face_id']):
             raise ValueError('native_face_pg_readback')
-        if db.execute('SELECT count(*) FROM household_video_native_face_frames WHERE receipt_sha256=%s', (pin,)).fetchone()[0] != len(registry['frames']):
+        frame_count = db.execute('''SELECT count(*) FROM household_video_native_face_frames
+            WHERE asset=%s AND source_version=%s AND receipt_sha256=%s''',publication).fetchone()[0]
+        if frame_count != len(registry['frames']):
             raise ValueError('native_face_frame_readback')
     readback = {'receipt_sha256': pin, 'table': 'public.household_video_native_faces',
                 'verified_faces': len(native), 'selected_frames': len(selected), 'total_frames': len(spec['samples']),

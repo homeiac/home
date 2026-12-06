@@ -23,6 +23,80 @@ class Service:
         self.repo=Repository(db,clock.tracer)
         self.queue=GeneralQueue(db,self.profile,self.repo)
 
+    def backfill_step(self, owner: str, claim_id: str) -> dict:
+        """Use the existing SKIP LOCKED queue for one repeatable GPS intake stage."""
+        task=self.queue.claim(owner,'general_backfill',claim_id,1200)
+        if task is None:return {'status':'no_eligible_work'}
+        if not task['current_attempt']:return {'status':'held','reason':'replaced_attempt'}
+        if task['status']=='complete':return task['attempt_receipt']['backfill']
+        try:
+            if task['scope']=='identity-backfill':
+                from identity_backfill import publish
+                with self.db.transaction():
+                    self.queue.owned(task)
+                    result=publish(self.db,self.repo,task)
+                    return self.queue.finish_backfill(task,result)
+            context=self.location_preflight(task['asset'])
+            if not context['eligible'] and context['availability']['recorded_location']=='read_error':
+                raise ValueError('location_metadata_read_error')
+            if context['eligible']:
+                admission=self.refresh_native(task['asset'],self.profile)
+                result={'asset':task['asset'],'status':'prepared',
+                        'child_ids':admission['preparation']['child_ids']}
+            else:
+                result={'asset':task['asset'],'status':'skipped_no_saved_location'}
+            return self.queue.finish_backfill(task,result)
+        except Exception as exc:
+            self.queue.report_error(task,type(exc).__name__,self.clock.carrier())
+            raise
+
+    def location_preflight(self, asset: str) -> dict:
+        """Check existing context for an explicitly allowed backfill source."""
+        if asset not in self.config.get('refresh_assets',[]):raise ValueError('explicit_refresh_asset_required')
+        sys.path.append(str(Path(self.config['native_store']).parent))
+        import rollout_store as native
+        from general_native_packet import saved_context
+        _,snapshot=native.native();jobs,_=snapshot();job=next(j for j in jobs if j['asset']==asset)
+        with self.db.transaction():
+            self.db.execute('SET TRANSACTION READ ONLY')
+            expected=self.config.get('refresh_bindings',{}).get(asset)
+            current=self.db.execute('SELECT n.source_version,b.binding_digest FROM household_video_index.partition_data n JOIN household_video_index.provenance_data b USING(asset) WHERE n.asset=%s',(asset,)).fetchone()
+            if expected and list(current or ())!=expected:raise ValueError('backfill_source_changed')
+            _,context,_=saved_context({**job,'samples':[]},self.db)
+        return {'asset':asset,'availability':context['availability'],
+                'eligible':bool(context['saved_locations'] or context['saved_gps_enrichment'])}
+
+    def refresh_native(self, asset: str, request_id: str) -> dict:
+        """Freeze one explicitly allowed refresh; retries retain its exact context."""
+        if asset not in self.config.get('refresh_assets', []) or not request_id:
+            raise ValueError('explicit_refresh_asset_required')
+        authority=self.config['native_store']
+        sys.path.append(str(Path(authority).parent))
+        import rollout_store as native
+        from general_native_packet import build
+        path=self.root/'refreshes'/digest([asset,request_id])/'parent.json'
+        lock=int(digest([self.profile,asset,request_id])[:15],16)
+        if not self.db.execute('SELECT pg_try_advisory_lock(%s)',(lock,)).fetchone()[0]:
+            raise ValueError('refresh_in_progress')
+        try:
+            expected=self.config.get('refresh_bindings',{}).get(asset)
+            if expected:
+                current=self.db.execute('SELECT n.source_version,b.binding_digest FROM household_video_index.partition_data n JOIN household_video_index.provenance_data b USING(asset) WHERE n.asset=%s',(asset,)).fetchone()
+                if list(current or ())!=expected:raise ValueError('backfill_source_changed')
+            if path.exists():
+                parent=json.loads(path.read_bytes())
+            else:
+                _,snapshot=native.native();jobs,stages=snapshot()
+                job=next(j for j in jobs if j['asset']==asset)
+                with self.db.transaction():
+                    self.db.execute('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY')
+                    spec=native.source_spec(job,stages.get((asset,job['source_version']),[]),self.profile,self.db)
+                    parent=build(self.db,spec)
+                seal(path,encoded(parent))
+            return self.admit_parent(parent,None,None)
+        finally:
+            self.db.execute('SELECT pg_advisory_unlock(%s)',(lock,))
+
     def admit_saved(self, asset: str) -> dict:
         """Reuse a previously validated packet; recheck exact current DB ownership."""
         from psycopg.types.json import Jsonb
@@ -285,6 +359,9 @@ def main() -> None:
                 request=json.loads(line);op=request['op']
                 with clock.span('General coordinator '+op,carrier=request.get('trace_context')) as span:
                     if op=='admit_saved':result=service.admit_saved(request['asset'])
+                    elif op=='refresh_native':result=service.refresh_native(request['asset'],request['refresh_id'])
+                    elif op=='location_preflight':result=service.location_preflight(request['asset'])
+                    elif op=='backfill_step':result=service.backfill_step(request['owner'],request['claim_id'])
                     elif op=='admit_native':result=service.admit_native(request.get('asset'), request.get('lane'))
                     elif op=='ready_work':result=service.ready_work()
                     elif op=='claim':result=service.queue.claim(request['owner'],request['kind'],request['claim_id'],request['lease_seconds'],task_id=request.get('task_id'))

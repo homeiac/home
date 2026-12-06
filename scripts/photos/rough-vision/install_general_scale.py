@@ -8,8 +8,9 @@ from enrichment_repository import encoded, digest
 from rollout_io import seal
 
 FILES=('general_scale_server.py','general_scale_contract.py','general_scale_queue.py','general_scale_views.py',
-       'general_scale_telemetry.py','general_native_packet.py','enrichment_repository.py','enrichment_server.py','enrichment_stages.py',
-       'general_contract.py','rollout_contract.py','rollout_io.py','rollout_telemetry.py','subscription_adapter.py')
+       'general_scale_telemetry.py','general_native_packet.py','general_location_context.py','enrichment_repository.py','enrichment_server.py','enrichment_stages.py',
+       'general_contract.py','rollout_contract.py','rollout_io.py','rollout_telemetry.py','subscription_adapter.py',
+       'identity_backfill.py')
 
 
 def main() -> None:

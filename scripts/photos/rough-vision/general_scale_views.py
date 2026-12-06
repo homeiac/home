@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 import subprocess
 
-from general_contract import PROMPT, schema
+from general_contract import PROMPT, schema, BACKGROUND_KEYS
 from rollout_contract import digest, encoded
 from rollout_io import pin, seal
 
@@ -91,8 +91,7 @@ def render(inp: dict, frame_root: Path | None, output: Path, remote_pages: bool 
     value={**inp,'images':images}
     context={k:value[k] for k in ('asset','scopes','previous_ingest','coverage','audio_segments')}
     context['observations']=[{'frame':p['frame_index'],'tracks':[r['track'] for r in p['observations']]} for p in value['panels']]
-    context['background_context']={k:value['context'].get(k) for k in
-        ('saved_immich','saved_locations','saved_reconciliations','saved_luna_captions','user_context')}
+    context['background_context']={k:value['context'].get(k) for k in BACKGROUND_KEYS}
     if 'chunk_results' in value:
         context['chunk_results']=value['chunk_results']
         context['summary_policy']=value['summary_policy']

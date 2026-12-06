@@ -29,7 +29,7 @@ import json, pathlib, subprocess, sys
 packet = json.load(sys.stdin)
 output = pathlib.Path(packet['output'])
 output.mkdir(parents=True, exist_ok=True, mode=0o700)
-with (output / 'worker.log').open('xb') as log:
+with (output / 'worker.log').open('ab' if packet.get('resume') else 'xb') as log:
     child = subprocess.Popen(packet['command'], stdin=subprocess.DEVNULL,
                              stdout=log, stderr=log, start_new_session=True)
 print(json.dumps({'pid':child.pid, 'log':str(output / 'worker.log')}))
@@ -39,13 +39,16 @@ def main():
     parser=argparse.ArgumentParser();parser.add_argument('--plan',type=Path,required=True)
     parser.add_argument('--output',type=Path,required=True)
     parser.add_argument('--detach',action='store_true')
+    parser.add_argument('--stage-only',action='store_true',help='Stage for native service supervision without launching')
+    parser.add_argument('--resume',action='store_true',help='Append to the durable worker log; worker locks prevent duplicate runners')
     args=parser.parse_args()
     repo=Path(__file__).resolve().parents[3];plan=json.loads(args.plan.read_bytes())
     if plan['physical_host']!='Piglet' or not plan['output'].startswith('/state/rough-general/attempts/'):
         raise ValueError('piglet_plan_required')
     files={str(Path('scripts/photos/rough-vision')/name):Path(__file__).with_name(name).read_bytes() for name in (
         'general_scale_worker.py','enrichment_client.py','enrichment_repository.py','general_scale_telemetry.py',
-        'rollout_io.py','rollout_contract.py','rollout_telemetry.py','subscription_adapter.py')}
+        'rollout_io.py','rollout_contract.py','rollout_telemetry.py','subscription_adapter.py',
+        'run_video_backfill.py','run_backfill_fleet.py','repair_video_face_identities.py','query_video_example.py')}
     for name in ('scripts/photos/server-migration/start_handoff.py','proxmox/inventory.txt'):files[name]=(repo/name).read_bytes()
     files['worker-plan.json']=encoded(plan)
     hashes={n:hashlib.sha256(raw).hexdigest() for n,raw in files.items()};revision=digest(hashes)
@@ -62,9 +65,13 @@ def main():
     python='/state/rough-general/runtime/daft-0.7.26-otel-1.45.2/venv/bin/python'
     command=['env','PATH=/state/bin:/usr/local/bin:/usr/bin:/bin','HOME=/state/home',
         'CODEX_HOME=/state/implementer/.codex',python,root+'/scripts/photos/rough-vision/general_scale_worker.py',root+'/worker-plan.json']
+    if args.stage_only:
+        seal(args.output/'command.json',encoded(command))
+        print(json.dumps({'staged':True,'revision':revision}))
+        return
     if args.detach:
         launched=subprocess.run(prefix+['python3','-c',DETACH],
-            input=json.dumps({'command':command, 'output':plan['output']}),
+            input=json.dumps({'command':command, 'output':plan['output'],'resume':args.resume}),
             capture_output=True,text=True,check=True,timeout=30)
         result=json.loads(launched.stdout)
         seal(args.output/'detached.json',encoded(result))

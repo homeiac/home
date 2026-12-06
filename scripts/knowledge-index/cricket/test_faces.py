@@ -129,3 +129,55 @@ def test_native_person_overrides_batting_assumption_without_changing_face_id():
     assert result["data"]["actor"] == OTHER
     assert result["evidence"]["subject_face"]["face_id"] == FACE
     assert result["evidence"]["identity_basis"] == "immich_face_match"
+
+
+def test_distributed_face_batch_preserves_order_and_checks_node():
+    from cricket.immich_frames import distribute_requests
+
+    packets = [{"asset": ASSET, "frame_asset": f"frame-{index}"} for index in range(7)]
+    routes = ("piglet", "still-fawn", "pve")
+    clients = {
+        "immich-sync": None,
+        "immich-face-bridge-still-fawn": "k3s-vm-still-fawn",
+        "immich-face-bridge-pve": "k3s-vm-pve",
+    }
+
+    def response(batch, deployment):
+        return [{"frame_asset": packet["frame_asset"], "node": clients[deployment]}
+                for packet in batch]
+
+    with patch("cricket.immich_frames.request_batch", side_effect=response):
+        results = distribute_requests(packets, routes)
+        assert [item["frame_asset"] for item in results] == [item["frame_asset"] for item in packets]
+        assert {item["bridge"] for item in results} == set(routes)
+
+    clients["immich-face-bridge-pve"] = "k3s-vm-still-fawn"
+    with patch("cricket.immich_frames.request_batch", side_effect=response):
+        with pytest.raises(ValueError, match="Unexpected face bridge node"):
+            distribute_requests(packets, routes)
+
+
+def test_face_fallback_preserves_packet_and_credits_actual_bridge():
+    from cricket.immich_frames import distribute_requests
+
+    packet = {"asset":ASSET,"frame_asset":FRAME}
+    with patch("cricket.immich_frames.request_batch",
+               side_effect=[RuntimeError("Immich frame bridge failed"),[{"frame_asset":FRAME}]]) as bridge:
+        assert distribute_requests([packet],("still-fawn",)) == [{"frame_asset":FRAME,"bridge":"piglet"}]
+        assert [call.args for call in bridge.call_args_list] == [
+            ([packet],"immich-face-bridge-still-fawn"),([packet],"immich-sync")]
+
+
+def test_mac_face_route_does_not_credit_piglet_fallback_as_mac():
+    from cricket.immich_frames import distribute_requests
+
+    packets = [{"asset":ASSET,"frame_asset":FRAME}]
+    result = {"frame_asset":FRAME}
+    with patch("cricket.mac_face_transport.request_mac",return_value=[result]) as bridge:
+        assert distribute_requests(packets,("mac",)) == [{**result,"bridge":"mac"}]
+        bridge.assert_called_once_with(packets)
+    with (
+        patch("cricket.mac_face_transport.request_mac",side_effect=RuntimeError("offline")),
+        patch("cricket.immich_frames.request_batch",return_value=[result]),
+    ):
+        assert distribute_requests(packets,("mac",)) == [{**result,"bridge":"piglet"}]

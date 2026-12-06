@@ -47,10 +47,11 @@ class Journal(SpanExporter):
     def shutdown(self):pass
 
 class Telemetry:
-    def __init__(self,root,worker,backend):
+    def __init__(self,root,worker,backend,*,service='household-video-rough',
+                 workload='cricket-rough-633',run='scope-59011ab3'):
         self.root=Path(root);self.backend=backend
-        self.provider=TracerProvider(resource=Resource.create({'service.name':'household-video-rough','host.name':socket.gethostname(),
-            'workload.name':'cricket-rough-633','workload.run.id':'scope-59011ab3','workload.worker':worker,'workload.backend':backend}))
+        self.provider=TracerProvider(resource=Resource.create({'service.name':service,'host.name':socket.gethostname(),
+            'workload.name':workload,'workload.run.id':run,'workload.worker':worker,'workload.backend':backend}))
         self.journal=Journal(self.root/'spans.sqlite3')
         self.provider.add_span_processor(SimpleSpanProcessor(self.journal))
         self.tracer=self.provider.get_tracer('household-video.rough-enrichment','2')

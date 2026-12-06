@@ -4,14 +4,16 @@ import re
 
 
 CARDS = (
+    r"(?:.*ETA.*|Time to (?:drain queue|finish))",
     r"Items complete or reus.*",
     r"Items queued.*running.*",
     r"Stage completion",
     r"Failed or withheld",
-    r"Time to drain queue",
     r"Last (?:durable )?progress(?: report)?",
 )
 CHARTS = (r"Results saved per minute by backend.*", r"Results saved by backend")
+BACKFILL_CARDS = (CARDS[0], r"Videos in scope", r"Whole videos refreshed",
+                  r"Skipped · no location", r"Videos remaining", r"Needs review")
 
 
 def check_layout(document: dict, row_title: str) -> dict:
@@ -43,8 +45,11 @@ def check_layout(document: dict, row_title: str) -> dict:
     if len(ids) != len(set(ids)):
         raise ValueError("layout: duplicate panel IDs")
     checked = []
+    cards = next((patterns for patterns in (CARDS, BACKFILL_CARDS)
+                  if all(re.fullmatch(pattern, panel.get('title',''))
+                         for panel, pattern in zip(section[:6], patterns))), CARDS)
     for group, patterns, kind, width in (
-        (section[:6], CARDS, "stat", 4),
+        (section[:6], cards, "stat", 4),
         (section[6:8], CHARTS, "timeseries", 12),
     ):
         heights = set()

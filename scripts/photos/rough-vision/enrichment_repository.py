@@ -146,7 +146,8 @@ class Repository:
         run, video, version = p['run'], p['video_id'], p['version_id']
         sha = digest(p)
         receipt = {'run': run, 'video_id': video, 'version_id': version, 'request_digest': sha,
-                   'results': len(p['results']), 'chunks': len(p['chunks']), 'scopes': len(p['results']) // 2,
+                   'results': len(p['results']), 'chunks': len(p['chunks']),
+                   'scopes': p.get('scopes', len(p['results']) // 2),
                    'publication_state': 'saved', 'new_model_calls': p.get('new_model_calls', 0),
                    'scale': p.get('scale', False)}
         with self.span('database.transaction_and_commit'), self.db.transaction(), self.db.pipeline():

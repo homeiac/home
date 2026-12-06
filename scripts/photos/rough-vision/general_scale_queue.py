@@ -10,7 +10,7 @@ from typing import Any
 
 from enrichment_repository import Repository, SCHEMA, digest
 
-KINDS = ('general_prepare', 'general_chunk', 'general_video')
+KINDS = ('general_prepare', 'general_chunk', 'general_video', 'general_backfill')
 TERMINAL = ('complete', 'failed', 'withheld')
 NS = UUID('0a89ce43-67e4-44dc-bdc8-60d94f86aeca')
 
@@ -118,6 +118,32 @@ class GeneralQueue:
             self.owned(task)
             self.db.execute(f'UPDATE {SCHEMA}.rough_tasks SET deadline=%s,updated=%s WHERE id=%s',
                             (time.time()+lease_seconds,time.time(),task['id']))
+
+    def finish_backfill(self, task: dict, result: dict) -> dict:
+        """Save a GPS preflight/admission receipt under the ordinary attempt lease."""
+        from psycopg.types.json import Jsonb
+        with self.db.transaction():
+            prior = self.db.execute(f'''SELECT t.status,a.receipt FROM {SCHEMA}.rough_tasks t
+                JOIN {SCHEMA}.rough_attempts a ON a.lease=t.lease
+                WHERE t.id=%s AND t.profile=%s AND t.lease=%s AND t.owner=%s FOR UPDATE OF t,a''',
+                (task['id'],self.profile,task['lease'],task['owner'])).fetchone()
+            if prior and prior[0]=='complete':
+                if prior[1].get('backfill') != result:raise ValueError('backfill_receipt_conflict')
+                return prior[1]['backfill']
+            row=self.owned(task,allow_held=True)
+            if row[1]!='general_backfill' or result['asset']!=row[0]:
+                raise ValueError('backfill_receipt_owner')
+            if result['status'] not in ('prepared','skipped_no_saved_location','identity_refreshed','identity_summary_changed'):
+                raise ValueError('backfill_receipt_status')
+            now=time.time()
+            self.db.execute(f"UPDATE {SCHEMA}.rough_tasks SET status='complete',result_digest=%s,updated=%s WHERE id=%s",
+                            (digest(result),now,task['id']))
+            self.db.execute(f"UPDATE {SCHEMA}.rough_attempts SET status='complete',receipt=%s,updated=%s WHERE lease=%s",
+                            (Jsonb({**row[6],'backfill':result}),now,task['lease']))
+            if result['status'] in ('skipped_no_saved_location','identity_refreshed','identity_summary_changed'):
+                self.db.execute(f"UPDATE {SCHEMA}.rough_campaign_sources SET status='complete',reason=%s,updated=%s WHERE profile=%s AND asset=%s",
+                                (result['status'],now,self.profile,row[0]))
+        return result
 
     def provider_start(self, task: dict, request_digest: str, host: str) -> dict:
         """Only a freshly acknowledged start permits a call; lost ACK holds it."""

@@ -3,6 +3,7 @@
 The server validates the prepared video packet once. Each request inherits an
 exact subset of it; raw model text never chooses code, owners, or dependencies.
 """
+from collections import Counter
 import copy
 from typing import Any
 
@@ -45,7 +46,10 @@ def scoped_input(parent: dict, scope_id: str, children: list | None = None) -> d
         raise ValueError('missing_scope_witness')
     tracks = {r['track'] for p in value['panels'] for r in p['observations']}
     value['track_map'] = {k:v for k,v in value['track_map'].items() if k in tracks}
-    value['face_links'] = [f for f in value['face_links'] if f['frame_index'] in frames]
+    retained = set(scope.get('retained_frame_indices', scope['frame_indices']))
+    value['face_links'] = [f for f in value['face_links'] if f['frame_index'] in retained
+                           or (scope_id == 'video' and f.get('evidence_scope') in
+                               ('retained_frame', 'original_video'))]
     value['audio_segments'] = [s for s in value.get('audio_segments', [])
                                if s['start'] <= scope['end'] and s['end'] >= scope['start']]
     # The worker renders this exact panel subset. Original whole-packet images
@@ -74,6 +78,22 @@ def scoped_input(parent: dict, scope_id: str, children: list | None = None) -> d
     return value
 
 
+def bindable_scope(scope: dict, track_map: dict) -> tuple[dict, dict]:
+    """Withhold ambiguous actor entries without losing independent scene claims."""
+    counts = Counter(actor['track'] for actor in scope['actors'])
+    kept = []
+    withheld = Counter()
+    for actor in scope['actors']:
+        track = actor['track']
+        if track not in track_map:
+            withheld['unknown_track'] += 1
+        elif counts[track] > 1:
+            withheld['duplicate_actor'] += 1
+        else:
+            kept.append(actor)
+    return {**scope, 'actors': kept}, dict(withheld)
+
+
 def prepare_result(operation: str, inp: dict, answer: dict, policy: dict,
                    provider: dict, children: list | None = None) -> dict:
     """Bind fresh generic candidates and additive decisions to existing typed keys.
@@ -89,10 +109,13 @@ but never fabricates an existing parent row for a fresh provider response.
         raise ValueError('complete_scope_set')
     # A summary may echo supplied child descriptions. Keep the original answer
     # in its immutable request evidence, but publish only the owned scope.
-    raw = generic_project({'scopes':selected}, inp)
+    scope, actor_withholds = bindable_scope(selected[0], inp['track_map'])
+    raw = generic_project({'scopes':[scope]}, inp)
     raw['scope_selection'] = {'requested':expected,
         'ignored_response_scopes':[scope['id'] for scope in answer['scopes'] if scope['id'] != expected],
         'raw_answer_preserved':True}
+    if actor_withholds:
+        raw['scope_selection']['withheld_actor_entries'] = actor_withholds
     raw.update(scale=True, provider=provider)
     query = {'run':operation, 'source_current':True, 'usable_result':raw,
              'projection_sha256':digest(raw)}
