@@ -1,0 +1,13 @@
+[project]
+name = "video-summary-service"
+version = "0.1.0"
+description = "Read-only access to saved video enrichment"
+requires-python = ">=3.11"
+dependencies = ["psycopg[binary]==3.3.9"]
+
+[project.scripts]
+video-summary-service = "video_summary_service.api:main"
+
+[build-system]
+requires = ["poetry-core>=2.0,<3.0"]
+build-backend = "poetry.core.masonry.api"

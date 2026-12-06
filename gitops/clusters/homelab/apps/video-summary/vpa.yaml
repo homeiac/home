@@ -1,0 +1,17 @@
+apiVersion: autoscaling.k8s.io/v1
+kind: VerticalPodAutoscaler
+metadata:
+  name: video-summary
+  namespace: video-summary
+spec:
+  targetRef: {apiVersion: apps/v1, kind: Deployment, name: video-summary}
+  recommenders:
+    - name: homelab-fleet
+  updatePolicy:
+    updateMode: 'Off'
+  resourcePolicy:
+    containerPolicies:
+      - containerName: private-config
+        mode: 'Off'
+      - containerName: reader
+        controlledResources: [cpu, memory]

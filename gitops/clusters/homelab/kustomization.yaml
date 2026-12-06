@@ -35,3 +35,4 @@ resources:
   - apps/postgres                        # PostgreSQL 16 with pgvector, TimescaleDB, PostGIS
   - apps/cloud-backup                    # Google Drive/OneDrive/Photos backup + download browser (docs/plans/cloud-drive-backup-and-reclaim.md)
 
+  - apps/video-summary                   # Private read-only API; Piglet reader retained

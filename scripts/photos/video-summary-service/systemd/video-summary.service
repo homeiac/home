@@ -1,0 +1,18 @@
+[Unit]
+Description=Read-only saved video summary API
+Requires=video-summary.socket
+After=video-summary.socket
+
+[Service]
+Type=exec
+ExecStart=/opt/photo-enrichment/context/venv/bin/python -m video_summary_service.api
+WorkingDirectory=@RELEASE@
+Environment=PYTHONPATH=/var/lib/household-video/coordinator-v1/pg-client/current
+Environment=PGSERVICEFILE=/etc/photo-enrichment/pg_service.conf
+Environment=PGPASSFILE=/etc/photo-enrichment/pgpass
+Environment=PYTHONDONTWRITEBYTECODE=1
+ProtectSystem=strict
+PrivateTmp=true
+NoNewPrivileges=true
+Restart=on-failure
+RestartSec=2s
