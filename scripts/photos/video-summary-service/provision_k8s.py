@@ -26,13 +26,26 @@ def run(command, data=None, timeout=60):
     """Capture sensitive subprocess output and expose only the operation's failure."""
     result=subprocess.run(command,input=data,text=True,capture_output=True,timeout=timeout)
     if result.returncode:
-        raise RuntimeError('operator_command_failed:'+command[0]+':'+str(result.returncode))
+        reason=next((x for x in ('TLS handshake timeout','error dialing backend','Connection refused','timed out','password authentication failed','permission denied','ERROR:') if x in result.stderr),'unspecified')
+        raise RuntimeError('operator_command_failed:'+command[0]+':'+str(result.returncode)+':'+reason)
     return result.stdout
 
 
 def database(namespace,target,user,name,sql):
     """Execute transactional provisioning as the existing database operator."""
     return run(KUB+['exec','-i','-n',namespace,target,'--','psql','-XqAt','-v','ON_ERROR_STOP=1','-U',user,'-d',name],sql)
+
+
+def create_secret(secret):
+    """Resume safely when an identical operator-owned Secret already exists."""
+    name=secret['metadata']['name']
+    current=run(KUB+['get','secret',name,'-n','video-summary','--ignore-not-found','-o','json'])
+    wanted=secret.get('data') or {key:base64.b64encode(value.encode()).decode() for key,value in secret['stringData'].items()}
+    if current:
+        if json.loads(current).get('data')!=wanted:
+            raise ValueError('existing_secret_differs_requires_operator_review:'+name)
+        return
+    run(KUB+['create','-f','-'],json.dumps(secret))
 
 
 def main():
@@ -81,10 +94,10 @@ sslmode=prefer
         passfile=f"postgres-postgresql.database.svc.cluster.local:5432:photo_enrichment:video_summary_reader:{state['reader']}\nimmich-postgres.immich-pilot.svc.cluster.local:5432:immich:video_summary_reader:{state['immich']}\n"
         secret={'apiVersion':'v1','kind':'Secret','metadata':{'name':'video-summary-access','namespace':'video-summary'},'type':'Opaque','stringData':{'pg_service.conf':config,'pgpass':passfile,'consumer-token':state['consumer']}}
         # This operator-owned Secret is deliberately outside Git and Flux's inventory.
-        run(KUB+['create','-f','-'],json.dumps(secret))
+        create_secret(secret)
         registry=json.loads(run(KUB+['get','secret','ghcr-credentials','-n','claudecodeui','-o','json']))
         registry={'apiVersion':'v1','kind':'Secret','metadata':{'name':'ghcr-credentials','namespace':'video-summary'},'type':registry['type'],'data':registry['data']}
-        run(KUB+['create','-f','-'],json.dumps(registry))
+        create_secret(registry)
         token=args.state/'consumer-token' ;token.write_text(state['consumer']);token.chmod(0o600)
         print('Private reader secret created; consumer token saved in the state directory')
     else:
@@ -116,7 +129,8 @@ subprocess.run(['systemctl','enable','--now','video-summary-receipts.timer'],che
 subprocess.run(['systemctl','start','--no-block','video-summary-receipts.service'],check=True)
 print('Receipt exporter installed; original reader and workers unchanged')
 '''
-        print(run(ssh('pumped-piglet')+[shlex.join(['/usr/bin/python3','-c',code])],json.dumps(packet)))
+        host_command=[x.replace('ConnectTimeout=5','ConnectTimeout=30') for x in ssh('pumped-piglet')]
+        print(run(host_command+[shlex.join(['/usr/bin/python3','-c',code])],json.dumps(packet)))
 
 
 if __name__=='__main__':main()
