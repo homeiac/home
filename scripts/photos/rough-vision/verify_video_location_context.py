@@ -29,6 +29,10 @@ with database() as db:
   spec=source_spec(job,stages.get((job['asset'],job['source_version']),[]),'location-and-face-audit',db)
   packet=build(db,spec)
   context=packet['context']
+  retained_sample_count=len(spec['samples'])
+  face_frame_receipts=db.execute('''SELECT count(*) FROM household_video_native_face_frames
+      WHERE asset=%s AND source_version=%s AND evidence->>'source_sha256'=%s''',
+      (spec['asset'],spec['source_version'],spec['source_sha256'])).fetchone()[0]
  else:
   _,context,_=saved_context({**job,'samples':[]},db)
  saved_scopes=None
@@ -64,6 +68,7 @@ if packet is not None:
  from collections import Counter
  links=packet['face_links']
  result['candidate_native_face_links']={
+   'retained_samples':retained_sample_count,'native_face_frame_receipts':face_frame_receipts,
    'count_by_scope':dict(Counter(link['evidence_scope'] for link in links)),
    'known_retained_frame_links':sum(link['evidence_scope']=='retained_frame' and bool(link['person_id']) for link in links),
    'linked_body_tracks':sum(bool(link['track']) for link in links),
