@@ -67,6 +67,9 @@ def test_observer_pages_membership_and_only_reads_receipts_for_retained_frames(m
         def __exit__(self, *_):
             pass
 
+        def transaction(self):
+            return self
+
         def execute(self, query, params=()):
             calls.append((query, params))
             self.rows = []
@@ -92,3 +95,27 @@ def test_observer_pages_membership_and_only_reads_receipts_for_retained_frames(m
         (face_backfill.OBSERVER_INVENTORY, (['c'],)),
         (face_backfill.OBSERVER_LINKS, (['c'],)),
     ]
+
+
+def test_observer_splits_only_a_timed_out_page():
+    from contextlib import nullcontext
+    from face_backfill import observer_page
+
+    class QueryCanceled(Exception):
+        sqlstate = '57014'
+
+    class Database:
+        def transaction(self):
+            return nullcontext()
+
+        def execute(self, _, params):
+            [assets] = params
+            if len(assets)>1:
+                raise QueryCanceled()
+            self.rows = [(asset,) for asset in assets]
+            return self
+
+        def fetchall(self):
+            return self.rows
+
+    assert observer_page(Database(),'query',['a','b','c']) == [('a',),('b',),('c',)]

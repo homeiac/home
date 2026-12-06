@@ -17,7 +17,7 @@ from publish_result import durable
 from source_inputs import database, native_snapshot, prepare_source
 
 BATCH = 12
-OBSERVER_PAGE = 96
+OBSERVER_PAGE = 48
 OBSERVER_INTERVAL = 30
 OTEL_SITE = Path('/var/lib/household-video/coordinator-v1/mmaction2-library/face-otel-1.45.2')
 METRICS = Path('/var/lib/prometheus/node-exporter/video_face_backfill.prom')
@@ -68,21 +68,33 @@ OBSERVER_INVENTORY = """
 """
 
 
+def observer_page(db, query: str, assets: list[str]) -> list:
+    """Split a timed-out page inside the same read-only database view."""
+    try:
+        with db.transaction():
+            return db.execute(query,(assets,)).fetchall()
+    except Exception as error:
+        if getattr(error,'sqlstate',None)!='57014' or len(assets)<2:
+            raise
+    middle = len(assets)//2
+    return observer_page(db,query,assets[:middle]) + observer_page(db,query,assets[middle:])
+
+
 def read_observation() -> tuple[list, list]:
     """Read indexed inventory and face receipts in source-consistent pages."""
     inventory = []
     projected = []
     with database() as db:
         db.execute('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY')
-        db.execute("SET LOCAL statement_timeout='8s'")
+        db.execute("SET LOCAL statement_timeout='20s'")
         # Every frame references a partition. Page the small parent table first
         # so all frame membership reads can use the existing (asset, sample) key.
         assets = [row[0] for row in db.execute(OBSERVER_PARTITIONS).fetchall()]
         for offset in range(0,len(assets),OBSERVER_PAGE):
-            page = db.execute(OBSERVER_INVENTORY,(assets[offset:offset+OBSERVER_PAGE],)).fetchall()
+            page = observer_page(db,OBSERVER_INVENTORY,assets[offset:offset+OBSERVER_PAGE])
             inventory.extend(page)
             if page:
-                projected.extend(db.execute(OBSERVER_LINKS,([row[0] for row in page],)).fetchall())
+                projected.extend(observer_page(db,OBSERVER_LINKS,[row[0] for row in page]))
     return inventory, projected
 
 
