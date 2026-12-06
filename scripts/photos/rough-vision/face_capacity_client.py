@@ -44,7 +44,7 @@ def read_batch(route: str, packets: list[dict]) -> dict:
     return {'route': route, 'sha256': hashlib.sha256(json.dumps(payload).encode()).hexdigest()}
 
 
-def eligible_batches(root: Path) -> list[list[dict]]:
+def eligible_batches(root: Path, size: int) -> list[list[dict]]:
     """Use existing frame asset IDs only, which selects the adapter's GET path."""
     batches = []
     seen = set()
@@ -62,9 +62,9 @@ def eligible_batches(root: Path) -> list[list[dict]]:
         seen.add(registry['asset'])
         batches.append([{'asset': registry['asset'], 'owner': registry['owner'],
                          'frame_asset': row['frame_asset']} for row in rows[:4]])
-        if len(batches) == 10:
+        if len(batches) == size:
             return batches
-    raise ValueError('Need ten completed-source frame batches')
+    raise ValueError('Insufficient completed-source frame batches')
 
 
 def trial(batches: list[list[dict]], routes: tuple[str, ...]) -> tuple[dict, list[str]]:
@@ -95,8 +95,10 @@ def trial(batches: list[list[dict]], routes: tuple[str, ...]) -> tuple[dict, lis
 def main() -> None:
     """Measure fleet and fleet-plus-candidate using identical batches in each arm."""
     immich_frames.kubectl = kubectl
-    batches = eligible_batches(Path(ROOT))
-    fleet = ('piglet', 'still-fawn', 'pve', 'mac')
+    fleet = ('piglet', 'still-fawn', 'pve')
+    if '--without-mac' not in sys.argv:
+        fleet += ('mac',)
+    batches = eligible_batches(Path(ROOT), 2 * (len(fleet) + 1))
     expanded = (*fleet, 'fun-bedbug')
     for route in expanded:
         read_batch(route, batches[0])
@@ -109,7 +111,8 @@ def main() -> None:
             raise ValueError('Native readback differed between matched trials')
         expected = signatures
         rates[name].append(timing)
-    print(json.dumps({'engine': 'Daft', 'frames_per_trial': 40, 'same_native_results': True,
+    print(json.dumps({'engine': 'Daft', 'frames_per_trial': len(batches) * 4,
+                      'baseline_routes': fleet, 'same_native_results': True,
                       'trials': rates, 'median_frames_per_minute':
                       {arm: statistics.median(row['frames_per_minute'] for row in rows)
                        for arm, rows in rates.items()}}))
