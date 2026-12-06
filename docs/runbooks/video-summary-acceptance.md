@@ -55,3 +55,62 @@ Use a named-person case from each face-link path, a location-and-transcript
 case, a completed identity-backfill case, and a case with missing optional
 data. Include a case with nonempty specialist evidence when certifying that
 path. Results apply to the cases exercised.
+
+## Record misses for the next backfill
+
+Run the acceptance query against the same private case file before and after a
+round. Use a fresh output path each time to keep the earlier report for
+comparison.
+
+```sh
+umask 077
+python3 scripts/photos/rough-vision/accept-video-summary.py \
+  --cases PRIVATE_CASES.json --misses PRIVATE_NEXT_ROUND_MISSES.json
+
+jq -r '.misses[] | select(.upstream_misses | length > 0) |
+  [.asset, .publication.run, (.upstream_misses | join(","))] | @tsv' \
+  PRIVATE_NEXT_ROUND_MISSES.json
+```
+
+The miss report includes only asset IDs, publication bindings, and check codes.
+It covers the supplied cases. Keep it private and rerun the query before using
+an entry, since a newer publication or Immich assignment can resolve the miss.
+Use `missing_current_publication` to identify assets without a current saved
+summary. Use `reader_failures` to investigate lookup and evidence mismatches.
+`wikimedia_context_not_passed_to_indexer` identifies a backfill candidate when
+the matching cache entry existed before publication and the saved input lacks
+it. The earlier six-case acceptance run found one miss of this kind even
+though all six reader checks passed. A failed authority read exits with status
+2 and yields no miss report.
+An empty report after a successful run means the supplied cases had no misses.
+
+For library-wide candidate selection, run the existing queries from the
+backfill runtime checkout on `codex/backfill-fleet`. These commands use the
+current source hash and binding. The GPS plan identifies each saved scope using
+the older adapter and requires recorded-location preflight before a refresh.
+Use the acceptance query for the exact Wikimedia cache-reference check,
+including summaries that already record a location policy.
+The identity audit compares current Immich person assignments on original
+videos and retained frames against the latest saved whole-video
+`native_face_links`. The retained-frame audit covers frame processing and
+recognition independently of the summary links.
+
+```sh
+umask 077
+python3 scripts/photos/rough-vision/plan_video_backfill.py \
+  --output PRIVATE_NEXT_GPS_PLAN.json
+python3 scripts/photos/rough-vision/audit_saved_video_identities.py \
+  --manifest PRIVATE_NEXT_IDENTITY_PLAN.json
+python3 scripts/photos/rough-vision/audit_video_face_coverage.py \
+  --output PRIVATE_NEXT_FRAME_COVERAGE.json
+
+jq -r '.description_candidates[] |
+  select(.whole_video_saved and (.scopes_without_gps_adapter | length > 0)) |
+  [.asset, (.scopes_without_gps_adapter | join(","))] | @tsv' \
+  PRIVATE_NEXT_GPS_PLAN.json
+```
+
+Keep videos without a current whole-video summary in the initial-indexing
+queue. Keep failed or unavailable authority reads pending investigation. For
+the next acceptance run, retain representative missed cases and add examples
+from newly discovered miss reasons.

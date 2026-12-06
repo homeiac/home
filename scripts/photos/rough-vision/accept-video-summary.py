@@ -3,6 +3,7 @@
 
 import argparse
 import json
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -336,10 +337,34 @@ def examine(got, truth, expect):
     return failures
 
 
+def write_misses(path, assets, authority, results):
+    """Preserve measured misses by asset and publication without exporting evidence."""
+    rows = []
+    for asset, result in zip(assets, results, strict=True):
+        truth = authority[asset]
+        upstream = result.get('upstream_misses', [])
+        failures = result['failures']
+        if truth is None or upstream or failures:
+            rows.append({
+                'asset': asset,
+                'publication': ({key: truth[key] for key in ('run', 'source', 'binding')}
+                                if truth is not None else None),
+                'missing_current_publication': truth is None,
+                'upstream_misses': upstream,
+                'reader_failures': failures,
+            })
+    document = {'scope': 'acceptance_cases', 'cases_checked': len(results), 'misses': rows}
+    with os.fdopen(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), 'w') as output:
+        json.dump(document, output, indent=2)
+        output.write('\n')
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--cases',required=True,type=Path)
     parser.add_argument('--command',type=Path,default=HERE/'video-summary')
+    parser.add_argument('--misses',type=Path,
+                        help='Write a new private report of measured misses keyed by asset UUID')
     args=parser.parse_args()
     cases=json.loads(args.cases.read_bytes())
     if not cases:
@@ -365,7 +390,10 @@ def main():
             found = [r for r in lookup(case['filename']) if r['asset']==asset]
             exact = lookup(asset)
             if len(found)!=1 or len(exact)!=1 or authority[asset] is None:
-                results.append({'case':index,'failures':['expected_source_current_result_missing']})
+                result = {'case':index,'failures':['expected_source_current_result_missing']}
+                if authority[asset] is not None:
+                    result['upstream_misses'] = indexing_misses(authority[asset])
+                results.append(result)
                 continue
             failures=examine(exact[0],authority[asset],case.get('expect',{}))
             if found[0]!=exact[0]:
@@ -378,6 +406,9 @@ def main():
                 failures.append('completed_catalog')
             results.append({'case':index,'failures':failures,'upstream_misses':indexing_misses(authority[asset]),
                             'wikimedia_saved_cache_hit':authority[asset]['wikimedia'] is not None})
+        if args.misses:
+            phase='write misses'
+            write_misses(args.misses, assets, authority, results)
     except (OSError,KeyError,ValueError,subprocess.SubprocessError) as error:
         stderr=getattr(error,'stderr','') or ''
         codes=re.findall(r'(?:psycopg\.errors\.)([A-Z][A-Za-z]+):',stderr)
@@ -385,7 +416,7 @@ def main():
                           'authority_error':codes[-1] if codes else None}),file=sys.stderr)
         return 2
     success=not rejected and all(not r['failures'] for r in results)
-    print(json.dumps({'passed':success,'indexing_passed':all(not r.get('upstream_misses') for r in results),
+    print(json.dumps({'passed':success,'indexing_passed':all('upstream_misses' in r and not r['upstream_misses'] for r in results),
                       'unknown_asset_passed':not rejected,'cases':results},indent=2))
     return 0 if success else 1
 
