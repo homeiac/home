@@ -72,7 +72,7 @@ def bind_filter(template: dict, params: dict) -> tuple[dict, set[str]]:
                         raise ValueError('invalid_filter_value')
                     if kind in ('ids', 'id') and (UUID(item).version != 4 or str(UUID(item)) != item.lower()):
                         raise ValueError('uuid4_required')
-                    if kind == 'date' and (not re.fullmatch(r'\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})',item) or datetime.fromisoformat(item.replace('Z', '+00:00')).tzinfo is None):
+                    if kind == 'date' and (not re.fullmatch(r'\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])T(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)',item) or datetime.fromisoformat(item.replace('Z', '+00:00')).tzinfo is None):
                         raise ValueError('absolute_datetime_required')
                     if kind == 'visibility' and item not in ('timeline', 'archive', 'hidden'):
                         raise ValueError('invalid_visibility')

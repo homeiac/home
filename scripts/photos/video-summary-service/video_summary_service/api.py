@@ -116,7 +116,8 @@ def dispatch(target: str) -> tuple[HTTPStatus, dict]:
             except ValueError:
                 return HTTPStatus.BAD_REQUEST, {'error':'invalid_registry_request'}
         case "/v1/search-schema" if not params:
-            return HTTPStatus.OK, {'api_version':1,'fields':query_registry.FIELDS,'contract':query_registry.CONTRACT}
+            return HTTPStatus.OK, {'api_version':1,'fields':query_registry.FIELDS,'operators':query_registry.OPS,'contract':query_registry.CONTRACT,
+                'search_configured':search_configured(),'providers':['immich_metadata','immich_smart']}
         case "/healthz" | "/v1/videos" | "/v1/catalog" | "/v1/photos":
             return HTTPStatus.BAD_REQUEST, {"error": "invalid_request"}
         case _:

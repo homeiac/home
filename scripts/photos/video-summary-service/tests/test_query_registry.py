@@ -60,7 +60,8 @@ class RegistryTest(unittest.TestCase):
 
     def test_wire_formats_and_nullable_metadata(self):
         for field, op, value in [('id','eq','111111111111411181111111111111'),
-                                  ('takenAt','gt','2026-01-01 00:00:00+00:00')]:
+                                  ('takenAt','gt','2026-01-01 00:00:00+00:00'),
+                                  ('takenAt','gt','2026-01-01T00:00:00+00:99')]:
             query=fixture();query['filter_json']=json.dumps({field:{op:value}})
             with self.assertRaises(ValueError):q.validate_definition(query)
         query=fixture();query['filter_json']=json.dumps({'city':{'eq':None}})
