@@ -7,4 +7,5 @@ configMapGenerator:
   - name: photo-library-eta-config
     files:
       - eta.promql
+      - face-backfill-live.promql
       - query_endpoint.py

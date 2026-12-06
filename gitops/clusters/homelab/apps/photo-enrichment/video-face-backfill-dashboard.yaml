@@ -12,82 +12,92 @@ data:
     "url": "/explore?left=%7B%22datasource%22%3A%20%22photo-tempo%22%2C%20%22queries%22%3A%20%5B%7B%22refId%22%3A%20%22A%22%2C%20%22queryType%22%3A%20%22traceql%22%2C%20%22query%22%3A%20%22%7B%20resource.service.name%20%3D%20%5C%22household-video-face-backfill%5C%22%20%7D%22%7D%5D%2C%20%22range%22%3A%20%7B%22from%22%3A%20%22now-3h%22%2C%20%22to%22%3A%20%22now%22%7D%7D"}],
     "panels": [{"collapsed": false, "gridPos": {"h": 1, "w": 24, "x": 0, "y": 0},
     "id": 1, "panels": [], "title": "Executive summary \u00b7 retained-frame face
-    backfill", "type": "row"}, {"datasource": {"type": "prometheus", "uid": "prometheus"},
+    backfill", "type": "row"}, {"datasource": {"type": "prometheus", "uid": "photo-library-eta-now"},
     "description": "Runnable retained frames divided by recent pace. Fresh detections
     qualify the stronger estimate. The provisional estimate uses all saved results,
-    including recovery of existing detections. Held frames are excluded.", "fieldConfig":
+    including recovery of existing detections. Held frames are excluded. Uses the
+    current observer and recent pace regardless of the dashboard time range.", "fieldConfig":
     {"defaults": {"color": {"fixedColor": "blue", "mode": "fixed"}, "custom": {"drawStyle":
     "line", "lineWidth": 2, "spanNulls": false}, "displayName": "${__field.labels.estimate}",
-    "noValue": "No recent save rate", "unit": "s"}, "overrides": []}, "gridPos": {"h":
-    4, "w": 4, "x": 0, "y": 1}, "id": 2, "options": {"colorMode": "value", "graphMode":
-    "none", "reduceOptions": {"calcs": ["lastNotNull"]}, "textMode": "value_and_name"},
-    "targets": [{"expr": "(label_replace(max(video_face_backfill_eta_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}),
+    "mappings": [{"options": {"-1": {"index": 0, "text": "Report delayed"}, "-2":
+    {"index": 1, "text": "No recent save rate"}, "-3": {"index": 2, "text": "All remaining
+    frames held"}}, "type": "value"}], "noValue": "No recent save rate", "unit": "s"},
+    "overrides": []}, "gridPos": {"h": 4, "w": 4, "x": 0, "y": 1}, "id": 2, "options":
+    {"colorMode": "value", "graphMode": "none", "reduceOptions": {"calcs": ["lastNotNull"]},
+    "textMode": "value_and_name"}, "targets": [{"datasource": {"type": "prometheus",
+    "uid": "photo-library-eta-now"}, "expr": "((label_replace(max(video_face_backfill_eta_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}),
     \"estimate\", \"Fresh detection pace\", \"\", \"\") or on() label_replace((clamp_min(max(video_face_backfill_remaining_frames{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"})
     - max(video_face_backfill_held_frames{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}),
     0) * 60 / (max(video_face_backfill_frames_per_minute{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"})
-    > 0)), \"estimate\", \"Provisional: current save pace\", \"\", \"\")) and on()
+    > 0)) and on() (clamp_min(max(video_face_backfill_remaining_frames{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"})
+    - max(video_face_backfill_held_frames{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}),
+    0) > 0), \"estimate\", \"Provisional: current save pace\", \"\", \"\")) and on()
     (max(video_face_backfill_observed_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"})
     > time()-180 and max(video_face_backfill_observed_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"})
-    <= time()+5)", "instant": true, "legendFormat": "{{backend}}", "range": false,
-    "refId": "A"}], "title": "Face backfill ETA", "type": "stat"}, {"datasource":
-    {"type": "prometheus", "uid": "prometheus"}, "description": "All registered videos.
-    Videos without retained frames are awaiting upstream input.", "fieldConfig": {"defaults":
-    {"color": {"fixedColor": "blue", "mode": "fixed"}, "custom": {"drawStyle": "line",
-    "lineWidth": 2, "spanNulls": false}, "noValue": "Unknown", "unit": "short"}, "overrides":
-    []}, "gridPos": {"h": 4, "w": 4, "x": 4, "y": 1}, "id": 3, "options": {"colorMode":
-    "value", "graphMode": "none", "reduceOptions": {"calcs": ["lastNotNull"]}}, "targets":
-    [{"expr": "max(video_face_backfill_inventory_videos{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"})
-    and on() (max(video_face_backfill_observed_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"})
+    <= time()+5)) or on() (vector(-3) and on() (clamp_min(max(video_face_backfill_remaining_frames{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"})
+    - max(video_face_backfill_held_frames{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}),
+    0) == 0) and on() (max(video_face_backfill_remaining_frames{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"})
+    > 0) and on() (max(video_face_backfill_observed_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"})
     > time()-180 and max(video_face_backfill_observed_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"})
-    <= time()+5)", "instant": true, "legendFormat": "{{backend}}", "range": false,
-    "refId": "A"}], "title": "Videos in inventory", "type": "stat"}, {"datasource":
-    {"type": "prometheus", "uid": "prometheus"}, "description": "Source-current videos
-    eligible for the retained-frame backfill. GPS is independent.", "fieldConfig":
+    <= time()+5)) or on() (vector(-2) and on() (max(video_face_backfill_observed_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"})
+    > time()-180 and max(video_face_backfill_observed_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"})
+    <= time()+5)) or on() vector(-1)", "instant": true, "legendFormat": "{{backend}}",
+    "range": false, "refId": "A"}], "title": "Face backfill ETA", "type": "stat"},
+    {"datasource": {"type": "prometheus", "uid": "photo-library-eta-now"}, "description":
+    "All registered videos. Videos without retained frames are awaiting upstream input.
+    Shows the last verified observer report at the current time.", "fieldConfig":
     {"defaults": {"color": {"fixedColor": "blue", "mode": "fixed"}, "custom": {"drawStyle":
     "line", "lineWidth": 2, "spanNulls": false}, "noValue": "Unknown", "unit": "short"},
-    "overrides": []}, "gridPos": {"h": 4, "w": 4, "x": 8, "y": 1}, "id": 4, "options":
+    "overrides": []}, "gridPos": {"h": 4, "w": 4, "x": 4, "y": 1}, "id": 3, "options":
     {"colorMode": "value", "graphMode": "none", "reduceOptions": {"calcs": ["lastNotNull"]}},
-    "targets": [{"expr": "max(video_face_backfill_videos_with_frames{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"})
-    and on() (max(video_face_backfill_observed_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"})
-    > time()-180 and max(video_face_backfill_observed_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"})
-    <= time()+5)", "instant": true, "legendFormat": "{{backend}}", "range": false,
-    "refId": "A"}], "title": "Videos with retained frames", "type": "stat"}, {"datasource":
-    {"type": "prometheus", "uid": "prometheus"}, "description": "Source-bound frames
+    "targets": [{"datasource": {"type": "prometheus", "uid": "photo-library-eta-now"},
+    "expr": "max(video_face_backfill_inventory_videos{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"})",
+    "instant": true, "legendFormat": "{{backend}}", "range": false, "refId": "A"}],
+    "title": "Videos in inventory", "type": "stat"}, {"datasource": {"type": "prometheus",
+    "uid": "photo-library-eta-now"}, "description": "Source-current videos eligible
+    for the retained-frame backfill. GPS is independent. Shows the last verified observer
+    report at the current time.", "fieldConfig": {"defaults": {"color": {"fixedColor":
+    "blue", "mode": "fixed"}, "custom": {"drawStyle": "line", "lineWidth": 2, "spanNulls":
+    false}, "noValue": "Unknown", "unit": "short"}, "overrides": []}, "gridPos": {"h":
+    4, "w": 4, "x": 8, "y": 1}, "id": 4, "options": {"colorMode": "value", "graphMode":
+    "none", "reduceOptions": {"calcs": ["lastNotNull"]}}, "targets": [{"datasource":
+    {"type": "prometheus", "uid": "photo-library-eta-now"}, "expr": "max(video_face_backfill_videos_with_frames{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"})",
+    "instant": true, "legendFormat": "{{backend}}", "range": false, "refId": "A"}],
+    "title": "Videos with retained frames", "type": "stat"}, {"datasource": {"type":
+    "prometheus", "uid": "photo-library-eta-now"}, "description": "Source-bound frames
     with native detection and recognition evidence. Includes reused results and verified
-    zero-face frames.", "fieldConfig": {"defaults": {"color": {"fixedColor": "blue",
+    zero-face frames. Shows the last verified observer report at the current time.",
+    "fieldConfig": {"defaults": {"color": {"fixedColor": "blue", "mode": "fixed"},
+    "custom": {"drawStyle": "line", "lineWidth": 2, "spanNulls": false}, "noValue":
+    "Unknown", "unit": "short"}, "overrides": []}, "gridPos": {"h": 4, "w": 4, "x":
+    12, "y": 1}, "id": 5, "options": {"colorMode": "value", "graphMode": "none", "reduceOptions":
+    {"calcs": ["lastNotNull"]}}, "targets": [{"datasource": {"type": "prometheus",
+    "uid": "photo-library-eta-now"}, "expr": "max(video_face_backfill_completed_frames{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"})",
+    "instant": true, "legendFormat": "{{backend}}", "range": false, "refId": "A"}],
+    "title": "Frames verified", "type": "stat"}, {"datasource": {"type": "prometheus",
+    "uid": "photo-library-eta-now"}, "description": "Retained frames awaiting verified
+    native completion, including held frames. Shows the last verified observer report
+    at the current time.", "fieldConfig": {"defaults": {"color": {"fixedColor": "blue",
     "mode": "fixed"}, "custom": {"drawStyle": "line", "lineWidth": 2, "spanNulls":
     false}, "noValue": "Unknown", "unit": "short"}, "overrides": []}, "gridPos": {"h":
-    4, "w": 4, "x": 12, "y": 1}, "id": 5, "options": {"colorMode": "value", "graphMode":
-    "none", "reduceOptions": {"calcs": ["lastNotNull"]}}, "targets": [{"expr": "max(video_face_backfill_completed_frames{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"})
-    and on() (max(video_face_backfill_observed_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"})
-    > time()-180 and max(video_face_backfill_observed_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"})
-    <= time()+5)", "instant": true, "legendFormat": "{{backend}}", "range": false,
-    "refId": "A"}], "title": "Frames verified", "type": "stat"}, {"datasource": {"type":
-    "prometheus", "uid": "prometheus"}, "description": "Retained frames awaiting verified
-    native completion, including held frames.", "fieldConfig": {"defaults": {"color":
-    {"fixedColor": "blue", "mode": "fixed"}, "custom": {"drawStyle": "line", "lineWidth":
-    2, "spanNulls": false}, "noValue": "Unknown", "unit": "short"}, "overrides": []},
-    "gridPos": {"h": 4, "w": 4, "x": 16, "y": 1}, "id": 6, "options": {"colorMode":
-    "value", "graphMode": "none", "reduceOptions": {"calcs": ["lastNotNull"]}}, "targets":
-    [{"expr": "max(video_face_backfill_remaining_frames{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"})
-    and on() (max(video_face_backfill_observed_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"})
-    > time()-180 and max(video_face_backfill_observed_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"})
-    <= time()+5)", "instant": true, "legendFormat": "{{backend}}", "range": false,
-    "refId": "A"}], "title": "Frames remaining", "type": "stat"}, {"datasource": {"type":
-    "prometheus", "uid": "prometheus"}, "description": "Remaining frames in videos
-    held for a retry or blocked by source or native queue errors.", "fieldConfig":
-    {"defaults": {"color": {"fixedColor": "blue", "mode": "fixed"}, "custom": {"drawStyle":
-    "line", "lineWidth": 2, "spanNulls": false}, "noValue": "Unknown", "unit": "short"},
-    "overrides": []}, "gridPos": {"h": 4, "w": 4, "x": 20, "y": 1}, "id": 7, "options":
-    {"colorMode": "value", "graphMode": "none", "reduceOptions": {"calcs": ["lastNotNull"]}},
-    "targets": [{"expr": "max(video_face_backfill_held_frames{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"})
-    and on() (max(video_face_backfill_observed_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"})
-    > time()-180 and max(video_face_backfill_observed_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"})
-    <= time()+5)", "instant": true, "legendFormat": "{{backend}}", "range": false,
-    "refId": "A"}], "title": "Frames held", "type": "stat"}, {"datasource": {"type":
-    "prometheus", "uid": "prometheus"}, "description": "Unique source-bound native
-    completions per minute in the recent window.", "fieldConfig": {"defaults": {"color":
-    {"mode": "palette-classic"}, "custom": {"drawStyle": "line", "lineWidth": 2, "spanNulls":
+    4, "w": 4, "x": 16, "y": 1}, "id": 6, "options": {"colorMode": "value", "graphMode":
+    "none", "reduceOptions": {"calcs": ["lastNotNull"]}}, "targets": [{"datasource":
+    {"type": "prometheus", "uid": "photo-library-eta-now"}, "expr": "max(video_face_backfill_remaining_frames{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"})",
+    "instant": true, "legendFormat": "{{backend}}", "range": false, "refId": "A"}],
+    "title": "Frames remaining", "type": "stat"}, {"datasource": {"type": "prometheus",
+    "uid": "photo-library-eta-now"}, "description": "Remaining frames in videos held
+    for a retry or blocked by source or native queue errors. Shows the last verified
+    observer report at the current time.", "fieldConfig": {"defaults": {"color": {"fixedColor":
+    "blue", "mode": "fixed"}, "custom": {"drawStyle": "line", "lineWidth": 2, "spanNulls":
+    false}, "noValue": "Unknown", "unit": "short"}, "overrides": []}, "gridPos": {"h":
+    4, "w": 4, "x": 20, "y": 1}, "id": 7, "options": {"colorMode": "value", "graphMode":
+    "none", "reduceOptions": {"calcs": ["lastNotNull"]}}, "targets": [{"datasource":
+    {"type": "prometheus", "uid": "photo-library-eta-now"}, "expr": "max(video_face_backfill_held_frames{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"})",
+    "instant": true, "legendFormat": "{{backend}}", "range": false, "refId": "A"}],
+    "title": "Frames held", "type": "stat"}, {"datasource": {"type": "prometheus",
+    "uid": "prometheus"}, "description": "Unique source-bound native completions per
+    minute in the recent window.", "fieldConfig": {"defaults": {"color": {"mode":
+    "palette-classic"}, "custom": {"drawStyle": "line", "lineWidth": 2, "spanNulls":
     false}, "noValue": "Unknown", "unit": "suffix: frames/min"}, "overrides": []},
     "gridPos": {"h": 8, "w": 12, "x": 0, "y": 5}, "id": 8, "options": {"legend": {"displayMode":
     "table", "placement": "bottom"}, "tooltip": {"mode": "multi"}}, "targets": [{"expr":
@@ -127,7 +137,7 @@ data:
     "title": "Scope and completion", "type": "text"}, {"datasource": {"type": "prometheus",
     "uid": "prometheus"}, "description": "Current per-source concurrency limit on
     the Daft dispatcher.", "fieldConfig": {"defaults": {"noValue": "Unknown", "unit":
-    "short"}, "overrides": []}, "gridPos": {"h": 4, "w": 8, "x": 0, "y": 13}, "id":
+    "short"}, "overrides": []}, "gridPos": {"h": 4, "w": 6, "x": 0, "y": 13}, "id":
     11, "options": {"graphMode": "none", "reduceOptions": {"calcs": ["lastNotNull"]}},
     "targets": [{"expr": "max(video_face_backfill_client_slots{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"})
     and on() (max(video_face_backfill_observed_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"})
@@ -136,7 +146,7 @@ data:
     Daft batch slots", "type": "stat"}, {"datasource": {"type": "prometheus", "uid":
     "prometheus"}, "description": "Distinct source batches in flight at the last observer
     update.", "fieldConfig": {"defaults": {"noValue": "Unknown", "unit": "short"},
-    "overrides": []}, "gridPos": {"h": 4, "w": 8, "x": 8, "y": 13}, "id": 12, "options":
+    "overrides": []}, "gridPos": {"h": 4, "w": 6, "x": 6, "y": 13}, "id": 12, "options":
     {"graphMode": "none", "reduceOptions": {"calcs": ["lastNotNull"]}}, "targets":
     [{"expr": "max(video_face_backfill_active_batches{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"})
     and on() (max(video_face_backfill_observed_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"})
@@ -145,12 +155,21 @@ data:
     Daft batches", "type": "stat"}, {"datasource": {"type": "prometheus", "uid": "prometheus"},
     "description": "Verified newly uploaded frames saved in the trailing window. This
     is the count used for the fresh-detection ETA.", "fieldConfig": {"defaults": {"noValue":
-    "Unknown", "unit": "short"}, "overrides": []}, "gridPos": {"h": 4, "w": 8, "x":
-    16, "y": 13}, "id": 13, "options": {"graphMode": "none", "reduceOptions": {"calcs":
+    "Unknown", "unit": "short"}, "overrides": []}, "gridPos": {"h": 4, "w": 6, "x":
+    12, "y": 13}, "id": 13, "options": {"graphMode": "none", "reduceOptions": {"calcs":
     ["lastNotNull"]}}, "targets": [{"expr": "max(video_face_backfill_fresh_detections_recent{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"})
     and on() (max(video_face_backfill_observed_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"})
     > time()-180 and max(video_face_backfill_observed_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"})
     <= time()+5)", "instant": true, "range": false, "refId": "A"}], "title": "Fresh
-    detections saved \u00b7 15 min", "type": "stat"}], "refresh": "30s", "schemaVersion":
-    39, "tags": ["video", "face", "Daft", "backfill"], "time": {"from": "now-3h",
-    "to": "now"}, "timezone": "browser", "title": "Video face backfill", "uid": "video-face-backfill"}'
+    detections saved \u00b7 15 min", "type": "stat"}, {"datasource": {"type": "prometheus",
+    "uid": "photo-library-eta-now"}, "description": "Elapsed time since the last complete
+    observer report. Above three minutes, the ETA reports a delay.", "fieldConfig":
+    {"defaults": {"noValue": "No verified report", "unit": "s"}, "overrides": []},
+    "gridPos": {"h": 4, "w": 6, "x": 18, "y": 13}, "id": 14, "options": {"graphMode":
+    "none", "reduceOptions": {"calcs": ["lastNotNull"]}}, "targets": [{"datasource":
+    {"type": "prometheus", "uid": "photo-library-eta-now"}, "expr": "clamp_min(time()
+    - max(video_face_backfill_observed_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\"}),
+    0)", "instant": true, "range": false, "refId": "A"}], "title": "Age of verified
+    report", "type": "stat"}], "refresh": "30s", "schemaVersion": 39, "tags": ["video",
+    "face", "Daft", "backfill"], "time": {"from": "now-3h", "to": "now"}, "timezone":
+    "browser", "title": "Video face backfill", "uid": "video-face-backfill"}'

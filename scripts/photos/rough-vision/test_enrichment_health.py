@@ -7,6 +7,7 @@ from urllib.parse import parse_qs, urlencode, urlsplit
 from monitor_enrichment import metrics
 from generate_health_dashboard import dashboard
 from library_pipeline import CURRENT_ETA_SOURCE, EDGES, NODES, PROFILE, add, eta_query
+from generate_video_face_backfill_dashboard import CURRENT_SOURCE, dashboard as face_dashboard
 
 class HealthTests(unittest.TestCase):
     def test_failed_read_does_not_publish_healthy_queue(self):
@@ -123,6 +124,31 @@ class HealthTests(unittest.TestCase):
                 url = urlsplit(request.args[0])
                 self.assertEqual(url.path, '/api/v1/query')
                 self.assertEqual(parse_qs(url.query), {'query': [eta_query()], 'timeout': ['5s']})
+
+    def test_face_executive_panels_use_allowlisted_current_time_queries(self):
+        assets = (Path(__file__).resolve().parents[3] /
+                  'gitops/clusters/homelab/apps/photo-enrichment/library-eta')
+        panels = face_dashboard()['panels']
+        live = [panel for panel in panels if panel.get('datasource') == CURRENT_SOURCE]
+        self.assertEqual([panel['id'] for panel in live], [2,3,4,5,6,7,14])
+        queries = tuple(panel['targets'][0]['expr'] for panel in live)
+        self.assertEqual(tuple((assets / 'face-backfill-live.promql').read_text().splitlines()), queries)
+        self.assertIn('vector(-1)', queries[0])
+        self.assertNotIn('time()', queries[3])
+        self.assertTrue(all(panel['targets'][0]['instant'] for panel in live))
+        self.assertTrue(all(panel['targets'][0]['range'] for panel in panels if panel['type']=='timeseries'))
+        spec = importlib.util.spec_from_file_location('eta_endpoint', assets / 'query_endpoint.py')
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        handler = object.__new__(module.endpoint('http://prometheus:9090', eta_query(), queries))
+        with patch.object(module, 'urlopen') as upstream, patch.object(handler, 'send_json'):
+            response = upstream.return_value.__enter__.return_value
+            response.status = 200
+            response.read.return_value = b'{"status":"success"}'
+            handler.path = '/api/v1/query?' + urlencode({'query': queries[0], 'time': '1630000000'})
+            handler.do_GET()
+            self.assertEqual(parse_qs(urlsplit(upstream.call_args.args[0]).query),
+                             {'query': [queries[0]], 'timeout': ['5s']})
 
 
 if __name__=='__main__':unittest.main()

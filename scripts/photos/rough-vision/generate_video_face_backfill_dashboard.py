@@ -8,6 +8,7 @@ from urllib.parse import quote
 import yaml
 
 UID = 'video-face-backfill'
+CURRENT_SOURCE = {'type':'prometheus','uid':'photo-library-eta-now'}
 ROW = 'Executive summary · retained-frame face backfill'
 
 
@@ -55,9 +56,26 @@ def dashboard() -> dict:
     provisional = f'({remaining} * 60 / ({pace} > 0))'
     panels[1]['targets'][0]['expr'] = (
         f'(label_replace({fresh}, "estimate", "Fresh detection pace", "", "") or on() '
-        f'label_replace({provisional}, "estimate", "Provisional: current save pace", "", ""))'+gate)
+        f'label_replace({provisional} and on() ({remaining} > 0), "estimate", "Provisional: current save pace", "", ""))'+gate)
+    panels[1]['targets'][0]['expr'] = (
+        f'({panels[1]["targets"][0]["expr"]})'
+        f' or on() (vector(-3) and on() ({remaining} == 0) and on() (max({metric("remaining_frames")}) > 0){gate})'
+        f' or on() (vector(-2){gate}) or on() vector(-1)')
+    panels[1]['fieldConfig']['defaults']['mappings'] = [{'type':'value','options':{
+        '-1':{'text':'Report delayed','index':0},
+        '-2':{'text':'No recent save rate','index':1},
+        '-3':{'text':'All remaining frames held','index':2},
+    }}]
     panels[1]['fieldConfig']['defaults']['displayName'] = '${__field.labels.estimate}'
     panels[1]['options']['textMode'] = 'value_and_name'
+    for panel in panels[1:7]:
+        panel['datasource'] = CURRENT_SOURCE.copy()
+        panel['targets'][0]['datasource'] = CURRENT_SOURCE.copy()
+        if panel['id'] != 2:
+            panel['targets'][0]['expr'] = panel['targets'][0]['expr'].removesuffix(gate)
+            panel['description'] += ' Shows the last verified observer report at the current time.'
+        else:
+            panel['description'] += ' Uses the current observer and recent pace regardless of the dashboard time range.'
     for position, metric_name in ((7,'saved_per_minute_by_bridge'),(8,'saved_by_bridge')):
         panels[position]['targets'].append({'refId':'B','expr':'max by(backend) ('+metric(metric_name)+')'+gate,
                                           'instant':False,'range':True,'legendFormat':'{{backend}}'})
@@ -76,10 +94,17 @@ def dashboard() -> dict:
     ]):
         panels.append({'id':11+index,'title':title,'type':'stat','description':description,
                        'datasource':{'type':'prometheus','uid':'prometheus'},
-                       'gridPos':{'x':index*8,'y':13,'w':8,'h':4},
+                       'gridPos':{'x':index*6,'y':13,'w':6,'h':4},
                        'targets':[{'refId':'A','expr':'max('+metric(name)+')'+gate,'instant':True,'range':False}],
                        'options':{'reduceOptions':{'calcs':['lastNotNull']},'graphMode':'none'},
                        'fieldConfig':{'defaults':{'unit':'short','noValue':'Unknown'},'overrides':[]}})
+    panels.append({'id':14,'title':'Age of verified report','type':'stat',
+                   'description':'Elapsed time since the last complete observer report. Above three minutes, the ETA reports a delay.',
+                   'datasource':CURRENT_SOURCE.copy(),'gridPos':{'x':18,'y':13,'w':6,'h':4},
+                   'targets':[{'refId':'A','expr':f'clamp_min(time() - {clock}, 0)',
+                               'datasource':CURRENT_SOURCE.copy(),'instant':True,'range':False}],
+                   'options':{'reduceOptions':{'calcs':['lastNotNull']},'graphMode':'none'},
+                   'fieldConfig':{'defaults':{'unit':'s','noValue':'No verified report'},'overrides':[]}})
     explore = {'datasource':'photo-tempo','queries':[{'refId':'A','queryType':'traceql',
                'query':'{ resource.service.name = "household-video-face-backfill" }'}],
                'range':{'from':'now-3h','to':'now'}}
@@ -92,11 +117,16 @@ def main() -> None:
     """Write the Grafana sidecar ConfigMap."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output',type=Path,required=True)
+    parser.add_argument('--queries-output', type=Path)
     args = parser.parse_args()
     config = {'apiVersion':'v1','kind':'ConfigMap','metadata':{'name':'video-face-backfill-dashboard',
         'namespace':'monitoring','labels':{'grafana_dashboard':'1'},'annotations':{'grafana_folder':'Homelab'}},
         'data':{UID+'.json':json.dumps(dashboard(),sort_keys=True)}}
     args.output.write_text(yaml.safe_dump(config,sort_keys=False))
+    if args.queries_output:
+        queries = [target['expr'] for panel in dashboard()['panels'] if panel.get('datasource') == CURRENT_SOURCE
+                   for target in panel['targets']]
+        args.queries_output.write_text('\n'.join(queries)+'\n')
 
 
 if __name__ == '__main__':
