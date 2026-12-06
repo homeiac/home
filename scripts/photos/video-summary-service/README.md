@@ -74,8 +74,8 @@ LAN/Tailscale access and the existing wildcard certificate are required.
 
 The pod queries PostgreSQL and Immich directly with dedicated SELECT-only roles.
 It cannot access the Kubernetes API, SSH, host files or the public internet.
-The deployed lookup image permits DNS and the two PostgreSQL services. The proposed
-search rollout adds only the existing Bonsai and Immich HTTP services; it does not
+The deployed policy permits DNS, the two PostgreSQL services, and the existing
+Bonsai and Immich HTTP services for the additive search routes; it does not
 change inference workers or their resource allocations.
 The existing registry pull Secret is copied into the dedicated namespace by the
 operator. Neither that credential nor database/consumer secrets are committed.
@@ -134,7 +134,8 @@ actual recommendations and largest catalog responses before changing those value
 
 ## Natural-language search and query registry
 
-Implementation is prepared; see the deployment record for what is actually live.
+The code is deployed, but native search remains disabled until its dedicated key
+is authorized and installed. See the deployment record for current verification.
 Native Immich search is the first backend. No DuckDB index or custom PostgreSQL
 media index is installed. The existing lookup endpoints remain the source for
 saved-summary, preparation, transcript, pose and provenance details.
@@ -192,7 +193,9 @@ and obtain explicit authorization for `probe_immich_search.py --provision` with
 an authorized `--bootstrap-secret`. The latter creates an account-scoped
 `asset.read` key, records it in the private state directory, and adds it to the
 operator-owned runtime Secret. Do not copy the bootstrap key into the pod.
-Then build/pin an immutable image and merge the prepared Flux manifests. Re-run
+The code and manifests are deployed with search guarded off. After authorized
+credential provisioning, roll out a new pod through Flux so the private init copy
+includes the new key. For future code updates, build and pin a new image. Re-run
 native membership, registry reuse, original lookup acceptance and catalog checks.
 
 `probe_query_compiler.py` uses four synthetic intents; `verify_query_registry.py`
@@ -202,3 +205,11 @@ membership without printing identifiers. The experimental full PostgreSQL media
 projection is isolated in `search_projection_experiment.py`; it is excluded from
 the runtime image and is not an execution backend. See the
 [native baseline and indexing gaps](../../../docs/decisions/immich-search-baseline/research.md).
+
+Add native fields in `native_search.FIELDS`/`OPS` only after checking the deployed
+Immich contract, with counterexamples for unsupported operators and malformed values.
+Keep compilation in `query_registry.py`; change its contract version when meanings
+change and append registry revisions rather than rewriting history. For a future
+saved-evidence backend, first test bounded Immich candidate IDs against existing
+source-bound PG reads. Add a projection/index only when a measured predicate needs
+it, preserving source/version checks, missingness, access scope and refresh watermarks.

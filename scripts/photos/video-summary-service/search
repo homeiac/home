@@ -2,17 +2,23 @@
 """Send natural language or replay a registered query; keep credentials out of argv."""
 import argparse,json,os,urllib.request
 from pathlib import Path
+from urllib.parse import urlencode
 p=argparse.ArgumentParser(description=__doc__)
 p.add_argument('query',nargs='?');p.add_argument('--query-id');p.add_argument('--revision',type=int)
 p.add_argument('--params',type=Path);p.add_argument('--limit',type=int,default=25);p.add_argument('--cursor')
 p.add_argument('--registry',action='store_true');p.add_argument('--update',action='store_true')
 a=p.parse_args()
+if a.update and (not a.registry or not a.query):p.error('--update requires --registry and a query')
+if a.revision is not None and not a.query_id:p.error('--revision requires --query-id')
 base=os.environ.get('VIDEO_SUMMARY_URL','https://video-summary.app.home.panderosystems.com').rstrip('/')
 if not base.startswith('https://'):p.error('HTTPS is required')
 headers={'Content-Type':'application/json','Authorization':'Bearer '+Path(os.environ['VIDEO_SUMMARY_TOKEN_FILE']).read_text().strip()}
 if a.registry and not a.query:
  path='/v1/query-registry';body=None
- if a.query_id:path+='?query_id='+a.query_id
+ if a.query_id:
+  params={'query_id':a.query_id}
+  if a.revision is not None:params['revision']=a.revision
+  path+='?'+urlencode(params)
 elif a.registry:
  path='/v1/query-registry';body={'query':a.query}
  if a.update:

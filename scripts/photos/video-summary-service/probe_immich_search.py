@@ -59,6 +59,8 @@ def main():
             checks.append({'case':index,'check':'native_filename_membership','seconds':round(time.monotonic()-start,3),
                 'passed':case['asset'] in [x['id'] for x in result['assets']['items']]})
     print(json.dumps({'permissions':permissions,'checks':checks},indent=2))
+    if any(item.get('passed') is False or item.get('all_video') is False for item in checks):
+        raise SystemExit(1)
 
 
 if __name__=='__main__':main()

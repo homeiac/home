@@ -39,8 +39,13 @@ def main():
             checks.append({'case':n,'check':'exact_response_parity','passed':old==new and len(new)==1})
             checks.append({'case':n,'check':'filename_and_immich_link','passed':lookup(env,case['filename'])==new and lookup(env,'https://immich.app.home.panderosystems.com/photos/'+case['asset'])==new})
         for name,arguments in [('completed_video_catalog',('list',)),('backfill_video_catalog',('list','--job','backfill')),('completed_frame_photos',('photos',))]:
-            old=lookup(legacy,*arguments);new=lookup(env,*arguments)
-            checks.append({'check':name,'passed':old==new,'count':len(new)})
+            rows={};errors={}
+            for route,environment in [('piglet',legacy),('kubernetes',env)]:
+                try:rows[route]=lookup(environment,*arguments)
+                except (OSError,ValueError,subprocess.SubprocessError) as error:
+                    errors[route]=type(error).__name__
+            checks.append({'check':name,'passed':not errors and rows['piglet']==rows['kubernetes'],
+                           'counts':{route:len(value) for route,value in rows.items()},'route_errors':errors})
         accepted=subprocess.run(['python3',str(HERE.parent/'rough-vision'/'accept-video-summary.py'),'--cases',str(args.cases),'--command',str(CLI)],env=env,text=True,capture_output=True,timeout=1200)
         # The existing harness prints aggregate checks and case numbers only.
         authority=json.loads(accepted.stdout or accepted.stderr)
