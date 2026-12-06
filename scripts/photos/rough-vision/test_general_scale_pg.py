@@ -3,6 +3,7 @@
 All writes are in unique disposable schemas. Existing campaign rows, workers,
 media and model providers are never modified or invoked.
 """
+import argparse
 import copy
 from concurrent.futures import ThreadPoolExecutor
 import json
@@ -13,17 +14,132 @@ from uuid import uuid4
 import enrichment_repository as repository
 import general_scale_queue as queue
 import rollout_store as store
-from enrichment_repository import Repository, digest
+from enrichment_repository import Repository, chunk, digest
 from enrichment_server import connect
+from general_summary_revision import attach_revision, impact_decision, plan_revision
 from test_enrichment_keys_pg import IsolatedConnection, fixture
 
 
-def main() -> None:
+def verify_incremental(q, db, schema, index) -> list[str]:
+    """Exercise draft/review/final publication through the existing leased queue."""
+    p = fixture('incremental-video')['prepared']
+    asset = p['video_id']
+    db.execute(f'INSERT INTO {index}.partition_data VALUES(%s,%s)', (asset, p['source_sha256']))
+    db.execute(f'INSERT INTO {index}.provenance_data VALUES(%s,%s)', (asset, p['binding_digest']))
+    db.execute(f'INSERT INTO {schema}.rough_campaign_sources VALUES(%s,%s,%s,%s,%s,%s,NULL,%s)',
+               (q.profile, asset, 'native-v1', p['source_sha256'], p['binding_digest'], 'pending', time.time()))
+    binding = {'asset':asset,'source_version':'native-v1','source_sha256':p['source_sha256'],
+               'binding_digest':p['binding_digest']}
+    def payload(scope, **extra):
+        return {**binding, 'scope_id':scope, 'input_digest':digest([scope, extra]), **extra}
+
+    def claim(kind, data):
+        task_id = q.task(asset, kind, data['scope_id'], data)
+        return q.claim('fixture-worker', kind, task_id, 60, task_id)
+
+    prepare = claim('general_prepare', payload('source'))
+    admitted = q.prepared(prepare, 'source-packet',
+                          [{'scope':name, 'payload':payload(name)} for name in ('first','repeat','change','withheld')],
+                          {'parent':'fixture'})
+    ids = dict(zip(('first','repeat','change','withheld'), admitted['child_ids']))
+    preparation_id = digest([admitted['parent_digest'], admitted['child_ids']])
+
+    def complete_chunk(name, description, start):
+        task_id = ids[name]
+        task = q.claim('fixture-worker', 'general_chunk', task_id, 60, task_id)
+        bounds = {'id':name,'start':start,'end':start + 2}
+        key = chunk(p['version_id'], asset, bounds, 'incremental-fixture', 'native-v1')
+        prepared = {**p, 'run':'general-'+task_id, 'parents':[], 'chunks':[key],
+                    'scope_id':name, 'input_digest':task['payload']['input_digest'], 'new_model_calls':1}
+        scope = {**bounds, 'frame_indices':list(range(start, start+4)), 'description':{'value':description,'usable_confidence':0.8}}
+        prepared['results'] = [dict(model='linked_generic_v1', window_id=key['chunk_id'], chunk_id=key['chunk_id'],
+            scope_kind='chunk', value={'scope':scope}, contexts=[], parents=[])]
+        q.provider_start(task, 'test-provider-digest', 'test-host')
+        q.finish(task, prepared, 'test-provider-digest')
+
+    def summary_task():
+        with q.db.transaction():
+            assert q.lock_summary_source(asset)
+            state = q.terminal_children(asset, include_pending=True)
+            blocked, prior = q.prior_summary(asset, preparation_id)
+            assert not blocked
+            revision = plan_revision(state['children'], prior)
+            assert revision
+            task = claim('general_video', payload('video', children=state['children'],
+                         summary_revision=revision, summary_preparation_id=preparation_id))
+        return task, revision, state['children']
+
+    complete_chunk('repeat', 'The runner crosses the finish line', 10)
+    task, revision, children = summary_task()
+    assert revision['mode'] == 'initial' and not revision['final']
+    assert [child['scope'] for child in children if child['status'] == 'complete'] == ['repeat']
+    assert q.prior_summary(asset, preparation_id) == (True, None)
+    initial = {**p, 'run':'general-'+task['id'], 'parents':[], 'chunks':[], 'scope_id':'video',
+               'input_digest':task['payload']['input_digest'], 'new_model_calls':1}
+    initial['results'] = copy.deepcopy([row for row in p['results'] if row['scope_kind'] == 'video'])
+    initial['results'][0]['value']['scope']['description'] = {'value':'Original prose','usable_confidence':0.8}
+    attach_revision(initial, children, revision, impact_decision({}, revision))
+    q.provider_start(task, 'draft-provider', 'test-host')
+    assert q.finish(task, initial, 'draft-provider')['new_model_calls'] == 1
+    assert db.execute(f'SELECT status FROM {schema}.rough_campaign_sources WHERE asset=%s',(asset,)).fetchone()[0]=='running'
+
+    complete_chunk('first', 'The runner crosses the finish line', 0)
+    task, revision, children = summary_task()
+    assert revision['mode'] == 'carry' and not revision['final']
+    unchanged = q.carry_summary(task, task['payload'], model_calls=0)
+    attach_revision(unchanged, children, revision, impact_decision({}, revision))
+    assert q.finish(task, unchanged, task['payload']['input_digest'])['new_model_calls'] == 0
+    assert q.finish(task, unchanged, task['payload']['input_digest'])['new_model_calls'] == 0
+
+    complete_chunk('change', 'The runner stops before the finish line', 20)
+    task, revision, children = summary_task()
+    assert revision['mode'] == 'review' and revision['candidate_scopes'] == ['change']
+    updated = copy.deepcopy(initial)
+    updated.update(run='general-'+task['id'], input_digest=task['payload']['input_digest'])
+    # Material decisions replace prose, while the child receipt set stays exact.
+    updated['results'] = copy.deepcopy([row for row in p['results'] if row['scope_kind'] == 'video'])
+    updated['results'][0]['value']['scope']['description'] = {'value':'Corrected prose'}
+    decision = {'decision':'material','chunk_scopes':['change'],'reason':'New evidence changes the ending'}
+    attach_revision(updated, children, revision, impact_decision({'summary_impact':decision}, revision))
+    q.provider_start(task, 'review-provider', 'test-host')
+    assert q.finish(task, updated, 'review-provider')['new_model_calls'] == 1
+    db.execute(f"UPDATE {schema}.rough_tasks SET status='withheld' WHERE id=%s", (ids['withheld'],))
+    assert asset in q.terminal_summary_sources()
+    task, revision, children = summary_task()
+    assert asset not in q.terminal_summary_sources()
+    assert revision['mode'] == 'carry' and revision['final']
+    final = q.carry_summary(task, task['payload'], model_calls=0)
+    attach_revision(final, children, revision, impact_decision({}, revision))
+    summary = final['results'][0]
+    assert summary['value']['scope']['description']['value'] == 'Corrected prose'
+    assert summary['model'] == 'linked_generic_v1'
+    assert {parent['window_id'] for parent in summary['parents'] if parent['model']=='linked_generic_v1'} == {
+        child['chunk_id'] for child in children if child['status']=='complete'}
+    with db.transaction(force_rollback=True):
+        newer = claim('general_prepare', payload('source', revision='new'))
+        q.prepared(newer, 'replacement-packet', [{'scope':'new', 'payload':payload('new')}],
+                   {'parent':'replacement'})
+        try:
+            q.finish(task, final, task['payload']['input_digest'])
+        except ValueError as error:
+            assert str(error) == 'summary_preparation_changed'
+        else:
+            raise AssertionError('An older draft must not finalize a replacement preparation')
+    assert q.finish(task, final, task['payload']['input_digest'])['new_model_calls'] == 0
+    assert db.execute(f'SELECT status FROM {schema}.rough_campaign_sources WHERE asset=%s',(asset,)).fetchone()[0]=='complete'
+    assert db.execute(f"""SELECT count(*) FROM {schema}.enrichment_result_keys
+        WHERE video_id=%s AND window_id='video' AND model='linked_generic_v1'""",(asset,)).fetchone()[0]==1
+    return ['out_of_order_draft_excluded_from_final_counts','unchanged_chunk_zero_model_replay',
+            'material_correction_preserved_by_final_coverage_receipt', 'replacement_preparation_blocks_old_final']
+
+
+
+def main(connect_db=connect) -> None:
     suffix = uuid4().hex[:12]
     schema, index = 'general_queue_test_' + suffix, 'general_index_test_' + suffix
     repository.SCHEMA = queue.SCHEMA = store.SCHEMA = schema
     checks = []
-    with connect() as db:
+    with connect_db() as db:
         try:
             db.execute(f'CREATE SCHEMA {schema}; CREATE SCHEMA {index}')
             db.execute(f'''CREATE TABLE {index}.partition_data(asset text PRIMARY KEY,source_version text);
@@ -59,7 +175,7 @@ def main() -> None:
             checks.append('prepare_and_children_atomic_exact_replay')
 
             def concurrent_claim(request):
-                with connect() as other:
+                with connect_db() as other:
                     return queue.GeneralQueue(IsolatedConnection(other,index),'general-test').claim(
                         'worker','general_chunk',request,60)
             with ThreadPoolExecutor(max_workers=2) as pool:
@@ -136,7 +252,7 @@ def main() -> None:
             q.task('video-a','general_backfill','gps-backfill',payload('video-a','gps-backfill'))
             q.task('video-b','general_backfill','gps-backfill',payload('video-b','gps-backfill'))
             def intake(host):
-                with connect() as other:
+                with connect_db() as other:
                     return queue.GeneralQueue(IsolatedConnection(other,index),'general-test').claim(
                         host,'general_backfill','same-stage-request',60)
             with ThreadPoolExecutor(max_workers=2) as pool:
@@ -152,6 +268,7 @@ def main() -> None:
                 replay=q.claim(owned['owner'],'general_backfill','same-stage-request',60)
                 assert replay['lease']==owned['lease'] and replay['status']=='complete'
             checks.append('backfill_saved_reply_replay_preserves_resolution_clock')
+            checks.extend(verify_incremental(q, db, schema, index))
             print(json.dumps({'checks':checks,'count':len(checks),'models_called':0,'production_rows_modified':0,
                               'queue_sha256':digest(Path(queue.__file__).read_text())}))
         finally:
@@ -159,4 +276,13 @@ def main() -> None:
 
 
 if __name__ == '__main__':
-    main()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--local-socket', type=Path, help='Use a disposable local PostgreSQL server')
+    parser.add_argument('--port', type=int, default=5432)
+    args = parser.parse_args()
+    if args.local_socket:
+        import psycopg
+        main(lambda: psycopg.connect(dbname='postgres', host=str(args.local_socket),
+                                     port=args.port, autocommit=True))
+    else:
+        main()

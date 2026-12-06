@@ -56,7 +56,7 @@ def main(path: Path) -> None:
                     seal(outcome,encoded(result))
                 if result['status']=='no_eligible_work':continue
                 found=True
-                if kind=='general_chunk' and result['status'] in ('complete','recovered_completion'):
+                if kind in ('general_chunk','general_video') and result['status'] in ('complete','recovered_completion'):
                     if not (unit/'join.json').exists():
                         client=session(plan['config'],plan['release']);client.response_timeout=180
                         joined=client.call('join',asset=result['asset'])['result']
@@ -65,6 +65,11 @@ def main(path: Path) -> None:
                 break
             seal(folder/'iteration-complete.json',encoded({'found':found}))
             active.unlink()
+            if not found and plan['release'].get('incremental_summaries'):
+                client = session(plan['config'], plan['release'])
+                client.response_timeout = 180
+                if client.call('reconcile_summary')['result']:
+                    continue
             if not found and plan.get('exit_when_idle'):
                 return
             if not found:time.sleep(5)

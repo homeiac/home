@@ -53,6 +53,16 @@ def execute(plan_path: str) -> str:
                                    'receipt':task['attempt_receipt']['publication']})
             seal(root/'task.json',encoded({k:v for k,v in task.items() if k not in
                 ('replayed_claim','status','deadline','attempt_receipt')}))
+            if (task['payload'].get('summary_revision') or {}).get('mode') == 'carry':
+                with clock.span('Save coverage without a prose rewrite'):
+                    result = client.call('finish_coverage', task=task, host=plan['physical_host'],
+                                         trace_context=clock.carrier())['result']
+                seal(root/'publication.json', encoded(result))
+                outcome = {'status':'complete','publication':result,'task':task['id'],
+                           'asset':task['asset'],'physical_host':plan['physical_host'],
+                           'engine':'Daft','provider_seconds':0}
+                seal(root/'outcome.json', encoded(outcome))
+                return json.dumps(outcome)
             with clock.span('Read prepared evidence views'):
                 packet=client.call('packet',task=task,trace_context=clock.carrier())['result']
                 attempt=root/'provider'
@@ -136,7 +146,7 @@ def main() -> None:
                 print(json.dumps(result),flush=True)
                 if result['status'] not in ('complete','recovered_completion'):
                     raise RuntimeError('refresh_chunk_incomplete')
-            joined=client.call('join',asset=plan['refresh_asset'])['result']
+            joined=client.call('join',asset=plan['refresh_asset'],final_only=True)['result']
             if joined is None:raise ValueError('refresh_children_not_terminal')
             tid=joined['task'];path=root/tid/'plan.json'
             seal(path,encoded({**plan,'kind':'general_video','task_id':tid,'claim_id':tid,'output':str(root/tid)}))
@@ -214,17 +224,23 @@ def main() -> None:
                     time.sleep(15)
                     continue
                 break
-            if result['status'] != 'complete':
+            if result['status'] not in ('complete','recovered_completion'):
                 continue
             client = session(plan['config'], plan['release'])
-            joined = client.call('join', asset=result['asset'])['result']
-            if joined is not None:
-                # The summary has its own durable task and Daft retry boundary.
-                summary = attempt_root / 'summary-plan.json'
-                seal(summary, encoded({**plan, 'kind': 'general_video',
-                                      'output': str(attempt_root / 'summary'),
-                                      'claim_id': str(uuid4())}))
-                print(json.dumps(run_plan(summary)), flush=True)
+            asset = result['asset']
+            for summary_number in count():
+                joined = client.call('join', asset=asset)['result']
+                if joined is None:
+                    break
+                # Each summary revision has a separate durable task and Daft retry boundary.
+                summary_root = attempt_root / f'summary-{summary_number}'
+                summary = summary_root / 'plan.json'
+                seal(summary, encoded({**plan, 'kind': 'general_video', 'task_id': joined['task'],
+                                      'output': str(summary_root), 'claim_id': joined['task']}))
+                revision = run_plan(summary)
+                print(json.dumps(revision), flush=True)
+                if revision['status'] not in ('complete', 'recovered_completion') or joined.get('final', True):
+                    break
     finally:
         close_sessions()
 

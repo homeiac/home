@@ -47,14 +47,22 @@ def main() -> None:
     parser.add_argument('--piglet-workers',type=int,default=4)
     parser.add_argument('--mac-workers',type=int,default=4)
     parser.add_argument('--activate',action='store_true')
+    parser.add_argument('--incremental-summaries', action='store_true',
+                        help='Stage an incremental-summary server and matching Daft workers')
     args=parser.parse_args()
     if min(args.piglet_workers,args.mac_workers)<1:parser.error('positive worker counts required')
     source=Path(__file__).resolve().parent;root=args.output.resolve()
     previous=json.loads((args.deployment/'worker-plan.json').read_bytes())
     adapter=args.deployment/'adapter-plan.json'
     if not (root/'release/release.json').exists():
-        subprocess.run([sys.executable,str(source/'install_general_scale.py'),'--plan',str(adapter),'--output',str(root/'release')],check=True)
+        command = [sys.executable, str(source/'install_general_scale.py'), '--plan', str(adapter),
+                   '--output', str(root/'release')]
+        if args.incremental_summaries:
+            command.append('--incremental-summaries')
+        subprocess.run(command, check=True)
     release=json.loads((root/'release/release.json').read_bytes())
+    if args.incremental_summaries and not release.get('incremental_summaries'):
+        parser.error('use a new output directory for a different summary policy')
     workers=[];files={'supervise_backfill_pod.py':(source/'supervise_backfill_pod.py').read_text()}
     for host,count in (('Piglet',args.piglet_workers),('Mac',args.mac_workers)):
         for slot in range(1,count+1):

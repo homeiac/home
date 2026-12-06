@@ -79,29 +79,47 @@ and old face/skip receipts from their retained volume.
 
 ## Incremental summaries for long videos
 
-The current video join waits for every declared chunk to complete, fail, or be
-withheld. The design below is for a future change to that join.
+Stage a release with `deploy_backfill_fleet.py --deployment DEPLOYMENT --output
+FLEET --incremental-summaries`. Use a new output directory. The command stages
+the matching server and Daft worker bundles. Activation still uses the separate
+rollout gate above. Existing releases keep the terminal-only join.
+
+- Start the first draft after completed chunks contribute four distinct sampled
+  frames. Count shared frames once. Videos with fewer than four eligible frames
+  use their exact available count. The terminal pass can still finish with sparse
+  evidence and reports coverage gaps.
 
 - Commit each chunk as it completes. Keep a draft summary bound to the exact
   source version and chunk receipts already considered. Report pending, failed,
   and withheld chunks as coverage gaps until their statuses are known.
-- Classify each newly committed chunk as already covered, material, or
-  uncertain. Mark evidence material when it adds or corrects the video's main
+- Compare supported claims with the preceding draft and the chunks already
+  considered. Exact repeats only advance coverage. Review unfamiliar claims
+  together against the prior draft and ask whether they are material. Evidence
+  is material when it adds or corrects the video's main
   activity, location, a verified person or their role, or an outcome. Treat a
   substantive contradiction as material. Preserve the exact chunk receipt
   behind each decision. A nearby-place suggestion or anonymous track alone
   cannot establish a location or person.
-- Advance coverage without a prose rewrite when a chunk is already covered.
-  Combine material and uncertain chunks into one revision request per video
-  while a request is active. Compare those chunks with the last saved draft at
-  execution time so late completions cannot overwrite newer evidence.
+- Preserve the prose when a review finds the new material already covered.
+  Keep one revision in flight per prepared video and combine chunks that finish
+  while it runs into the next revision. The join verifies the snapshot before
+  admission. Publication verifies the preparation again before committing.
 - Key revision attempts to the source binding, prior revision, and considered
   chunk receipts. Reuse the existing PostgreSQL claims and atomic publication
   transaction. Daft can retry the same claim and recover its saved response.
   Mark the video complete only after the terminal join reconciles the exact
   declared chunk membership. Dashboard completion and ETA use that final receipt.
 
-Verify with chunks completing out of order, a repetitive chunk, a late correction,
-a withheld chunk, and a source replacement during a draft revision. Compare time
-to the first usable draft and total synthesis calls. Verify the final coverage
-and evidence references against the committed chunks.
+Run `python3 -m unittest discover -s scripts/photos/rough-vision -p 'test_general_s*.py'`
+with Daft available and `verify_backfill_queue.py --plan DEPLOYMENT/adapter-plan.json
+--output FLEET/incremental-queue-verification.json` before staged qualification.
+Test out-of-order chunks, overlapping frames, repeated claims, a late
+correction, a withheld chunk, and a source replacement during a draft revision.
+The queue test uses disposable PostgreSQL schemas and no model calls.
+
+Compare time to the first usable draft and total synthesis calls in a staged
+campaign. The coordinator `read` operation accepts the saved task's run ID
+(`general-<task-id>`). Draft results use `linked_generic_video_draft_v1`; the
+existing `linked_generic_v1` reader and completed-video metrics receive the final
+summary. Verify prose, frame coverage and evidence references against committed
+chunk receipts.
