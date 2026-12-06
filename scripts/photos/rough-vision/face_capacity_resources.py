@@ -13,6 +13,7 @@ def main() -> None:
     """Use the existing pinned images and production resource definitions as templates."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('action', choices=('create', 'clean'))
+    parser.add_argument('--stage', choices=('client', 'ml', 'both'), default='both')
     parser.add_argument('--server', help='Existing K3s API endpoint if the default is unreachable')
     args = parser.parse_args()
     base = ['kubectl', '--request-timeout=20s', '--kubeconfig', str(Path.home() / 'kubeconfig'),
@@ -20,6 +21,8 @@ def main() -> None:
     if args.server:
         base.extend(['--server', args.server])
     for name, (template, request, limit, memory, memory_limit) in templates.items():
+        if args.stage != 'both' and name != f'face-capacity-{args.stage}-canary':
+            continue
         if args.action == 'clean':
             subprocess.run(base + ['delete', 'pod', name, '--ignore-not-found', '--wait=false'], check=True)
             continue
