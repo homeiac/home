@@ -133,14 +133,14 @@ class GeneralQueue:
             row=self.owned(task,allow_held=True)
             if row[1]!='general_backfill' or result['asset']!=row[0]:
                 raise ValueError('backfill_receipt_owner')
-            if result['status'] not in ('prepared','skipped_no_saved_location'):
+            if result['status'] not in ('prepared','skipped_no_saved_location','identity_refreshed','identity_summary_changed'):
                 raise ValueError('backfill_receipt_status')
             now=time.time()
             self.db.execute(f"UPDATE {SCHEMA}.rough_tasks SET status='complete',result_digest=%s,updated=%s WHERE id=%s",
                             (digest(result),now,task['id']))
             self.db.execute(f"UPDATE {SCHEMA}.rough_attempts SET status='complete',receipt=%s,updated=%s WHERE lease=%s",
                             (Jsonb({**row[6],'backfill':result}),now,task['lease']))
-            if result['status']=='skipped_no_saved_location':
+            if result['status'] in ('skipped_no_saved_location','identity_refreshed','identity_summary_changed'):
                 self.db.execute(f"UPDATE {SCHEMA}.rough_campaign_sources SET status='complete',reason=%s,updated=%s WHERE profile=%s AND asset=%s",
                                 (result['status'],now,self.profile,row[0]))
         return result

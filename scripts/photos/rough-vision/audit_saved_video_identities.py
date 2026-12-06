@@ -1,11 +1,13 @@
 """Compare source-current saved whole-video summaries with live Immich assignments."""
 import argparse
 import json
+from pathlib import Path
 import shlex
 import subprocess
 
 from query_video_example import BOOT
 from start_handoff import ssh
+from rollout_io import seal
 
 READ = BOOT + r"""
 from collections import defaultdict
@@ -45,7 +47,7 @@ with database() as db:
     db.execute("SET LOCAL statement_timeout='25s'")
     db.execute('SET LOCAL enable_nestloop=off')
     latest = db.execute('''
-        SELECT DISTINCT ON (k.video_id) k.video_id,k.run,k.model,k.window_id,v.source_sha256
+        SELECT DISTINCT ON (k.video_id) k.video_id,k.run,k.model,k.window_id,v.source_sha256,v.binding_digest
         FROM household_video_action_evaluation.enrichment_result_keys k
         JOIN household_video_action_evaluation.enrichment_runs e USING(run,video_id,version_id)
         JOIN household_video_action_evaluation.video_versions v USING(version_id)
@@ -57,16 +59,25 @@ with database() as db:
     db.execute('SET LOCAL enable_nestloop=on')
     sources = {row[0]:row[4] for row in latest}
     current = {asset:set(originals.get(asset,())) for asset in sources}
+    assignments = {asset:[{'face_id':face,'person_id':person,'original_asset':asset,
+                           'evidence_scope':'original_video','frame_index':None,'track':None,
+                           'observation_id':None,'association':'none','native_identity_state':'native_person_reference'}
+                          for face,person in sorted(current[asset])] for asset in sources}
     assets = list(sources)
     for start in range(0,len(assets),96):
         rows = db.execute('''
-            SELECT asset,face_id::text,frame_asset::text,evidence->>'source_sha256'
-            FROM household_video_native_faces WHERE asset=ANY(%s)
+            SELECT asset,face_id::text,frame_asset::text,evidence->>'source_sha256',
+                   sample_receipt.evidence->>'sample_id',sample_receipt.evidence->>'time',receipt_sha256,observed
+            FROM household_video_native_faces sample_receipt WHERE asset=ANY(%s)
         ''',(assets[start:start+96],)).fetchall()
-        for asset,face,frame,source in rows:
+        for asset,face,frame,source,sample,at,receipt,observed in rows:
             saved=live_frames.get(face)
             if saved and saved[0]==frame and sources[asset]==source:
                 current[asset].add((face,saved[1]))
+                assignments[asset].append({'face_id':face,'person_id':saved[1],'frame_asset':frame,
+                    'sample_id':sample,'time':float(at),'evidence_scope':'retained_frame','frame_index':None,
+                    'track':None,'observation_id':None,'association':'none','native_identity_state':'native_person_reference',
+                    'native_receipt_sha256':receipt,'native_observed':observed})
     candidates=[row for row in latest if current[row[0]]]
     missing_people,missing_links,saved_people = set(),set(),set()
     for start in range(0,len(candidates),64):
@@ -96,7 +107,7 @@ with database() as db:
                 saved_people.add(asset)
 jobs,_=native_snapshot()
 inventory={job['asset'] for job in jobs}
-print(json.dumps({
+summary={
     'inventory_videos':len(inventory),
     'latest_whole_video_summaries':len(latest),
     'without_current_whole_video_summary':len(inventory-set(sources)),
@@ -106,22 +117,37 @@ print(json.dumps({
     'summarized_missing_at_least_one_verified_face_link':len(missing_links),
     'summarized_with_at_least_one_exact_current_face_link':len(saved_people),
     'original_asset_person_assignments_without_current_summary':len((set(originals)&inventory)-set(sources)),
-}))
+}
+if p.get('manifest'):
+    jobs_by_asset={job['asset']:job for job in jobs}
+    summary['manifest']=[{'asset':asset,'base_run':run,'source_sha256':sha,'binding_digest':binding,
+                         'source_version':jobs_by_asset[asset]['source_version'],
+                         'face_links':sorted(assignments[asset],key=lambda link: link['face_id'])}
+                        for asset,run,_,_,sha,binding in latest
+                        if asset in missing_links and asset in jobs_by_asset]
+print(json.dumps(summary))
 """
 
 
 def main() -> None:
     """Use existing protected PostgreSQL and Immich routes for a read-only audit."""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.parse_args()
+    parser.add_argument('--manifest',type=Path,help='Write a private, frozen catch-up manifest')
+    args=parser.parse_args()
     command = ssh('pumped-piglet') + [shlex.join(['/usr/bin/python3', '-c', READ])]
     try:
-        result = subprocess.run(command,input='{}',text=True,capture_output=True,check=True,timeout=290)
+        result = subprocess.run(command,input=json.dumps({'manifest':bool(args.manifest)}),
+                                text=True,capture_output=True,check=True,timeout=290)
     except subprocess.TimeoutExpired:
         raise SystemExit('Identity audit exceeded 290 seconds.') from None
     except subprocess.CalledProcessError as error:
         raise SystemExit((error.stderr or 'Identity audit failed')[-900:]) from None
-    print(json.dumps(json.loads(result.stdout),indent=2))
+    summary=json.loads(result.stdout)
+    if args.manifest:
+        manifest=summary.pop('manifest')
+        seal(args.manifest,json.dumps(manifest,separators=(',',':')).encode())
+        summary['manifest_entries']=len(manifest)
+    print(json.dumps(summary,indent=2))
 
 
 if __name__ == '__main__':

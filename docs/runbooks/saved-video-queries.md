@@ -143,6 +143,28 @@ are not hot-patched or restarted by this targeted deployment.
 
 ## Native face identities and eligibility
 
+Refresh identity links on existing whole-video summaries and their saved chunks
+with the identity backfill. It runs through the general Daft backfill queue and
+publishes a new revision from the saved narrative, transcript, GPS context, and
+source-bound Immich links. It creates zero new model requests. An original-video
+assignment is video-level evidence. Retained-frame assignments follow their
+source timestamps into the saved chunk boundaries.
+
+```sh
+python3 scripts/photos/rough-vision/audit_saved_video_identities.py \
+  --manifest /private/tmp/video-identity-catch-up/manifest.json
+python3 scripts/photos/rough-vision/deploy_identity_backfill.py \
+  --manifest /private/tmp/video-identity-catch-up/manifest.json \
+  --plan PRIVATE_EXISTING_ADAPTER_PLAN \
+  --output /private/tmp/video-identity-catch-up/campaign --pilot 5
+```
+
+Reuse the same options with `--status --verify` to check pilot results and then
+with `--apply --piglet-workers 2 --mac` to admit the full manifest. Keep the
+manifest and worker receipts private. The same manifest has the same campaign
+and job IDs. If a newer summary or source appeared after the audit, build a fresh
+manifest to reconcile that source against its latest saved revision.
+
 `Face 1` is a presentation label. `face_id` is Immich's actual per-detection UUID;
 `person_id` is the real Immich person-group UUID linking detections across frames.
 Neither is a body-track ID. New keyframes are uploaded with `timeline` visibility

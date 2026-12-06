@@ -24,9 +24,11 @@ def execute(plan_path: str) -> str:
     plan=json.loads(Path(plan_path).read_bytes());root=Path(plan['output'])
     if plan['kind']=='general_backfill':
         client=session(plan['config'],plan['release']);client.response_timeout=180
-        clock=GeneralScaleTelemetry(root/'telemetry',plan['profile'],plan['physical_host'],'Daft / GPS backfill intake')
+        identity=plan['profile'].startswith('general-identity-backfill-')
+        clock=GeneralScaleTelemetry(root/'telemetry',plan['profile'],plan['physical_host'],
+                                    'Daft / identity catch-up' if identity else 'Daft / GPS backfill intake')
         try:
-            with clock.span('Check GPS and prepare backfill chunks'):
+            with clock.span('Attach saved Immich identities' if identity else 'Check GPS and prepare backfill chunks'):
                 result=client.call('backfill_step',owner=plan['owner'],claim_id=plan['claim_id'],trace_context=clock.carrier())['result']
             seal(root/'outcome.json',encoded(result))
             return json.dumps(result)

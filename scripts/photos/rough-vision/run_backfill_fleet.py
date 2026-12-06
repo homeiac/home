@@ -37,7 +37,7 @@ def main(path: Path) -> None:
                 seal(active,encoded(attempt))
             folder=root/'attempts'/attempt['id'];folder.mkdir(parents=True,exist_ok=True)
             found=False
-            for kind in ('general_video','general_chunk','general_backfill'):
+            for kind in plan.get('stage_kinds',('general_video','general_chunk','general_backfill')):
                 unit=folder/kind;unit.mkdir(parents=True,exist_ok=True)
                 child={**plan,'kind':kind,'claim_id':attempt['id']+'-'+kind,'output':str(unit)}
                 child.pop('backfill_fleet',None)
@@ -65,6 +65,8 @@ def main(path: Path) -> None:
                 break
             seal(folder/'iteration-complete.json',encoded({'found':found}))
             active.unlink()
+            if not found and plan.get('exit_when_idle'):
+                return
             if not found:time.sleep(5)
     finally:close_sessions()
 

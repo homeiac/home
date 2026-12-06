@@ -30,6 +30,12 @@ class Service:
         if not task['current_attempt']:return {'status':'held','reason':'replaced_attempt'}
         if task['status']=='complete':return task['attempt_receipt']['backfill']
         try:
+            if task['scope']=='identity-backfill':
+                from identity_backfill import publish
+                with self.db.transaction():
+                    self.queue.owned(task)
+                    result=publish(self.db,self.repo,task)
+                    return self.queue.finish_backfill(task,result)
             context=self.location_preflight(task['asset'])
             if not context['eligible'] and context['availability']['recorded_location']=='read_error':
                 raise ValueError('location_metadata_read_error')
