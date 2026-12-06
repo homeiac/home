@@ -2,15 +2,15 @@
 
 ## Deployment record
 
-As of 2026-12-06, PR #501 is merged at
-`c6c63c942f447b948ec4ccfa0165bbc6dee615f2` and Flux has deployed the reader in
+As of 2026-12-06, PR #503 is merged at
+`cd01f1754be7b38b56b31a153cc135fb3278f6b0` and Flux has deployed the reader in
 namespace `video-summary`. It reuses PR #499's Poetry project (`861861d2`).
 Piglet's socket and default clients remain active. There is no cutover, worker
 change or old-service retirement.
 
 - Running and registry-verified image:
-  `ghcr.io/homeiac/video-summary-service@sha256:354666b990a3010032a725bf6d388cbbb892294d75010a0877e771fef8461ffa`.
-  Image source: `5cfa6a27ab1572a5dc67f4333a4061d6e1f00c02`.
+  `ghcr.io/homeiac/video-summary-service@sha256:b2148ea83ed31059bb5afe6ea2fed0f0b43eb5ae875d522f8e8d869cbf48a09b`.
+  Image source: `b7318862d18bd964eef8ce955620d1c8b188160b`.
 - Deployment observed ready 1/1, no restarts. Dedicated database reader audit
   passed: no mutation grants, ownership, privileged attributes or inherited roles.
   No Kubernetes token is mounted. The tested Ollama port is blocked by egress.
@@ -31,7 +31,7 @@ change or old-service retirement.
 - Real pod calls to `/v1/videos`, `/v1/catalog` and `/v1/photos` succeeded with
   model clients, HTTP clients and host commands instrumented to fail if invoked.
   All forbidden-call counters were zero.
-- VPA `homelab-fleet` is recommendation-only; observed recommendation 203m CPU and
+- VPA `homelab-fleet` is recommendation-only; latest observed recommendation 25m CPU and
   250Mi memory. Current request remains 100m/128Mi, memory limit 512Mi.
 
 The owner explicitly authorized a dedicated `asset.read`-only key on 2026-12-06.
@@ -44,10 +44,18 @@ visual search took 21.778 seconds. An earlier operator-only visual probe timed
 out; no inference worker settings were changed. See the
 [native receipt](../decisions/immich-search-baseline/evidence/native-live.json).
 
-Credential generation `1` activates this key through a Flux pod rollout. Full
-natural-language API and registry verification remains pending that rollout.
-Eighteen transport/validation tests pass; four live synthetic Bonsai translations
-and the existing PostgreSQL registry qualification also pass.
+Credential generation `1` activated this key through Flux. The deployed API reports
+`search_configured=true` and an authenticated metadata search returns HTTP 200.
+All 36 authenticated service search/registry checks pass: six exact native case
+memberships, exact-text reuse, ID/revision replay, changed parameters, metadata
+pagination, unsupported abstention, partial omissions, visual best effort,
+immutable history, pinned text bindings, stale-update 409 and registry listing.
+New exact-filename requests took 3.229–4.509 seconds; the visual query took
+23.706 seconds. These are observed samples, not an SLO or a recall guarantee.
+Real pod replay with the compiler forbidden made zero compiler calls and exactly
+two native metadata calls, including changed-parameter membership. Eighteen
+transport/validation tests pass. Upstream query timeouts now return structured
+HTTP 503 `search_unavailable`, not a silently closed connection.
 
 ## Address and callers
 
@@ -124,9 +132,12 @@ service and default clients intact throughout.
 ## Retained verification
 
 The [deployment receipt](video-summary-kubernetes-deployment.json) records the
-actual image ID, Flux readiness/revision and disabled-search response. The
+actual image ID, Flux readiness/revision and enabled-search response. The
 [acceptance receipt](video-summary-kubernetes-verification.json) contains only
 aggregate checks and catalog observations; private cases remain outside Git.
+The [search acceptance receipt](video-summary-search-verification.json) records
+the 36 successful API checks. The [registry replay receipt](video-summary-search-replay-verification.json)
+records real metadata replay with Bonsai forbidden.
 The [model-free reader receipt](video-summary-model-free-verification.json)
 records the instrumented real-data reads. `verify_k8s.py` continues independent
 checks after a route failure; its overall comparison still reports Piglet's

@@ -1,20 +1,21 @@
 {
-  "observed_at": "2026-12-06T20:06:37.801242+00:00",
+  "observed_at": "2026-12-06T22:49:45.990791+00:00",
   "flux_ready": true,
-  "flux_revision": "master@sha1:c6c63c942f447b948ec4ccfa0165bbc6dee615f2",
-  "desired_image": "ghcr.io/homeiac/video-summary-service@sha256:354666b990a3010032a725bf6d388cbbb892294d75010a0877e771fef8461ffa",
+  "flux_revision": "master@sha1:cd01f1754be7b38b56b31a153cc135fb3278f6b0",
+  "desired_image": "ghcr.io/homeiac/video-summary-service@sha256:b2148ea83ed31059bb5afe6ea2fed0f0b43eb5ae875d522f8e8d869cbf48a09b",
   "pods": [
     {
       "phase": "Running",
       "images": [
-        "ghcr.io/homeiac/video-summary-service@sha256:354666b990a3010032a725bf6d388cbbb892294d75010a0877e771fef8461ffa"
+        "ghcr.io/homeiac/video-summary-service@sha256:b2148ea83ed31059bb5afe6ea2fed0f0b43eb5ae875d522f8e8d869cbf48a09b"
       ],
       "ready": true
     }
   ],
-  "search_configured": false,
+  "search_configured": true,
   "search_request": {
-    "status": 503,
-    "error": "search_not_configured"
+    "status": 200,
+    "query_status": "supported",
+    "result_count": 1
   }
 }

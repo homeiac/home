@@ -134,8 +134,8 @@ actual recommendations and largest catalog responses before changing those value
 
 ## Natural-language search and query registry
 
-The dedicated native key is authorized and installed. Credential generation `1`
-activates it through Flux. See the deployment record for current API verification.
+Natural-language search and the query registry are active on the private Kubernetes
+service. See the deployment record for current API verification.
 Native Immich search is the first backend. No DuckDB index or custom PostgreSQL
 media index is installed. The existing lookup endpoints remain the source for
 saved-summary, preparation, transcript, pose and provenance details.
@@ -206,6 +206,9 @@ native membership, registry reuse, original lookup acceptance and catalog checks
 the authenticated natural-language endpoint, ID/parameter replay, pagination,
 abstention, best-effort results, registry history and stale-update conflicts.
 It retains synthetic registry entries and prints only aggregate checks.
+`verify_search_replay.py --cases PRIVATE_CASES` then exercises the real registered
+metadata definitions in the pod with the compiler forbidden and native metadata
+HTTP calls counted. Query timeouts return HTTP 503 `search_unavailable`.
 
 `probe_query_compiler.py` uses four synthetic intents; `verify_query_registry.py`
 checks the actual PostgreSQL library with synthetic records and no media/model
