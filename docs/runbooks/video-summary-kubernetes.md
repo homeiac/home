@@ -46,7 +46,7 @@ out; no inference worker settings were changed. See the
 
 Credential generation `1` activates this key through a Flux pod rollout. Full
 natural-language API and registry verification remains pending that rollout.
-Seventeen transport/validation tests pass; four live synthetic Bonsai translations
+Eighteen transport/validation tests pass; four live synthetic Bonsai translations
 and the existing PostgreSQL registry qualification also pass.
 
 ## Address and callers
