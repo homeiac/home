@@ -106,3 +106,15 @@ class RegistryTest(unittest.TestCase):
                 response=request.getresponse();self.assertEqual(response.status,200);response.read()
                 request.close();thread.join(3)
                 execute.assert_called_once();compiler.assert_not_called()
+
+    def test_upstream_timeout_returns_structured_unavailability(self):
+        with HTTPServer(('127.0.0.1',0),api.Handler) as server:
+            server.bearer='synthetic-token-for-transport-only'
+            with patch.object(api,'search_configured',return_value=True),patch.object(q,'register',side_effect=TimeoutError):
+                thread=threading.Thread(target=server.handle_request);thread.start()
+                request=HTTPConnection(*server.server_address,timeout=2)
+                request.request('POST','/v1/search',json.dumps({'query':'all videos'}),
+                    {'Content-Type':'application/json','Authorization':'Bearer '+server.bearer})
+                response=request.getresponse();self.assertEqual(response.status,503)
+                self.assertEqual(json.loads(response.read()),{'error':'search_unavailable'})
+                request.close();thread.join(3)
