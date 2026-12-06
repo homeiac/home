@@ -14,7 +14,7 @@ metadata:
   namespace: immich-pilot
 spec:
   interval: 30m
-  timeout: 10m
+  timeout: 35m
   valuesFrom:
     - kind: Secret
       name: immich-google-oauth
@@ -107,6 +107,11 @@ spec:
                 capabilities: {drop: [ALL]}
           containers:
             main:
+              probes:
+                startup:
+                  spec:
+                    # Native vector reindex can outlast the chart's five-minute default.
+                    failureThreshold: 180
               image:
                 tag: v3.4.2@sha256:fc880c1bf665b4aab1e74c15e56ab871225989cd546536e6b77e771869af06bd
               env:
