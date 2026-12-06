@@ -1,0 +1,59 @@
+{
+  "mode": "dedicated_key",
+  "runtime_secret_updated": true,
+  "permissions": [
+    "asset.read"
+  ],
+  "checks": [
+    {
+      "check": "metadata",
+      "seconds": 0.236,
+      "count": 10,
+      "all_video": true,
+      "cursor_available": true
+    },
+    {
+      "check": "smart",
+      "seconds": 21.778,
+      "count": 10,
+      "all_video": true,
+      "cursor_available": false
+    },
+    {
+      "case": 1,
+      "check": "native_filename_membership",
+      "seconds": 0.119,
+      "passed": true
+    },
+    {
+      "case": 2,
+      "check": "native_filename_membership",
+      "seconds": 0.074,
+      "passed": true
+    },
+    {
+      "case": 3,
+      "check": "native_filename_membership",
+      "seconds": 0.082,
+      "passed": true
+    },
+    {
+      "case": 4,
+      "check": "native_filename_membership",
+      "seconds": 0.079,
+      "passed": true
+    },
+    {
+      "case": 5,
+      "check": "native_filename_membership",
+      "seconds": 0.074,
+      "passed": true
+    },
+    {
+      "case": 6,
+      "check": "native_filename_membership",
+      "seconds": 0.103,
+      "passed": true
+    }
+  ]
+}

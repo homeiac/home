@@ -11,6 +11,8 @@ spec:
   template:
     metadata:
       labels: {app: video-summary}
+      annotations:
+        video-summary.home/credential-generation: '1'
     spec:
       automountServiceAccountToken: false
       imagePullSecrets:
@@ -31,7 +33,7 @@ spec:
               from pathlib import Path
               for name in ('pg_service.conf', 'pgpass', 'consumer-token', 'immich-api-key'):
                   source = Path('/access') / name
-                  # Existing lookup stays healthy while search credential approval is pending.
+                  # Existing lookup stays healthy if search has not been provisioned.
                   if name == 'immich-api-key' and not source.exists():
                       continue
                   target = Path('/private') / name
