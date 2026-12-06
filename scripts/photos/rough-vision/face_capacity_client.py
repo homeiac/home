@@ -72,27 +72,35 @@ def eligible_batches(root: Path, size: int) -> list[list[dict]]:
 
 
 def trial(batches: list[list[dict]], routes: tuple[str, ...]) -> tuple[dict, list[str]]:
-    """Use Daft to run one bounded async read worker per participating client."""
-    @daft.func(return_dtype=daft.DataType.string(), use_process=False,
-               max_concurrency=len(routes), max_retries=0)
-    async def lane(encoded: str) -> str:
-        route, ids = json.loads(encoded)
-        rows = []
-        for index in ids:
-            result = await asyncio.to_thread(read_batch, route, batches[index])
-            rows.append((index, result))
-        return json.dumps(rows)
+    """Fill idle clients from one pending list and reassemble read-only results."""
+    @daft.func(return_dtype=daft.DataType.string(), use_process=False, max_retries=0)
+    async def dispatch(encoded_routes: str) -> str:
+        clients = json.loads(encoded_routes)
+        pending = iter(enumerate(batches))
 
-    work = [{'lane': json.dumps([route, list(range(index, len(batches), len(routes)))])}
-            for index, route in enumerate(routes)]
+        async def consume(route: str) -> list[tuple[int, dict]]:
+            rows = []
+            # Each claim advances the iterator on the same event loop before the await.
+            for index, packets in pending:
+                result = await asyncio.to_thread(read_batch, route, packets)
+                rows.append((index, result))
+            return rows
+
+        groups = await asyncio.gather(*(consume(route) for route in clients))
+        return json.dumps([row for group in groups for row in group])
+
+    work = daft.from_pylist([{'routes': json.dumps(routes)}])
     started = time.monotonic()
-    frame = daft.from_pylist(work).select(lane(daft.col('lane')).alias('receipt'))
-    replies = frame.to_arrow().to_pylist()
+    reply, = work.select(dispatch(daft.col('routes')).alias('receipt')).to_arrow().to_pylist()
     seconds = time.monotonic() - started
-    results = sorted(row for reply in replies for row in json.loads(reply['receipt']))
-    if {row['route'] for _, row in results} != set(routes):
+    results = sorted(json.loads(reply['receipt']))
+    if [index for index, _ in results] != list(range(len(batches))):
+        raise ValueError('Client trial returned duplicate or missing batches')
+    counts = {route: sum(row['route'] == route for _, row in results) for route in routes}
+    if not all(counts.values()):
         raise ValueError('A selected client did not participate')
-    return ({'seconds': seconds, 'frames_per_minute': len(batches) * 4 * 60 / seconds},
+    return ({'seconds': seconds, 'frames_per_minute': len(batches) * 4 * 60 / seconds,
+             'batches_by_client': counts},
             [row['sha256'] for _, row in results])
 
 
@@ -115,7 +123,8 @@ def main() -> None:
             raise ValueError('Native readback differed between matched trials')
         expected = signatures
         rates[name].append(timing)
-    print(json.dumps({'engine': 'Daft', 'frames_per_trial': len(batches) * 4,
+    print(json.dumps({'engine': 'Daft', 'scheduling': 'next_available_client',
+                      'frames_per_trial': len(batches) * 4,
                       'baseline_routes': fleet, 'same_native_results': True,
                       'trials': rates, 'median_frames_per_minute':
                       {arm: statistics.median(row['frames_per_minute'] for row in rows)
