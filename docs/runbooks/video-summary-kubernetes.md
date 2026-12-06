@@ -2,15 +2,15 @@
 
 ## Deployment record
 
-As of 2026-12-06, PR #500 is merged at
-`2ae65e5e6fae68651a215eb8725b2aac11ea652a` and Flux has deployed the reader in
+As of 2026-12-06, PR #501 is merged at
+`c6c63c942f447b948ec4ccfa0165bbc6dee615f2` and Flux has deployed the reader in
 namespace `video-summary`. It reuses PR #499's Poetry project (`861861d2`).
 Piglet's socket and default clients remain active. There is no cutover, worker
 change or old-service retirement.
 
 - Running and registry-verified image:
-  `ghcr.io/homeiac/video-summary-service@sha256:83fddcba960b6ca020fcf0555f8904385dc6d24372d21864fa6015e08ba63ad3`.
-  Image source: `61241495be3c0ef777da989b8be25e575dee0382`.
+  `ghcr.io/homeiac/video-summary-service@sha256:354666b990a3010032a725bf6d388cbbb892294d75010a0877e771fef8461ffa`.
+  Image source: `5cfa6a27ab1572a5dc67f4333a4061d6e1f00c02`.
 - Deployment observed ready 1/1, no restarts. Dedicated database reader audit
   passed: no mutation grants, ownership, privileged attributes or inherited roles.
   No Kubernetes token is mounted. The tested Ollama port is blocked by egress.
@@ -20,19 +20,23 @@ change or old-service retirement.
 - Receipt bridge contains 4,137 fresh preparations (1,051,439,126 bytes). Its
   first-copy timeout was fixed by bounded pipelining; a subsequent scheduled
   refresh succeeded with zero copies, zero missing files and 1,338 frame photos.
-- Both current HTTP video catalogs time out at their 20-second query limit.
-  The unchanged query returned all 4,017 rows in 6.866 seconds with transaction-local
-  nested-loop/JIT settings disabled. That scoped fix is prepared for the next image;
-  it is not yet deployed or verified through the HTTP catalog route.
-- Independent authority acceptance did not complete: its first run failed on lookup
-  case 2 and its isolated repeat reached catalog case 3 before a route failure.
-  These are harness/read failures, not reported evidence mismatches.
-  Do not claim full live qualification until this harness passes.
+- Completed video catalogs now work through the deployed HTTPS API: 4,017 videos
+  in 2.84 seconds and 1,032 backfill videos in 2.45 seconds. The scoped planner
+  settings apply only to that read-only transaction. Piglet's full video catalogs
+  still time out near 20 seconds; the retained service was not changed.
+- Independent authority acceptance passes all six cases, with zero lookup failures
+  and correct unknown-asset behavior. Its separate `indexing_passed=false` is the
+  known upstream Wikimedia-context omission; the saved cache hit is returned at
+  lookup time. No producer repair is claimed.
+- Real pod calls to `/v1/videos`, `/v1/catalog` and `/v1/photos` succeeded with
+  model clients, HTTP clients and host commands instrumented to fail if invoked.
+  All forbidden-call counters were zero.
 - VPA `homelab-fleet` is recommendation-only; observed recommendation 203m CPU and
   250Mi memory. Current request remains 100m/128Mi, memory limit 512Mi.
 
-The Immich-backed search and query registry are prepared separately from the
-running lookup image. Seventeen local transport/validation tests pass. Four live
+The Immich-backed search and query-registry code is included in the running image,
+but the API reports `search_configured=false` and returns HTTP 503
+`search_not_configured` before compilation or registry writes. Seventeen local transport/validation tests pass. Four live
 synthetic Bonsai translations cover exact metadata, visual best effort, unsupported
 pose counts and partial metadata matches. The native Immich adapter has **not**
 been live-qualified. Dedicated `asset.read` key creation and runtime Secret update
@@ -59,8 +63,9 @@ variables to keep using Piglet.
 
 The API pod has no Kubernetes token, RBAC grant, SSH key or host mount. It runs
 non-root with a read-only filesystem, dropped capabilities and the default
-seccomp profile. The currently deployed policy permits only its two database connections and DNS.
-The prepared search policy adds only Bonsai and the native Immich HTTP service.
+seccomp profile. The deployed egress policy permits the two database connections, DNS, Bonsai and
+the native Immich HTTP service. Existing GET lookups never call the model client.
+The dedicated native key is absent; the configuration guard prevents search calls.
 The consumer token and database passfiles are copied to a memory-only volume
 with mode 0600; registry access uses the existing pull identity in a separate
 operator-owned Secret.
@@ -111,3 +116,22 @@ explicit database grants and the independent acceptance checks for each new
 source. Rebuild and verify the immutable image before updating the two image
 references in the Deployment. Roll back through Git/Flux; keep the old socket
 service and default clients intact throughout.
+
+## Retained verification
+
+The [deployment receipt](video-summary-kubernetes-deployment.json) records the
+actual image ID, Flux readiness/revision and disabled-search response. The
+[acceptance receipt](video-summary-kubernetes-verification.json) contains only
+aggregate checks and catalog observations; private cases remain outside Git.
+The [model-free reader receipt](video-summary-model-free-verification.json)
+records the instrumented real-data reads. `verify_k8s.py` continues independent
+checks after a route failure; its overall comparison still reports Piglet's
+unavailable full catalogs rather than hiding that baseline failure.
+
+Native search activation remains separate: obtain explicit approval for the
+`asset.read` key, provision it without committing credentials, then bump a public
+`spec.template.metadata.annotations["video-summary.home/credential-generation"]`
+value in the Deployment through Git/Flux. The new pod's init copy picks up the
+key. Verify native case membership, semantic result limitations and API query-ID
+replay before claiming search activation. Do not change default clients or stop
+Piglet as part of this step.

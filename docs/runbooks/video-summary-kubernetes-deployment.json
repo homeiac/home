@@ -1,0 +1,20 @@
+{
+  "observed_at": "2026-12-06T20:06:37.801242+00:00",
+  "flux_ready": true,
+  "flux_revision": "master@sha1:c6c63c942f447b948ec4ccfa0165bbc6dee615f2",
+  "desired_image": "ghcr.io/homeiac/video-summary-service@sha256:354666b990a3010032a725bf6d388cbbb892294d75010a0877e771fef8461ffa",
+  "pods": [
+    {
+      "phase": "Running",
+      "images": [
+        "ghcr.io/homeiac/video-summary-service@sha256:354666b990a3010032a725bf6d388cbbb892294d75010a0877e771fef8461ffa"
+      ],
+      "ready": true
+    }
+  ],
+  "search_configured": false,
+  "search_request": {
+    "status": 503,
+    "error": "search_not_configured"
+  }
+}

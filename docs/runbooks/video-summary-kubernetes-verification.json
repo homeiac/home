@@ -1,0 +1,74 @@
+{
+  "observed_at": "2026-12-06T20:09:49.851970+00:00",
+  "runtime_image": "sha256:354666b990a3010032a725bf6d388cbbb892294d75010a0877e771fef8461ffa",
+  "exact_response_parity": {
+    "passed_cases": 6,
+    "total_cases": 6
+  },
+  "filename_uuid_link_equivalence": {
+    "passed_cases": 6,
+    "total_cases": 6
+  },
+  "unauthenticated_data_requests_denied": true,
+  "catalog_observations": [
+    {
+      "catalog": "videos",
+      "route": "piglet",
+      "available": false,
+      "error_type": "RuntimeError",
+      "seconds": 20.87
+    },
+    {
+      "catalog": "videos",
+      "route": "kubernetes",
+      "available": true,
+      "count": 4017,
+      "seconds": 2.84
+    },
+    {
+      "catalog": "backfill",
+      "route": "piglet",
+      "available": false,
+      "error_type": "RuntimeError",
+      "seconds": 20.95
+    },
+    {
+      "catalog": "backfill",
+      "route": "kubernetes",
+      "available": true,
+      "count": 1032,
+      "seconds": 2.45
+    },
+    {
+      "catalog": "photos",
+      "route": "piglet",
+      "available": true,
+      "count": 1338,
+      "seconds": 1.8
+    },
+    {
+      "catalog": "photos",
+      "route": "kubernetes",
+      "available": true,
+      "count": 1338,
+      "seconds": 0.43
+    },
+    {
+      "catalog": "photos",
+      "exact_parity": true
+    }
+  ],
+  "independent_authority_acceptance": {
+    "passed": true,
+    "cases": 6,
+    "failures": 0,
+    "unknown_asset_passed": true,
+    "indexing_passed": false,
+    "upstream_miss_types": [
+      "wikimedia_context_not_passed_to_indexer"
+    ],
+    "saved_wikimedia_cache_hits_returned": 1
+  },
+  "model_free_reader_verification": true,
+  "native_search": "disabled_pending_explicit_asset_read_key_authorization"
+}

@@ -1,0 +1,26 @@
+{
+  "passed": true,
+  "checks": [
+    {
+      "endpoint": "video",
+      "passed": true,
+      "count": 1
+    },
+    {
+      "endpoint": "catalog",
+      "passed": true,
+      "count": 4017
+    },
+    {
+      "endpoint": "photos",
+      "passed": true,
+      "count": 1338
+    }
+  ],
+  "forbidden_calls": {
+    "compiler": 0,
+    "native_search": 0,
+    "http": 0,
+    "host_commands": 0
+  }
+}
