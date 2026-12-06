@@ -56,30 +56,37 @@ def backfill():
     with database() as db:
         db.autocommit=True
         while True:
-            with db.transaction():
-                db.execute("SET LOCAL lock_timeout='4s'")
-                db.execute("SET LOCAL statement_timeout='45s'")
-                rows=db.execute('''
-                    WITH page AS MATERIALIZED (
-                        SELECT asset,source_version,sample_id
-                        FROM public.household_video_native_face_frames
-                        WHERE (asset,source_version,sample_id)>(%s,%s,%s)
-                        ORDER BY asset,source_version,sample_id LIMIT 768
-                    ), copied AS (
-                        INSERT INTO public.household_video_face_observer
-                        SELECT f.asset,f.source_version,f.sample_id,f.evidence->>'source_sha256',f.observed,
-                               f.evidence->'native'->>'bridge',
-                               coalesce(f.evidence->'native'->>'upload_created'='true',false),
-                               public.household_video_face_observer_complete(f.evidence)
-                        FROM page JOIN public.household_video_native_face_frames f USING(asset,source_version,sample_id)
-                        WHERE NOT EXISTS (SELECT FROM public.household_video_face_observer s
-                           WHERE (s.asset,s.source_version,s.sample_id)=(f.asset,f.source_version,f.sample_id))
-                        FOR KEY SHARE OF f
-                        ON CONFLICT DO NOTHING RETURNING 1
-                    )
-                    SELECT asset,source_version,sample_id,(SELECT count(*) FROM copied)
-                    FROM page ORDER BY asset DESC,source_version DESC,sample_id DESC LIMIT 1
-                ''',cursor).fetchone()
+            for attempt in range(5):
+                try:
+                    with db.transaction():
+                        db.execute("SET LOCAL lock_timeout='4s'")
+                        db.execute("SET LOCAL statement_timeout='45s'")
+                        rows=db.execute('''
+                            WITH page AS MATERIALIZED (
+                                SELECT asset,source_version,sample_id
+                                FROM public.household_video_native_face_frames
+                                WHERE (asset,source_version,sample_id)>(%s,%s,%s)
+                                ORDER BY asset,source_version,sample_id LIMIT 768
+                            ), copied AS (
+                                INSERT INTO public.household_video_face_observer
+                                SELECT f.asset,f.source_version,f.sample_id,f.evidence->>'source_sha256',f.observed,
+                                       f.evidence->'native'->>'bridge',
+                                       coalesce(f.evidence->'native'->>'upload_created'='true',false),
+                                       public.household_video_face_observer_complete(f.evidence)
+                                FROM page JOIN public.household_video_native_face_frames f USING(asset,source_version,sample_id)
+                                WHERE NOT EXISTS (SELECT FROM public.household_video_face_observer s
+                                   WHERE (s.asset,s.source_version,s.sample_id)=(f.asset,f.source_version,f.sample_id))
+                                FOR KEY SHARE OF f
+                                ON CONFLICT DO NOTHING RETURNING 1
+                            )
+                            SELECT asset,source_version,sample_id,(SELECT count(*) FROM copied)
+                            FROM page ORDER BY asset DESC,source_version DESC,sample_id DESC LIMIT 1
+                        ''',cursor).fetchone()
+                    break
+                except Exception as error:
+                    if getattr(error,'sqlstate',None) not in ('55P03','57014') or attempt==4:
+                        raise
+                    time.sleep(attempt+1)
             if rows is None:
                 return inserted
             cursor=rows[:3]
