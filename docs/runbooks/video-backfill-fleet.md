@@ -76,3 +76,32 @@ do not hide the runnable estimate. The legacy face repair scope stays separate.
 Backend lines show actual committed model-client hosts; task leases do not prove
 current process occupancy. The observer reads fleet intake facts from PostgreSQL
 and old face/skip receipts from their retained volume.
+
+## Incremental summaries for long videos
+
+The current video join waits for every declared chunk to complete, fail, or be
+withheld. The design below is for a future change to that join.
+
+- Commit each chunk as it completes. Keep a draft summary bound to the exact
+  source version and chunk receipts already considered. Report pending, failed,
+  and withheld chunks as coverage gaps until their statuses are known.
+- Classify each newly committed chunk as already covered, material, or
+  uncertain. Mark evidence material when it adds or corrects the video's main
+  activity, location, a verified person or their role, or an outcome. Treat a
+  substantive contradiction as material. Preserve the exact chunk receipt
+  behind each decision. A nearby-place suggestion or anonymous track alone
+  cannot establish a location or person.
+- Advance coverage without a prose rewrite when a chunk is already covered.
+  Combine material and uncertain chunks into one revision request per video
+  while a request is active. Compare those chunks with the last saved draft at
+  execution time so late completions cannot overwrite newer evidence.
+- Key revision attempts to the source binding, prior revision, and considered
+  chunk receipts. Reuse the existing PostgreSQL claims and atomic publication
+  transaction. Daft can retry the same claim and recover its saved response.
+  Mark the video complete only after the terminal join reconciles the exact
+  declared chunk membership. Dashboard completion and ETA use that final receipt.
+
+Verify with chunks completing out of order, a repetitive chunk, a late correction,
+a withheld chunk, and a source replacement during a draft revision. Compare time
+to the first usable draft and total synthesis calls. Verify the final coverage
+and evidence references against the committed chunks.
