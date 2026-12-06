@@ -1,0 +1,83 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: video-summary
+  namespace: video-summary
+spec:
+  replicas: 1
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels: {app: video-summary}
+  template:
+    metadata:
+      labels: {app: video-summary}
+    spec:
+      automountServiceAccountToken: false
+      imagePullSecrets:
+        - name: ghcr-credentials
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile: {type: RuntimeDefault}
+      initContainers:
+        # libpq refuses group-readable passfiles; copy into a memory-only volume.
+        - name: private-config
+          image: ghcr.io/homeiac/video-summary-service@sha256:83fddcba960b6ca020fcf0555f8904385dc6d24372d21864fa6015e08ba63ad3
+          command: [python, -c]
+          args:
+            - |
+              from pathlib import Path
+              for name in ('pg_service.conf', 'pgpass', 'consumer-token'):
+                  target = Path('/private') / name
+                  target.write_bytes((Path('/access') / name).read_bytes())
+                  target.chmod(0o600)
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          resources:
+            requests: {cpu: 10m, memory: 24Mi}
+            limits: {memory: 64Mi}
+          volumeMounts:
+            - {name: access, mountPath: /access, readOnly: true}
+            - {name: private, mountPath: /private}
+      containers:
+        - name: reader
+          image: ghcr.io/homeiac/video-summary-service@sha256:83fddcba960b6ca020fcf0555f8904385dc6d24372d21864fa6015e08ba63ad3
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          env:
+            - {name: VIDEO_SUMMARY_LISTEN, value: '0.0.0.0:8080'}
+            - {name: VIDEO_SUMMARY_RECEIPTS, value: postgres}
+            - {name: VIDEO_SUMMARY_IMMICH_SERVICE, value: immich_reader}
+            - {name: VIDEO_SUMMARY_TOKEN_FILE, value: /private/consumer-token}
+            - {name: PGSERVICEFILE, value: /private/pg_service.conf}
+            - {name: PGPASSFILE, value: /private/pgpass}
+          ports:
+            - {name: http, containerPort: 8080}
+          # Listener probes do not assert that external data authorities are healthy.
+          readinessProbe:
+            httpGet: {path: /healthz, port: http}
+            initialDelaySeconds: 2
+            timeoutSeconds: 3
+          livenessProbe:
+            httpGet: {path: /healthz, port: http}
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 6
+          resources:
+            requests: {cpu: 100m, memory: 128Mi}
+            limits: {memory: 512Mi}
+          volumeMounts:
+            - {name: private, mountPath: /private, readOnly: true}
+      volumes:
+        - name: access
+          secret:
+            secretName: video-summary-access
+            defaultMode: 0440
+        - name: private
+          emptyDir: {medium: Memory, sizeLimit: 1Mi}

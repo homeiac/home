@@ -1,0 +1,26 @@
+# Existing wildcard DNS and Traefik default wildcard certificate; no new DNS/cert.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: private
+  namespace: video-summary
+spec:
+  ipAllowList:
+    sourceRange: [192.168.4.0/24, 100.64.0.0/10, 10.42.0.0/16]
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: video-summary
+  namespace: video-summary
+spec:
+  entryPoints: [websecure]
+  routes:
+    - match: Host(`video-summary.app.home.panderosystems.com`)
+      kind: Rule
+      middlewares:
+        - name: private
+      services:
+        - name: video-summary
+          port: 8080
+  tls: {}
