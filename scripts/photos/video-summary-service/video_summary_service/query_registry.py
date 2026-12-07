@@ -204,6 +204,7 @@ def compile_query(text: str, category: str = 'search') -> tuple[dict, dict]:
     definition,params=validator(json.loads(fenced[1] if fenced else content))
     definition['provenance']={'compiler':MODEL,'contract':diagnosis.PROFILE if category=='diagnosis' else CONTRACT,
       'prompt_sha256':hashlib.sha256((prompt+json.dumps(schema,sort_keys=True)).encode()).hexdigest(),'response_sha256':hashlib.sha256(raw).hexdigest()}
+    if category=='search':definition['provenance']['native_api']='Immich v3.4.2'
     return definition,params
 
 
