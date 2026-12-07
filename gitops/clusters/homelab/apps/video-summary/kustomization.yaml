@@ -8,3 +8,4 @@ resources:
   - network-policy.yaml
   - vpa.yaml
   - publisher.yaml
+  - coverage.yaml

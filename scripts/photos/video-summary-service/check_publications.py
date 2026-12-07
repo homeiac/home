@@ -9,6 +9,8 @@ from provision_k8s import KUB
 os.environ.setdefault('KUBECONFIG',str(Path.home()/'kubeconfig'))
 pods=json.loads(subprocess.check_output(KUB+['get','pods','-n','video-summary','-l','app=video-summary-publisher','-o','json']))['items']
 print(json.dumps({'publisher_pods':[{'name':p['metadata']['name'],'phase':p['status']['phase'],
+    'node':p['spec'].get('nodeName'),
+    'resources':{c['name']:c.get('resources') for c in p['spec']['containers']},
     'reason':p['status'].get('reason'), 'message':p['status'].get('message'),
     'containers':[{'name':c['name'],'state':c.get('state'), 'last_state':c.get('lastState'),
         'restarts':c.get('restartCount')} for c in p['status'].get('containerStatuses',[])],

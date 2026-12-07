@@ -135,6 +135,13 @@ readback. Existing immutable publications survive retries. The coverage Job
 must use separate reader-only configuration, database/DNS-only egress, a bounded
 deadline and no automatic retries. Deploy its verified image through PR/Flux.
 
+All service and batch containers have explicit CPU/memory requests. The reader,
+publisher CronJob and isolated coverage Job each have a VPA using the cluster's
+`homelab-fleet` recommender. New policies follow its recommendation-only default;
+request changes remain reviewed GitOps changes. Verify both deployed policy
+coverage and available recommendations, which are separate observations. Read
+native memory peaks and OOM counters with `check_publication_memory.py`.
+
 For a small selected refresh, `refresh_selected_publications.py --cases PRIVATE_CASES`
 passes 1–20 deduplicated UUIDs on stdin to the already deployed publisher CLI using
 one worker. It validates the actual named publisher container and immutable image;
