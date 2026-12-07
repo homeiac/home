@@ -69,6 +69,25 @@ def verify(path: Path, screenshot: Path | None = None, channel: str | None = Non
             page.set_viewport_size({'width':390, 'height':844})
             assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), 'Mobile horizontal overflow'
             result['mobile_layout'] = True
+            # Verify every selected original, including MOV containers and
+            # transcript-bearing clips, rather than qualifying only scene one.
+            page.set_viewport_size({'width':1440, 'height':1050})
+            page.evaluate('window.SHOWCASE.max_sample_age=0.5')
+            result['clips'] = []
+            for index in range(page.locator('#collection button').count()):
+                page.locator('#collection button').nth(index).click()
+                page.wait_for_function('document.querySelector("video").readyState>=2')
+                decoded = page.locator('video').evaluate('(v)=>({width:v.videoWidth,height:v.videoHeight,error:!!v.error})')
+                assert decoded['width'] > 0 and not decoded['error'], (index, decoded)
+                page.wait_for_function('document.querySelector("canvas").dataset.sample!==""')
+                page.locator('video').evaluate('(v)=>{v.muted=true;return v.play();}')
+                page.wait_for_function('document.querySelector("video").currentTime>0.5')
+                page.locator('video').evaluate('(v)=>v.pause()')
+                saved = page.evaluate('(i)=>({audio:window.SHOWCASE.clips[i].audio.status,segments:(window.SHOWCASE.clips[i].audio.segments||[]).length,transcriptMatches:(window.SHOWCASE.clips[i].audio.segments||[]).every(s=>document.querySelector("#transcript").textContent.includes(s.text))})', index)
+                assert saved['transcriptMatches']
+                result['clips'].append({'clip':index+1, **decoded, **saved})
+                if screenshot and index:
+                    page.screenshot(path=str(screenshot.with_name(f'{screenshot.stem}-{index+1}.png')), full_page=True)
             assert not errors, errors
             assert not external, 'Unexpected remote request'
             result.update(javascript_errors=errors, remote_requests=len(external))

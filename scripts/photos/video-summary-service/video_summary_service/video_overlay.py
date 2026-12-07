@@ -50,8 +50,10 @@ def render(spec: dict, root: Path, lookup: SummaryReader, read_media: MediaReade
             raise HighlightError('original_media_limit')
         if hashlib.sha256(raw).hexdigest() != item['source_sha256']:
             raise HighlightError('original_digest_mismatch')
-        mime = 'video/quicktime' if Path(original['path']).suffix.lower() == '.mov' else 'video/mp4'
-        clip['original'] = f'data:{mime};base64,' + base64.b64encode(raw).decode('ascii')
+        # Chrome rejects video/quicktime before decoding otherwise supported
+        # MOV H.264/AAC tracks. Use its supported ISO-BMFF media type; preserve
+        # the original verified bytes (no transcoding or timestamp changes).
+        clip['original'] = 'data:video/mp4;base64,' + base64.b64encode(raw).decode('ascii')
         clips.append(clip)
         receipts.append({'asset': asset, 'run': clip['run'], 'source_sha256': clip['source_sha256'],
                          'binding_digest': clip['binding_digest'],
