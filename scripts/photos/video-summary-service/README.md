@@ -506,8 +506,8 @@ selects videos and renders an artifact in one operation:
    labels. Ambiguous labels return all matches and are never guessed.
 2. `GET /v1/catalog?people=UUID,UUID&limit=3` intersects current named frame faces
    with source-bound frame/video links. It validates existing saved summaries and
-   actual overlay geometry, then ranks a bounded candidate set by saved named
-   actions, event diversity and face coverage. It returns video IDs, selection
+   actual overlay geometry, then returns a small randomized page with
+   saved named actions and face coverage. It returns video IDs, selection
    evidence, exclusions and parameters for the next API. Original-video face
    membership alone cannot qualify a video for a face-box slideshow. An insufficient
    result is explicit; the endpoint neither backfills nor composes summaries.
@@ -515,9 +515,13 @@ selects videos and renders an artifact in one operation:
    exporter. It rereads current evidence and checks original media digests.
 
 The catalog enforces the existing per-file, total media and retained-frame export
-budgets. Candidate selection is bounded to 40 videos with one selection request at
-once. Results disclose truncation; they are not a complete-library recall claim.
-Selection also has a 60-second per-video inspection budget. A slow individual
+budgets. Pages inspect at most the requested `limit` (1–6) with one selection request at
+once. `total_count` counts matching face-identity candidates before saved-summary
+validation; `next_cursor` preserves the random order while advancing the page.
+`count_only=true` returns the count without reading any per-video saved summaries.
+Excluded page entries carry their reason and face-backfill status. Source changes
+between requests can change page membership; this is not a frozen catalog snapshot.
+Each page also has a 60-second inspection budget. A slow individual
 read is excluded explicitly without discarding other verified results. Discovery
 failures return a distinct component and error type. Selection uses the existing
 read-only database roles and never reads media bytes.
@@ -552,3 +556,11 @@ its exact merged source/DDL, holds the existing session lock, builds concurrentl
 and verifies the native definition and readiness. Use
 `inspect_people_catalog.py --people UUID,UUID --analyze` to inspect sanitized
 plans, indexes and actual bounded read timings; it prints no media or credentials.
+
+
+The thin client follows catalog cursors only until the requested number of ready
+videos is returned. It passes the API's remaining `frames`/`bytes` export budgets
+to the next page; the API remains responsible for eligibility. It does not fetch
+or rank the whole result set. Example count request:
+`GET /v1/catalog?people=UUID,UUID&count_only=true`. To continue a page, pass its
+`next_cursor` as `cursor` with the same people and the desired `limit`.

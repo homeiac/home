@@ -87,7 +87,7 @@ def dispatch(target: str) -> tuple[HTTPStatus, dict]:
     """Match one documented endpoint and validate its query parameters."""
     try:
         url = urlsplit(target)
-        pairs = parse_qsl(url.query, strict_parsing=True, max_num_fields=4, errors="strict")
+        pairs = parse_qsl(url.query, strict_parsing=True, max_num_fields=6, errors="strict")
     except ValueError:
         return HTTPStatus.BAD_REQUEST, {"error": "invalid_request"}
     params = dict(pairs)
@@ -113,15 +113,18 @@ def dispatch(target: str) -> tuple[HTTPStatus, dict]:
             except ValueError: return HTTPStatus.BAD_REQUEST, {'error':'invalid_people_request'}
         case "/v1/catalog" if 'people' in params:
             from .people_catalog import person_ids, select, SELECTION_SLOT, CatalogUnavailable
-            if set(params)-{'people','limit'}:
+            if set(params)-{'people','limit','cursor','count_only','frames','bytes'}:
                 return HTTPStatus.BAD_REQUEST, {'error':'invalid_people_catalog_request'}
             try:
                 ids=person_ids(params['people']);limit=int(params.get('limit','3'))
-                if not 1<=limit<=6:raise ValueError()
+                if not 1<=limit<=6 or params.get('count_only','false') not in ('true','false'):raise ValueError()
+                frames=int(params.get('frames','300'));size=int(params.get('bytes',str(100*1024*1024)))
             except ValueError:return HTTPStatus.BAD_REQUEST, {'error':'invalid_people_catalog_request'}
             if not SELECTION_SLOT.acquire(blocking=False):
                 return HTTPStatus.CONFLICT, {'error':'people_catalog_busy'}
-            try:return HTTPStatus.OK, select(ids,limit,query_video)
+            try:return HTTPStatus.OK, select(ids,limit,query_video,params.get('cursor'),
+                    params.get('count_only')=='true',frames,size)
+            except ValueError:return HTTPStatus.BAD_REQUEST, {'error':'invalid_people_catalog_request'}
             except CatalogUnavailable as error:
                 return HTTPStatus.SERVICE_UNAVAILABLE, {'error':'people_catalog_unavailable',
                     'component':error.component,'error_type':error.error_type}

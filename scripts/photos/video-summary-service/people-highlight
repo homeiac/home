@@ -10,7 +10,7 @@ import json
 from pathlib import Path
 import subprocess
 import sys
-from video_summary_service.client import request
+from video_summary_service.client import request,response
 
 
 def main() -> None:
@@ -24,9 +24,20 @@ def main() -> None:
     if not resolved or any(row['status']!='resolved' for row in resolved):
         raise SystemExit(json.dumps({'error':'people_not_uniquely_resolved','results':resolved}))
     ids=[row['matches'][0]['person_id'] for row in resolved]
-    selected=request('catalog',people=','.join(ids),limit=str(args.count))
+    selected=[];cursor=None;budget={};seen=set();rejections=[]
+    while len(selected)<args.count:
+        params={'people':','.join(ids),'limit':str(args.count-len(selected)),**budget}
+        if cursor:params['cursor']=cursor
+        page=response('catalog',**params)
+        selected.extend(page['results']);rejections.extend(page['selection']['excluded'])
+        cursor=page['next_cursor']
+        budget={key:str(value) for key,value in page['remaining_budget'].items()}
+        print(json.dumps({'page_checked':page['selection']['candidates_checked'],'total_candidates':page['total_count'],
+                          'selected':len(selected),'requested':args.count,'more_pages':bool(cursor)}),flush=True)
+        if not cursor or cursor in seen:break
+        seen.add(cursor)
     if len(selected)!=args.count:
-        raise SystemExit(json.dumps({'error':'insufficient_verified_videos','requested':args.count,'available':len(selected)}))
+        raise SystemExit(json.dumps({'error':'insufficient_verified_videos','requested':args.count,'available':len(selected),'excluded':rejections}))
     print(json.dumps({'selected':[{'asset':row['asset'],'date':row['date'],'people':row['people'],
                                   'named_actions':row['named_actions'],'face_backfill':row['face_backfill']} for row in selected]}),flush=True)
     command=[sys.executable,str(Path(__file__).with_name('download_highlight.py'))]

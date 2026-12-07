@@ -1,19 +1,20 @@
 """Composable, read-only person lookup and source-current video selection."""
-from collections import Counter
 from contextlib import contextmanager
 import json
+import base64
+import hashlib
 import os
 import re
 import threading
 import time
 from pathlib import Path
-from uuid import UUID
+from uuid import UUID,uuid4
 
 import psycopg
 
 from .highlights import HighlightError, MAX_FRAMES, MAX_MEDIA_BYTES, media_requests, normalize
 
-MAX_CANDIDATES = 40
+MAX_PAGE_SIZE = 6
 SELECTION_SLOT = threading.BoundedSemaphore(1)
 
 
@@ -46,7 +47,7 @@ def resolve(names: str) -> list[dict]:
             for matches in [[{'person_id': pid, 'name': label} for pid,label in rows if label.casefold()==name.casefold()]]]
 
 
-def _candidates(ids: list[str]) -> tuple[list[str], bool]:
+def _candidates(ids: list[str], limit: int, offset: int, seed: str) -> tuple[list[str], int]:
     """Intersect current native face assignments through source-bound frame links.
 
     Original asset membership alone is insufficient for drawing a face box.
@@ -63,7 +64,7 @@ def _candidates(ids: list[str]) -> tuple[list[str], bool]:
             ORDER BY 1,2 LIMIT 50001''',(ids,)).fetchall()
     if len(rows)>50000:
         raise ValueError('person_face_catalog_limit')
-    if not rows:return [],False
+    if not rows:return [],0
     pairs=json.dumps([{'frame_asset':asset,'person_id':person} for asset,person in rows])
     with discovery_step('retained_frame_candidates'), read_database('20s') as db:
         # Discovery only proposes asset IDs. Do not expand each frame across
@@ -75,10 +76,15 @@ def _candidates(ids: list[str]) -> tuple[list[str], bool]:
             ), bound AS (
               SELECT DISTINCT f.asset,f.sample_id,r.person_id
               FROM requested r JOIN household_video_native_face_frames f ON f.frame_asset=r.frame_asset
-            ) SELECT asset FROM bound GROUP BY asset HAVING count(DISTINCT person_id)=%s
-            ORDER BY count(DISTINCT sample_id),asset LIMIT %s''',
-            (pairs,len(ids),MAX_CANDIDATES+1)).fetchall()
-    return [row[0] for row in matches[:MAX_CANDIDATES]],len(matches)>MAX_CANDIDATES
+            ), matching AS MATERIALIZED (
+              SELECT asset FROM bound GROUP BY asset HAVING count(DISTINCT person_id)=%s
+            ), page AS (
+              SELECT asset,md5(asset || %s) AS ordering FROM matching
+              ORDER BY ordering,asset LIMIT %s OFFSET %s
+            ) SELECT (SELECT count(*) FROM matching),
+                coalesce((SELECT jsonb_agg(asset ORDER BY ordering,asset) FROM page),'[]'::jsonb)''',
+            (pairs,len(ids),seed,limit,offset)).fetchone()
+    return matches[1],matches[0]
 
 
 class CatalogUnavailable(RuntimeError):
@@ -98,9 +104,9 @@ def discovery_step(component: str):
         raise CatalogUnavailable(type(error).__name__,component) from error
 
 
-def candidates(ids: list[str]) -> tuple[list[str], bool]:
+def candidates(ids: list[str], limit: int, offset: int, seed: str) -> tuple[list[str], int]:
     """Keep candidate discovery failures distinct from individual read failures."""
-    try:return _candidates(ids)
+    try:return _candidates(ids,limit,offset,seed)
     except (OSError,psycopg.Error) as error:
         raise CatalogUnavailable(type(error).__name__) from error
 
@@ -144,35 +150,69 @@ def inspect(item: dict, ids: list[str]) -> dict:
             'publication':item['summary_publication'],'event_key':(clip['date'][:10],clip['location'])}
 
 
-def select(ids: list[str], limit: int, lookup) -> dict:
-    """Rank bounded candidates by named actions, event diversity and face coverage."""
-    if type(limit) is not int or not 1<=limit<=6:raise ValueError('limit_must_be_one_to_six')
-    assets,truncated=candidates(ids)
-    usable=[];excluded=Counter();checked=0;deadline=time.monotonic()+60
+def page_cursor(ids: list[str], offset: int, seed: str) -> str:
+    """Opaque, deterministic page position bound to the requested people set."""
+    key=hashlib.sha256(','.join(sorted(ids)).encode()).hexdigest()
+    return base64.urlsafe_b64encode(json.dumps({'offset':offset,'seed':seed,'people':key}).encode()).decode()
+
+
+def read_cursor(ids: list[str], cursor: str | None) -> tuple[int,str]:
+    """Reject malformed/reused-for-other-people cursors before any database work."""
+    if cursor is None:return 0,uuid4().hex
+    try:
+        if not isinstance(cursor,str) or len(cursor)>1024:raise ValueError()
+        value=json.loads(base64.b64decode(cursor,altchars=b'-_',validate=True))
+        if (set(value)!={'offset','seed','people'} or type(value['offset']) is not int
+                or not 0<=value['offset']<=100000 or not isinstance(value['seed'],str)
+                or not re.fullmatch('[0-9a-f]{32}',value['seed'])
+                or value['people']!=hashlib.sha256(','.join(sorted(ids)).encode()).hexdigest()):raise ValueError()
+        return value['offset'],value['seed']
+    except (ValueError,TypeError,KeyError):raise ValueError('invalid_people_cursor') from None
+
+
+def select(ids: list[str], limit: int, lookup, cursor: str | None = None,
+           count_only: bool = False, frame_budget: int = MAX_FRAMES,
+           byte_budget: int = MAX_MEDIA_BYTES) -> dict:
+    """Count all matching candidates, but read saved evidence only for this page."""
+    if type(limit) is not int or not 1<=limit<=MAX_PAGE_SIZE:raise ValueError('invalid_page_size')
+    if (type(frame_budget) is not int or not 0<=frame_budget<=MAX_FRAMES
+            or type(byte_budget) is not int or not 0<=byte_budget<=MAX_MEDIA_BYTES):raise ValueError('invalid_export_budget')
+    offset,seed=read_cursor(ids,cursor)
+    assets,total=candidates(ids,0 if count_only else limit,offset,seed)
+    chosen=[];excluded=[];checked=0;deadline=time.monotonic()+60
     for asset in assets:
-        if time.monotonic()>=deadline:
-            truncated=True;break
+        if time.monotonic()>=deadline:break
         checked+=1
-        try:rows=lookup(asset)
-        except (OSError,psycopg.Error):
-            excluded['saved_read_unavailable']+=1;continue
-        if len(rows)!=1 or rows[0]['asset']!=asset:
-            excluded['saved_video_unavailable']+=1;continue
-        try:usable.append(inspect(rows[0],ids))
-        except (HighlightError,FileNotFoundError) as error:
-            excluded[str(error) if isinstance(error,HighlightError) else 'original_unavailable']+=1
-    chosen=[];events=set();samples=total=0
-    while usable and len(chosen)<limit:
-        usable.sort(key=lambda r:(-len({a['person_id'] for a in r['named_actions']}),
-            r['event_key'] in events,-min(p['face_samples'] for p in r['people']),r['asset']))
-        row=usable.pop(0)
-        if samples+row['saved_samples']>MAX_FRAMES or total+row['original_bytes']>MAX_MEDIA_BYTES:
-            excluded['combined_export_limit']+=1;continue
-        events.add(row.pop('event_key'));chosen.append(row)
-        samples+=row['saved_samples'];total+=row['original_bytes']
-    return {'api_version':1,'results':chosen,'requested':limit,
-            'status':'complete' if len(chosen)==limit else 'insufficient_verified_videos',
-            'selection':{'policy':'named-actions-diverse-events-face-coverage-v1',
-                'candidates_checked':checked,'candidate_limit':MAX_CANDIDATES,'truncated':truncated,
-                'excluded':dict(excluded),'inference_calls':0,'composition_calls':0},
+        reason=None;component='saved_video_read';item={}
+        try:
+            rows=lookup(asset)
+            if len(rows)!=1 or rows[0]['asset']!=asset:
+                reason='saved_video_unavailable'
+            else:
+                item=rows[0];component='highlight_projection';row=inspect(item,ids)
+                if row['saved_samples']>frame_budget or row['original_bytes']>byte_budget:
+                    reason='combined_export_limit'
+                else:
+                    row.pop('event_key',None);chosen.append(row)
+                    frame_budget-=row['saved_samples'];byte_budget-=row['original_bytes']
+        except (OSError,psycopg.Error):reason='saved_read_unavailable'
+        except HighlightError as error:reason=str(error)
+        except (KeyError,TypeError) as error:
+            reason='evidence_projection_error'
+            field=error.args[0] if isinstance(error,KeyError) and error.args and isinstance(error.args[0],str) and re.fullmatch('[a-zA-Z_]{1,60}',error.args[0]) else None
+            excluded.append({'asset':asset,'reason':reason,'component':component,'missing_field':field,
+                             'face_backfill':item.get('face_backfill',{'status':'unknown'})})
+            continue
+        if reason:excluded.append({'asset':asset,'reason':reason,'component':component,
+                                   'face_backfill':item.get('face_backfill',{'status':'unknown'})})
+    next_offset=offset+checked
+    next_cursor=page_cursor(ids,next_offset,seed) if next_offset<total else None
+    return {'api_version':1,'results':chosen,'requested':limit,'returned':len(chosen),
+            'total_count':total,'count_scope':'matching_frame_identity_candidates_before_saved_summary_validation',
+            'next_cursor':next_cursor,'offset':offset,
+            'status':'counted' if count_only else 'page_complete' if checked==len(assets) else 'page_partial',
+            'selection':{'policy':'random-pages-current-names-and-face-boxes-v1','candidates_checked':checked,
+                'candidate_limit':limit,'truncated':next_cursor is not None,'excluded':excluded,
+                'inference_calls':0,'composition_calls':0},
+            'remaining_budget':{'frames':frame_budget,'bytes':byte_budget},
             'next':{'endpoint':'/v1/highlights','params':{'videos':','.join(r['asset'] for r in chosen),'format':'html'}} if chosen else None}

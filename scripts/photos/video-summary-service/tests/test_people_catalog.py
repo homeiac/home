@@ -9,8 +9,8 @@ from urllib.parse import urlencode
 from video_summary_service import api,people_catalog as p
 import test_highlights as highlight_tests
 
-G='218217ee-bcab-442a-8f82-d28f96b8258e'
-N='2c81b658-6c4b-4426-9e96-80ca682e196e'
+G='11111111-1111-4111-8111-111111111111'
+N='22222222-2222-4222-8222-222222222222'
 
 
 def fixture():
@@ -53,28 +53,28 @@ class PeopleCatalogTests(unittest.TestCase):
         row=self.inspect(fixture());ids=[str(i)+'1234567-89ab-4def-8000-0123456789ab' for i in range(3)]
         items=[{'asset':asset} for asset in ids]
         def inspect(item,people):return {**copy.deepcopy(row),'asset':item['asset'],'event_key':(item['asset'],'')}
-        with patch.object(p,'candidates',return_value=(ids,False)),patch.object(p,'inspect',side_effect=inspect),patch('video_summary_service.highlight_api.render',side_effect=AssertionError('selection_must_not_render')):
+        with patch.object(p,'candidates',return_value=(ids,3)),patch.object(p,'inspect',side_effect=inspect),patch('video_summary_service.highlight_api.render',side_effect=AssertionError('selection_must_not_render')):
             result=p.select([G,N],3,lambda asset:[next(x for x in items if x['asset']==asset)])
-        self.assertEqual(result['status'],'complete')
+        self.assertEqual(result['status'],'page_complete')
         self.assertEqual(result['next']['params']['videos'],','.join(ids))
         from video_summary_service.highlight_api import parse_request
         self.assertEqual(parse_request(result['next']['endpoint']+'?'+urlencode(result['next']['params']))[0],ids)
 
-    def test_named_actions_first_event_diversity_then_face_coverage_and_total_budget(self):
+    def test_random_page_order_is_preserved_with_total_budget(self):
         base=self.inspect(fixture());assets=['a','b','c','d']
         rows={a:{**copy.deepcopy(base),'asset':a,'event_key':('day1' if a in 'ab' else a,''),'saved_samples':100} for a in assets}
         rows['a']['people'][0]['face_samples']=3;rows['a']['people'][1]['face_samples']=3
         rows['d']['named_actions']=[]
-        with patch.object(p,'candidates',return_value=(assets,True)),patch.object(p,'inspect',side_effect=lambda item,ids:rows[item['asset']]):
+        with patch.object(p,'candidates',return_value=(assets[:3],4)),patch.object(p,'inspect',side_effect=lambda item,ids:rows[item['asset']]):
             result=p.select([G,N],3,lambda a:[{'asset':a}])
-        self.assertEqual([r['asset'] for r in result['results']],['a','c','b'])
+        self.assertEqual([r['asset'] for r in result['results']],['a','b','c'])
         self.assertTrue(result['selection']['truncated'])
 
     def test_insufficient_results_are_explicit_and_do_not_fill_with_invalid_candidates(self):
-        with patch.object(p,'candidates',return_value=(['a','b'],False)),patch.object(p,'inspect',side_effect=p.HighlightError('requested_person_boxes_missing')):
+        with patch.object(p,'candidates',return_value=(['a','b'],2)),patch.object(p,'inspect',side_effect=p.HighlightError('requested_person_boxes_missing')):
             result=p.select([G,N],3,lambda a:[{'asset':a}])
-        self.assertEqual(result['status'],'insufficient_verified_videos');self.assertEqual(result['results'],[])
-        self.assertIsNone(result['next']);self.assertEqual(result['selection']['excluded']['requested_person_boxes_missing'],2)
+        self.assertEqual(result['status'],'page_complete');self.assertEqual(result['results'],[])
+        self.assertIsNone(result['next']);self.assertEqual([r['reason'] for r in result['selection']['excluded']],['requested_person_boxes_missing']*2)
 
     def test_exact_name_resolution_reports_ambiguity_and_uses_parameter_binding(self):
         db=MagicMock();db.execute.return_value.fetchall.return_value=[(G,'G'),(N,'Nikhil'),('another','Nikhil')]
@@ -102,13 +102,13 @@ class PeopleCatalogTests(unittest.TestCase):
 
     def test_one_slow_video_does_not_discard_other_verified_results(self):
         row=self.inspect(fixture())
-        with patch.object(p,'candidates',return_value=(['slow','good'],False)),patch.object(p,'inspect',return_value=row):
+        with patch.object(p,'candidates',return_value=(['slow','good'],2)),patch.object(p,'inspect',return_value=row):
             def lookup(asset):
                 if asset=='slow':raise p.psycopg.errors.QueryCanceled('private details')
                 return [{'asset':asset}]
             result=p.select([G,N],1,lookup)
-        self.assertEqual(result['status'],'complete')
-        self.assertEqual(result['selection']['excluded'],{'saved_read_unavailable':1})
+        self.assertEqual(result['status'],'page_complete')
+        self.assertEqual(result['selection']['excluded'][0]['reason'],'saved_read_unavailable')
 
     def test_discovery_failure_is_distinct_and_releases_slot(self):
         with patch.object(p,'_candidates',side_effect=p.psycopg.errors.QueryCanceled('private details')):
@@ -118,19 +118,19 @@ class PeopleCatalogTests(unittest.TestCase):
         self.assertTrue(p.SELECTION_SLOT.acquire(blocking=False));p.SELECTION_SLOT.release()
 
     def test_deadline_reports_partial_selection_instead_of_unbounded_work(self):
-        with patch.object(p,'candidates',return_value=(['a'],False)),patch.object(p.time,'monotonic',side_effect=[0,61]),patch.object(p,'inspect') as inspect:
+        with patch.object(p,'candidates',return_value=(['a'],1)),patch.object(p.time,'monotonic',side_effect=[0,61]),patch.object(p,'inspect') as inspect:
             result=p.select([G,N],3,lambda a:[{'asset':a}])
         inspect.assert_not_called();self.assertTrue(result['selection']['truncated'])
         self.assertEqual(result['selection']['candidates_checked'],0)
-        self.assertEqual(result['status'],'insufficient_verified_videos')
+        self.assertEqual(result['status'],'page_partial')
 
     def test_historical_candidate_is_not_authority_for_current_faces(self):
         item=fixture()
         item['immich_saved_context']['records'][1]['faces'].pop()
-        with patch.object(p,'candidates',return_value=([item['asset']],False)):
+        with patch.object(p,'candidates',return_value=([item['asset']],1)):
             result=p.select([G,N],1,lambda a:[item])
         self.assertEqual(result['results'],[])
-        self.assertEqual(result['selection']['excluded'],{'requested_person_boxes_missing':1})
+        self.assertEqual(result['selection']['excluded'][0]['reason'],'requested_person_boxes_missing')
 
     def test_names_footer_does_not_qualify_a_generic_scene_summary(self):
         item=fixture()
@@ -148,3 +148,32 @@ class PeopleCatalogTests(unittest.TestCase):
                 self.assertEqual(caught.exception.component,component)
                 self.assertEqual(caught.exception.error_type,'QueryCanceled')
                 self.assertNotIn('private',str(caught.exception))
+
+    def test_count_only_never_reads_saved_videos(self):
+        with patch.object(p,'candidates',return_value=([],25)) as candidates:
+            lookup=MagicMock(side_effect=AssertionError('count_must_not_lookup_videos'))
+            result=p.select([G,N],3,lookup,count_only=True)
+        self.assertEqual(result['total_count'],25);self.assertEqual(result['status'],'counted')
+        self.assertEqual(candidates.call_args.args[1],0);lookup.assert_not_called()
+
+    def test_cursor_keeps_random_order_and_advances_only_over_inspected_page(self):
+        cursor=p.page_cursor([G,N],3,'a'*32)
+        with patch.object(p,'candidates',return_value=(['x','y'],25)) as candidates:
+            result=p.select([G,N],2,lambda a:[],cursor)
+        self.assertEqual(candidates.call_args.args,([G,N],2,3,'a'*32))
+        self.assertEqual(p.read_cursor([G,N],result['next_cursor']),(5,'a'*32))
+        self.assertEqual(result['selection']['candidates_checked'],2)
+        self.assertEqual(result['total_count'],25)
+        with self.assertRaises(ValueError):p.read_cursor([G],cursor)
+        for invalid in ('invalid','e30=',p.page_cursor([G,N],-1,'a'*32)):
+            with self.assertRaises(ValueError):p.read_cursor([G,N],invalid)
+
+    def test_projection_error_is_explicit_without_discarding_other_page_results(self):
+        item=fixture()
+        with patch.object(p,'candidates',return_value=([item['asset']],1)),patch.object(p,'inspect',side_effect=KeyError('start')):
+            result=p.select([G,N],1,lambda a:[item])
+        rejected=result['selection']['excluded'][0]
+        self.assertEqual(rejected['reason'],'evidence_projection_error')
+        self.assertEqual(rejected['component'],'highlight_projection')
+        self.assertEqual(rejected['missing_field'],'start')
+        self.assertEqual(rejected['face_backfill']['status'],'unknown')
