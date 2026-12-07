@@ -10,8 +10,8 @@ def main() -> None:
     parser.add_argument('--preflight', action='store_true', help='Check the native handler without claiming jobs')
     parser.add_argument('--seconds', type=int, default=360)
     args = parser.parse_args()
-    if not 240 <= args.seconds <= 600:
-        parser.error('trial must run between 240 and 600 seconds')
+    if not 300 <= args.seconds <= 600:
+        parser.error('trial must run between 300 and 600 seconds, including warmup')
     seconds = 0 if args.preflight else args.seconds
     source = Path(__file__).with_name('immich_detection_trial.mjs').read_text()
     command = ['kubectl', '--kubeconfig', str(Path.home() / 'kubeconfig'),
