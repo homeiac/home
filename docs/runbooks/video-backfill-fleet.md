@@ -195,6 +195,14 @@ calls back to the original broker while accepted calls finish. After either
 decision, `rollout_recognition_admission.py retire` removes the trial once its
 accepted connections have drained.
 
+To test one extra Immich detection slot, start with
+`run_immich_detection_trial.py --preflight`. Run it again with `--seconds 360`
+and redirect stdout to a private receipt file. The version-pinned worker uses
+Immich's native detection queue and job handler. It stops taking jobs after six
+minutes and drains its active job. `measure_immich_detection_trial.py RECEIPT`
+checks that three detection jobs ran together and compares equal windows of
+source-current committed frames, excluding the first minute of the trial.
+
 The existing dispatcher still owns source attempts, saved frame receipts, and
 face-recognition completion. Its Daft batch subprocesses can hand bounded
 Immich calls to the next available client through a local Unix socket. The
