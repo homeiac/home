@@ -7,7 +7,6 @@ import hashlib
 from io import BytesIO
 import json
 import logging
-import math
 from pathlib import Path
 import shutil
 from typing import Callable
@@ -101,11 +100,11 @@ def overlay_people(item: dict) -> list[dict]:
                 continue
             if link:
                 extent = frames[link['sample_id']]['metadata']['geometry']['output']
-                box = face.get('box')
-                if (face.get('image_size') != extent or not isinstance(box, list) or len(box) != 4
-                        or any(isinstance(v, bool) or not isinstance(v, (float, int)) or not math.isfinite(v) for v in box)
-                        or not (0 <= box[0] < box[2] <= extent[0] and 0 <= box[1] < box[3] <= extent[1])):
-                    raise HighlightError('face_geometry_mismatch')
+                from .face_geometry import visible_box
+                try:box=visible_box(face,extent)
+                except ValueError as error:raise HighlightError(str(error)) from error
+                if box!=face['box']:
+                    face={**face,'box':box,'native_box':face['box'],'geometry_projection':'clipped_to_image_bounds'}
             person = people.setdefault(face['person_id'], {
                 'person_id': face['person_id'], 'name': face['name'], 'evidence': []})
             person['evidence'].append({**face, 'asset': record['asset'],
@@ -208,6 +207,7 @@ def normalize(item: dict, key: str, selection: dict, display_names: dict) -> dic
             "summary_receipt_sha256": item["summary_receipt_sha256"],
             "activity": displayed_activity(scope), "user_context": user_context,
             "named_actions":scope.get('narrative',{}).get('actor_actions',[]),
+            "action_gaps":scope.get('narrative',{}).get('people_without_individually_bound_actions',[]),
             "visual_activity": saved_claim(raw_scope.get('activity', {})),
             "hand_interactions": scope.get('hand_interactions', []),
             "context_excerpt": user_context['statement'].split('. ', 1)[0].rstrip('.') + '.' if user_context else None,

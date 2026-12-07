@@ -128,6 +128,42 @@ def actor_narrative(resolved: dict) -> dict:
             'scene_context':resolved.get('objects_setting',{})}
 
 
+def video_narrative(resolved: dict, clips: list[dict], people: list[dict]) -> dict:
+    """Lead with saved identities and collect already-bound actions across clips.
+
+    Presence does not assign an action, imply co-presence in the same frame, or
+    transfer an identity across tracks. Anonymous scene wording remains evidence
+    in original_description; it does not replace available named evidence.
+    """
+    base=actor_narrative(resolved)
+    if not people:return base
+    known={p['person_id']:p['name'] for p in people}
+    names=list(dict.fromkeys(known.values()))
+    subject=' and '.join(names) if len(names)<=2 else ', '.join(names[:-1])+', and '+names[-1]
+    description=resolved.get('description',{})
+    named_description=(description.get('identity_evidence') and description.get('value') not in (None,'','unknown'))
+    pieces=[description['value']] if named_description else []
+    if not named_description or any(not re.search(r'(?<!\w)'+re.escape(name)+r'(?!\w)',description['value']) for name in names):
+        pieces.append(subject+(' appears' if len(names)==1 else ' appear')+' in this video.')
+    actions=[];seen=set()
+    for scope_id,scope in [('video',resolved),*((c.get('window','chunk'),c['identity_resolved']) for c in clips)]:
+        for action in actor_narrative(scope).get('actor_actions',[]):
+            if known.get(action['person_id'])!=action['name']:continue
+            key=(action['person_id'],action['value'])
+            if key in seen:continue
+            seen.add(key);actions.append({**action,'source_scope':scope_id})
+    pieces.extend(action['value'] for action in actions if action['value'] not in pieces)
+    setting=resolved.get('objects_setting',{})
+    if setting.get('value') not in (None,'','unknown') and not setting.get('binding_errors'):
+        pieces.append('Setting: '+setting['value'])
+    unattributed=[{'person_id':pid,'name':name} for pid,name in known.items()
+                  if not any(a['person_id']==pid for a in actions)]
+    return {'value':' '.join(pieces),'method':'saved_people_and_bound_clip_actions',
+            'actor_actions':actions,'original_description':description,'scene_context':setting,
+            'identified_people':[{'person_id':pid,'name':name} for pid,name in known.items()],
+            'people_without_individually_bound_actions':unattributed}
+
+
 def resolve_scope(item: dict, scope: dict) -> dict:
     """Resolve subjects using exact frame bindings; preserve original model claims."""
     links,counts=scope_links(item,scope)

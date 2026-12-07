@@ -405,6 +405,8 @@ def consolidate(results: list[dict]) -> None:
         item['identity_resolved']=resolved
         for clip in item.get('clips',[]):
             clip['identity_resolved']=resolve_scope(item,clip['scope'])
+        from .identity_narrative import video_narrative
+        resolved['narrative']=video_narrative(resolved,item.get('clips',[]),item.get('people',{}).get('named_people',[]))
         interactions=resolved['hand_interactions']
         provided=supplied_context(item)
         item['user_context']=provided

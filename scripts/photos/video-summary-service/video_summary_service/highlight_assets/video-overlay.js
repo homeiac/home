@@ -16,6 +16,7 @@ function setScene(index) {
   const backfill=c.face_backfill || {status:'unknown'};
   text('face-status', 'Face backfill: '+backfill.status+(backfill.status==='unknown' ? '' : ` · ${backfill.completed_frames}/${backfill.retained_frames} frames complete · ${backfill.remaining_frames} remaining`));
   text('narrative', c.narrative); $('immich').href = c.url;
+  text('action-gaps', (c.action_gaps||[]).length ? 'No individually linked action is saved for '+c.action_gaps.map(p=>p.name).join(', ')+'.' : '');
   $('people').replaceChildren(...c.people.map(name => {const e=document.createElement('span');e.className='tag';e.textContent=name;return e;}));
   text('audio-status', 'Saved audio: ' + (c.audio.status || 'unavailable').replaceAll('_',' '));
   text('transcript', (c.audio.segments || []).map(s=>`${clock(s.start || 0)} · ${s.text || ''}`).join('\n'));

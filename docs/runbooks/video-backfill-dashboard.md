@@ -20,6 +20,11 @@ counts describe saved repair receipts, not guaranteed recognition of every face.
 Missing Immich person links remain null. The observer never runs face recognition,
 extracts media, invokes a model, or changes the queue.
 
+Use the [summary acceptance gap matrix](video-summary-acceptance.md#best-effort-summaries-and-remaining-backfill-work)
+to distinguish producer backfill from reader, saved-summary and slideshow defects.
+Completed faces do not certify life stages, actor/action bindings or typed OpenLABEL
+publication. Names and bound actions already saved must still appear in the story.
+
 ETA estimates time to drain pending and in-progress candidates from the trailing
 15-minute pace of unique verified refreshes plus confirmed location skips. This is
 a terminal-disposition forecast, separate from the useful saved-video rate in the

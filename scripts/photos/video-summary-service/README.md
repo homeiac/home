@@ -528,6 +528,21 @@ overwritten. Recovered rows carry `metadata_recovery` provenance; diagnosis chec
 them against independently read receipts. This changes the publication input key
 only for affected videos: the existing publisher then persists the corrected
 named summary. Complete modern rows keep their existing publication keys.
+
+The saved video narrative names known people and collects already-bound actions
+from its exact child revisions, including when the whole-video actor list is empty.
+It never assigns anonymous scene actions to every visible person. The HTML shows
+people without individually linked actions separately from face-backfill completion.
+Native boxes crossing an image edge are clipped for display without changing
+authoritative coordinates or identity links. Wrong image extents and invalid or
+fully off-image rectangles remain errors. See the existing
+[acceptance/backfill gap matrix](../../../docs/runbooks/video-summary-acceptance.md#best-effort-summaries-and-remaining-backfill-work).
+
+For this narrative revision, `publication_upgrade` migrates the immediately preceding
+saved payloads using their existing named identities and resolved child actions.
+It preserves input hashes, immutable source bindings and all other evidence. Its
+output must match a fresh composition exactly. Deploy the publisher first, run
+`upgrade_named_publications.py`, then pin the reader through PR/Flux after readback.
 Excluded page entries carry their reason and face-backfill status. Source changes
 between requests can change page membership; this is not a frozen catalog snapshot.
 Each page also has a 60-second inspection budget. A slow individual
