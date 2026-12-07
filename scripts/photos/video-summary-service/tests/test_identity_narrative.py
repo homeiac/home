@@ -25,6 +25,29 @@ def fixture():
     return item,scope
 
 
+def group_fixture(size=3, subject='Three people'):
+    item,scope=fixture()
+    scope.update(hand_interactions=[],actors=[])
+    scope['description']={'value':subject+' stand together. A person walks in the background.', 'evidence_frames':[0,1]}
+    scope['activity']={'value':subject+' wave to the camera.', 'evidence_frames':[0,1]}
+    item['people']['named_people']=[]
+    for panel in item['saved_preparation']['panels']:
+        panel['sample']['geometry']={'output':[size*50,100]}
+        panel['observations']=[]
+    for index in range(size):
+        person={'name':f'Name{index:02d}','person_id':f'p{index}','evidence':[]}
+        for frame,panel in enumerate(item['saved_preparation']['panels']):
+            # Tracks deliberately change between frames; only identities bind the group.
+            track=f'T{frame}-{index}'
+            panel['observations'].append({'track':track,'box':[index*50,0,index*50+40,90]})
+            person['evidence'].append({'binding':'source_current_immich_keyframe','sample_id':f's{frame}',
+                'image_size':[size*50,100],'box':[index*50+10,10,index*50+20,20],'face_id':f'f{frame}-{index}'})
+            scope['actors'].append({'track':track,'activity':{'value':'Waving to the camera.', 'evidence_frames':[frame]}})
+        item['people']['named_people'].append(person)
+    for frame in item['native_frames']:frame['metadata']['geometry']={'output':[size*50,100]}
+    return item,scope
+
+
 class IdentityNarrativeTests(unittest.TestCase):
     def test_scene_name_does_not_replace_an_object_person(self):
         item,scope=fixture()
@@ -44,7 +67,42 @@ class IdentityNarrativeTests(unittest.TestCase):
         result=resolve_scope(item,scope)
         self.assertEqual(result['actors'][0]['activity']['value'],'Example hugs a woman.')
         scope['actors'][0]['activity']['value']='Smiles at a man.'
-        self.assertEqual(resolve_scope(item,scope)['actors'][0]['activity']['value'],'Smiles at a man.')
+        self.assertEqual(resolve_scope(item,scope)['actors'][0]['activity']['value'],'Example: Smiles at a man.')
+
+    def test_groups_of_any_size_and_shared_actions_use_verified_members(self):
+        for size,subject in ((2,'Two people'),(3,'Three people'),(7,'The seven people'),(25,'25 people'),(25,'The people')):
+            with self.subTest(size=size,subject=subject):
+                item,scope=group_fixture(size,subject);before=copy.deepcopy(scope)
+                resolved=resolve_scope(item,scope)
+                names=[p['name'] for p in item['people']['named_people']]
+                for key in ('description','activity'):
+                    self.assertEqual([p['name'] for p in resolved[key]['identity_group']['people']],names)
+                    self.assertEqual(resolved[key]['original_value'],scope[key]['value'])
+                self.assertTrue(resolved['description']['value'].endswith('A person walks in the background.'))
+                self.assertEqual(resolved['actors'][0]['activity']['value'],'Name00: Waving to the camera.')
+                self.assertEqual(scope,before)
+
+    def test_group_does_not_guess_missing_conflicting_or_changing_members(self):
+        for case in ('missing','conflict','changed_group','count','bad_claim','bad_source','overlap'):
+            item,scope=group_fixture()
+            if case=='missing':item['people']['named_people'][0]['evidence'].pop()
+            elif case=='conflict':
+                other=copy.deepcopy(item['people']['named_people'][0]);other.update(person_id='different',name='Other')
+                item['people']['named_people'].append(other)
+            elif case=='changed_group':
+                old=item['people']['named_people'][0];other=copy.deepcopy(old)
+                other.update(person_id='different',name='Other',evidence=[old['evidence'].pop()])
+                item['people']['named_people'].append(other)
+            elif case=='count':scope['description']['value']='Two people stand together.'
+            elif case=='bad_claim':scope['description']['binding_errors']=['invalid']
+            elif case=='bad_source':item['native_frames'][1]['metadata']['source_sha256']='changed'
+            else:item['saved_preparation']['panels'][1]['observations'][1]['box']=[0,0,140,90]
+            with self.subTest(case=case):self.assertEqual(resolve_scope(item,scope)['description'],scope['description'])
+
+    def test_actor_action_requires_identity_in_every_cited_frame(self):
+        item,scope=group_fixture()
+        scope['actors'][0]['activity']['evidence_frames']=[0,1]
+        self.assertEqual(resolve_scope(item,scope)['actors'][0]['activity'],scope['actors'][0]['activity'])
     def test_standard_consolidation_updates_overall_and_chunk_summaries(self):
         item,scope=fixture()
         scope['id']='video'

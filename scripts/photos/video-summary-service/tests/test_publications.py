@@ -6,7 +6,7 @@ import unittest
 from unittest.mock import patch
 
 from video_summary_service import api,publications as p,reader
-from test_identity_narrative import fixture
+from test_identity_narrative import fixture, group_fixture
 
 
 def item():
@@ -37,6 +37,22 @@ class Database:
 
 
 class PublicationTests(unittest.TestCase):
+    def test_named_group_and_actions_are_saved_once_for_whole_video_and_chunks(self):
+        source=item();group,scope=group_fixture()
+        source.update(group);source['saved_preparation']['status']='verified'
+        source['saved_result']={'scope':scope}
+        source['clips']=[{'run':'child','window':'chunk','receipt_sha256':'child-receipt','scope':copy.deepcopy(scope)}]
+        source['clips'][0]['scope']['id']='chunk'
+        db=Database();self.assertEqual(p.publish(db,source),'published')
+        with patch.object(reader,'consolidate',side_effect=AssertionError('read_composition_forbidden')):
+            p.apply_saved(db,[source])
+        self.assertTrue(source['summary'].startswith('Name00, Name01, and Name02 stand'))
+        self.assertEqual(source['consolidated_summary']['actions']['status'],'available')
+        self.assertEqual(source['consolidated_summary']['actions']['scene']['value'],'Name00, Name01, and Name02 wave to the camera.')
+        self.assertEqual(source['consolidated_summary']['actions']['actors'][0]['activity']['value'],'Name00: Waving to the camera.')
+        self.assertTrue(source['clips'][0]['identity_resolved']['description']['value'].startswith('Name00, Name01, and Name02'))
+        self.assertEqual(db.inserts,1)
+
     def test_one_fingerprint_per_capture_for_publication_reuse_and_read(self):
         db=Database();source=item()
         with patch.object(p,'input_digest',wraps=p.input_digest) as fingerprint:

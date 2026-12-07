@@ -416,6 +416,16 @@ def consolidate(results: list[dict]) -> None:
         action_count = len(item['activity_candidates'])
         native = len(item['native_action_results'])
         specialist = len(item['current_specialist_enrichment'])
+        def action_present(claim: dict) -> bool:
+            return bool(claim.get('value') not in (None,'','unknown') and not claim.get('binding_errors'))
+        scene_action=resolved.get('activity',{})
+        actor_actions=[{k:actor[k] for k in ('track','name','activity')}
+                       for actor in resolved.get('actors',[]) if action_present(actor.get('activity',{}))]
+        chunk_actions=[{'scope':clip['scope']['id'],'activity':clip['identity_resolved'].get('activity',{}),
+                        'actors':[{k:actor[k] for k in ('track','name','activity')}
+                                  for actor in clip['identity_resolved'].get('actors',[])
+                                  if action_present(actor.get('activity',{}))]}
+                       for clip in item.get('clips',[])]
         item['consolidated_summary'] = {
             'narrative':item['summary'],
             'user_context':provided,
@@ -425,10 +435,13 @@ def consolidate(results: list[dict]) -> None:
                       'no_saved_faces' if immich.get('status')=='available' else 'read_unavailable',
                      'named_people':[{k:p[k] for k in ('person_id','name')} for p in people],
                      'evidence':['people','native_face_links','immich_saved_context']},
-            'actions':{'status':'available' if action_count or native or specialist else 'no_saved_actions',
+            'actions':{'status':'available' if action_count or native or specialist or action_present(scene_action) or actor_actions
+                       or any(action_present(c['activity']) or c['actors'] for c in chunk_actions) else 'no_saved_actions',
                        'activity_candidates':action_count,'native_results':native,
                        'specialist_results':specialist,
-                       'evidence':['activity_candidates','native_action_results','current_specialist_enrichment']},
+                       'scene':scene_action,'actors':actor_actions,'chunks':chunk_actions,
+                       'evidence':['activity_candidates','native_action_results','current_specialist_enrichment',
+                                   'identity_resolved.activity','identity_resolved.actors','clips.identity_resolved']},
             'pose_tracking':{'status':packet['status'],'tracking':packet.get('tracking'),
                              'tracks':packet.get('track_map',{}),'native_frames':len(item['native_frames']),
                              'native_observations':len(item['native_observations']),

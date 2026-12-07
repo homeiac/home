@@ -44,6 +44,22 @@ def findings(item, authority, artifact=None):
 
 
 class ClassificationTests(unittest.TestCase):
+    def test_verified_group_and_action_omissions_are_composition_gaps(self):
+        from test_identity_narrative import group_fixture
+        from video_summary_service.identity_narrative import resolve_scope
+        item,authority=fixture();group,scope=group_fixture()
+        item.update(group);item['saved_result']['scope']=scope
+        item['identity_resolved']={'description':scope['description']}
+        report=findings(item,authority)
+        codes=('summary_named_group','summary_named_group_action','summary_named_actor_actions')
+        self.assertTrue(all(report[code]['verdict']=='gap' for code in codes))
+        self.assertTrue(all(report[code]['layer']=='summary_composition' for code in codes))
+        resolved=resolve_scope(item,scope);item['identity_resolved']=resolved
+        item['consolidated_summary']['narrative']=resolved['description']['value']
+        item['consolidated_summary']['actions'].update(scene=resolved['activity'],actors=resolved['actors'])
+        report=findings(item,authority)
+        self.assertTrue(all(report[code]['verdict']=='pass' for code in codes))
+
     def test_completed_faces_and_missing_old_artifact_are_not_ingest_failure(self):
         item, authority = fixture()
         clip = normalize(item,'test',{},{});clip['frames'][0]['faces']=[]
