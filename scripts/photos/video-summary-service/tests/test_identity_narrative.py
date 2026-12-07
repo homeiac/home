@@ -49,6 +49,58 @@ def group_fixture(size=3, subject='Three people'):
 
 
 class IdentityNarrativeTests(unittest.TestCase):
+    def test_partly_named_group_keeps_each_verified_actor_action_in_narrative(self):
+        item,scope=group_fixture()
+        item['people']['named_people'].pop()
+        scope['objects_setting']={'value':'A grassy field with trees and a trophy.'}
+        before=copy.deepcopy(scope)
+        result=resolve_scope(item,scope)
+        self.assertEqual(result['description']['value'],scope['description']['value'])
+        text=result['narrative']['value']
+        self.assertIn('Name00: Waving to the camera.',text)
+        self.assertIn('Name01: Waving to the camera.',text)
+        self.assertIn('Another participant: Waving to the camera.',text)
+        self.assertIn('A grassy field with trees and a trophy.',text)
+        self.assertNotIn('Three people',text)
+        self.assertNotIn('Name02',text)
+        self.assertEqual(text.count('Name00: Waving to the camera.'),1)
+        self.assertEqual(scope,before)
+
+    def test_camera_switches_keep_different_named_actions_without_shared_frame(self):
+        item,scope=group_fixture(2,'Two people')
+        for frame,panel in enumerate(item['saved_preparation']['panels']):
+            panel['observations']=[panel['observations'][frame]]
+        for frame,person in enumerate(item['people']['named_people']):
+            person['evidence']=[person['evidence'][frame]]
+        scope['description']={'value':'A living room. A person stands and a person reclines.', 'evidence_frames':[0,1]}
+        scope['objects_setting']={'value':'A living room with a fireplace and sofa.'}
+        scope['actors']=[
+            {'track':'T0-0','activity':{'value':'Standing and looking at a phone.','evidence_frames':[0]}},
+            {'track':'T1-1','activity':{'value':'Reclining on a sofa and looking at a phone.','evidence_frames':[1]}}]
+        text=resolve_scope(item,scope)['narrative']['value']
+        self.assertIn('Name00: Standing and looking at a phone.',text)
+        self.assertIn('Name01: Reclining on a sofa and looking at a phone.',text)
+        self.assertNotIn('A person',text)
+        self.assertNotIn('together',text)
+
+    def test_narrative_never_names_unbound_or_review_withheld_actions(self):
+        for case in ('missing_frame','review','binding','original_asset','conflict'):
+            item,scope=group_fixture(2,'Two people')
+            scope['actors']=scope['actors'][:1]
+            action=scope['actors'][0]['activity']
+            if case=='missing_frame':action['evidence_frames']=[0,1]
+            elif case=='review':action['usable_confidence']=None
+            elif case=='binding':action['binding_errors']=['withheld']
+            elif case=='original_asset':
+                for person in item['people']['named_people']:
+                    for face in person['evidence']:face['binding']='original_immich_asset'
+            else:
+                other=copy.deepcopy(item['people']['named_people'][0]);other.update(person_id='other',name='Other')
+                item['people']['named_people'].append(other)
+            with self.subTest(case=case):
+                narrative=resolve_scope(item,scope)['narrative']
+                self.assertFalse(narrative.get('actor_actions'))
+
     def test_scene_name_does_not_replace_an_object_person(self):
         item,scope=fixture()
         scope['description']['value']='The person holds a photo of a woman.'

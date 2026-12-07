@@ -373,42 +373,43 @@ def supplied_context(item: dict) -> dict | None:
     return None
 
 
+def narrative_text(resolved: dict, location: dict | None, people: list[dict],
+                   provided: dict | None, previous: str | None = None) -> str | None:
+    """Assemble prose from saved resolved evidence, including context provenance."""
+    label=place_label(location)
+    names=', '.join(dict.fromkeys(p['name'] for p in people))
+    description=resolved.get('narrative',{}).get('value')
+    text=previous
+    if description:
+        text=' '.join(part for part in (
+            f'Recorded location (Immich): {label}.' if label else None,
+            description if description!='unknown' else None,
+            f'People linked in Immich: {names}.' if names else None) if part) or None
+    for event in resolved.get('hand_interactions',[]):
+        annotation=event.get('summary')
+        if event.get('rubbing_label')=='likely_rubbing' and annotation and annotation not in (text or ''):
+            text=' '.join(filter(None,(text,annotation)))
+    if provided:
+        excerpt=provided['statement'].split('. ',1)[0].rstrip('.')+'.'
+        annotation='User-provided context: '+excerpt
+        if not (text or '').endswith(annotation):text=' '.join(filter(None,(text,annotation)))
+    return text
+
+
 def consolidate(results: list[dict]) -> None:
     """Present saved domains together with references to their full records."""
     for item in results:
         scope=item.get('saved_result',{}).get('scope',{})
         # Publication owns prose assembly. API evidence reads never call here.
-        label=place_label(item.get('recorded_location'))
-        names=', '.join(dict.fromkeys(p['name'] for p in item.get('people',{}).get('named_people',[])))
-        description=scope.get('description',{}).get('value')
-        if description:
-            item['summary']=' '.join(part for part in (
-                f'Recorded location (Immich): {label}.' if label else None,
-                description if description!='unknown' else None,
-                f'People linked in Immich: {names}.' if names else None) if part) or None
         resolved=resolve_scope(item,scope)
         item['identity_resolved']=resolved
-        description=scope.get('description',{}).get('value')
-        named=resolved.get('description',{}).get('value')
-        if description and named and description!=named and item.get('summary'):
-            item['summary']=item['summary'].replace(description,named,1)
         for clip in item.get('clips',[]):
             clip['identity_resolved']=resolve_scope(item,clip['scope'])
         interactions=resolved['hand_interactions']
-        for event in interactions:
-            annotation=event.get('summary')
-            if (event.get('rubbing_label')=='likely_rubbing' and annotation
-                    and annotation not in (item.get('summary') or '')):
-                item['summary']=' '.join(filter(None,(item.get('summary'),annotation)))
-        provided = supplied_context(item)
-        item['user_context'] = provided
-        if provided:
-            # The narrative uses a short excerpt; the complete statement stays
-            # available under user_context with its original provenance.
-            excerpt = provided['statement'].split('. ', 1)[0].rstrip('.') + '.'
-            annotation = 'User-provided context: ' + excerpt
-            if not (item.get('summary') or '').endswith(annotation):
-                item['summary'] = ' '.join(filter(None, (item.get('summary'), annotation)))
+        provided=supplied_context(item)
+        item['user_context']=provided
+        item['summary']=narrative_text(resolved,item.get('recorded_location'),
+            item.get('people',{}).get('named_people',[]),provided,item.get('summary'))
         people = item['people']['named_people']
         packet = item['saved_preparation']
         immich = item.get('immich_saved_context',{})

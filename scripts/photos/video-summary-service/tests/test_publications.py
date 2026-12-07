@@ -37,6 +37,22 @@ class Database:
 
 
 class PublicationTests(unittest.TestCase):
+    def test_partial_group_saved_narrative_names_actions_not_just_parallel_fields(self):
+        source=item();group,scope=group_fixture()
+        group['people']['named_people'].pop()
+        source.update(group);source['saved_preparation']['status']='verified'
+        source['saved_result']={'scope':scope}
+        source['clips']=[{'run':'child','window':'chunk','receipt_sha256':'child-receipt','scope':copy.deepcopy(scope)}]
+        source['clips'][0]['scope']['id']='chunk'
+        db=Database();p.publish(db,source)
+        with patch.object(reader,'consolidate',side_effect=AssertionError('read_composition_forbidden')):
+            p.apply_saved(db,[source])
+        for text in (source['summary'],source['clips'][0]['identity_resolved']['narrative']['value']):
+            self.assertIn('Name00: Waving to the camera.',text)
+            self.assertIn('Name01: Waving to the camera.',text)
+            self.assertNotIn('Three people',text)
+        self.assertEqual(source['saved_result']['scope']['description']['value'],scope['description']['value'])
+
     def test_named_group_and_actions_are_saved_once_for_whole_video_and_chunks(self):
         source=item();group,scope=group_fixture()
         source.update(group);source['saved_preparation']['status']='verified'

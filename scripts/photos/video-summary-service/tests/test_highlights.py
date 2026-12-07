@@ -40,6 +40,19 @@ def fixture():
 
 
 class EvidenceTests(unittest.TestCase):
+    def test_named_action_narrative_reaches_whole_video_and_chunk_export(self):
+        item,_=fixture()
+        named={'value':'Example: Standing beside the trophy holder.',
+               'actor_actions':[{'name':'Example','value':'Example: Standing beside the trophy holder.'}]}
+        item['identity_resolved']={'narrative':named}
+        item['consolidated_summary']['narrative']=named['value']
+        item['clips']=[{'scope':{'start':0,'end':1,'description':{'value':'A person stands.'}},
+                        'identity_resolved':{'narrative':named}}]
+        clip=h.normalize(item,'scene-1',{}, {})
+        self.assertEqual(clip['narrative'],named['value'])
+        self.assertEqual(clip['chunks'][0]['description'],named['value'])
+        self.assertEqual(clip['named_actions'],named['actor_actions'])
+
     def authoritative_faces(self):
         item, raw = fixture()
         face = item['people']['named_people'][0]['evidence'][0]

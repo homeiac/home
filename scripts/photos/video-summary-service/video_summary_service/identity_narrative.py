@@ -81,6 +81,53 @@ def named_group(value: dict, links: list[dict], counts: dict) -> dict | None:
                 'method':'same_named_group_in_every_cited_frame'}}
 
 
+def actor_narrative(resolved: dict) -> dict:
+    """Use verified actor actions even when a scene cannot name its whole group.
+
+    Keep scene wording separately: an unidentified companion or a camera cut is
+    not a reason to suppress another actor's independently bound name/action.
+    No free-text subject matching or identity propagation is performed here.
+    """
+    def usable(value: dict) -> bool:
+        return (isinstance(value.get('value'),str) and value['value'].strip().lower() not in ('','unknown')
+                and not value.get('binding_errors')
+                and ('usable_confidence' not in value or value['usable_confidence'] is not None))
+
+    actions=[];seen=set()
+    for actor in resolved.get('actors',[]):
+        value=actor.get('activity',{});evidence=value.get('identity_evidence',[])
+        if not actor.get('name') or not usable(value) or not evidence:continue
+        people={e['person_id'] for e in evidence}
+        frames=set(value.get('evidence_frames',[]))
+        if (len(people)!=1 or not frames or frames!={e['frame_index'] for e in evidence}
+            or any(e['name']!=actor['name'] or e['track']!=actor['track'] for e in evidence)):continue
+        key=(next(iter(people)),value['value'])
+        if key in seen:continue
+        seen.add(key)
+        actions.append({'person_id':key[0],'name':actor['name'],'track':actor['track'],
+                        'value':value['value'],'evidence_frames':value['evidence_frames'],
+                        'identity_evidence':evidence})
+    description=resolved.get('description',{})
+    if not actions:return dict(description)
+    actions.sort(key=lambda a:(min(a['evidence_frames']),a['name'].casefold(),a['track']))
+    pieces=[]
+    if description.get('identity_evidence') and usable(description):
+        pieces.append(description['value'])
+    pieces.extend(a['value'] for a in actions if a['value'] not in pieces)
+    if not description.get('identity_evidence'):
+        unnamed=set()
+        for actor in resolved.get('actors',[]):
+            value=actor.get('activity',{})
+            if actor.get('name') or not usable(value) or value['value'] in unnamed:continue
+            unnamed.add(value['value'])
+            pieces.append('Another participant: '+value['value'])
+        setting=resolved.get('objects_setting',{})
+        if usable(setting):pieces.append('Setting: '+setting['value'])
+    return {'value':' '.join(pieces),'method':'verified_actor_actions_with_saved_context',
+            'actor_actions':actions,'original_description':description,
+            'scene_context':resolved.get('objects_setting',{})}
+
+
 def resolve_scope(item: dict, scope: dict) -> dict:
     """Resolve subjects using exact frame bindings; preserve original model claims."""
     links,counts=scope_links(item,scope)
@@ -143,4 +190,5 @@ def resolve_scope(item: dict, scope: dict) -> dict:
                 value['original_summary']=value['summary']
                 value['summary']=person['name']+' is '+value['summary'][0].lower()+value['summary'][1:]
         resolved['hand_interactions'].append(value)
+    resolved['narrative']=actor_narrative(resolved)
     return resolved
