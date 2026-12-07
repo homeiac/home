@@ -85,7 +85,7 @@ def dispatch(target: str) -> tuple[HTTPStatus, dict]:
     """Match one documented endpoint and validate its query parameters."""
     try:
         url = urlsplit(target)
-        pairs = parse_qsl(url.query, strict_parsing=True, max_num_fields=2, errors="strict")
+        pairs = parse_qsl(url.query, strict_parsing=True, max_num_fields=4, errors="strict")
     except ValueError:
         return HTTPStatus.BAD_REQUEST, {"error": "invalid_request"}
     params = dict(pairs)
@@ -94,8 +94,6 @@ def dispatch(target: str) -> tuple[HTTPStatus, dict]:
         for value in params.values()
     ):
         return HTTPStatus.BAD_REQUEST, {"error": "invalid_request"}
-    if url.path == '/v1/query-registry' and not search_configured():
-        return HTTPStatus.SERVICE_UNAVAILABLE, {'error': 'search_not_configured'}
     match url.path:
         case "/healthz" if not params:
             return HTTPStatus.OK, {"status": "ok", "api_version": 1}
@@ -113,19 +111,22 @@ def dispatch(target: str) -> tuple[HTTPStatus, dict]:
             rows = query_catalog(params.get("job", "all"), params.get("match"))
         case "/v1/photos" if set(params) == {"profile"} and params["profile"]:
             rows = completed_photos(params["profile"])["frame_photos"]
-        case "/v1/query-registry" if set(params) <= {'query_id','revision','limit','offset'}:
+        case "/v1/query-registry" if set(params) <= {'query_id','revision','limit','offset','category'}:
             try:
                 if 'query_id' in params:
                     if set(params)-{'query_id','revision'}: raise ValueError()
                     return HTTPStatus.OK, {'api_version':1, **query_registry.get_definition(
                         params['query_id'], int(params['revision']) if 'revision' in params else None)}
                 if 'revision' in params: raise ValueError()
-                rows=query_registry.registry_list(int(params.get('limit','50')),int(params.get('offset','0')))
+                rows=query_registry.registry_list(int(params.get('limit','50')),int(params.get('offset','0')),params.get('category'))
             except ValueError:
                 return HTTPStatus.BAD_REQUEST, {'error':'invalid_registry_request'}
         case "/v1/search-schema" if not params:
             return HTTPStatus.OK, {'api_version':1,'fields':query_registry.FIELDS,'operators':query_registry.OPS,'contract':query_registry.CONTRACT,
-                'search_configured':search_configured(),'providers':['immich_metadata','immich_smart']}
+                'search_configured':search_configured(),'providers':['immich_metadata','immich_smart'],
+                'categories':['search','diagnosis'],'diagnosis':{
+                    'profile':query_registry.diagnosis.PROFILE,'checks':query_registry.diagnosis.CHECKS,
+                    'endpoint':'/v1/diagnosis','compiler_schema':query_registry.DIAGNOSIS_SCHEMA}}
         case "/healthz" | "/v1/videos" | "/v1/catalog" | "/v1/photos":
             return HTTPStatus.BAD_REQUEST, {"error": "invalid_request"}
         case _:
@@ -198,9 +199,6 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:
         if not self.authorized(): return
-        if not search_configured():
-            self.write_json(HTTPStatus.SERVICE_UNAVAILABLE, {'error': 'search_not_configured'})
-            return
         try:
             length=int(self.headers.get('Content-Length','0'))
             if not 0<length<=16384 or self.headers.get('Transfer-Encoding'):
@@ -209,16 +207,35 @@ class Handler(BaseHTTPRequestHandler):
                 raise query_registry.InvalidQuery('json_required')
             body=json.loads(self.rfile.read(length))
             if not isinstance(body,dict): raise query_registry.InvalidQuery('object_required')
+            # Diagnosis replay needs no model/search credential. New natural-
+            # language plans use the same compiler and registry as search.
+            if self.path=='/v1/search' and not search_configured():
+                self.write_json(HTTPStatus.SERVICE_UNAVAILABLE,{'error':'search_not_configured'});return
             if self.path=='/v1/search' and set(body)<={'query','limit','cursor'} and 'query' in body:
                 saved=query_registry.register(body['query'])
                 data=query_registry.execute(saved,saved['params'],body.get('limit',25),body.get('cursor'))
-            elif self.path=='/v1/query' and set(body)<={'query_id','revision','params','limit','cursor'} and {'query_id','params'}<=set(body):
+            elif self.path in ('/v1/query','/v1/diagnosis') and set(body)<={'query_id','revision','params','limit','cursor','artifact'} and {'query_id','params'}<=set(body):
                 saved=query_registry.get_definition(body['query_id'],body.get('revision'))
-                data=query_registry.execute(saved,body['params'],body.get('limit',25),body.get('cursor'))
-            elif self.path=='/v1/query-registry' and set(body)<={'query','query_id','expected_revision'} and 'query' in body:
+                category=saved['definition'].get('category','search')
+                if self.path=='/v1/diagnosis' and category!='diagnosis':
+                    raise query_registry.InvalidQuery('diagnosis_category_required')
+                if category=='search' and not search_configured():
+                    self.write_json(HTTPStatus.SERVICE_UNAVAILABLE,{'error':'search_not_configured'});return
+                data=query_registry.execute(saved,body['params'],body.get('limit',25),body.get('cursor'),body.get('artifact'))
+            elif self.path=='/v1/diagnosis' and set(body)<={'query','artifact'} and 'query' in body:
+                if not os.environ.get('VIDEO_SUMMARY_BONSAI_URL'):
+                    self.write_json(HTTPStatus.SERVICE_UNAVAILABLE,{'error':'diagnosis_compiler_not_configured'});return
+                query_registry.diagnosis.validate_artifact(body.get('artifact'))
+                saved=query_registry.register(body['query'],category='diagnosis')
+                data=query_registry.execute(saved,saved['params'],artifact=body.get('artifact'))
+            elif self.path=='/v1/query-registry' and set(body)<={'query','query_id','expected_revision','category'} and 'query' in body:
                 if ('query_id' in body)!=('expected_revision' in body):
                     raise query_registry.InvalidQuery('update_requires_expected_revision')
-                data={'api_version':1,**query_registry.register(body['query'],body.get('query_id'),body.get('expected_revision'))}
+                category=body.get('category','search')
+                if category not in ('search','diagnosis'):raise query_registry.InvalidQuery('unknown_query_category')
+                if (category=='search' and not search_configured()) or (category=='diagnosis' and not os.environ.get('VIDEO_SUMMARY_BONSAI_URL')):
+                    self.write_json(HTTPStatus.SERVICE_UNAVAILABLE,{'error':'query_compiler_not_configured'});return
+                data={'api_version':1,**query_registry.register(body['query'],body.get('query_id'),body.get('expected_revision'),category)}
             else:raise query_registry.InvalidQuery('invalid_search_request')
             self.write_json(HTTPStatus.OK,data)
         except query_registry.RevisionConflict:
