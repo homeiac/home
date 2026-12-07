@@ -19,6 +19,29 @@ narratives, transcripts, names and coordinates out of its report.
 `passed` is the reader verdict. `indexing_passed` and each case's
 `upstream_misses` report the separate indexing check.
 
+## Life-stage, person and action ingestion
+
+A successful reader or completed description task is not proof of complete
+person enrichment. The rough projector saves `scope.people_enrichment`, with
+one entry for every supplied body observation, including actors omitted by the
+description model. Each entry retains the saved life stage, native face/person
+references, frame coordinates and the activity claims citing that observation.
+Actor activity claims retain their own `face_links`, even when `roles` is empty.
+
+`status: complete` requires a saved known life stage, a unique native person
+association and a supported activity for every supplied observation. It means
+evidence is present, not independently verified model accuracy or continuous
+video coverage. Missing or unknown stages, ambiguous identities, rejected
+activities and omitted actors remain `incomplete` with `missing_fields`.
+Never label a video fully enriched merely because its description task finished.
+
+This projection does not create life-stage readings or repair old immutable
+packets. If face assignments arrived after preparation, ingest must produce a
+source-matched successor packet and result. If no life-stage reading exists,
+that is an upstream ingestion gap. Rewriting the narrative or joining names
+while serving a request does not satisfy this contract. The saved summary
+publisher and slideshow should consume the resulting saved evidence.
+
 ## Required results
 
 The same lookup must return one `consolidated_summary` with separate location,

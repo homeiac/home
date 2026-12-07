@@ -52,7 +52,7 @@ def validate(root):
     a,c,d,e=row['box']
     if a<=l<r<=d and c<=t<b<=e:matches.append(row)
   if len(matches)==1:
-   row=matches[0];rebuilt.append({'observation_id':row['id'],'track':row['track'],'frame_index':row['frame_index'],'sample_id':face['sample_id'],'face_id':face['face_id'],'person_id':face['person_id'],'frame_asset':face['frame_asset'],'native_receipt_sha256':receipt,'native_observed':observed,'association':'candidate_unique_same_frame_containment','association_confidence':None,'identity_confidence':None,'native_identity_state':face['identity_status']})
+   row=matches[0];rebuilt.append({'observation_id':row['id'],'track':row['track'],'frame_index':row['frame_index'],'sample_id':face['sample_id'],'face_id':face['face_id'],'person_id':face['person_id'],'frame_asset':face['frame_asset'],'native_receipt_sha256':receipt,'native_observed':observed,'association':'candidate_unique_same_frame_containment','association_confidence':None,'identity_confidence':None,'native_identity_state':face['identity_status'],'face_box':face['box'],'frame_sha256':face['frame_sha256'],'geometry':face['geometry']})
  if rebuilt!=inp['face_links']:raise ValueError('native_face_link_projection')
  if inp['specialist_enrichment']['results']!=native['existing_specialist_results']:raise ValueError('specialist_not_preserved')
  for page in inp['images']:
