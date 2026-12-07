@@ -147,3 +147,23 @@ worker pod. The transaction rejects active leases, previous model starts,
 and source changes. Keep the private receipt directory for retries. Record
 the final publication and its coverage before expanding the rollout. One
 completed candidate can verify the path but cannot establish a fleet speedup.
+
+To admit a confirmed multi-chunk location miss, add `--approved-miss
+PRIVATE_CANDIDATE.json` when staging and activating a separate pilot. The
+private file contains `asset` and `run` from the verified current summary.
+Admission checks that the asset is in the original GPS manifest, that the source
+and baseline summary still match, and that saved location is absent despite
+usable recorded location. It also requires at least two committed child links
+and no live summary campaign for that asset. The old publication remains
+available until the new final summary commits.
+
+Use the read-only query below to find current two-or-more-chunk summaries in
+the original approved GPS manifest that lack a saved location. It checks for
+recorded Immich location before reading saved result bodies and reports
+aggregate counts. Keep the candidate file private.
+
+```sh
+python3 scripts/photos/rough-vision/find_approved_multichunk_gps_misses.py \
+  --base "$GPS_RELEASE" --output "$PILOT_CANDIDATES"
+jq '.candidates[0] | {asset,run}' "$PILOT_CANDIDATES" > PRIVATE_CANDIDATE.json
+```

@@ -14,7 +14,38 @@ from enrichment_repository import digest, encoded
 from install_general_scale import FILES
 from rollout_io import seal
 
-STAGE = r'''
+MISSED_SOURCE = r"""
+def verified_miss(db, schema, asset, run):
+    row = db.execute(f'''SELECT k.run,v.source_sha256,v.binding_digest,
+        coalesce(r.result#>'{{shared,context,saved_locations,0}}'<>'null'::jsonb,false),
+        (SELECT count(*) FROM {schema}.result_dependencies d
+         WHERE (d.run,d.model,d.window_id)=(k.run,k.model,k.window_id)
+           AND d.parent_model='linked_generic_v1' AND d.parent_window<>'video'),
+        (SELECT c.source_version FROM {schema}.rough_campaign_sources c WHERE c.asset=k.video_id
+           AND c.source_sha256=v.source_sha256 AND c.binding_digest=v.binding_digest
+           AND c.source_version IS NOT NULL ORDER BY c.updated DESC LIMIT 1)
+        FROM {schema}.enrichment_result_keys k JOIN {schema}.enrichment_runs e USING(run,video_id,version_id)
+        JOIN {schema}.video_versions v USING(video_id,version_id)
+        JOIN {schema}.model_results r USING(run,model,window_id)
+        JOIN household_video_index.partition_data n ON n.asset=k.video_id AND n.source_version=v.source_sha256
+        JOIN household_video_index.provenance_data b ON b.asset=k.video_id AND b.binding_digest=v.binding_digest
+        WHERE k.video_id=%s AND k.window_id='video' AND k.model='linked_generic_v1'
+        ORDER BY e.committed_at DESC,k.run DESC LIMIT 1''', (asset,)).fetchone()
+    if not row or row[0]!=run or row[3] or row[4]<2 or not row[5]:
+        raise ValueError('approved_multichunk_location_miss_changed')
+    if db.execute(f'''SELECT 1 FROM {schema}.rough_campaign_sources
+        WHERE asset=%s AND profile LIKE 'general-%%' AND status IN ('pending','running') LIMIT 1''',
+        (asset,)).fetchone():
+        raise ValueError('source_already_has_active_campaign')
+    if db.execute(f'''SELECT 1 FROM {schema}.rough_tasks t
+        JOIN {schema}.rough_attempts a ON a.task=t.id
+        WHERE t.asset=%s AND t.profile LIKE 'general-%%' AND t.status NOT IN ('complete','superseded')
+          AND a.receipt->>'provider_started'='true' LIMIT 1''',(asset,)).fetchone():
+        raise ValueError('existing_model_request_needs_reconciliation')
+    return asset,row[5],row[1],row[2]
+"""
+
+STAGE = MISSED_SOURCE + r'''
 import hashlib,json,pathlib,subprocess,sys
 p=json.load(sys.stdin)
 base=pathlib.Path(p['base'])
@@ -28,7 +59,10 @@ if not profile.startswith('general-gps-backfill-'):
 with connect() as db, db.transaction():
     db.execute('SET TRANSACTION READ ONLY')
     db.execute("SET LOCAL statement_timeout='10s'")
-    rows=db.execute(f"""SELECT c.asset,c.source_version,c.source_sha256,c.binding_digest
+    if p.get('miss'):
+        rows=[verified_miss(db,SCHEMA,p['miss']['asset'],p['miss']['run'])]
+    else:
+        rows=db.execute(f"""SELECT c.asset,c.source_version,c.source_sha256,c.binding_digest
         FROM {SCHEMA}.rough_campaign_sources c
         JOIN household_video_index.partition_data n ON n.asset=c.asset AND n.source_version=c.source_sha256
         JOIN household_video_index.provenance_data b ON b.asset=c.asset AND b.binding_digest=c.binding_digest
@@ -47,7 +81,9 @@ row=next((row for row in rows if row[0] in config['refresh_assets']
 if row is None:
     raise ValueError('no_approved_unstarted_gps_source')
 asset,version,sha,binding=row
-pilot='general-gps-backfill-incremental-'+digest([profile,asset,sha,binding])[:20]
+identity=[profile,asset,sha,binding]
+if p.get('miss'):identity.append(p['miss'])
+pilot='general-gps-backfill-incremental-'+digest(identity)[:20]
 config.update(profile=pilot,refresh_assets=[asset],refresh_bindings={asset:[sha,binding]},
               incremental_summaries=True,still_fawn_pages=False,
               state_root=str(pathlib.Path(config['state_root']).parent/pilot))
@@ -58,7 +94,7 @@ release=json.loads(result.stdout)
 release.update(entrypoint='general_scale_server.py',incremental_summaries=True)
 print(json.dumps({'source_profile':profile,'profile':pilot,'asset':asset,
                   'binding':{'source_version':version,'source_sha256':sha,'binding_digest':binding},
-                  'release':release}))
+                  'release':release,'miss':p.get('miss')}))
 '''
 
 TRANSFER = r'''
@@ -113,6 +149,39 @@ print(json.dumps({'transferred':1,'expired_or_pending_tasks_superseded':len(task
 '''
 
 
+ADMIT_MISS = MISSED_SOURCE + r'''
+import json,sys,time
+p=json.load(sys.stdin)
+sys.path.insert(0,p['release']['root'])
+from enrichment_server import connect
+from enrichment_repository import SCHEMA,digest
+from general_scale_queue import GeneralQueue
+asset=p['asset'];profile=p['profile'];bound=p['binding']
+expected=(bound['source_version'],bound['source_sha256'],bound['binding_digest'])
+with connect() as db,db.transaction():
+    db.execute("SET LOCAL statement_timeout='10s'")
+    db.execute("SET LOCAL lock_timeout='2s'")
+    current=db.execute("""SELECT n.source_version,b.binding_digest FROM household_video_index.partition_data n
+        JOIN household_video_index.provenance_data b USING(asset) WHERE n.asset=%s FOR UPDATE OF n NOWAIT""",
+        (asset,)).fetchone()
+    if current!=expected[1:]:raise ValueError('source_revision_changed')
+    existing=db.execute(f"""SELECT source_version,source_sha256,binding_digest FROM {SCHEMA}.rough_campaign_sources
+        WHERE asset=%s AND profile=%s""",(asset,profile)).fetchone()
+    if existing is not None:
+        if existing!=expected:raise ValueError('admission_replay_binding_changed')
+        print(json.dumps({'admitted':1,'replayed':True}))
+        sys.exit(0)
+    revision=verified_miss(db,SCHEMA,asset,p['miss']['run'])
+    if revision[1:]!=expected:raise ValueError('miss_binding_changed')
+    db.execute(f"""INSERT INTO {SCHEMA}.rough_campaign_sources
+        VALUES(%s,%s,%s,%s,%s,'pending','gps_backfill_preflight',%s)""",(profile,asset,*expected,time.time()))
+    payload={'asset':asset,**bound,'scope_id':'gps-backfill'}
+    GeneralQueue(db,profile).task(asset,'general_backfill','gps-backfill',
+                                 {**payload,'input_digest':digest(payload)})
+print(json.dumps({'admitted':1,'previous_campaign_preserved':True}))
+'''
+
+
 STATUS = r'''
 import json,sys
 p=json.load(sys.stdin)
@@ -161,7 +230,13 @@ def main() -> None:
     action = parser.add_mutually_exclusive_group()
     action.add_argument('--activate', action='store_true', help='Transfer the selected source and start a bounded worker')
     action.add_argument('--status', action='store_true', help='Read pilot stage counts and receipts without changing work')
+    parser.add_argument('--approved-miss', type=Path,
+                        help='Private JSON with asset and run for a confirmed missed multi-chunk summary')
     args = parser.parse_args()
+    miss = json.loads(args.approved_miss.read_bytes()) if args.approved_miss else None
+    if miss:
+        from uuid import UUID
+        miss = {'asset': str(UUID(miss['asset'])), 'run': miss['run']}
     root = args.output.resolve()
     staged = root/'selection.json'
     if args.status:
@@ -171,9 +246,11 @@ def main() -> None:
         source = Path(__file__).resolve().parent
         files = {name: (source/name).read_text() for name in FILES}
         selection = remote('pumped-piglet', STAGE, {'base': str(args.base), 'runtime': str(args.server_python),
-                                                     'install': INSTALL, 'files': files})
+                                                     'install': INSTALL, 'files': files, 'miss': miss})
         seal(staged, encoded(selection))
     selection = json.loads(staged.read_bytes())
+    if selection.get('miss') != miss:
+        raise SystemExit('Use the matching approved-miss file for this staged release.')
     config = {'server_python': str(args.server_python)}
     with Client(config,selection['release']) as client:
         client.response_timeout = 45
@@ -193,7 +270,8 @@ def main() -> None:
     if args.activate:
         transfer = root/'transfer.json'
         if not transfer.exists():
-            seal(transfer,encoded(remote('pumped-piglet',TRANSFER,selection)))
+            operation = ADMIT_MISS if selection.get('miss') else TRANSFER
+            seal(transfer,encoded(remote('pumped-piglet',operation,selection)))
         worker_receipt = root/'worker-live'/'detached.json'
         if not worker_receipt.exists():
             subprocess.run([*stage[:-1],str(root/'worker-live'),'--detach'],check=True)
