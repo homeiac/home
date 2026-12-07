@@ -1,0 +1,37 @@
+#!/usr/bin/env python3
+"""Pipe exact person lookup -> verified catalog -> existing highlights API.
+
+This client performs no candidate discovery, ranking, summary composition or
+rendering. Those remain separate service operations. Private credentials use the
+same existing VIDEO_SUMMARY_TOKEN_FILE as the other API clients.
+"""
+import argparse
+import json
+from pathlib import Path
+import subprocess
+import sys
+from video_summary_service.client import request
+
+
+def main() -> None:
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--people',required=True,help='Comma-separated exact Immich names')
+    parser.add_argument('--count',type=int,default=3,choices=range(1,7))
+    parser.add_argument('--output',type=Path,required=True)
+    args=parser.parse_args()
+    if args.output.exists():parser.error('output already exists')
+    resolved=request('people',names=args.people)
+    if not resolved or any(row['status']!='resolved' for row in resolved):
+        raise SystemExit(json.dumps({'error':'people_not_uniquely_resolved','results':resolved}))
+    ids=[row['matches'][0]['person_id'] for row in resolved]
+    selected=request('catalog',people=','.join(ids),limit=str(args.count))
+    if len(selected)!=args.count:
+        raise SystemExit(json.dumps({'error':'insufficient_verified_videos','requested':args.count,'available':len(selected)}))
+    print(json.dumps({'selected':[{'asset':row['asset'],'date':row['date'],'people':row['people'],
+                                  'named_actions':row['named_actions']} for row in selected]}),flush=True)
+    command=[sys.executable,str(Path(__file__).with_name('download_highlight.py'))]
+    for row in selected:command+=['--asset',row['asset']]
+    subprocess.run(command+['--output',str(args.output)],check=True)
+
+
+if __name__=='__main__':main()
