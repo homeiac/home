@@ -125,3 +125,67 @@ spec:
           items:
           - key: api-key
             path: api-key
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  namespace: immich-pilot
+  name: immich-face-bridge-fun-bedbug
+spec:
+  replicas: 1
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 0
+      maxUnavailable: 1
+  selector:
+    matchLabels: &id001
+      app: immich-face-bridge-fun-bedbug
+  template:
+    metadata:
+      labels: *id001
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      nodeSelector:
+        kubernetes.io/hostname: k3s-vm-fun-bedbug
+      containers:
+      - name: bridge
+        image: ghcr.io/immich-app/immich-server:v3.4.2@sha256:fc880c1bf665b4aab1e74c15e56ab871225989cd546536e6b77e771869af06bd
+        command:
+        - node
+        - -e
+        - setInterval(() => {}, 3600000)
+        env:
+        - name: FACE_BRIDGE_NODE
+          valueFrom:
+            fieldRef:
+              fieldPath: spec.nodeName
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+            - ALL
+        resources:
+          requests:
+            cpu: 30m
+            memory: 128Mi
+          limits:
+            cpu: 150m
+            memory: 384Mi
+        volumeMounts:
+        - name: api
+          mountPath: /credentials
+          readOnly: true
+      volumes:
+      - name: api
+        secret:
+          secretName: immich-sync
+          items:
+          - key: api-key
+            path: api-key
