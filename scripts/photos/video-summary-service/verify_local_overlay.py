@@ -1,0 +1,102 @@
+"""Exercise a generated local overlay HTML in an isolated headless browser.
+
+Uses an already installed Playwright/browser; creates no server and fetches no
+remote media. Optional screenshots and the compact report are local only.
+"""
+import argparse
+import hashlib
+import json
+from pathlib import Path
+
+
+def verify(path: Path, screenshot: Path | None = None, channel: str | None = None) -> dict:
+    """Check real decode/playback, seek synchronization, names, and controls."""
+    from playwright.sync_api import sync_playwright
+
+    errors, external = [], []
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(headless=True, channel=channel)
+        try:
+            page = browser.new_page(viewport={'width':1440, 'height':1050})
+            page.set_default_timeout(10000)
+            page.on('pageerror', lambda error: errors.append(str(error)))
+            page.on('request', lambda req: external.append(req.url) if req.url.startswith(('http:', 'https:')) else None)
+            page.goto(path.resolve().as_uri())
+            page.wait_for_function('document.querySelector("video").readyState >= 2')
+            assert not page.locator('video').evaluate('(v) => Boolean(v.error)'), 'Video decode error'
+            result = page.locator('video').evaluate('(v) => ({width:v.videoWidth,height:v.videoHeight,duration:v.duration})')
+            try:
+                page.wait_for_function('document.querySelector("canvas").dataset.sample !== ""')
+            except Exception as exc:
+                if screenshot:
+                    page.screenshot(path=str(screenshot), full_page=True)
+                raise AssertionError({'video':result,'status':page.locator('#status').inner_text(),'errors':errors}) from exc
+            result['initial_named_faces'] = int(page.locator('canvas').get_attribute('data-faces'))
+            first_sample = page.locator('canvas').get_attribute('data-sample')
+            page.get_by_role('button', name='Saved sample →', exact=True).click()
+            page.wait_for_function('(first) => document.querySelector("canvas").dataset.sample && document.querySelector("canvas").dataset.sample !== first', arg=first_sample)
+            next_sample = page.locator('canvas').get_attribute('data-sample')
+            page.get_by_role('button', name='← Saved sample', exact=True).click()
+            page.wait_for_function('(first) => document.querySelector("canvas").dataset.sample === first', arg=first_sample)
+            page.locator('video').evaluate('(v) => {v.muted=true;return v.play();}')
+            page.wait_for_function('document.querySelector("video").currentTime > 1')
+            page.locator('video').evaluate('(v) => v.pause()')
+            result['playback_advanced'] = True
+            result['forward_and_backward_seek'] = next_sample != first_sample
+            page.locator('video').evaluate('(v) => {v.currentTime=window.SHOWCASE.clips[0].frames[5].time+.001;}')
+            try:
+                page.wait_for_function('!document.querySelector("video").seeking && document.querySelector("canvas").dataset.sample === window.SHOWCASE.clips[0].frames[5].sample')
+            except Exception as exc:
+                raise AssertionError(page.evaluate('({time:document.querySelector("video").currentTime,status:document.querySelector("#status").textContent,expected:window.SHOWCASE.clips[0].frames[5].time,errors:document.querySelector("video").error})')) from exc
+            result['overlay_status'] = page.locator('#status').inner_text()
+            result['drawn_pixels'] = page.locator('canvas').evaluate('(c) => {const a=c.getContext("2d").getImageData(0,0,c.width,c.height).data;let n=0;for(let i=3;i<a.length;i+=4)if(a[i])n++;return n;}')
+            assert result['drawn_pixels'] > 0, 'No saved geometry drawn'
+            if screenshot:
+                page.screenshot(path=str(screenshot), full_page=True)
+            page.get_by_label('Tracking', exact=True).uncheck()
+            assert page.locator('canvas').get_attribute('data-sample') == ''
+            result['tracking_toggle'] = True
+            page.get_by_label('Tracking', exact=True).check()
+            page.get_by_text('Saved audio and provenance', exact=True).click()
+            result['audio_status'] = page.locator('#audio-status').inner_text()
+            result['transcript_matches_saved_summary'] = page.locator('#transcript').evaluate('(e) => window.SHOWCASE.clips[0].audio.segments.every(s=>e.textContent.includes(s.text))')
+            # A forced gap exercises the same original with sparse saved evidence.
+            page.evaluate('window.SHOWCASE.max_sample_age=0')
+            page.locator('video').evaluate('(v) => {v.currentTime=1.11;}')
+            page.wait_for_function('!document.querySelector("video").seeking && document.querySelector("canvas").dataset.sample === ""')
+            assert page.locator('#status').inner_text() == 'No nearby saved observation'
+            result['gap_hides_overlays'] = True
+            page.set_viewport_size({'width':390, 'height':844})
+            assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), 'Mobile horizontal overflow'
+            result['mobile_layout'] = True
+            assert not errors, errors
+            assert not external, 'Unexpected remote request'
+            result.update(javascript_errors=errors, remote_requests=len(external))
+            return result
+        finally:
+            browser.close()
+
+
+def main() -> None:
+    """Print compact validation, optionally saving a local screenshot."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('html', type=Path)
+    parser.add_argument('--screenshot', type=Path)
+    parser.add_argument('--channel', choices=['chrome', 'chromium'], help='Use an installed full browser for original-media codecs')
+    parser.add_argument('--refresh-player', action='store_true', help='Rebuild UI assets around this local saved snapshot before testing; no media fetch')
+    args = parser.parse_args()
+    if args.refresh_player:
+        from video_summary_service.video_overlay import build_page
+        snapshot = json.loads(args.html.read_text().split('window.SHOWCASE=', 1)[1].split(';</script>', 1)[0])
+        receipt_path = args.html.with_name('receipt.json')
+        receipt = json.loads(receipt_path.read_text())
+        assert receipt['html_sha256'] == hashlib.sha256(args.html.read_bytes()).hexdigest(), 'Changed local artifact'
+        page = build_page(snapshot)
+        args.html.write_text(page)
+        receipt['html_sha256'] = hashlib.sha256(page.encode()).hexdigest()
+        receipt_path.write_text(json.dumps(receipt, indent=2))
+    print(json.dumps(verify(args.html, args.screenshot, args.channel), indent=2))
+
+
+if __name__ == '__main__':
+    main()

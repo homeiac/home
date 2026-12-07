@@ -136,8 +136,9 @@ class EvidenceTests(unittest.TestCase):
 
 class EndpointTests(unittest.TestCase):
     def test_request_contract(self):
-        self.assertEqual(highlight_api.parse_request('/v1/highlights?videos='+ASSET+'&format=both'),([ASSET],'both'))
+        self.assertEqual(highlight_api.parse_request('/v1/highlights?videos='+ASSET+'&format=html'),([ASSET],'html'))
         for query in ('format=html','videos='+ASSET+'&format=html&format=mp4',
+                      'videos='+ASSET+'&format=both','videos='+ASSET+'&format=mp4',
                       'videos='+ASSET+'&format=exe','videos=../../etc/passwd&format=html'):
             with self.subTest(query=query),self.assertRaises(ValueError):highlight_api.parse_request('/v1/highlights?'+query)
 

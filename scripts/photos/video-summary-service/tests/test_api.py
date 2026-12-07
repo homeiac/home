@@ -26,6 +26,35 @@ class LocalConnection(HTTPConnection):
 
 
 class ApiTest(unittest.TestCase):
+    def test_highlight_auth_and_private_download_headers(self) -> None:
+        from video_summary_service.highlight_api import Artifact
+        with tempfile.TemporaryDirectory(dir='/tmp') as root:
+            path = str(Path(root) / 'test.sock')
+            with api.LocalServer(path, api.Handler) as server:
+                server.bearer = 'test-only'
+                for authorized in (False, True):
+                    with patch('video_summary_service.highlight_api.export', return_value=Artifact(b'<html>private</html>', 'text/html; charset=utf-8', 'RECALL.html')) as export:
+                        thread = threading.Thread(target=server.handle_request)
+                        thread.start()
+                        request = LocalConnection(path)
+                        try:
+                            headers = {'Authorization':'Bearer test-only'} if authorized else {}
+                            request.request('GET', '/v1/highlights?videos=01234567-89ab-4def-8000-0123456789ab&format=html', headers=headers)
+                            response = request.getresponse()
+                            self.assertEqual(response.status, 200 if authorized else 401)
+                            self.assertEqual(response.getheader('Cache-Control'), 'no-store')
+                            if authorized:
+                                self.assertEqual(response.getheader('X-Content-Type-Options'), 'nosniff')
+                                self.assertIn('attachment', response.getheader('Content-Disposition'))
+                                self.assertEqual(response.read(), b'<html>private</html>')
+                                export.assert_called_once()
+                            else:
+                                response.read()
+                                export.assert_not_called()
+                        finally:
+                            request.close()
+                            thread.join(3)
+
     def test_unix_transport_and_unknown_video(self) -> None:
         with tempfile.TemporaryDirectory(dir="/tmp") as root:
             path = str(Path(root) / "test.sock")
