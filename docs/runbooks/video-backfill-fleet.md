@@ -123,3 +123,27 @@ campaign. The coordinator `read` operation accepts the saved task's run ID
 existing `linked_generic_v1` reader and completed-video metrics receive the final
 summary. Verify prose, frame coverage and evidence references against committed
 chunk receipts.
+
+### Additive pilot for an approved GPS source
+
+Use the installed coordinator directory of the approved GPS campaign as
+`GPS_RELEASE`. Use the transport Python from its existing Piglet worker plan
+as `SERVER_PYTHON`.
+
+```sh
+umask 077
+python3 scripts/photos/rough-vision/rollout_incremental_backfill.py \
+  --base "$GPS_RELEASE" --server-python "$SERVER_PYTHON" --output "$PILOT"
+python3 scripts/photos/rough-vision/rollout_incremental_backfill.py \
+  --base "$GPS_RELEASE" --server-python "$SERVER_PYTHON" --output "$PILOT" --activate
+python3 scripts/photos/rough-vision/rollout_incremental_backfill.py \
+  --base "$GPS_RELEASE" --server-python "$SERVER_PYTHON" --output "$PILOT" --status
+```
+
+Staging selects one approved, source-current GPS candidate and checks for
+usable recorded location. Activation fences the old source and task rows in
+one transaction, then launches one Daft worker in the existing Piglet
+worker pod. The transaction rejects active leases, previous model starts,
+and source changes. Keep the private receipt directory for retries. Record
+the final publication and its coverage before expanding the rollout. One
+completed candidate can verify the path but cannot establish a fleet speedup.
