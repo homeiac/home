@@ -8,7 +8,7 @@ import urllib.request
 DEFAULT_URL = 'https://video-summary.app.home.panderosystems.com'
 
 
-def request(path: str, **params: str) -> list[dict]:
+def response(path: str, **params: str) -> dict:
     """Read the Kubernetes API using an existing operator-provisioned token file."""
     base=os.environ.get('VIDEO_SUMMARY_URL',DEFAULT_URL).rstrip('/')
     parsed=urlsplit(base)
@@ -21,4 +21,9 @@ def request(path: str, **params: str) -> list[dict]:
     req=urllib.request.Request(base+'/v1/'+path+'?'+urlencode(params),
                                headers={'Authorization':'Bearer '+token})
     with urllib.request.urlopen(req,timeout=150) as response:
-        return json.load(response)['results']
+        return json.load(response)
+
+
+def request(path: str, **params: str) -> list[dict]:
+    """Compatibility helper for clients that only consume result rows."""
+    return response(path,**params)['results']

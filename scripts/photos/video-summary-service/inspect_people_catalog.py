@@ -47,11 +47,11 @@ with read_database('8s') as db:
  if analyze:
   query=next(q for q in queries if 'jsonb_to_recordset' in q)
   pairs=json.dumps([{'frame_asset':asset,'person_id':person} for asset,person in faces])
-  plan=db.execute('EXPLAIN (FORMAT JSON) '+query,(pairs,len(ids),p.MAX_CANDIDATES+1)).fetchone()[0][0]['Plan']
+  plan=db.execute('EXPLAIN (FORMAT JSON) '+query,(pairs,len(ids),'0'*32,3,0)).fetchone()[0][0]['Plan']
   print(json.dumps({'component':'retained_frame_candidates','plan':nodes(plan)}),flush=True)
   started=time.monotonic()
   try:
-   actual=db.execute('EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON) '+query,(pairs,len(ids),p.MAX_CANDIDATES+1)).fetchone()[0][0]
+   actual=db.execute('EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON) '+query,(pairs,len(ids),'0'*32,3,0)).fetchone()[0][0]
   except Exception as error:
    print(json.dumps({'component':'retained_frame_candidates','error_type':type(error).__name__,'seconds':time.monotonic()-started}),flush=True);raise SystemExit(1)
   print(json.dumps({'component':'retained_frame_candidates','seconds':time.monotonic()-started,'execution_ms':actual['Execution Time'],'actual_plan':nodes(actual['Plan'])}),flush=True)
