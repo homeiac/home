@@ -129,9 +129,10 @@ rerun through a new reviewed Job revision. Historical revision totals from
 
 The first bulk verification shared the publisher's 1Gi limit and ended with an
 OOM kill. The native publisher retry also exceeded 1Gi without verification.
-The publisher now requests 1Gi with a 2Gi limit, retaining four workers; this is
-a bounded recovery trial that still requires a complete native run and memory
-readback. Existing immutable publications survive retries. The coverage Job
+The live publisher VPA subsequently recommended 977m CPU and about 2.63Gi memory.
+The publisher requests 1 CPU and 3Gi with a 4Gi limit, retaining four workers;
+this recovery setting still requires a complete native run and memory readback.
+Existing immutable publications survive retries. The coverage Job
 must use separate reader-only configuration, database/DNS-only egress, a bounded
 deadline and no automatic retries. Deploy its verified image through PR/Flux.
 
