@@ -279,3 +279,17 @@ The optional `/v1/highlights` HTTP renderer remains disabled in Kubernetes: the
 pod intentionally has no source-media host mount. Enabling server-side rendering
 requires a separately qualified media adapter; it must not introduce SSH or
 host mounts into the reader. The existing local export remains supported.
+# Publication read indexes
+
+`provision_read_indexes.py --pr NUMBER` installs the exact merged PR's online
+lookup indexes through the existing Kubernetes database route. It checks native
+index validity and leaves all evidence, task state and model outputs unchanged.
+Run it after merging the migration PR; concurrent builds keep source writes open.
+An interrupted invalid build is reported for explicit repair, not silently removed.
+
+`diagnose_publication_reads.py --cases PRIVATE_CASES_JSON` reports database resource
+signals, existing indexes and a sanitized query plan. `compare_publication_reads.py
+--cases PRIVATE_CASES_JSON --limit 2` measures actual read stages and bounded query
+plans. Outputs are private diagnostic artifacts. These probes perform no composition,
+model calls or publication writes. The optional `--settings default hash` compares
+planner settings within read-only transactions; it does not change server settings.
