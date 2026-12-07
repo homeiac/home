@@ -20,6 +20,7 @@ from video_summary_service import api,reader,identity_narrative,publications
 checks=[]
 with patch.object(reader,'consolidate',side_effect=AssertionError('read_time_composition_forbidden')) as composer, \
      patch.object(identity_narrative,'resolve_scope',side_effect=AssertionError('read_time_identity_binding_forbidden')) as identity, \
+     patch.object(reader,'resolve_scope',side_effect=AssertionError('read_time_identity_binding_forbidden')) as bound_identity, \
      patch.object(publications,'publish',side_effect=AssertionError('read_time_publication_forbidden')) as writer:
  for number,asset in enumerate(assets,1):
   one=api.query_video(asset);two=api.query_video(asset)
@@ -28,7 +29,7 @@ with patch.object(reader,'consolidate',side_effect=AssertionError('read_time_com
   checks.append({'case':number,'passed':a.get('status')==b.get('status')=='current'
       and a.get('payload_sha256')==b.get('payload_sha256') and first.get('summary')==second.get('summary')
       and bool(first.get('summary')),'same_saved_revision':a==b})
- calls={'composer':composer.call_count,'identity_binding':identity.call_count,'publisher':writer.call_count}
+ calls={'composer':composer.call_count,'identity_binding':identity.call_count+bound_identity.call_count,'publisher':writer.call_count}
 passed=bool(checks) and all(c['passed'] for c in checks) and not any(calls.values())
 print(json.dumps({'passed':passed,'checks':checks,'forbidden_calls':calls},indent=2))
 raise SystemExit(0 if passed else 1)
