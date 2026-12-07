@@ -382,6 +382,64 @@ the HTML locally without retaining credentials or contacting a media host.
 `check_highlight_runtime.py --vm-mount` checks the existing read-only VM mount
 before rollout; without the flag it checks the deployed reader's requests,
 VPA, cgroup peak/OOM counters, and temporary-file cleanup.
+## Evidence diagnosis: natural language to deterministic checks
+
+`POST /v1/diagnosis` accepts `{"query":"Why are face boxes missing for EXAMPLE.mp4?"}`.
+It compiles or reuses a **diagnosis-category registry definition**, then executes
+its validated video identifier and check list. The model receives only the
+request and the diagnostic contract, never the evidence. It cannot supply the
+diagnosis, SQL, repair actions or arbitrary checks. Missing identifiers and
+unsupported requests abstain without running evidence queries.
+
+The same plans are available through the existing registry:
+
+- `POST /v1/query-registry` with `{"category":"diagnosis","query":"..."}` registers without executing.
+- `GET /v1/query-registry?category=diagnosis` lists registered diagnoses.
+- `POST /v1/query` or `/v1/diagnosis` with `query_id`, `revision` and `params`
+  replays the saved plan without a model call. Parameters contain `video` and
+  `checks`, for example `{"video":"EXAMPLE.mp4","checks":["faces","people","artifact"]}`.
+- Updates use the existing `query_id` plus `expected_revision` contract. A query
+  cannot change categories. Existing definitions default to category `search`.
+
+Both routes require the existing bearer authorization. New or updated natural
+language invokes Bonsai; deterministic execution uses only saved evidence and
+bounded, read-only PostgreSQL/Immich queries. It performs no inference, queue
+changes, summary publication, media fetching or automatic repairs. Registration
+writes only the existing query registry. No new database or deployment is used.
+
+Each finding returns a stable `code`, `check`, `layer`, `verdict`, evidence counts
+or digests, and an explanation. Verdicts distinguish `gap`, `pending`, `pass`,
+`absent` and `unknown`. A gap identifies a proven mismatch at a boundary, not an
+invented causal explanation. `confirmed_gap_layers` summarizes those boundaries.
+
+Checks cover native face completion versus person assignment, authoritative face
+coordinates/names/location versus service output, native action/pose reads,
+saved summary identity/location/action/pose/transcript preservation, publication
+freshness, and delivered artifact metadata. Missing preparation links do not
+prove failed face ingest. Unknown life stage or absent speech does not establish
+whether a producer failed, abstained, is queued or was never run; those cases
+remain unknown until its task/receipt is checked. Reads across databases are not
+globally atomic; a changed source is reported as unverified, not a reader defect.
+
+To check a delivered HTML file, the local client extracts its JSON metadata and
+sends a bounded manifest of source bindings, feature counts and hashes. It never
+executes its JavaScript or sends video bytes, face coordinates or names:
+
+```sh
+python3 scripts/photos/video-summary-service/diagnose_video.py \
+  --query 'Why are face boxes missing for EXAMPLE.mp4?' \
+  --html PRIVATE_HIGHLIGHT.html --asset IMMICH_UUID
+```
+
+The optional `artifact` manifest can also accompany either execution endpoint.
+It is client-reported artifact evidence, not proof of browser drawing. Different
+source revisions are rejected as a comparison. Differences from current render
+metadata identify the artifact boundary; without historical input and renderer
+provenance, the classifier does not pretend to distinguish an old snapshot from
+an old renderer bug. Custom display aliases or selections may also explain a
+metadata difference. Canvas visibility, seeking and decoding require a separate
+browser check and are explicitly reported as unobserved by this classifier.
+
 # Publication read indexes
 
 `provision_read_indexes.py --pr NUMBER` installs the exact merged PR's online
