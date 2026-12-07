@@ -99,3 +99,27 @@ class PeopleCatalogTests(unittest.TestCase):
         self.assertEqual(p.person_ids(G+','+N),[G,N])
         for value in ('',G+','+G,'G,Nikhil'):
             with self.assertRaises(ValueError):p.person_ids(value)
+
+    def test_one_slow_video_does_not_discard_other_verified_results(self):
+        row=self.inspect(fixture())
+        with patch.object(p,'candidates',return_value=(['slow','good'],False)),patch.object(p,'inspect',return_value=row):
+            def lookup(asset):
+                if asset=='slow':raise p.psycopg.errors.QueryCanceled('private details')
+                return [{'asset':asset}]
+            result=p.select([G,N],1,lookup)
+        self.assertEqual(result['status'],'complete')
+        self.assertEqual(result['selection']['excluded'],{'saved_read_unavailable':1})
+
+    def test_discovery_failure_is_distinct_and_releases_slot(self):
+        with patch.object(p,'_candidates',side_effect=p.psycopg.errors.QueryCanceled('private details')):
+            status,body=api.dispatch('/v1/catalog?people='+G)
+        self.assertEqual(status,503);self.assertEqual(body['component'],'candidate_discovery')
+        self.assertNotIn('private',str(body))
+        self.assertTrue(p.SELECTION_SLOT.acquire(blocking=False));p.SELECTION_SLOT.release()
+
+    def test_deadline_reports_partial_selection_instead_of_unbounded_work(self):
+        with patch.object(p,'candidates',return_value=(['a'],False)),patch.object(p.time,'monotonic',side_effect=[0,61]),patch.object(p,'inspect') as inspect:
+            result=p.select([G,N],3,lambda a:[{'asset':a}])
+        inspect.assert_not_called();self.assertTrue(result['selection']['truncated'])
+        self.assertEqual(result['selection']['candidates_checked'],0)
+        self.assertEqual(result['status'],'insufficient_verified_videos')

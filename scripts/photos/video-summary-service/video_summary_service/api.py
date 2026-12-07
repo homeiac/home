@@ -110,7 +110,7 @@ def dispatch(target: str) -> tuple[HTTPStatus, dict]:
             try: rows=resolve(params['names'])
             except ValueError: return HTTPStatus.BAD_REQUEST, {'error':'invalid_people_request'}
         case "/v1/catalog" if 'people' in params:
-            from .people_catalog import person_ids, select, SELECTION_SLOT
+            from .people_catalog import person_ids, select, SELECTION_SLOT, CatalogUnavailable
             if set(params)-{'people','limit'}:
                 return HTTPStatus.BAD_REQUEST, {'error':'invalid_people_catalog_request'}
             try:
@@ -120,6 +120,9 @@ def dispatch(target: str) -> tuple[HTTPStatus, dict]:
             if not SELECTION_SLOT.acquire(blocking=False):
                 return HTTPStatus.CONFLICT, {'error':'people_catalog_busy'}
             try:return HTTPStatus.OK, select(ids,limit,query_video)
+            except CatalogUnavailable as error:
+                return HTTPStatus.SERVICE_UNAVAILABLE, {'error':'people_catalog_unavailable',
+                    'component':'candidate_discovery','error_type':error.error_type}
             finally:SELECTION_SLOT.release()
         case "/v1/catalog" if (
             set(params) <= {"job", "match"} and params.get("job", "all") in {"all", "library", "backfill"}

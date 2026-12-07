@@ -3,6 +3,7 @@ from collections import Counter
 import json
 import os
 import threading
+import time
 from pathlib import Path
 from uuid import UUID
 
@@ -43,7 +44,7 @@ def resolve(names: str) -> list[dict]:
             for matches in [[{'person_id': pid, 'name': label} for pid,label in rows if label.casefold()==name.casefold()]]]
 
 
-def candidates(ids: list[str]) -> tuple[list[str], bool]:
+def _candidates(ids: list[str]) -> tuple[list[str], bool]:
     """Intersect current native face assignments through source-bound frame links.
 
     Original asset membership alone is insufficient for drawing a face box.
@@ -63,6 +64,10 @@ def candidates(ids: list[str]) -> tuple[list[str], bool]:
     if not rows:return [],False
     pairs=json.dumps([{'frame_asset':asset,'person_id':person} for asset,person in rows])
     with read_database('20s') as db:
+        # These source joins have the same underestimated set cardinalities as
+        # the existing whole-library catalog. Avoid repeated nested scans.
+        db.execute('SET LOCAL enable_nestloop=off')
+        db.execute('SET LOCAL jit=off')
         matches=db.execute('''WITH requested AS MATERIALIZED (
               SELECT * FROM jsonb_to_recordset(%s::jsonb) AS x(frame_asset text,person_id text)
             ), bound AS (
@@ -78,6 +83,21 @@ def candidates(ids: list[str]) -> tuple[list[str], bool]:
             ORDER BY count(DISTINCT sample_id),asset LIMIT %s''',
             (pairs,len(ids),MAX_CANDIDATES+1)).fetchall()
     return [row[0] for row in matches[:MAX_CANDIDATES]],len(matches)>MAX_CANDIDATES
+
+
+class CatalogUnavailable(RuntimeError):
+    """A bounded candidate query failed before per-video checks could run."""
+
+    def __init__(self, error_type: str):
+        super().__init__('candidate_discovery_unavailable')
+        self.error_type=error_type
+
+
+def candidates(ids: list[str]) -> tuple[list[str], bool]:
+    """Keep candidate discovery failures distinct from individual read failures."""
+    try:return _candidates(ids)
+    except (OSError,psycopg.Error) as error:
+        raise CatalogUnavailable(type(error).__name__) from error
 
 
 def inspect(item: dict, ids: list[str]) -> dict:
@@ -98,6 +118,8 @@ def inspect(item: dict, ids: list[str]) -> dict:
         raise HighlightError('saved_actions_missing_from_narrative')
     original=next((r for r in media_requests(item) if r['kind']=='original'),None)
     if not original:raise HighlightError('original_unavailable')
+    if Path(original['path']).suffix.lower() not in ('.mp4','.mov','.m4v'):
+        raise HighlightError('unsupported_browser_video_container')
     path=Path(original['path']).resolve(strict=True)
     if not path.is_relative_to('/local-3TB-backup/gphotos/library') or not path.is_file():
         raise HighlightError('original_unavailable')
@@ -116,9 +138,14 @@ def select(ids: list[str], limit: int, lookup) -> dict:
     """Rank bounded candidates by named actions, event diversity and face coverage."""
     if type(limit) is not int or not 1<=limit<=6:raise ValueError('limit_must_be_one_to_six')
     assets,truncated=candidates(ids)
-    usable=[];excluded=Counter()
+    usable=[];excluded=Counter();checked=0;deadline=time.monotonic()+60
     for asset in assets:
-        rows=lookup(asset)
+        if time.monotonic()>=deadline:
+            truncated=True;break
+        checked+=1
+        try:rows=lookup(asset)
+        except (OSError,psycopg.Error):
+            excluded['saved_read_unavailable']+=1;continue
         if len(rows)!=1 or rows[0]['asset']!=asset:
             excluded['saved_video_unavailable']+=1;continue
         try:usable.append(inspect(rows[0],ids))
@@ -136,6 +163,6 @@ def select(ids: list[str], limit: int, lookup) -> dict:
     return {'api_version':1,'results':chosen,'requested':limit,
             'status':'complete' if len(chosen)==limit else 'insufficient_verified_videos',
             'selection':{'policy':'named-actions-diverse-events-face-coverage-v1',
-                'candidates_checked':len(assets),'candidate_limit':MAX_CANDIDATES,'truncated':truncated,
+                'candidates_checked':checked,'candidate_limit':MAX_CANDIDATES,'truncated':truncated,
                 'excluded':dict(excluded),'inference_calls':0,'composition_calls':0},
             'next':{'endpoint':'/v1/highlights','params':{'videos':','.join(r['asset'] for r in chosen),'format':'html'}} if chosen else None}
