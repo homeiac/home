@@ -114,6 +114,22 @@ duration, warm coverage and source-authority acceptance before a second PR chang
 the reader image. `verify_publication_reads.py --cases PRIVATE_CASES` proves real
 deployed reads succeed with composer, identity binder and publisher calls forbidden.
 
+`check_current_publications.py --workers 2` reads the entire current catalog through
+the candidate API in the pinned, ready publisher container before activation. It
+reports `current`, `pending`, `input_unavailable`, invalid outputs and failures
+separately, including unavailable authority statuses and forbidden-call counters.
+It checks the ending catalog membership too; additions or removals reject a full
+coverage claim. Its observations span the reported interval, not an atomic global
+snapshot. The publisher pod must remain running for the check; interrupted checks
+are incomplete and must be rerun. Historical revision totals from
+`check_publications.py` are progress information, not current coverage.
+
+For a small selected refresh, `refresh_selected_publications.py --cases PRIVATE_CASES`
+passes 1–20 deduplicated UUIDs on stdin to the already deployed publisher CLI using
+one worker. It validates the actual named publisher container and immutable image;
+it neither installs code nor changes the inference queue. Preserve its final run
+receipt, then verify the saved reads. Runtime credentials stay inside Kubernetes.
+
 The native CronJob owns scheduling/retries and forbids scheduled overlap; duplicate
 manual jobs are idempotent because revisions are INSERT-only with payload-conflict
 checks. A composer source change automatically produces a new composer version.
