@@ -206,12 +206,14 @@ def normalize(item: dict, key: str, selection: dict, display_names: dict) -> dic
             "run": item["run"], "source_sha256": item["source_sha256"], "binding_digest": item["binding_digest"],
             "summary_receipt_sha256": item["summary_receipt_sha256"],
             "activity": displayed_activity(scope), "user_context": user_context,
+            "named_actions":scope.get('narrative',{}).get('actor_actions',[]),
             "visual_activity": saved_claim(raw_scope.get('activity', {})),
             "hand_interactions": scope.get('hand_interactions', []),
             "context_excerpt": user_context['statement'].split('. ', 1)[0].rstrip('.') + '.' if user_context else None,
             "tracking": item["saved_preparation"].get("tracking", {}).get("method", "unknown"),
             "chunks": [{"start": c["scope"]["start"], "end": c["scope"]["end"],
-                        "description": c.get('identity_resolved',c['scope']).get("description", {}).get("value"),
+                        "description": c.get('identity_resolved',c['scope']).get('narrative',
+                            c.get('identity_resolved',c['scope']).get('description',{})).get('value'),
                         "activity": displayed_activity(c.get('identity_resolved',c['scope']))} for c in item["clips"]],
             "poseFrames": sum(any(o["xy"] for o in f["observations"]) for f in frames)}
 

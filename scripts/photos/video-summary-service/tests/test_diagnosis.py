@@ -44,6 +44,21 @@ def findings(item, authority, artifact=None):
 
 
 class ClassificationTests(unittest.TestCase):
+    def test_names_and_actions_in_parallel_fields_do_not_pass_narrative_check(self):
+        from test_identity_narrative import group_fixture
+        from video_summary_service.identity_narrative import resolve_scope
+        item,authority=fixture();group,scope=group_fixture()
+        group['people']['named_people'].pop();item.update(group)
+        item['saved_result']['scope']=scope
+        resolved=resolve_scope(item,scope);item['identity_resolved']=resolved
+        item['consolidated_summary']['actions']['actors']=resolved['actors']
+        item['consolidated_summary']['narrative']=scope['description']['value']
+        report=findings(item,authority)
+        self.assertEqual(report['summary_named_actor_actions']['verdict'],'pass')
+        self.assertEqual(report['summary_named_action_narrative']['verdict'],'gap')
+        item['consolidated_summary']['narrative']=resolved['narrative']['value']
+        self.assertEqual(findings(item,authority)['summary_named_action_narrative']['verdict'],'pass')
+
     def test_verified_group_and_action_omissions_are_composition_gaps(self):
         from test_identity_narrative import group_fixture
         from video_summary_service.identity_narrative import resolve_scope

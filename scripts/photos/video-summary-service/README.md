@@ -162,6 +162,25 @@ receipt, then verify the saved reads. Use `verify_publication_reads.py --publish
 image and forbids composition, identity binding and writes during repeat reads.
 Runtime credentials stay inside Kubernetes.
 
+Named actions must appear in the saved narrative, not only in sibling fields or
+face overlays. When a group is only partly identified or the camera switches
+between people, the composer uses each independently bound actor action and saved
+setting. It retains the original description and leaves unidentified participants
+unnamed. Whole-video and chunk narrative projections are persisted together.
+
+For this payload-format change, `upgrade_named_publications.py` runs the exact
+deployed publisher's `publication_upgrade` module. It accepts only the pinned
+preceding composer format, verifies payload digests, and appends new revisions
+with unchanged input/source bindings. Conflicting writes fail; normal reads still
+require an exact current-input fingerprint. This reuses saved evidence instead of
+recapturing the catalog. Verify selected normal reads before API cutover.
+
+Regression acceptance includes a partly named group, different named people in
+different samples, unavailable/conflicting identities, and review-withheld actions.
+`verify_local_overlay.py --expectations PRIVATE_JSON` checks required/forbidden
+phrases in each actual visible narrative, plus the saved named actions and face
+labels in every clip. Names present elsewhere in the payload do not satisfy it.
+
 The native CronJob owns scheduling/retries and forbids scheduled overlap; duplicate
 manual jobs are idempotent because revisions are INSERT-only with payload-conflict
 checks. A composer source change automatically produces a new composer version.

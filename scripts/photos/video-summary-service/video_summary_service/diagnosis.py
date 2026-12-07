@@ -206,6 +206,13 @@ def classify(item: dict, authority: dict, checks: list[str], artifact: dict | No
                              if a.get('name') and a.get('activity', {}).get('identity_evidence')]
             compare('actions', 'summary_named_actor_actions', sorted(actor_actions), sorted(shown_actions),
                     'summary_composition', 'verified_actor_actions', 'saved_summary.actions.actors')
+        named_narrative=resolved.get('narrative',{})
+        if named_narrative.get('actor_actions'):
+            preserved=named_narrative['value'] in (merged.get('narrative') or '')
+            add('people','summary_named_action_narrative','summary_composition','pass' if preserved else 'gap',
+                {'expected_sha256':digest(named_narrative['value']),
+                 'named_actions':len(named_narrative['actor_actions'])},
+                'The displayed narrative must contain the verified actor/action sentences, even when other participants are unnamed or appear in different samples. Separate names and action fields do not satisfy this check.')
         generic = len(item.get('activity_candidates', []))
         compare('actions', 'summary_action_coverage', generic,
                 merged.get('actions', {}).get('activity_candidates'), 'summary_composition',

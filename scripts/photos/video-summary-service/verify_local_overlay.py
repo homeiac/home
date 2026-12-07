@@ -10,7 +10,7 @@ from pathlib import Path
 
 
 def verify(path: Path, screenshot: Path | None = None, channel: str | None = None,
-           required_names: list[str] | None = None) -> dict:
+           required_names: list[str] | None = None, expectations: dict | None = None) -> dict:
     """Check real decode/playback, seek synchronization, names, and controls."""
     from playwright.sync_api import sync_playwright
 
@@ -113,6 +113,25 @@ def verify(path: Path, screenshot: Path | None = None, channel: str | None = Non
                 page.locator('video').evaluate('(v)=>v.pause()')
                 saved = page.evaluate('(i)=>({audio:window.SHOWCASE.clips[i].audio.status,segments:(window.SHOWCASE.clips[i].audio.segments||[]).length,transcriptMatches:(window.SHOWCASE.clips[i].audio.segments||[]).every(s=>document.querySelector("#transcript").textContent.includes(s.text))})', index)
                 assert saved['transcriptMatches']
+                narrative = page.evaluate('(i)=>({matches:document.querySelector("#narrative").textContent===window.SHOWCASE.clips[i].narrative,namedActions:(window.SHOWCASE.clips[i].named_actions||[]).map(a=>a.value),text:document.querySelector("#narrative").textContent})',index)
+                assert narrative['matches'], 'Displayed narrative differs from saved summary'
+                assert all(value in narrative['text'] for value in narrative['namedActions']), 'Named actions are absent from displayed summary'
+                asset=page.evaluate('(i)=>window.SHOWCASE.clips[i].asset',index)
+                expected=(expectations or {}).get(asset,{})
+                assert all(value in narrative['text'] for value in expected.get('required',[])), 'Expected named action missing from visible narrative'
+                assert all(value not in narrative['text'] for value in expected.get('forbidden',[])), 'Rejected generic wording remains in visible narrative'
+                saved['displayed_named_actions']=len(narrative['namedActions'])
+                clip_names,clip_boxes=set(),0
+                samples=page.evaluate('(i)=>window.SHOWCASE.clips[i].frames.map(f=>({time:f.time,sample:f.sample,names:f.faces.map(face=>face.name)}))',index)
+                for sample in samples:
+                    page.locator('video').evaluate('(v,t)=>{v.currentTime=t+.001;}',sample['time'])
+                    page.wait_for_function('(id)=>!document.querySelector("video").seeking && document.querySelector("canvas").dataset.sample===id',arg=sample['sample'])
+                    drawn=page.locator('canvas').evaluate('(c)=>({faces:Number(c.dataset.faces),labels:c.drawnLabels||[]})')
+                    assert drawn['faces']==len(sample['names'])
+                    assert all(name in drawn['labels'] for name in sample['names'])
+                    clip_names.update(sample['names']);clip_boxes+=drawn['faces']
+                assert set(required_names or [])<=clip_names, 'Required face names were not drawn in every clip'
+                saved.update(verified_face_names=sorted(clip_names),verified_face_boxes=clip_boxes)
                 result['clips'].append({'clip':index+1, **decoded, **saved})
                 if screenshot and index:
                     page.screenshot(path=str(screenshot.with_name(f'{screenshot.stem}-{index+1}.png')), full_page=True)
@@ -131,6 +150,7 @@ def main() -> None:
     parser.add_argument('--screenshot', type=Path)
     parser.add_argument('--channel', choices=['chrome', 'chromium'], help='Use an installed full browser for original-media codecs')
     parser.add_argument('--require-name', action='append', default=[], help='Fail unless this saved face label is actually drawn')
+    parser.add_argument('--expectations',type=Path,help='Private JSON keyed by asset with required/forbidden visible narrative phrases')
     parser.add_argument('--refresh-player', action='store_true', help='Rebuild UI assets around this local saved snapshot before testing; no media fetch')
     args = parser.parse_args()
     if args.refresh_player:
@@ -143,7 +163,8 @@ def main() -> None:
         args.html.write_text(page)
         receipt['html_sha256'] = hashlib.sha256(page.encode()).hexdigest()
         receipt_path.write_text(json.dumps(receipt, indent=2))
-    print(json.dumps(verify(args.html, args.screenshot, args.channel, args.require_name), indent=2))
+    print(json.dumps(verify(args.html, args.screenshot, args.channel, args.require_name,
+                           json.loads(args.expectations.read_text()) if args.expectations else None), indent=2))
 
 
 if __name__ == '__main__':
