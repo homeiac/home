@@ -18,6 +18,12 @@ print(database('database','postgres-postgresql-0','postgres','photo_enrichment',
  SELECT json_build_object('table',tablename,'index',indexname,'definition',indexdef)
  FROM pg_indexes WHERE schemaname='household_video_action_evaluation'
  AND tablename IN ('enrichment_result_keys','enrichment_runs','rough_tasks','result_context','context_references','video_versions');
+ SELECT json_build_object('index',c.relname,'valid',i.indisvalid,'ready',i.indisready,'live',i.indislive)
+ FROM pg_index i JOIN pg_class c ON c.oid=i.indexrelid WHERE c.relname LIKE 'summary_%%';
+ SELECT json_build_object('pid',pid,'role',usename,'backend',backend_type,'state',state,'wait',wait_event,
+ 'xact_seconds',extract(epoch from now()-xact_start),'query_seconds',extract(epoch from now()-query_start),
+ 'blockers',pg_blocking_pids(pid)) FROM pg_stat_activity WHERE datname=current_database() AND xact_start IS NOT NULL;
+ SELECT row_to_json(p) FROM pg_stat_progress_create_index p;
  ROLLBACK;
 """),flush=True)
 pod=json.loads(subprocess.check_output(KUB+['get','pod','postgres-postgresql-0','-n','database','-o','json']))

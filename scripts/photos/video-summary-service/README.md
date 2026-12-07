@@ -285,7 +285,10 @@ host mounts into the reader. The existing local export remains supported.
 lookup indexes through the existing Kubernetes database route. It checks native
 index validity and leaves all evidence, task state and model outputs unchanged.
 Run it after merging the migration PR; concurrent builds keep source writes open.
-An interrupted invalid build is reported for explicit repair, not silently removed.
+An interrupted invalid build is reported for explicit repair. Use `--repair-invalid`
+to rebuild only an idle invalid index whose exact definition matches this migration;
+valid, foreign and actively building indexes are never dropped. Concurrent builds
+may wait for existing source transactions, with a five-minute lock-wait bound.
 
 `diagnose_publication_reads.py --cases PRIVATE_CASES_JSON` reports database resource
 signals, existing indexes and a sanitized query plan. `compare_publication_reads.py
