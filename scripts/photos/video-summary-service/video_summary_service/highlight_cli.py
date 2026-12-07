@@ -28,6 +28,7 @@ class KubernetesSummaryReader:
         self.summaries = summaries
         self.cache = {}
         self.originals = True
+        self.originals_only = False
 
     def lookup(self, asset: str) -> list[dict]:
         rows = (json.loads((self.summaries / (asset + ".json")).read_text()) if self.summaries
@@ -35,6 +36,8 @@ class KubernetesSummaryReader:
         if len(rows) != 1:
             return rows
         requests = media_requests(rows[0], self.originals)
+        if self.originals_only:
+            requests = [r for r in requests if r['kind'] == 'original']
         code = ("import base64,json,hashlib,sys\nfrom pathlib import Path\n"
                 "class HighlightError(ValueError): pass\n" + inspect.getsource(read_local_media) +
                 "\nrequests=json.load(sys.stdin);result={};total=0\n"
@@ -63,11 +66,14 @@ def main() -> None:
     choice.add_argument("--asset", action="append", help="Exact video UUID; repeat in playback order")
     choice.add_argument("--selection", type=Path, help="JSON: clips with asset/title/subtitle; optional display_names")
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--format", choices=("html", "mp4", "both"), default="both")
+    parser.add_argument("--format", choices=("html", "mp4", "both", "video-html"), default="both",
+                        help="video-html plays original video with saved tracking overlays; no frame JPEGs")
     
     parser.add_argument("--summaries", type=Path, help="Use saved service exports named UUID.json (snapshot mode)")
     parser.add_argument("--no-originals", action="store_true", help="Export retained frames only")
     args = parser.parse_args()
+    if args.format == 'video-html' and args.no_originals:
+        parser.error('video-html requires the original video')
     os.umask(0o077)
     spec = json.loads(args.selection.read_text()) if args.selection else {"clips": [{"asset": a} for a in args.asset]}
     identifiers([c['asset'] for c in spec['clips']])
@@ -77,10 +83,15 @@ def main() -> None:
     args.output.parent.mkdir(parents=True, exist_ok=True)
     adapter = KubernetesSummaryReader(args.summaries)
     adapter.originals = spec["originals"]
+    adapter.originals_only = args.format == 'video-html'
     lookup, media = adapter.lookup, adapter.media
     with tempfile.TemporaryDirectory(prefix=".recall-", dir=args.output.parent) as temporary:
         stage = Path(temporary) / "export"
-        result = render(spec, stage, lookup, media, args.format)
+        if args.format == 'video-html':
+            from .video_overlay import render as render_overlay
+            result = render_overlay(spec, stage, lookup, media)
+        else:
+            result = render(spec, stage, lookup, media, args.format)
         names = {key: Path(value).name for key, value in result.items()}
         stage.rename(args.output)
     print(json.dumps({key: str(args.output / name) for key, name in names.items()}))

@@ -328,10 +328,60 @@ and a silent MP4 teaser. Original playback retains source audio; the HTML also
 shows saved transcripts or their explicit ASR status. Local rendering is a
 client operation, not another serving API or deployment route.
 
-The optional `/v1/highlights` HTTP renderer remains disabled in Kubernetes: the
-pod intentionally has no source-media host mount. Enabling server-side rendering
-requires a separately qualified media adapter; it must not introduce SSH or
-host mounts into the reader. The existing local export remains supported.
+For original video playback with browser JavaScript overlays, use the local
+thin slice:
+
+```bash
+scripts/photos/rough-vision/video-highlight --asset UUID --format video-html --output PRIVATE_DIRECTORY
+```
+
+Open `PRIVATE_DIRECTORY/highlight.html` in a browser. This mode reads the saved
+summary and the SHA256-verified original video only; it does not fetch retained
+frame JPEGs, rerun inference, or require FFmpeg. Saved face labels and poses use
+the recorded timestamp, crop, rotation, and coordinate transform. Unknown
+display geometry hides overlays. Observations are held for at most 0.5 seconds,
+then hidden until the next saved sample; no pose interpolation or new identity
+assignment occurs. Native controls retain original audio, and saved transcript
+segments/status pass through from `consolidated_summary.audio` unchanged.
+The local output is private, self-contained HTML plus a source receipt.
+
+`verify_local_overlay.py PRIVATE_DIRECTORY/highlight.html --channel chrome --screenshot PREVIEW.png`
+checks the local prototype with an already installed Playwright/Chromium, using
+an isolated temporary browser profile. It exercises playback, saved-sample
+seeking, overlay controls, gap handling, and the mobile layout.
+Original codec support depends on the browser: HEVC originals need a browser
+with HEVC decoding (the installed Mac Chrome works; bundled headless Chromium
+may decode only audio). The thin slice does not transcode originals.
+
+### Kubernetes original-video overlay endpoint
+
+`GET /v1/highlights?videos=UUID[,UUID...]&format=html` uses the same video overlay
+renderer with the existing API bearer authentication. It accepts one to six
+exact source-current video IDs and returns a portable HTML attachment with
+`Cache-Control: no-store`. `mp4` and `both` are local CLI teaser formats, not
+supported endpoint formats. One export runs at a time; concurrent exports return
+409. Inputs are bounded to 300 saved samples, 64 MiB per original and 100 MiB
+total media. Temporary server artifacts are removed after every success/failure.
+
+The existing Kubernetes reader enables this with `VIDEO_SUMMARY_ENABLE_HIGHLIGHTS=1`,
+is pinned to Piglet, and reads the existing VM mount `/mnt/gphotos/library`
+read-only at `/local-3TB-backup/gphotos/library`. There is no SSH inside the
+service, no retained-frame share, and no inference or database update during
+rendering. Deployment changes follow the source PR → CI image → pinned manifest
+PR → Flux route. Reader CPU/memory requests and its existing VPA remain explicit.
+
+Use the existing `VIDEO_SUMMARY_TOKEN_FILE` with the reusable API download client:
+
+```bash
+python3 scripts/photos/video-summary-service/download_highlight.py --asset UUID --output PRIVATE_DIRECTORY/highlight.html
+```
+
+Repeat `--asset` for a playlist. This client checks unauthenticated access is
+denied, verifies the returned video selection and download headers, then saves
+the HTML locally without retaining credentials or contacting a media host.
+`check_highlight_runtime.py --vm-mount` checks the existing read-only VM mount
+before rollout; without the flag it checks the deployed reader's requests,
+VPA, cgroup peak/OOM counters, and temporary-file cleanup.
 # Publication read indexes
 
 `provision_read_indexes.py --pr NUMBER` installs the exact merged PR's online
