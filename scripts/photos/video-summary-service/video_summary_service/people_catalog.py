@@ -2,6 +2,7 @@
 from collections import Counter
 import json
 import os
+import re
 import threading
 import time
 from pathlib import Path
@@ -106,7 +107,11 @@ def inspect(item: dict, ids: list[str]) -> dict:
     if not all(frames.values()):raise HighlightError('requested_person_boxes_missing')
     people={p['person_id']:p['name'] for p in item['people']['named_people']}
     narrative=clip['narrative'] or ''
-    if any(people.get(pid,'\0') not in narrative for pid in ids):
+    # A names footer is not an identity-aware scene summary. Require each
+    # requested person in the saved core narrative, not merely parallel fields.
+    core=item.get('identity_resolved',{}).get('narrative',{}).get('value') or ''
+    if any(not people.get(pid) or not re.search(r'(?<!\w)'+re.escape(people[pid])+r'(?!\w)',core)
+           or people[pid] not in narrative for pid in ids):
         raise HighlightError('requested_names_missing_from_saved_summary')
     actions=[a for a in clip['named_actions'] if a['person_id'] in ids]
     if any(a['value'] not in narrative for a in actions):
