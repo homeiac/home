@@ -123,3 +123,11 @@ class PeopleCatalogTests(unittest.TestCase):
         inspect.assert_not_called();self.assertTrue(result['selection']['truncated'])
         self.assertEqual(result['selection']['candidates_checked'],0)
         self.assertEqual(result['status'],'insufficient_verified_videos')
+
+    def test_historical_candidate_is_not_authority_for_current_faces(self):
+        item=fixture()
+        item['immich_saved_context']['records'][1]['faces'].pop()
+        with patch.object(p,'candidates',return_value=([item['asset']],False)):
+            result=p.select([G,N],1,lambda a:[item])
+        self.assertEqual(result['results'],[])
+        self.assertEqual(result['selection']['excluded'],{'requested_person_boxes_missing':1})

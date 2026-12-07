@@ -64,8 +64,9 @@ def _candidates(ids: list[str]) -> tuple[list[str], bool]:
     if not rows:return [],False
     pairs=json.dumps([{'frame_asset':asset,'person_id':person} for asset,person in rows])
     with read_database('20s') as db:
-        # These source joins have the same underestimated set cardinalities as
-        # the existing whole-library catalog. Avoid repeated nested scans.
+        # Discovery only proposes asset IDs. Do not expand each frame across
+        # every historical campaign/source revision here. query_video and
+        # normalize below enforce the current source and exact face bindings.
         db.execute('SET LOCAL enable_nestloop=off')
         db.execute('SET LOCAL jit=off')
         matches=db.execute('''WITH requested AS MATERIALIZED (
@@ -73,12 +74,6 @@ def _candidates(ids: list[str]) -> tuple[list[str], bool]:
             ), bound AS (
               SELECT DISTINCT f.asset,f.sample_id,r.person_id
               FROM requested r JOIN household_video_native_face_frames f ON f.frame_asset::text=r.frame_asset
-              JOIN household_video_action_evaluation.rough_campaign_sources s
-                ON s.asset=f.asset AND s.source_version=f.source_version
-              JOIN household_video_index.partition_data n ON n.asset=s.asset AND n.source_version=s.source_sha256
-              JOIN household_video_index.provenance_data b ON b.asset=s.asset AND b.binding_digest=s.binding_digest
-              WHERE f.evidence->>'source_sha256'=s.source_sha256
-                AND f.evidence->>'binding_digest'=s.binding_digest
             ) SELECT asset FROM bound GROUP BY asset HAVING count(DISTINCT person_id)=%s
             ORDER BY count(DISTINCT sample_id),asset LIMIT %s''',
             (pairs,len(ids),MAX_CANDIDATES+1)).fetchall()
