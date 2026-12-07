@@ -164,6 +164,13 @@ manual jobs are idempotent because revisions are INSERT-only with payload-confli
 checks. A composer source change automatically produces a new composer version.
 Retained raw inference and upstream queues remain unchanged.
 
+Action read equality is not action completion: two empty result lists can match.
+The diagnoser reports native action availability, canonical OpenLABEL read access,
+and source-bound ACT mappings separately. Free-text activities and MMAction class
+candidates do not prove vocabulary mapping or valid actor relations. The read-only
+operator `inspect_action_mapping.py --asset UUID` checks saved scene metadata and
+reader access without exporting media, captions or credentials.
+
 Each publication or saved read computes the full captured-input fingerprint once
 and reuses that key for its database checks; there is no cross-request fingerprint
 cache. Publisher `publication_stage_error` events identify the failing component

@@ -44,6 +44,32 @@ def findings(item, authority, artifact=None):
 
 
 class ClassificationTests(unittest.TestCase):
+    def test_empty_action_read_is_not_mapping_completion(self):
+        item,authority=fixture()
+        report=findings(item,authority)
+        self.assertEqual(report['native_action_results_read']['verdict'],'pass')
+        self.assertEqual(report['native_action_availability']['verdict'],'absent')
+        self.assertEqual(report['openlabel_action_mapping']['verdict'],'unknown')
+
+    def test_openlabel_access_denied_is_reader_gap_not_missing_ingest(self):
+        item,authority=fixture();authority['native']['openlabel']={'status':'access_denied'}
+        report=findings(item,authority)['openlabel_read_access']
+        self.assertEqual((report['verdict'],report['layer']),('gap','service_read'))
+
+    def test_openlabel_source_binding_and_candidate_types_do_not_count_as_mapping(self):
+        item,authority=fixture()
+        scene={'openlabel':{'metadata':{'source_sha256':item['source_sha256'],
+            'source_binding_digest':item['binding_digest']},
+            'actions':{'a':{'type':'model_candidate/ntu60/1'}}}}
+        authority['native']['openlabel']={'status':'available','scenes':[{'scene':scene}]}
+        self.assertEqual(findings(item,authority)['openlabel_action_mapping']['verdict'],'absent')
+        scene['openlabel']['actions']['a']['type']='ACT.001'
+        self.assertEqual(findings(item,authority)['openlabel_action_mapping']['verdict'],'available')
+        scene['openlabel']['metadata']['source_sha256']='stale'
+        report=findings(item,authority)['openlabel_action_mapping']
+        self.assertEqual(report['verdict'],'absent')
+        self.assertEqual(report['evidence']['source_current_scenes'],0)
+
     def test_verified_group_and_action_omissions_are_composition_gaps(self):
         from test_identity_narrative import group_fixture
         from video_summary_service.identity_narrative import resolve_scope
