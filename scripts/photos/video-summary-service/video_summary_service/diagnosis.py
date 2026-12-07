@@ -179,7 +179,7 @@ def classify(item: dict, authority: dict, checks: list[str], artifact: dict | No
         compare('people', 'summary_actor_identity', identities(expected), identities(actual),
                 'summary_composition', 'current_same_frame_face_body_links', 'saved_summary.actor_identities')
         description = item.get('identity_resolved', {}).get('description', {}).get('value', '')
-        if expected and re.match(r'(?i)^(?:a |the |two |three |\d+ )?(?:person|people|man|woman)\b', description):
+        if expected and isinstance(description,str) and re.match(r'(?i)^(?:a |the |two |three |\d+ )?(?:person|people|man|woman)\b', description):
             add('people', 'generic_narrative_with_named_actors', 'summary_composition', 'unknown',
                 {'named_actor_tracks': len(expected)},
                 'Named actor evidence exists but the description still starts generically. Verify the described subject/group in every cited frame before declaring a naming omission or rewriting it.')
@@ -259,7 +259,8 @@ def read_native(db, asset: str) -> dict | None:
         if len(values) > 5000:
             raise ValueError('diagnosis_evidence_limit')
         output[key] = [r[0] for r in values]
-    output['actions'] = [r for r in output['actions'] if r.get('source_sha256') == source[0]]
+    output['actions'] = [r for r in output['actions'] if
+                         r.get('source_sha256') == source[0] and r.get('binding_digest') == source[1]]
     return output
 
 
