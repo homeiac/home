@@ -14,8 +14,9 @@ from uuid import UUID
 
 from .immich import enrich, gps_enrichment
 from .photos import completed_photos
-from .reader import by_video, catalog, consolidate
+from .reader import by_video, catalog
 from . import query_registry
+from . import publications
 
 SCHEMA = "household_video_action_evaluation"
 LOGGER = logging.getLogger(__name__)
@@ -33,14 +34,21 @@ def read_database(timeout: str):
             yield db
 
 
-def query_video(video: str) -> list[dict]:
-    """Read one source-current result or the exact matches for a filename."""
+def query_inputs(video: str) -> list[dict]:
+    """Capture current structured evidence without composing any summary prose."""
     with read_database("20s") as db:
         results = by_video(db, SCHEMA, video)
     enrich(results)
     with read_database("8s") as db:
         gps_enrichment(db, results)
-    consolidate(results)
+    return results
+
+
+def query_video(video: str) -> list[dict]:
+    """Return only a saved composition matching this captured evidence revision."""
+    results=query_inputs(video)
+    with read_database('8s') as db:
+        publications.apply_saved(db,results)
     return results
 
 

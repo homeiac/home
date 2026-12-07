@@ -75,6 +75,8 @@ def normalize(item: dict, key: str, selection: dict, display_names: dict) -> dic
     """Preserve exact sample geometry; names require exact linked keyframe faces."""
     if not item.get("completed_publications") or item.get("saved_preparation", {}).get("status") != "verified":
         raise HighlightError("completed_saved_preparation_required")
+    if item.get('summary_publication',{}).get('status','current')!='current':
+        raise HighlightError('current_saved_summary_publication_required')
     if any(child["status"] != "complete" for child in item["saved_result"].get("child_revisions", [])):
         raise HighlightError("incomplete_child_summary")
     panels = {p["sample"]["id"]: p["observations"] for p in item["saved_preparation"]["panels"]}
