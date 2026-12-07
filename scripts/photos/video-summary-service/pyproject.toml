@@ -5,8 +5,15 @@ description = "Read-only access to saved video enrichment"
 requires-python = ">=3.11"
 dependencies = ["psycopg[binary]==3.3.9"]
 
+[project.optional-dependencies]
+highlights = ["Pillow>=11,<13"]
+
 [project.scripts]
 video-summary-service = "video_summary_service.api:main"
+video-highlight = "video_summary_service.highlight_cli:main"
+
+[tool.poetry]
+include = ["video_summary_service/highlight_assets/*"]
 
 [build-system]
 requires = ["poetry-core>=2.0,<3.0"]

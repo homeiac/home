@@ -7,39 +7,15 @@ import argparse
 from datetime import datetime
 import json
 import os
-import urllib.request
 from pathlib import Path
-import shlex
-import subprocess
 import sys
 from urllib.parse import urlencode
 from zoneinfo import ZoneInfo
 
-sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'server-migration'))
-from start_handoff import ssh
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'video-summary-service'))
+from video_summary_service.client import request
 
-SOCKET = '/run/video-summary.sock'
 PROFILE = 'general-gps-backfill-947c0ed75e1e63ecdc5c'
-
-
-def request(path: str, **params: str) -> list[dict]:
-    """Call the shared read-only service over the existing authenticated host route."""
-    if base := os.environ.get('VIDEO_SUMMARY_URL'):
-        if not base.startswith('https://'):
-            raise SystemExit('VIDEO_SUMMARY_URL requires HTTPS')
-        token = Path(os.environ['VIDEO_SUMMARY_TOKEN_FILE']).read_text().strip()
-        request = urllib.request.Request(base.rstrip('/') + '/v1/' + path + '?' + urlencode(params),
-                                         headers={'Authorization': 'Bearer ' + token})
-        with urllib.request.urlopen(request, timeout=150) as response:
-            return json.load(response)['results']
-    url = 'http://localhost/v1/'  + path + '?' + urlencode(params)
-    command = ['curl', '--silent', '--show-error', '--fail-with-body', '--max-time', '140',
-               '--unix-socket', SOCKET, '--', url]
-    result = subprocess.run(ssh('pumped-piglet') + [shlex.join(command)], text=True,
-                            capture_output=True, timeout=150)
-    if result.returncode:
-        raise SystemExit(result.stdout.strip() or 'Video summary service is unavailable.')
-    return json.loads(result.stdout)['results']
 
 
 def show_catalog(rows: list[dict], photos: bool = False) -> None:
@@ -73,7 +49,7 @@ def show_summary(item: dict) -> None:
     """Show the saved descriptions and the available evidence in reading order."""
     print(f"# {item['filename']}\n\n{item['immich_url']}\n\n{item['summary'] or 'No saved narrative.'}")
     for field in ('objects_setting','activity','audio_summary'):
-        if (value:=line(item['original_summary'].get(field))):
+        if (value:=line(item.get('identity_resolved',{}).get(field,item['original_summary'].get(field)))):
             print(f"- {field.replace('_',' ').capitalize()} — {value}")
     location = item['recorded_location'] or {}
     place = location.get('place',{})
@@ -99,13 +75,13 @@ def show_summary(item: dict) -> None:
         scope = clip['scope']
         print(f"### {scope['start']:.2f}–{scope['end']:.2f}s\n")
         for field in ('description','objects_setting','activity','audio_summary'):
-            if (value:=line(scope.get(field))):
+            if (value:=line(clip.get('identity_resolved',{}).get(field,scope.get(field)))):
                 print(f"- {field.replace('_',' ').capitalize()} — {value}")
-        for actor in scope.get('actors',[]):
+        for actor in clip.get('identity_resolved',scope).get('actors',[]):
             values = [value for key in ('appearance','activity','face_visibility') if (value:=line(actor.get(key)))]
             values.extend(value for role in (actor.get('roles') or []) if (value:=line(role)))
             if values:
-                print(f"- Track {actor['track']} (anonymous) — {' · '.join(values)}")
+                print(f"- Track {actor['track']} ({actor.get('name') or 'unidentified'}) — {' · '.join(values)}")
         if scope.get('coverage_caveat'):
             print(f"- Coverage — {scope['coverage_caveat']}")
         print()

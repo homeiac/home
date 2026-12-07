@@ -1,5 +1,11 @@
 name: Build saved video summary reader
 on:
+  pull_request:
+    paths:
+      - scripts/photos/video-summary-service/**
+      - scripts/photos/rough-vision/video-summary
+      - scripts/photos/rough-vision/video-highlight
+      - .github/workflows/build-video-summary.yaml
   push:
     branches: [master, codex/video-summary-k8s]
     paths:
@@ -7,7 +13,24 @@ on:
       - .github/workflows/build-video-summary.yaml
   workflow_dispatch:
 jobs:
+  test:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: pip install poetry==2.2.1
+      - run: poetry install --extras highlights --no-interaction
+        working-directory: scripts/photos/video-summary-service
+      - run: poetry run python -m unittest discover -s tests -v
+        working-directory: scripts/photos/video-summary-service
   build:
+    needs: test
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     permissions:
       contents: read

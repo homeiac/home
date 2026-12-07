@@ -1,4 +1,17 @@
-# Video summary Kubernetes qualification
+# Video summary Kubernetes deployment
+
+## Required update path
+
+Kubernetes is the only serving runtime. All source and image-digest updates go
+through a pull request, CI and Flux. The CLI defaults to the authenticated HTTPS
+API and has no host-socket fallback. The direct host installers are retired.
+The host receipt publisher is a source-data feed and must remain running; it is
+not a second serving API. Rollback also uses a PR and Flux image-digest change.
+
+The historical qualification below describes the earlier parallel deployment;
+its instructions to retain the host API or keep clients on Piglet are superseded
+by this policy. Append live cutover evidence only after the merged image is
+verified and the old listener is disabled.
 
 ## Deployment record
 
@@ -111,8 +124,8 @@ All workload changes go through Git and Flux. Only runtime credentials are
 operator-provisioned outside Git. No direct `kubectl apply` rollout is used.
 
 Run `verify_k8s.py --cases PRIVATE_CASE_FILE --token-file PRIVATE_TOKEN_FILE`.
-It compares the six complete responses with Piglet, checks filename/UUID/link
-agreement, compares completed video/backfill/frame-photo catalogs, and invokes
+It checks current source-bound preparation, filename/UUID/link agreement,
+completed video/backfill/frame-photo catalogs, and invokes
 `scripts/photos/rough-vision/accept-video-summary.py` against the same API.
 Private cases and full responses stay out of logs and Git.
 

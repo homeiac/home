@@ -19,11 +19,11 @@ people, GPS and cached places, native frames and poses, actions, and backfills.
 
 ## API
 
-Piglet's systemd socket owns `/run/video-summary.sock`. Access to the socket
-requires the existing authorized host connection. This service reads private
-media metadata and has no TCP listener. This also lets it read the exact saved
-evidence files on Piglet. Database requests are read-only. The service uses the
-existing Immich/database access on that host.
+Kubernetes is the only serving runtime. The default client route is
+`https://video-summary.app.home.panderosystems.com`; set
+`VIDEO_SUMMARY_TOKEN_FILE` to the existing operator-provisioned private token
+file. There is no SSH/socket fallback. Source updates, image builds and digest
+changes must go through a PR and Flux. Host installers are retired.
 
 | GET path | Query | Result |
 | --- | --- | --- |
@@ -52,25 +52,19 @@ adding an authority or a returned evidence section.
 
 ```sh
 cd scripts/photos/video-summary-service
-poetry install
+poetry install --extras highlights
 poetry run python -m unittest discover -s tests -v
-python3 deploy.py
 ```
 
-The installer deploys hash-addressed files on Piglet and changes only
-`video-summary.socket` and `video-summary.service`. The host uses the existing
-context Python and PostgreSQL library, service configuration, and private
-Immich route. The socket starts on boot and activates the service on demand.
-Run the executable acceptance check from the repository root after a rollout.
+Open a PR for code changes. CI tests the service and builds its immutable image.
+Update both image references in a reviewed manifest PR; merge and reconcile Flux.
+`deploy.py` and `install_release.py` intentionally refuse host installation.
 
-## Kubernetes reader (parallel qualification)
+## Kubernetes reader
 
-The Flux Deployment uses `https://video-summary.app.home.panderosystems.com`.
-Set `VIDEO_SUMMARY_URL` to this address and `VIDEO_SUMMARY_TOKEN_FILE` to your
-operator-provided, mode-0600 consumer token file when invoking the same CLI.
-Without these variables, the CLI continues using the original Piglet socket.
-All data endpoints require the token. `/healthz` only checks the listener.
-LAN/Tailscale access and the existing wildcard certificate are required.
+All data endpoints require the existing consumer token. `/healthz` checks only
+the listener. LAN/Tailscale and the existing wildcard certificate are required.
+Default clients use Kubernetes; missing credentials or failed requests are errors.
 
 The pod queries PostgreSQL and Immich directly with dedicated SELECT-only roles.
 It cannot access the Kubernetes API, SSH, host files or the public internet.
@@ -97,36 +91,33 @@ upstream Wikimedia indexing omission remains separate from lookup correctness.
 
 ### Rollout and rollback
 
-1. Run Poetry's tests. Push a branch to build the image with
-   `.github/workflows/build-video-summary.yaml`; verify its immutable digest
-   with `verify_image.py` and update both Deployment image fields.
-2. Run `provision_k8s.py roles --state PRIVATE_DIRECTORY` as an authorized
-   operator. It creates new roles and receipt tables transactionally, records
-   completed phases, and refuses to rotate an existing role. Preserve the private
-   state directory until provisioning finishes; never add it to Git.
-3. Review and merge the manifest changes; Flux applies the namespace, Deployment,
-   Service, private IngressRoute, NetworkPolicy and VPA. Run
-   `provision_k8s.py secret --state PRIVATE_DIRECTORY` to provision the two
-   operator-owned Secrets after the namespace exists.
-4. Run `provision_k8s.py exporter --state PRIVATE_DIRECTORY`. This installs only
-   the new exporter and timer, backing up prior exporter units on upgrades.
-5. Reconcile Flux and run `verify_k8s.py --cases PRIVATE_CASES --token-file
-   PRIVATE_DIRECTORY/consumer-token`. This checks the six exact responses,
-   filenames, Immich links, complete video/frame catalogs, and the existing
-   independent acceptance harness. It prints only aggregate results.
-6. Record the deployed revision, digest, verification and outstanding failures in
-   `docs/runbooks/video-summary-kubernetes.md`. Do not switch default clients or
-   retire the socket service as part of qualification.
+1. Open a source PR and pass the service, identity, highlights and transport tests.
+2. Build the PR head using `.github/workflows/build-video-summary.yaml` with
+   `workflow_dispatch`, or use the master build after merging the source PR.
+3. Verify the immutable image with `verify_image.py`. Update both Deployment
+   image fields through a PR; never apply or patch the Deployment directly.
+4. Merge the reviewed digest change, reconcile Flux with `rollout_k8s.py`, and
+   verify the actual running image plus normal authenticated reads. Record the
+   deployment evidence in the runbook.
+5. After verifying the replacement, run the PR-reviewed `retire_host_api.py`
+   with `--pr MERGED_PR --expected-image IMAGE_AT_DIGEST --cases PRIVATE_CASES
+   --token-file EXISTING_CONSUMER_TOKEN_FILE`. It verifies the merged script and
+   manifest, ready pods and independent source authorities before stopping and
+   masking only the old API units. Original units are backed up on Piglet.
+   It removes only the old serving socket/service, preserving the receipt feed.
+
+Existing database roles, runtime Secrets and the receipt publisher remain in
+place. `provision_k8s.py` is for explicit credential/data-feed provisioning, not
+an alternate API deployment path. No credentials are committed or rotated by a
+normal release.
 
 Use `K3S_API` for the operator scripts when overriding the laptop's API route;
 for this cluster the documented kube-vip endpoint is `https://192.168.4.79:6443`.
 This does not rewrite the shared kubeconfig. Kubernetes manifests use service DNS.
 
-Rollback the new deployment with a Git revert and Flux reconciliation. Stop only
-`video-summary-receipts.timer` and its oneshot service if the bridge is withdrawn.
-Existing clients keep using Piglet. Keep receipt tables and credentials until
-rollback is verified; dropping them is a separate cleanup. On Secret rotation,
-roll out a new pod so the memory-only libpq files are refreshed.
+Rollback is another PR changing the Kubernetes image digest followed by Flux.
+Do not restart the retired host API. Keep the receipt publisher running because
+it supplies the Kubernetes reader's source evidence.
 
 The VPA uses the existing `homelab-fleet` recommender in recommendation-only mode.
 Initial reader requests are 100m CPU/128Mi with a 512Mi memory ceiling; inspect
@@ -225,3 +216,32 @@ change and append registry revisions rather than rewriting history. For a future
 saved-evidence backend, first test bounded Immich candidate IDs against existing
 source-bound PG reads. Add a projection/index only when a measured predicate needs
 it, preserving source/version checks, missingness, access scope and refresh watermarks.
+
+## Named summaries, interaction evidence and audio
+
+Normal lookups resolve generic actor wording through current, same-frame Immich
+face/body evidence. `identity_resolved` retains exact binding evidence and the
+original model wording. The overall narrative, actions and chunk descriptions
+use the resolved names. Conflicting names and ambiguous people remain unresolved.
+Saved statue-contact and measured-movement evidence is returned under
+`consolidated_summary.statue_interactions`; recall-oriented classifications say
+`likely_rubbing` and retain their thresholds and uncertainty.
+
+`consolidated_summary.audio` exposes saved transcript segments and ASR outcome.
+`no_speech_detected` is a model assessment, not proof of silence. Missing and
+uncertain transcripts remain distinct. No lookup reruns transcription.
+
+## Local highlight client
+
+Install the `highlights` Poetry extra and FFmpeg locally, then run
+`scripts/photos/rough-vision/video-highlight --asset UUID --format both --output PRIVATE_DIRECTORY`.
+The reusable client reads summaries from Kubernetes and retained source media
+through the existing inventoried storage read route. It produces portable HTML
+and a silent MP4 teaser. Original playback retains source audio; the HTML also
+shows saved transcripts or their explicit ASR status. Local rendering is a
+client operation, not another serving API or deployment route.
+
+The optional `/v1/highlights` HTTP renderer remains disabled in Kubernetes: the
+pod intentionally has no source-media host mount. Enabling server-side rendering
+requires a separately qualified media adapter; it must not introduce SSH or
+host mounts into the reader. The existing local export remains supported.

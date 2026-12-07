@@ -126,7 +126,7 @@ def dispatch(target: str) -> tuple[HTTPStatus, dict]:
 
 
 class Handler(BaseHTTPRequestHandler):
-    """Serve GET over the private local socket. Never log media identifiers."""
+    """Serve the authenticated private API. Never log media identifiers."""
 
     def log_message(self, *_args: object) -> None:
         pass
@@ -161,6 +161,25 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self) -> None:
         if not self.authorized(): return
         try:
+            if urlsplit(self.path).path == '/v1/highlights':
+                from .highlight_api import BusyError, export
+                from .highlights import HighlightError
+                try:
+                    artifact=export(self.path,query_video)
+                except (HighlightError,ValueError):
+                    self.write_json(HTTPStatus.BAD_REQUEST,{'error':'invalid_highlight_request_or_evidence'})
+                    return
+                except BusyError:
+                    self.write_json(HTTPStatus.CONFLICT,{'error':'highlight_render_busy'})
+                    return
+                self.send_response(HTTPStatus.OK)
+                self.send_header('Content-Type',artifact.mime)
+                self.send_header('Content-Disposition','attachment; filename="'+artifact.filename+'"')
+                self.send_header('Cache-Control','no-store')
+                self.send_header('X-Content-Type-Options','nosniff')
+                self.send_header('Content-Length',str(len(artifact.body)))
+                self.end_headers();self.wfile.write(artifact.body)
+                return
             status,data=dispatch(self.path)
             self.write_json(status,data)
         except (BrokenPipeError,ConnectionResetError,TimeoutError):
@@ -209,30 +228,20 @@ class Handler(BaseHTTPRequestHandler):
 
 
 class LocalServer(HTTPServer):
-    """Adopt the Unix socket owned by systemd."""
+    """Unix transport test harness; production serves authenticated Kubernetes TCP."""
 
     address_family = socket.AF_UNIX
 
 
 def main() -> None:
-    """Serve on the inherited private socket."""
-    if os.environ.get('VIDEO_SUMMARY_LISTEN'):
-        if os.environ['VIDEO_SUMMARY_LISTEN'] != '0.0.0.0:8080':
-            raise SystemExit('Unsupported listener')
-        bearer = Path(os.environ['VIDEO_SUMMARY_TOKEN_FILE']).read_text().strip()
-        if len(bearer) < 32:
-            raise SystemExit('A strong consumer token is required')
-        with ThreadingHTTPServer(('0.0.0.0', 8080), Handler) as server:
-            server.bearer = bearer
-            server.serve_forever()
-        return
-    if os.environ.get("LISTEN_PID") != str(os.getpid()) or os.environ.get("LISTEN_FDS") != "1":
-        raise SystemExit("Start this service through its systemd socket")
-    with LocalServer("", Handler, bind_and_activate=False) as server:
-        server.socket.close()
-        server.socket = socket.socket(fileno=3)
-        if server.socket.family != socket.AF_UNIX or not server.socket.getsockopt(socket.SOL_SOCKET, socket.SO_ACCEPTCONN):
-            raise SystemExit("Expected a listening Unix socket")
+    """Serve only the authenticated Kubernetes listener; deploy through PR/Flux."""
+    if os.environ.get('VIDEO_SUMMARY_LISTEN')!='0.0.0.0:8080':
+        raise SystemExit('Deploy through the Kubernetes GitOps release; host socket serving is retired.')
+    bearer=Path(os.environ['VIDEO_SUMMARY_TOKEN_FILE']).read_text().strip()
+    if len(bearer)<32:
+        raise SystemExit('A strong consumer token is required')
+    with ThreadingHTTPServer(('0.0.0.0',8080),Handler) as server:
+        server.bearer=bearer
         server.serve_forever()
 
 

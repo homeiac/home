@@ -6,6 +6,7 @@ from pathlib import Path
 from uuid import UUID
 
 from .context import claims, place_label
+from .identity_narrative import resolve_scope
 from . import receipts
 
 
@@ -65,7 +66,7 @@ def saved_packet(spec: dict | None, identity: dict) -> dict:
     if not path.is_absolute() or not path.is_relative_to('/var/lib/household-video/coordinator-v1'):
         return {'status':'unrecognized_saved_path'}
     try:
-        raw = receipts.preparation_bytes(str(path), spec['sha256']) if receipts.enabled() else path.read_bytes()
+        raw = receipts.preparation_bytes(str(path), spec["sha256"]) if receipts.enabled() else path.read_bytes()
         packet = json.loads(raw)
         actual = hashlib.sha256(raw).hexdigest()
     except (OSError, ValueError, TypeError):
@@ -367,9 +368,44 @@ def by_video(db, schema: str, filename_or_asset: str) -> list[dict]:
     return result
 
 
+def supplied_context(item: dict) -> dict | None:
+    """Expose source-bound user knowledge without turning it into model evidence."""
+    value = item.get('saved_result', {}).get('shared', {}).get('context', {}).get('user_context')
+    if (isinstance(value, dict) and value.get('asset') == item['asset']
+            and value.get('source_sha256') == item['source_sha256']
+            and value.get('provenance') == 'user_provided'
+            and isinstance(value.get('statement'), str) and value['statement'].strip()):
+        return value
+    return None
+
+
 def consolidate(results: list[dict]) -> None:
     """Present saved domains together with references to their full records."""
     for item in results:
+        scope=item.get('saved_result',{}).get('scope',{})
+        resolved=resolve_scope(item,scope)
+        item['identity_resolved']=resolved
+        description=scope.get('description',{}).get('value')
+        named=resolved.get('description',{}).get('value')
+        if description and named and description!=named and item.get('summary'):
+            item['summary']=item['summary'].replace(description,named,1)
+        for clip in item.get('clips',[]):
+            clip['identity_resolved']=resolve_scope(item,clip['scope'])
+        interactions=resolved['hand_interactions']
+        for event in interactions:
+            annotation=event.get('summary')
+            if (event.get('rubbing_label')=='likely_rubbing' and annotation
+                    and annotation not in (item.get('summary') or '')):
+                item['summary']=' '.join(filter(None,(item.get('summary'),annotation)))
+        provided = supplied_context(item)
+        item['user_context'] = provided
+        if provided:
+            # The narrative uses a short excerpt; the complete statement stays
+            # available under user_context with its original provenance.
+            excerpt = provided['statement'].split('. ', 1)[0].rstrip('.') + '.'
+            annotation = 'User-provided context: ' + excerpt
+            if not (item.get('summary') or '').endswith(annotation):
+                item['summary'] = ' '.join(filter(None, (item.get('summary'), annotation)))
         people = item['people']['named_people']
         packet = item['saved_preparation']
         immich = item.get('immich_saved_context',{})
@@ -379,6 +415,7 @@ def consolidate(results: list[dict]) -> None:
         specialist = len(item['current_specialist_enrichment'])
         item['consolidated_summary'] = {
             'narrative':item['summary'],
+            'user_context':provided,
             'location':{'record':item['recorded_location'],'status':item['location_status'],
                         'enrichment':item.get('gps_enrichment'),'evidence':'gps_enrichment'},
             'faces':{'status':'available' if faces or people else
@@ -394,3 +431,20 @@ def consolidate(results: list[dict]) -> None:
                              'native_observations':len(item['native_observations']),
                              'evidence':['saved_preparation','native_frames','native_observations']},
         }
+        item['statue_interaction_review']={
+            'status':'reviewed' if 'hand_interactions' in item.get('saved_result',{}).get('scope',{}) else 'not_reviewed',
+            'run':item.get('run'), 'events':interactions,
+            'contact_candidates':[e for e in interactions if e.get('statue_contact_candidate') is True],
+            'rubbing_events':[e for e in interactions if e.get('statue_rubbing_candidate') is True],
+            'chunk_events':[{'scope':c['scope']['id'],'events':c['identity_resolved']['hand_interactions']}
+                            for c in item.get('clips',[]) if 'hand_interactions' in c['scope']],
+            'authority':'source-bound visual contact plus separately recorded motion evidence; not user-provided action labels',
+            'confidence':'uncalibrated; chunk and whole views are not independent evidence'}
+        item['consolidated_summary']['statue_interactions']=item['statue_interaction_review']
+        segments=item.get('transcript_segments',[])
+        jobs=item.get('saved_result',{}).get('shared',{}).get('context',{}).get('saved_audio',[])
+        states={job.get('audio_state') for job in jobs}
+        audio_status=('transcribed' if segments else 'uncertain_speech' if 'uncertain_speech' in states
+                      else 'no_speech_detected' if states=={'no_speech'} else 'no_saved_transcript')
+        item['consolidated_summary']['audio']={'status':audio_status,'segments':segments,'saved_jobs':jobs,
+            'assessment':'Saved automatic speech recognition result; no_speech is not proof of silence.'}
