@@ -1,6 +1,6 @@
 """Do not accept a valid index name collision as a completed migration."""
 import unittest
-from provision_read_indexes import matches_definition,repair_required
+from provision_read_indexes import matches_definition,repair_required,install_indexes
 
 
 class ReadIndexTests(unittest.TestCase):
@@ -23,3 +23,18 @@ class ReadIndexTests(unittest.TestCase):
         for candidate,approved in [(info,False),({**info,'building':True},True),
              ({**info,'definition':info['definition'].replace('(video_id)','(run)')},True)]:
             with self.assertRaises(ValueError):repair_required(requested,candidate,approved)
+
+    def test_competing_operator_and_stale_oid_cannot_drop(self):
+        requested='CREATE INDEX CONCURRENTLY IF NOT EXISTS summary_test ON household_video_action_evaluation.enrichment_runs (video_id)'
+        info={'oid':12,'definition':'CREATE INDEX summary_test ON household_video_action_evaluation.enrichment_runs USING btree (video_id)',
+              'valid':False,'building':False}
+        class Session:
+            def __init__(self,answers):self.answers=iter(answers);self.queries=[]
+            def execute(self,sql):self.queries.append(sql);return next(self.answers)
+        for answers in ([[{'locked':False}]],
+                        [[{'locked':True}],[],[info],[{**info,'oid':13}]],
+                        [[{'locked':True}],[],[info],[{**info,'valid':True}]],
+                        [[{'locked':True}],[],[info],[{**info,'building':True}]]):
+            db=Session(answers)
+            with self.assertRaises(ValueError):install_indexes(db,[requested],['summary_test'],'revision',True)
+            self.assertFalse(any('DROP INDEX' in q or q.startswith('CREATE INDEX') for q in db.queries))

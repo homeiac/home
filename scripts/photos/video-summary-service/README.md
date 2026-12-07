@@ -289,6 +289,9 @@ An interrupted invalid build is reported for explicit repair. Use `--repair-inva
 to rebuild only an idle invalid index whose exact definition matches this migration;
 valid, foreign and actively building indexes are never dropped. Concurrent builds
 may wait for existing source transactions, with a five-minute lock-wait bound.
+The operator holds one native session advisory lock across inspection, repair,
+creation and validation. It rechecks the same index OID/state before repair;
+`verify_index_session.py` checks session reuse, contention and release without DDL.
 
 `diagnose_publication_reads.py --cases PRIVATE_CASES_JSON` reports database resource
 signals, existing indexes and a sanitized query plan. `compare_publication_reads.py
