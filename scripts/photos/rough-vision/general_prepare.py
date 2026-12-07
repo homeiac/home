@@ -61,7 +61,7 @@ def prepare(path):
                 a,c,d,e=row['box']
                 if a<=l<r<=d and c<=t<b<=e:matches.append(row)
         if len(matches)==1:
-            row=matches[0];faces.append({'observation_id':row['id'],'track':row['track'],'frame_index':row['frame_index'],'sample_id':face['sample_id'],'face_id':face['face_id'],'person_id':face['person_id'],'frame_asset':face['frame_asset'],'native_receipt_sha256':receipt,'native_observed':observed,'association':'candidate_unique_same_frame_containment','association_confidence':None,'identity_confidence':None,'native_identity_state':face['identity_status']})
+            row=matches[0];faces.append({'observation_id':row['id'],'track':row['track'],'frame_index':row['frame_index'],'sample_id':face['sample_id'],'face_id':face['face_id'],'person_id':face['person_id'],'frame_asset':face['frame_asset'],'native_receipt_sha256':receipt,'native_observed':observed,'association':'candidate_unique_same_frame_containment','association_confidence':None,'identity_confidence':None,'native_identity_state':face['identity_status'],'face_box':face['box'],'frame_sha256':face['frame_sha256'],'geometry':face['geometry']})
         else:unlinked.append({'face_id':face['face_id'],'candidate_count':len(matches),'reason':'not_unique_or_outside_selected_witnesses'})
     out=root/'generic-v1';out.mkdir(exist_ok=True);images=[]
     # Deterministic full-frame contact pages; no new image content or crop.
