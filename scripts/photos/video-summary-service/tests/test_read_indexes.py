@@ -38,3 +38,10 @@ class ReadIndexTests(unittest.TestCase):
             db=Session(answers)
             with self.assertRaises(ValueError):install_indexes(db,[requested],['summary_test'],'revision',True)
             self.assertFalse(any('DROP INDEX' in q or q.startswith('CREATE INDEX') for q in db.queries))
+
+    def test_public_frame_index_matches_native_uuid_covering_definition(self):
+        requested='CREATE INDEX CONCURRENTLY IF NOT EXISTS summary_face_frame_lookup ON public.household_video_native_face_frames (frame_asset,asset,sample_id)'
+        actual='CREATE INDEX summary_face_frame_lookup ON public.household_video_native_face_frames USING btree (frame_asset, asset, sample_id)'
+        self.assertTrue(matches_definition(requested,actual))
+        self.assertFalse(matches_definition(requested,actual.replace('frame_asset','(frame_asset::text)',1)))
+        with self.assertRaises(ValueError):install_indexes(None,[],[],'revision',False,'unreviewed')

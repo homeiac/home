@@ -49,6 +49,8 @@ def query_video(video: str) -> list[dict]:
     results=query_inputs(video)
     with read_database('8s') as db:
         publications.apply_saved(db,results)
+    from .face_status import for_video
+    for item in results:item['face_backfill']=for_video(item)
     return results
 
 
@@ -122,7 +124,7 @@ def dispatch(target: str) -> tuple[HTTPStatus, dict]:
             try:return HTTPStatus.OK, select(ids,limit,query_video)
             except CatalogUnavailable as error:
                 return HTTPStatus.SERVICE_UNAVAILABLE, {'error':'people_catalog_unavailable',
-                    'component':'candidate_discovery','error_type':error.error_type}
+                    'component':error.component,'error_type':error.error_type}
             finally:SELECTION_SLOT.release()
         case "/v1/catalog" if (
             set(params) <= {"job", "match"} and params.get("job", "all") in {"all", "library", "backfill"}

@@ -121,6 +121,13 @@ def verify(path: Path, screenshot: Path | None = None, channel: str | None = Non
                 assert all(value in narrative['text'] for value in expected.get('required',[])), 'Expected named action missing from visible narrative'
                 assert all(value not in narrative['text'] for value in expected.get('forbidden',[])), 'Rejected generic wording remains in visible narrative'
                 saved['displayed_named_actions']=len(narrative['namedActions'])
+                backfill=page.evaluate('(i)=>window.SHOWCASE.clips[i].face_backfill||{status:"unknown"}',index)
+                status_text='Face backfill: '+backfill['status']
+                if backfill['status']!='unknown':
+                    status_text+=f" · {backfill['completed_frames']}/{backfill['retained_frames']} frames complete · {backfill['remaining_frames']} remaining"
+                assert page.locator('#face-status').inner_text()==status_text, 'Face backfill status is not visibly preserved'
+                saved['face_backfill']=backfill
+
                 clip_names,clip_boxes=set(),0
                 samples=page.evaluate('(i)=>window.SHOWCASE.clips[i].frames.map(f=>({time:f.time,sample:f.sample,names:f.faces.map(face=>face.name)}))',index)
                 for sample in samples:

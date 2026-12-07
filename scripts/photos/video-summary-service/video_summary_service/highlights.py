@@ -199,6 +199,7 @@ def normalize(item: dict, key: str, selection: dict, display_names: dict) -> dic
     return {"id": key, "asset": item["asset"], "title": selection.get("title") or place.get("city") or "A moment remembered.",
             "subtitle": selection.get("subtitle") or ", ".join(p["name"] for p in people) or "From your archive",
             "narrative": item["consolidated_summary"]["narrative"], "location": label,
+            "face_backfill":item.get("face_backfill",{"status":"unknown"}),
             "audio": item['consolidated_summary'].get('audio',{'status':'no_saved_transcript','segments':[]}),
             "date": capture.get("dateTimeOriginal", ""), "timezone": capture.get("timeZone") or "UTC",
             "people": [display_names.get(p["name"], p["name"]) for p in people], "frames": frames,

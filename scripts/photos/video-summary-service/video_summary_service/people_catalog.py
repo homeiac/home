@@ -1,5 +1,6 @@
 """Composable, read-only person lookup and source-current video selection."""
 from collections import Counter
+from contextlib import contextmanager
 import json
 import os
 import re
@@ -53,28 +54,27 @@ def _candidates(ids: list[str]) -> tuple[list[str], bool]:
     current sources, saved publication inputs and authoritative frame geometry.
     """
     from .api import read_database
-    with immich_reader() as db:
+    with discovery_step('current_face_assignments'), immich_reader() as db:
         rows = db.execute('''SELECT DISTINCT f."assetId"::text,f."personGroupId"::text
             FROM asset_face f JOIN asset a ON a.id=f."assetId" AND a."ownerId"=f."ownerId"
             JOIN person p ON p."personGroupId"=f."personGroupId" AND p."ownerId"=a."ownerId"
             WHERE f."personGroupId"=ANY(%s::uuid[]) AND f."deletedAt" IS NULL
-              AND f."isVisible" AND NOT p."isHidden" AND a."deletedAt" IS NULL
+              AND f."isVisible" IS TRUE AND NOT p."isHidden" AND a."deletedAt" IS NULL
             ORDER BY 1,2 LIMIT 50001''',(ids,)).fetchall()
     if len(rows)>50000:
         raise ValueError('person_face_catalog_limit')
     if not rows:return [],False
     pairs=json.dumps([{'frame_asset':asset,'person_id':person} for asset,person in rows])
-    with read_database('20s') as db:
+    with discovery_step('retained_frame_candidates'), read_database('20s') as db:
         # Discovery only proposes asset IDs. Do not expand each frame across
         # every historical campaign/source revision here. query_video and
         # normalize below enforce the current source and exact face bindings.
-        db.execute('SET LOCAL enable_nestloop=off')
         db.execute('SET LOCAL jit=off')
         matches=db.execute('''WITH requested AS MATERIALIZED (
-              SELECT * FROM jsonb_to_recordset(%s::jsonb) AS x(frame_asset text,person_id text)
+              SELECT * FROM jsonb_to_recordset(%s::jsonb) AS x(frame_asset uuid,person_id text)
             ), bound AS (
               SELECT DISTINCT f.asset,f.sample_id,r.person_id
-              FROM requested r JOIN household_video_native_face_frames f ON f.frame_asset::text=r.frame_asset
+              FROM requested r JOIN household_video_native_face_frames f ON f.frame_asset=r.frame_asset
             ) SELECT asset FROM bound GROUP BY asset HAVING count(DISTINCT person_id)=%s
             ORDER BY count(DISTINCT sample_id),asset LIMIT %s''',
             (pairs,len(ids),MAX_CANDIDATES+1)).fetchall()
@@ -84,9 +84,18 @@ def _candidates(ids: list[str]) -> tuple[list[str], bool]:
 class CatalogUnavailable(RuntimeError):
     """A bounded candidate query failed before per-video checks could run."""
 
-    def __init__(self, error_type: str):
+    def __init__(self, error_type: str, component: str = 'candidate_discovery'):
         super().__init__('candidate_discovery_unavailable')
         self.error_type=error_type
+        self.component=component
+
+
+@contextmanager
+def discovery_step(component: str):
+    """Expose the failing boundary, without SQL, parameters or exception text."""
+    try:yield
+    except (OSError,psycopg.Error) as error:
+        raise CatalogUnavailable(type(error).__name__,component) from error
 
 
 def candidates(ids: list[str]) -> tuple[list[str], bool]:
@@ -131,6 +140,7 @@ def inspect(item: dict, ids: list[str]) -> dict:
             'people':[{'person_id':pid,'name':people[pid],'face_samples':frames[pid]} for pid in ids],
             'named_actions':[{'person_id':a['person_id'],'name':a['name'],'value':a['value']} for a in actions],
             'saved_samples':len(clip['frames']),'original_bytes':size,
+            'face_backfill':item.get('face_backfill',{'status':'unknown'}),
             'publication':item['summary_publication'],'event_key':(clip['date'][:10],clip['location'])}
 
 
