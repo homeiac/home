@@ -143,6 +143,16 @@ request changes remain reviewed GitOps changes. Verify both deployed policy
 coverage and available recommendations, which are separate observations. Read
 native memory peaks and OOM counters with `check_publication_memory.py`.
 
+CronJob template updates do not replace active Jobs. To adopt a reviewed release
+without waiting for an obsolete batch to finish, use `roll_publication_job.py
+--pr MERGED_DIGEST_PR --job NATIVE_JOB_NAME --from-image OLD_DIGEST_IMAGE
+--expected-image NEW_DIGEST_IMAGE`. It requires the exact operator in that merged
+PR, the replacement image already applied to the native CronJob, and an active
+old Job owned by that CronJob. Deletion uses both UID and resource-version
+preconditions, permits normal pod termination, and waits for native cleanup.
+The CronJob starts its next scheduled batch; the operator never creates a Job or
+modifies stored revisions. This is a rollout step, not proof of warm coverage.
+
 For a small selected refresh, `refresh_selected_publications.py --cases PRIVATE_CASES`
 passes 1–20 deduplicated UUIDs on stdin to the already deployed publisher CLI using
 one worker. It validates the actual named publisher container and immutable image;
@@ -153,6 +163,14 @@ The native CronJob owns scheduling/retries and forbids scheduled overlap; duplic
 manual jobs are idempotent because revisions are INSERT-only with payload-conflict
 checks. A composer source change automatically produces a new composer version.
 Retained raw inference and upstream queues remain unchanged.
+
+Each publication or saved read computes the full captured-input fingerprint once
+and reuses that key for its database checks; there is no cross-request fingerprint
+cache. Publisher `publication_stage_error` events identify the failing component
+and elapsed time of the enclosing capture/connection/publication operation without
+logging exception text, SQL parameters or video IDs. Composer source changes still
+require warming the new version before switching the reader, even for a pure
+fingerprinting optimization; no raw inference is repeated by that warmup.
 
 1. Open a source PR and pass the service, identity, highlights and transport tests.
 2. Build the PR head using `.github/workflows/build-video-summary.yaml` with

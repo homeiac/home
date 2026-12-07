@@ -7,8 +7,10 @@ from datetime import datetime,timezone
 import json
 import logging
 import os
+from pathlib import Path
 import sys
 import time
+import traceback
 from uuid import UUID,uuid4
 
 import psycopg
@@ -25,9 +27,32 @@ def writer():
 
 def refresh(asset: str) -> str:
     """Capture once, compose that snapshot and publish all derived fields atomically."""
-    rows=api.query_inputs(asset)
-    if len(rows)!=1:return 'input_unavailable'
-    with writer() as db:return publications.publish(db,rows[0])
+    operation='input_capture';started=time.monotonic()
+    try:
+        rows=api.query_inputs(asset)
+        if len(rows)!=1:return 'input_unavailable'
+        operation='writer_connection';started=time.monotonic()
+        with writer() as db:
+            operation='publication';started=time.monotonic()
+            return publications.publish(db,rows[0])
+    except Exception as error:
+        LOGGER.warning(json.dumps({'event':'publication_stage_error','operation':operation,
+            'failed_component':failure_component(error,operation),'error_type':type(error).__name__,
+            'operation_seconds':round(time.monotonic()-started,3)}))
+        raise
+
+
+def failure_component(error: Exception, fallback: str) -> str:
+    """Classify stack locations without emitting SQL, exception text or media IDs."""
+    component=fallback
+    for frame,_ in traceback.walk_tb(error.__traceback__):
+        module=Path(frame.f_code.co_filename).name;function=frame.f_code.co_name
+        if module=='reader.py' and function=='by_video':component='pipeline_query'
+        if module=='receipts.py':component='preparation_receipt'
+        if module=='immich.py' and function=='gps_enrichment':component='gps_cache'
+        if module=='publications.py':
+            component='publication_lookup' if function in ('read','_read_revision') else 'publication_write_or_validation'
+    return component
 
 
 def outcomes(assets: list[str], workers: int) -> Iterator[tuple[str, str | None]]:

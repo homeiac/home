@@ -64,16 +64,21 @@ def key(item: dict) -> tuple:
 
 
 def read(db, item: dict) -> tuple | None:
+    return _read_revision(db,key(item))
+
+
+def _read_revision(db, revision: tuple) -> tuple | None:
+    """Reuse the exact key already derived from this operation's captured input."""
     return db.execute('''SELECT payload,payload_sha256,published_at::text FROM
-        video_summary_publications.revisions WHERE asset=%s AND composer_version=%s AND input_sha256=%s''',key(item)).fetchone()
+        video_summary_publications.revisions WHERE asset=%s AND composer_version=%s AND input_sha256=%s''',revision).fetchone()
 
 
 def apply_saved(db, items: list[dict]) -> None:
     """Apply one exact saved revision, or explicitly withhold composed output."""
     for item in items:
         for clip in item.get('clips',[]):clip.pop('identity_resolved',None)
-        row=read(db,item) if available(item) else None
         revision=key(item)
+        row=_read_revision(db,revision) if available(item) else None
         item['summary_publication']={'status':'pending' if available(item) else 'input_unavailable',
             'composer_version':COMPOSER_VERSION,'input_sha256':revision[2]}
         for field in OUTPUT_FIELDS:item[field]=None if field in ('summary','user_context') else {}
@@ -94,7 +99,7 @@ def publish(db, item: dict) -> str:
     """Compose this exact captured input once; immutable conflicts must agree."""
     if not available(item):return 'input_unavailable'
     revision=key(item)
-    existing=read(db,item)
+    existing=_read_revision(db,revision)
     if existing:
         if digest(existing[0])!=existing[1]:raise ValueError('saved_summary_payload_digest_mismatch')
         return 'reused'
@@ -106,7 +111,7 @@ def publish(db, item: dict) -> str:
         (asset,composer_version,input_sha256,source_sha256,binding_digest,run,summary_receipt_sha256,payload,payload_sha256)
         VALUES (%s,%s,%s,%s,%s,%s,%s,%s::jsonb,%s) ON CONFLICT DO NOTHING RETURNING input_sha256''',
         (*revision,item['source_sha256'],item['binding_digest'],item['run'],item['summary_receipt_sha256'],encoded(payload),sha)).fetchone()
-    stored=read(db,item)
+    stored=_read_revision(db,revision)
     if stored is None or stored[1]!=sha or digest(stored[0])!=sha:
         raise ValueError('conflicting_saved_summary_publication')
     return 'published' if changed else 'reused'

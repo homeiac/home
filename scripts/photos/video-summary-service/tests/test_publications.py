@@ -37,6 +37,19 @@ class Database:
 
 
 class PublicationTests(unittest.TestCase):
+    def test_one_fingerprint_per_capture_for_publication_reuse_and_read(self):
+        db=Database();source=item()
+        with patch.object(p,'input_digest',wraps=p.input_digest) as fingerprint:
+            self.assertEqual(p.publish(db,source),'published')
+            self.assertEqual(fingerprint.call_count,1)
+            fingerprint.reset_mock()
+            self.assertEqual(p.publish(db,source),'reused')
+            self.assertEqual(fingerprint.call_count,1)
+            fingerprint.reset_mock()
+            result=copy.deepcopy(source);p.apply_saved(db,[result])
+            self.assertEqual(result['summary_publication']['status'],'current')
+            self.assertEqual(fingerprint.call_count,1)
+
     def test_concurrent_insert_reuses_identical_and_rejects_conflicting_payload(self):
         class RacingDatabase(Database):
             def execute(self,sql,params):
