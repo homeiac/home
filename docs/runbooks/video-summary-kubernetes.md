@@ -2,6 +2,15 @@
 
 ## Required update path
 
+PR [#507](https://github.com/homeiac/home/pull/507) selects the service image
+`sha256:5eb64c295caaac79b1daa6d6339ae6b39bcb8f637e2882e8a89972f3a38e4fc0`,
+built from `cf3cbe3b144dbf485eca6b5771e2a089fc81b0dd` by
+[CI run 47733373778](https://github.com/homeiac/home/actions/runs/47733373778).
+The build passed 54 tests; independent review covered the identity and retirement
+gates. The pre-rollout six-case source-authority check passed. These are build and
+baseline receipts, not proof of live deployment or host retirement; those require
+the runtime checks below after Flux applies the merged digest.
+
 Kubernetes is the only serving runtime. All source and image-digest updates go
 through a pull request, CI and Flux. The CLI defaults to the authenticated HTTPS
 API and has no host-socket fallback. The direct host installers are retired.

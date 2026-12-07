@@ -111,6 +111,12 @@ place. `provision_k8s.py` is for explicit credential/data-feed provisioning, not
 an alternate API deployment path. No credentials are committed or rotated by a
 normal release.
 
+Use `verify_enrichment.py --cases PRIVATE_ENRICHMENT_CASES --token-file
+EXISTING_CONSUMER_TOKEN_FILE` to check named narratives/actors, saved audio
+status and optional likely-rubbing evidence through the normal API. Cases stay
+private and contain `asset`, `expected_name`, `audio_status`, and optional
+`likely_rubbing: true`; the report prints only numbered checks.
+
 Use `K3S_API` for the operator scripts when overriding the laptop's API route;
 for this cluster the documented kube-vip endpoint is `https://192.168.4.79:6443`.
 This does not rewrite the shared kubeconfig. Kubernetes manifests use service DNS.
