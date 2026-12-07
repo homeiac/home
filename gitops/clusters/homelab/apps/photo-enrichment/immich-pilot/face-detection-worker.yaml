@@ -1,0 +1,75 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: immich-face-detection-worker
+  namespace: immich-pilot
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: immich-face-detection-worker
+  template:
+    metadata:
+      labels:
+        app: immich-face-detection-worker
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 90
+      nodeSelector:
+        kubernetes.io/hostname: k3s-vm-pumped-piglet-gpu
+      containers:
+        - name: detection
+          image: ghcr.io/immich-app/immich-server:v3.4.2@sha256:fc880c1bf665b4aab1e74c15e56ab871225989cd546536e6b77e771869af06bd
+          command: [node, /worker/face-detection-worker.mjs]
+          env:
+            - name: DB_HOSTNAME
+              value: immich-postgres
+            - name: DB_USERNAME
+              value: immich
+            - name: DB_DATABASE_NAME
+              value: immich
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: immich-database
+                  key: password
+            - name: REDIS_HOSTNAME
+              value: immich-valkey
+            - name: IMMICH_CONFIG_FILE
+              value: /config/immich-config.yaml
+            - name: IMMICH_MACHINE_LEARNING_URL
+              value: http://immich-machine-learning:3003
+            - name: IMMICH_LOG_FORMAT
+              value: json
+          resources:
+            requests: {cpu: 200m, memory: 512Mi}
+            limits: {cpu: '1', memory: 1200Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          readinessProbe:
+            exec:
+              command: [/usr/bin/test, -f, /tmp/immich-detection-ready]
+            periodSeconds: 5
+          volumeMounts:
+            - {name: code, mountPath: /worker, readOnly: true}
+            - {name: config, mountPath: /config, readOnly: true}
+            - {name: data, mountPath: /data, readOnly: true}
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - name: code
+          configMap:
+            name: immich-face-detection-worker-script
+        - name: config
+          secret:
+            secretName: immich-immich-config
+        - name: data
+          persistentVolumeClaim:
+            claimName: immich-library-piglet
+            readOnly: true
+        - name: tmp
+          emptyDir:
+            sizeLimit: 64Mi
