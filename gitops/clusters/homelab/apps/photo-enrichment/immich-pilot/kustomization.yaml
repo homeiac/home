@@ -1,6 +1,7 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
+  - face-detection-worker.yaml
   - face-ml-still-fawn.yaml
   - namespace.yaml
   - database.yaml
@@ -12,6 +13,9 @@ resources:
   - family-viewers.yaml
   - family-viewers.sops.yaml
 configMapGenerator:
+  - name: immich-face-detection-worker-script
+    namespace: immich-pilot
+    files: [face-detection-worker.mjs]
   - name: immich-family-viewer-script
     namespace: immich-pilot
     files: [family-viewers.mjs]
