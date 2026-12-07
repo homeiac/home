@@ -70,8 +70,9 @@ spec:
                 readOnlyRootFilesystem: true
                 capabilities: {drop: [ALL]}
               resources:
-                requests: {cpu: 100m, memory: 256Mi}
-                limits: {memory: 1Gi}
+                # Four evidence packets exceeded 1Gi in native OOM receipts.
+                requests: {cpu: 100m, memory: 1Gi}
+                limits: {memory: 2Gi}
               volumeMounts:
                 - {name: private, mountPath: /private, readOnly: true}
           volumes:

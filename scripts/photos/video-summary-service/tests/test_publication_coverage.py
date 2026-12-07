@@ -4,14 +4,30 @@ from contextlib import redirect_stdout
 import io
 import json
 import unittest
+import weakref
 from unittest.mock import patch
 
-from check_current_publications import classify, REMOTE
+from video_summary_service.coverage import classify, run, ForbiddenCall
 from publication_operator import publisher_pod
 from video_summary_service import api, reader
+import check_current_publications
 
 
 class CoverageTests(unittest.TestCase):
+    def test_forbidden_call_counter_does_not_retain_evidence(self):
+        class Packet:
+            pass
+        packet = Packet()
+        reference = weakref.ref(packet)
+        guard = ForbiddenCall('forbidden')
+        try:
+            guard(packet)
+        except AssertionError:
+            pass
+        del packet
+        self.assertIsNone(reference())
+        self.assertEqual(guard.call_count, 1)
+
     def test_empty_or_ambiguous_input_is_never_current(self):
         self.assertEqual(classify([]), 'input_unavailable')
         self.assertEqual(classify([{}, {}]), 'input_unavailable')
@@ -31,9 +47,8 @@ class CoverageTests(unittest.TestCase):
         output = io.StringIO()
         with patch.object(api, 'query_catalog', side_effect=catalogs), \
              patch.object(api, 'query_video', side_effect=query), redirect_stdout(output):
-            with self.assertRaises(SystemExit) as exit_code:
-                exec(REMOTE, {'workers': 1, 'image': 'test', 'classify': classify})
-        return exit_code.exception.code, json.loads(output.getvalue().splitlines()[-1])
+            exit_code = run()
+        return exit_code, json.loads(output.getvalue().splitlines()[-1])
 
     def test_reader_imported_identity_binding_cannot_evade_guard(self):
         code, report = self.run_probe([[{'asset': 'a'}]] * 2,
@@ -63,6 +78,26 @@ class CoverageTests(unittest.TestCase):
             lambda asset: [{'summary': 'Saved', 'summary_publication': {'status': 'current'}}])
         self.assertEqual(code, 0)
         self.assertTrue(report['passed'])
+
+    def test_empty_catalog_never_passes(self):
+        code, report = self.run_probe([[], []], lambda asset: [])
+        self.assertEqual(code, 1)
+        self.assertFalse(report['passed'])
+
+    def test_operator_reads_job_logs_and_never_executes_inside_publisher(self):
+        job = {'status': {'succeeded': 1}}
+        pods = {'items': [{'metadata': {'name': 'coverage-test'},
+                          'spec': {'containers': [{'image': 'pinned'}]},
+                          'status': {'phase': 'Succeeded'}}]}
+        with patch('sys.argv', ['check_current_publications.py', '--job', 'video-summary-coverage-test']), \
+             patch.object(check_current_publications.subprocess, 'check_output',
+                          side_effect=[json.dumps(job), json.dumps(pods)]) as reads, \
+             patch.object(check_current_publications.subprocess, 'run') as logs, \
+             redirect_stdout(io.StringIO()):
+            check_current_publications.main()
+        commands = [call.args[0] for call in reads.call_args_list + logs.call_args_list]
+        self.assertTrue(all('exec' not in cmd and 'create' not in cmd for cmd in commands))
+        self.assertIn('logs', commands[-1])
 
 
 class PublisherPodTests(unittest.TestCase):

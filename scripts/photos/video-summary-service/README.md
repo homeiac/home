@@ -114,15 +114,26 @@ duration, warm coverage and source-authority acceptance before a second PR chang
 the reader image. `verify_publication_reads.py --cases PRIVATE_CASES` proves real
 deployed reads succeed with composer, identity binder and publisher calls forbidden.
 
-`check_current_publications.py --workers 2` reads the entire current catalog through
-the candidate API in the pinned, ready publisher container before activation. It
+`python -m video_summary_service.coverage` reads the entire current catalog through
+the candidate API in a dedicated read-only Kubernetes Job before activation. It
 reports `current`, `pending`, `input_unavailable`, invalid outputs and failures
 separately, including unavailable authority statuses and forbidden-call counters.
 It checks the ending catalog membership too; additions or removals reject a full
 coverage claim. Its observations span the reported interval, not an atomic global
-snapshot. The publisher pod must remain running for the check; interrupted checks
-are incomplete and must be rerun. Historical revision totals from
+snapshot. The Job reads one packet at a time and uses its own memory limit and
+reader credentials; never run a bulk scan inside the production publisher or API
+container. `check_current_publications.py --job video-summary-coverage-REVISION`
+reads native Job status and logs. Interrupted checks are incomplete and must be
+rerun through a new reviewed Job revision. Historical revision totals from
 `check_publications.py` are progress information, not current coverage.
+
+The first bulk verification shared the publisher's 1Gi limit and ended with an
+OOM kill. The native publisher retry also exceeded 1Gi without verification.
+The publisher now requests 1Gi with a 2Gi limit, retaining four workers; this is
+a bounded recovery trial that still requires a complete native run and memory
+readback. Existing immutable publications survive retries. The coverage Job
+must use separate reader-only configuration, database/DNS-only egress, a bounded
+deadline and no automatic retries. Deploy its verified image through PR/Flux.
 
 For a small selected refresh, `refresh_selected_publications.py --cases PRIVATE_CASES`
 passes 1–20 deduplicated UUIDs on stdin to the already deployed publisher CLI using
