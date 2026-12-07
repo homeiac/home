@@ -87,6 +87,31 @@ def classify(item: dict, authority: dict, checks: list[str], artifact: dict | No
                                       ('actions', 'actions', 'native_action_results')):
             compare(check, target + '_read', rows(native[source]), rows(item.get(target, [])),
                     'service_read', 'postgres.' + source, 'api.' + target)
+        add('actions', 'native_action_availability', 'action_annotation',
+            'available' if native['actions'] else 'absent',
+            {'source_current_results':len(native['actions'])},
+            'Read equality is not action completion. Native model candidates and free-text activities do not prove OpenLABEL vocabulary mapping or actor relations.')
+        mapping = native.get('openlabel', {})
+        if mapping.get('status') == 'access_denied':
+            add('actions', 'openlabel_read_access', 'service_read', 'gap',
+                {'table':'public.openlabel_album_scene','reader_can_select':False},
+                'The service cannot read the canonical OpenLABEL scene table. Mapping availability remains unknown until that authority is readable.')
+        elif mapping.get('status') == 'available':
+            scenes = mapping['scenes']
+            current_scenes = [s for s in scenes if all(
+                s.get('scene',{}).get('openlabel',{}).get('metadata',{}).get(key) == item[field]
+                for key,field in (('source_sha256','source_sha256'),('source_binding_digest','binding_digest')))]
+            mapped = [a for s in current_scenes for a in s['scene']['openlabel'].get('actions',{}).values()
+                      if re.fullmatch(r'ACT\.[0-9]+',a.get('type',''))]
+            add('actions', 'openlabel_action_mapping', 'action_annotation',
+                'available' if mapped else 'absent',
+                {'latest_scenes':len(scenes),'source_current_scenes':len(current_scenes),
+                 'mapped_actions':len(mapped)},
+                'Counts source-bound local ACT vocabulary mappings separately from free text and model_candidate classes. Availability alone does not validate every actor relation or prove producer completion.')
+        else:
+            add('actions','openlabel_action_mapping','undetermined','unknown',
+                {'authority_status':mapping.get('status','not_checked')},
+                'Canonical OpenLABEL mappings have not been verified; free-text activities do not satisfy this check.')
         members = {frame['sample'] for frame in native['frames']}
         receipts = {}
         for frame in native['face_frames']:
@@ -284,6 +309,15 @@ def read_native(db, asset: str) -> dict | None:
         output[key] = [r[0] for r in values]
     output['actions'] = [r for r in output['actions'] if
                          r.get('source_sha256') == source[0] and r.get('binding_digest') == source[1]]
+    can_read = db.execute("SELECT has_table_privilege(current_user,'public.openlabel_album_scene','SELECT')").fetchone()[0]
+    output['openlabel'] = {'status':'access_denied'}
+    if can_read:
+        scenes = db.execute('''SELECT to_jsonb(s) FROM (
+            SELECT DISTINCT ON(album) album,revision,digest,scene
+            FROM public.openlabel_album_scene WHERE asset=%s::uuid
+            ORDER BY album,revision DESC) s LIMIT 5001''',(asset,)).fetchall()
+        if len(scenes)>5000:raise ValueError('diagnosis_openlabel_limit')
+        output['openlabel']={'status':'available','scenes':[r[0] for r in scenes]}
     return output
 
 
