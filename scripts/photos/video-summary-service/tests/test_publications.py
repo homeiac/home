@@ -37,6 +37,21 @@ class Database:
 
 
 class PublicationTests(unittest.TestCase):
+    def test_concurrent_insert_reuses_identical_and_rejects_conflicting_payload(self):
+        class RacingDatabase(Database):
+            def execute(self,sql,params):
+                if sql.lstrip().startswith('INSERT'):
+                    payload=json.loads(params[7])
+                    if self.conflict:payload['summary']='Other concurrent output'
+                    self.rows[tuple(params[:3])]=(payload,p.digest(payload),'saved-time')
+                    return Cursor(None)
+                return super().execute(sql,params)
+        for conflict in (False,True):
+            db=RacingDatabase();db.conflict=conflict
+            if conflict:
+                with self.assertRaisesRegex(ValueError,'conflicting_saved_summary_publication'):p.publish(db,item())
+            else:self.assertEqual(p.publish(db,item()),'reused')
+
     def test_publish_once_then_repeated_reads_never_compose_or_write(self):
         db=Database();source=item();before=copy.deepcopy(source)
         self.assertEqual(p.publish(db,source),'published')
