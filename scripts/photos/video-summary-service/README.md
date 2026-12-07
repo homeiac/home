@@ -379,6 +379,12 @@ python3 scripts/photos/video-summary-service/download_highlight.py --asset UUID 
 Repeat `--asset` for a playlist. This client checks unauthenticated access is
 denied, verifies the returned video selection and download headers, then saves
 the HTML locally without retaining credentials or contacting a media host.
+The renderer takes face coordinates and names directly from current, source-linked
+Immich records, independently of the summary's people projection. Missing records
+or incompatible sample geometry fail the export instead of silently omitting
+named face boxes; a verified record with no named faces remains a valid empty result.
+Verify actual browser label drawing with `verify_local_overlay.py FILE.html
+--channel chrome --require-name NAME` (repeat `--require-name` for each expected name).
 `check_highlight_runtime.py --vm-mount` checks the existing read-only VM mount
 before rollout; without the flag it checks the deployed reader's requests,
 VPA, cgroup peak/OOM counters, and temporary-file cleanup.

@@ -9,7 +9,8 @@ import json
 from pathlib import Path
 
 
-def verify(path: Path, screenshot: Path | None = None, channel: str | None = None) -> dict:
+def verify(path: Path, screenshot: Path | None = None, channel: str | None = None,
+           required_names: list[str] | None = None) -> dict:
     """Check real decode/playback, seek synchronization, names, and controls."""
     from playwright.sync_api import sync_playwright
 
@@ -18,6 +19,17 @@ def verify(path: Path, screenshot: Path | None = None, channel: str | None = Non
         browser = playwright.chromium.launch(headless=True, channel=channel)
         try:
             page = browser.new_page(viewport={'width':1440, 'height':1050})
+            page.add_init_script('''
+                const clear = CanvasRenderingContext2D.prototype.clearRect;
+                CanvasRenderingContext2D.prototype.clearRect = function(...args) {
+                    this.canvas.drawnLabels = []; return clear.apply(this,args);
+                };
+                const text = CanvasRenderingContext2D.prototype.fillText;
+                CanvasRenderingContext2D.prototype.fillText = function(label,...args) {
+                    (this.canvas.drawnLabels ||= []).push(String(label));
+                    return text.call(this,label,...args);
+                };
+            ''')
             page.set_default_timeout(10000)
             page.on('pageerror', lambda error: errors.append(str(error)))
             page.on('request', lambda req: external.append(req.url) if req.url.startswith(('http:', 'https:')) else None)
@@ -32,6 +44,22 @@ def verify(path: Path, screenshot: Path | None = None, channel: str | None = Non
                     page.screenshot(path=str(screenshot), full_page=True)
                 raise AssertionError({'video':result,'status':page.locator('#status').inner_text(),'errors':errors}) from exc
             result['initial_named_faces'] = int(page.locator('canvas').get_attribute('data-faces'))
+            # Pose pixels alone previously let a nameless/boxless artifact pass.
+            # Check every saved face sample and actual canvas label draw calls.
+            seen_names, face_count = set(), 0
+            samples = page.evaluate('window.SHOWCASE.clips[0].frames.map(f=>({time:f.time,sample:f.sample,names:f.faces.map(face=>face.name)}))')
+            for sample in samples:
+                page.locator('video').evaluate('(v,t)=>{v.currentTime=t+.001;}', sample['time'])
+                page.wait_for_function('(id)=>!document.querySelector("video").seeking && document.querySelector("canvas").dataset.sample===id', arg=sample['sample'])
+                drawn = page.locator('canvas').evaluate('(c)=>({faces:Number(c.dataset.faces),labels:c.drawnLabels||[]})')
+                assert drawn['faces'] == len(sample['names']), (sample['sample'],drawn)
+                assert all(name in drawn['labels'] for name in sample['names']), (sample['sample'],drawn)
+                seen_names.update(sample['names']); face_count += drawn['faces']
+            assert set(required_names or []) <= seen_names, 'Required face names were not drawn'
+            result['verified_face_boxes'] = face_count
+            result['verified_face_names'] = sorted(seen_names)
+            page.locator('video').evaluate('(v,t)=>{v.currentTime=t+.001;}', samples[0]['time'])
+            page.wait_for_function('(id)=>!document.querySelector("video").seeking && document.querySelector("canvas").dataset.sample===id', arg=samples[0]['sample'])
             first_sample = page.locator('canvas').get_attribute('data-sample')
             page.get_by_role('button', name='Saved sample →', exact=True).click()
             page.wait_for_function('(first) => document.querySelector("canvas").dataset.sample && document.querySelector("canvas").dataset.sample !== first', arg=first_sample)
@@ -102,6 +130,7 @@ def main() -> None:
     parser.add_argument('html', type=Path)
     parser.add_argument('--screenshot', type=Path)
     parser.add_argument('--channel', choices=['chrome', 'chromium'], help='Use an installed full browser for original-media codecs')
+    parser.add_argument('--require-name', action='append', default=[], help='Fail unless this saved face label is actually drawn')
     parser.add_argument('--refresh-player', action='store_true', help='Rebuild UI assets around this local saved snapshot before testing; no media fetch')
     args = parser.parse_args()
     if args.refresh_player:
@@ -114,7 +143,7 @@ def main() -> None:
         args.html.write_text(page)
         receipt['html_sha256'] = hashlib.sha256(page.encode()).hexdigest()
         receipt_path.write_text(json.dumps(receipt, indent=2))
-    print(json.dumps(verify(args.html, args.screenshot, args.channel), indent=2))
+    print(json.dumps(verify(args.html, args.screenshot, args.channel, args.require_name), indent=2))
 
 
 if __name__ == '__main__':

@@ -40,6 +40,52 @@ def fixture():
 
 
 class EvidenceTests(unittest.TestCase):
+    def authoritative_faces(self):
+        item, raw = fixture()
+        face = item['people']['named_people'][0]['evidence'][0]
+        link = {'asset': 'frame-asset', 'sample_id': 's0'}
+        item['linked_keyframes'] = [link]
+        item['immich_saved_context'] = {'status': 'available', 'requested_assets': 2, 'returned_assets': 2,
+            'records': [{'asset': ASSET, 'sample': None, 'faces': []},
+                        {'asset': 'frame-asset', 'sample': link, 'faces': [
+                            {**face, 'name': 'Example', 'person_id': 'person-fixture'}]}]}
+        return item, raw
+
+    def test_face_boxes_and_names_survive_missing_people_projection(self):
+        item, _ = self.authoritative_faces()
+        item['people']['named_people'] = []
+        result = h.normalize(item, 'scene-1', {}, {})
+        self.assertEqual(result['people'], ['Example'])
+        self.assertEqual(result['frames'][0]['faces'], [{
+            'name': 'Example', 'saved_name': 'Example', 'person_id': 'person-fixture',
+            'box': [10,10,30,30], 'face_id': 'face-fixture'}])
+
+    def test_incomplete_or_unavailable_face_reads_cannot_silently_export(self):
+        for state in ('read_unavailable', 'missing_frame'):
+            item, _ = self.authoritative_faces()
+            if state == 'read_unavailable':
+                item['immich_saved_context']['status'] = state
+            else:
+                item['immich_saved_context']['records'].pop()
+            with self.subTest(state=state), self.assertRaises(h.HighlightError):
+                h.normalize(item, 'scene-1', {}, {})
+
+    def test_authoritative_face_geometry_or_binding_mismatch_is_explicit(self):
+        for change in ('geometry', 'binding'):
+            item, _ = self.authoritative_faces()
+            record = item['immich_saved_context']['records'][1]
+            if change == 'geometry': record['faces'][0]['image_size'] = [96,64]
+            else: record['sample'] = {'asset':'frame-asset', 'sample_id':'wrong'}
+            with self.subTest(change=change), self.assertRaises(h.HighlightError):
+                h.normalize(item, 'scene-1', {}, {})
+
+    def test_verified_empty_face_records_are_allowed(self):
+        item, _ = self.authoritative_faces()
+        item['immich_saved_context']['records'][1]['faces'] = []
+        result = h.normalize(item, 'scene-1', {}, {})
+        self.assertEqual(result['frames'][0]['faces'], [])
+        self.assertEqual(result['people'], [])
+
     def test_highlight_uses_saved_likely_rubbing_and_keeps_visual_claim(self):
         item,_=fixture()
         visual={'value':'Touching the statue','usable_confidence':.8}
