@@ -38,6 +38,8 @@ def query_inputs(video: str) -> list[dict]:
     """Capture current structured evidence without composing any summary prose."""
     with read_database("20s") as db:
         results = by_video(db, SCHEMA, video)
+    from .frame_metadata import recover
+    for item in results:item['native_frames']=recover(item)
     enrich(results)
     with read_database("8s") as db:
         gps_enrichment(db, results)
