@@ -2,6 +2,7 @@
 from collections import Counter
 import json
 import os
+import re
 import threading
 import time
 from pathlib import Path
@@ -64,8 +65,9 @@ def _candidates(ids: list[str]) -> tuple[list[str], bool]:
     if not rows:return [],False
     pairs=json.dumps([{'frame_asset':asset,'person_id':person} for asset,person in rows])
     with read_database('20s') as db:
-        # These source joins have the same underestimated set cardinalities as
-        # the existing whole-library catalog. Avoid repeated nested scans.
+        # Discovery only proposes asset IDs. Do not expand each frame across
+        # every historical campaign/source revision here. query_video and
+        # normalize below enforce the current source and exact face bindings.
         db.execute('SET LOCAL enable_nestloop=off')
         db.execute('SET LOCAL jit=off')
         matches=db.execute('''WITH requested AS MATERIALIZED (
@@ -73,12 +75,6 @@ def _candidates(ids: list[str]) -> tuple[list[str], bool]:
             ), bound AS (
               SELECT DISTINCT f.asset,f.sample_id,r.person_id
               FROM requested r JOIN household_video_native_face_frames f ON f.frame_asset::text=r.frame_asset
-              JOIN household_video_action_evaluation.rough_campaign_sources s
-                ON s.asset=f.asset AND s.source_version=f.source_version
-              JOIN household_video_index.partition_data n ON n.asset=s.asset AND n.source_version=s.source_sha256
-              JOIN household_video_index.provenance_data b ON b.asset=s.asset AND b.binding_digest=s.binding_digest
-              WHERE f.evidence->>'source_sha256'=s.source_sha256
-                AND f.evidence->>'binding_digest'=s.binding_digest
             ) SELECT asset FROM bound GROUP BY asset HAVING count(DISTINCT person_id)=%s
             ORDER BY count(DISTINCT sample_id),asset LIMIT %s''',
             (pairs,len(ids),MAX_CANDIDATES+1)).fetchall()
@@ -111,7 +107,11 @@ def inspect(item: dict, ids: list[str]) -> dict:
     if not all(frames.values()):raise HighlightError('requested_person_boxes_missing')
     people={p['person_id']:p['name'] for p in item['people']['named_people']}
     narrative=clip['narrative'] or ''
-    if any(people.get(pid,'\0') not in narrative for pid in ids):
+    # A names footer is not an identity-aware scene summary. Require each
+    # requested person in the saved core narrative, not merely parallel fields.
+    core=item.get('identity_resolved',{}).get('narrative',{}).get('value') or ''
+    if any(not people.get(pid) or not re.search(r'(?<!\w)'+re.escape(people[pid])+r'(?!\w)',core)
+           or people[pid] not in narrative for pid in ids):
         raise HighlightError('requested_names_missing_from_saved_summary')
     actions=[a for a in clip['named_actions'] if a['person_id'] in ids]
     if any(a['value'] not in narrative for a in actions):

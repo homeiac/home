@@ -21,7 +21,7 @@ def fixture():
     faces.append({**faces[0],'person_id':N,'name':'Nikhil','face_id':'second-face','box':[32,10,48,30]})
     item['people']['named_people']=[{'person_id':G,'name':'G'},{'person_id':N,'name':'Nikhil'}]
     actions=[{'person_id':G,'name':'G','value':'G: Standing.'},{'person_id':N,'name':'Nikhil','value':'Nikhil: Waving.'}]
-    item['identity_resolved']={'narrative':{'actor_actions':actions}}
+    item['identity_resolved']={'narrative':{'actor_actions':actions,'value':'G: Standing. Nikhil: Waving.'}}
     item['consolidated_summary']['narrative']='G: Standing. Nikhil: Waving.'
     return item
 
@@ -123,3 +123,18 @@ class PeopleCatalogTests(unittest.TestCase):
         inspect.assert_not_called();self.assertTrue(result['selection']['truncated'])
         self.assertEqual(result['selection']['candidates_checked'],0)
         self.assertEqual(result['status'],'insufficient_verified_videos')
+
+    def test_historical_candidate_is_not_authority_for_current_faces(self):
+        item=fixture()
+        item['immich_saved_context']['records'][1]['faces'].pop()
+        with patch.object(p,'candidates',return_value=([item['asset']],False)):
+            result=p.select([G,N],1,lambda a:[item])
+        self.assertEqual(result['results'],[])
+        self.assertEqual(result['selection']['excluded'],{'requested_person_boxes_missing':1})
+
+    def test_names_footer_does_not_qualify_a_generic_scene_summary(self):
+        item=fixture()
+        item['identity_resolved']['narrative']={'value':'Two people stand.','actor_actions':[]}
+        item['consolidated_summary']['narrative']='Two people stand. People linked in Immich: G, Nikhil.'
+        with self.assertRaisesRegex(p.HighlightError,'requested_names_missing_from_saved_summary'):
+            self.inspect(item)
