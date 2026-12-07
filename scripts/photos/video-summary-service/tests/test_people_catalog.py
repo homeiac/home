@@ -76,6 +76,16 @@ class PeopleCatalogTests(unittest.TestCase):
         self.assertEqual(result['status'],'page_complete');self.assertEqual(result['results'],[])
         self.assertIsNone(result['next']);self.assertEqual([r['reason'] for r in result['selection']['excluded']],['requested_person_boxes_missing']*2)
 
+    def test_large_first_candidate_cannot_consume_the_other_requested_clips_budget(self):
+        base=self.inspect(fixture())
+        rows={a:{**copy.deepcopy(base),'asset':a,'saved_samples':size} for a,size in [('large',283),('small1',47),('small2',46)]}
+        with patch.object(p,'candidates',return_value=(list(rows),4)),patch.object(p,'inspect',side_effect=lambda item,ids:rows[item['asset']]):
+            result=p.select([G,N],3,lambda a:[{'asset':a}])
+        self.assertEqual([row['asset'] for row in result['results']],['small1','small2'])
+        self.assertEqual(result['selection']['excluded'][0]['reason'],'requested_collection_budget_share')
+        self.assertEqual(result['remaining_budget']['frames'],207)
+        self.assertIsNotNone(result['next_cursor'])
+
     def test_exact_name_resolution_reports_ambiguity_and_uses_parameter_binding(self):
         db=MagicMock();db.execute.return_value.fetchall.return_value=[(G,'G'),(N,'Nikhil'),('another','Nikhil')]
         with patch.object(p,'immich_reader') as connect:

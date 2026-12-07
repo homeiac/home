@@ -518,6 +518,8 @@ The catalog enforces the existing per-file, total media and retained-frame expor
 budgets. Pages inspect at most the requested `limit` (1–6) with one selection request at
 once. `total_count` counts matching face-identity candidates before saved-summary
 validation; `next_cursor` preserves the random order while advancing the page.
+Selection reserves an equal share of the remaining media/sample budget for each
+requested clip, so one large first candidate cannot crowd out the rest of a collection.
 `count_only=true` returns the count without reading any per-video saved summaries.
 
 Legacy imported frame rows can omit geometry even after native face processing
