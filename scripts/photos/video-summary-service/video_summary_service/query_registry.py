@@ -63,10 +63,19 @@ Choose checks from the schema. Face boxes: faces, people, artifact, publication.
 Person names: people, faces, publication. Location/GPS: location, publication, artifact.
 Life stage: people. Actions/rubbing: actions, people, publication, artifact.
 Pose/chunk poses: poses, artifact. Transcript: audio, publication, artifact.
-General diagnosis: all checks. The artifact check may need a supplied HTML manifest;
-missing evidence will be reported as unknown. Requests for repairs or unsupported
+Combine the complete check lists above when multiple topics are requested, with no duplicates.
+General diagnosis: all checks. Input evidence and any HTML manifest are supplied separately
+to the deterministic executor, not to you. Never claim evidence or a manifest is missing.
+Audio reads saved ASR evidence and does not require HTML. The executor reports unknown
+where evidence is unavailable; that does not make a check unsupported.
+Requests for repairs or unsupported
 checks must be not_possible; this category only reads existing evidence.
 status supported means the requested checks can run, NOT that the video has a bug.
+For supported, limitations MUST be [], video MUST be the supplied identifier and checks
+MUST be nonempty. Explain only which checks were selected, without diagnosing evidence.
+For not_possible, video MUST be "", checks MUST be [] and limitations MUST explain why.
+Example: "Why are face boxes missing for EXAMPLE.mp4?" ->
+{"status":"supported","video":"EXAMPLE.mp4","checks":["faces","people","artifact","publication"],"limitations":[],"explanation":"Check face processing, identity links, publication and artifact metadata."}
 Never emit SQL, code, a diagnosis, or a new endpoint. Do not drop unsupported conditions.
 '''
 DIAGNOSIS_SCHEMA = {'type':'object','additionalProperties':False,
@@ -76,6 +85,19 @@ DIAGNOSIS_SCHEMA = {'type':'object','additionalProperties':False,
                   'checks':{'type':'array','items':{'type':'string','enum':list(diagnosis.CHECKS)}},
                   'limitations':{'type':'array','items':{'type':'string'}},
                   'explanation':{'type':'string'}}}
+DIAGNOSIS_COMPILER_CONTRACT = diagnosis.PROFILE + ':compiler-v2'
+
+
+def diagnosis_checks(checks: list[str]) -> list[str]:
+    """Include evidence boundaries deterministically when the model selects topics."""
+    selected=set(checks)
+    if selected & {'faces','people','actions'}:
+        selected.update(('faces','people'))
+    if selected & {'faces','people','location','actions','audio'}:
+        selected.add('publication')
+    if selected & {'faces','people','location','actions','poses','audio'}:
+        selected.add('artifact')
+    return [check for check in diagnosis.CHECKS if check in selected]
 
 class InvalidQuery(ValueError):
     """Invalid client or compiler input, without private values in the error."""
@@ -181,7 +203,7 @@ def validate_diagnosis(value: dict) -> tuple[dict, dict]:
             raise InvalidQuery('incomplete_diagnosis_plan')
         definition['parameters']=[{'name':'video','type':'string','description':'Exact video UUID, Immich link or filename'},
                                   {'name':'checks','type':'string_array','description':'Evidence check categories'}]
-        params={'video':value['video'],'checks':value['checks']}
+        params={'video':value['video'],'checks':diagnosis_checks(value['checks'])}
         validate_params(definition,params)
     return definition,params
 
@@ -224,7 +246,7 @@ def register(text: str, query_id: str | None = None, expected_revision: int | No
              category: str = 'search') -> dict:
     if category not in ('search','diagnosis'):raise InvalidQuery('unknown_query_category')
     text=query_text(text)
-    contract=diagnosis.PROFILE if category=='diagnosis' else CONTRACT
+    contract=DIAGNOSIS_COMPILER_CONTRACT if category=='diagnosis' else CONTRACT
     key=hashlib.sha256((contract+'\0'+text).encode()).hexdigest()
     if query_id is None:
         with connection() as db:

@@ -145,10 +145,16 @@ class DiagnosisRegistryTests(unittest.TestCase):
         with patch.object(q,'compile_query') as model,patch.object(q.native_search,'search') as search,\
              patch.object(d,'run',return_value={'findings':[]}) as run:
             result=q.execute(saved,params)
-        run.assert_called_once_with('example.mp4',['faces','people','artifact'],None)
+        run.assert_called_once_with('example.mp4',['faces','people','publication','artifact'],None)
         model.assert_not_called();search.assert_not_called()
         self.assertEqual(result['category'],'diagnosis')
         self.assertEqual(result['execution_model_calls'],'none')
+
+    def test_compiler_topics_include_required_evidence_boundaries(self):
+        _,params=q.validate_diagnosis({**plan(),'checks':['faces','people','location','actions','poses','audio']})
+        self.assertEqual(params['checks'],list(d.CHECKS))
+        _,params=q.validate_diagnosis({**plan(),'checks':['audio']})
+        self.assertEqual(params['checks'],['audio','publication','artifact'])
 
     def test_compiler_cannot_supply_diagnosis_or_sql_or_unlisted_check(self):
         for change in ({'cause':'ingest failed'},{'checks':['execute SQL']},{'checks':[]},
