@@ -41,7 +41,7 @@ metadata:
   name: video-summary-coverage
   namespace: video-summary
 spec:
-  targetRef: {apiVersion: batch/v1, kind: Job, name: video-summary-coverage-93ff8b3d}
+  targetRef: {apiVersion: batch/v1, kind: Job, name: video-summary-coverage-79d3e201}
   recommenders:
     - name: homelab-fleet
   updatePolicy:

@@ -1,7 +1,7 @@
 apiVersion: batch/v1
 kind: Job
 metadata:
-  name: video-summary-coverage-93ff8b3d
+  name: video-summary-coverage-79d3e201
   namespace: video-summary
 spec:
   backoffLimit: 0
@@ -22,7 +22,7 @@ spec:
         seccompProfile: {type: RuntimeDefault}
       initContainers:
         - name: private-reader-config
-          image: ghcr.io/homeiac/video-summary-service@sha256:b953277c3d3fb9ae615cae041997871d0e10b84b200125cd5a92d73f85bc9414
+          image: ghcr.io/homeiac/video-summary-service@sha256:20f63b464897dc86ed479458754dd32e670cb746ee46b425fb390a87f5e04b6e
           command: [python, -c]
           args:
             - |
@@ -52,10 +52,10 @@ spec:
             - {name: private, mountPath: /private}
       containers:
         - name: coverage
-          image: ghcr.io/homeiac/video-summary-service@sha256:b953277c3d3fb9ae615cae041997871d0e10b84b200125cd5a92d73f85bc9414
+          image: ghcr.io/homeiac/video-summary-service@sha256:20f63b464897dc86ed479458754dd32e670cb746ee46b425fb390a87f5e04b6e
           command: [python, -m, video_summary_service.coverage]
           env:
-            - {name: VIDEO_SUMMARY_IMAGE, value: 'ghcr.io/homeiac/video-summary-service@sha256:b953277c3d3fb9ae615cae041997871d0e10b84b200125cd5a92d73f85bc9414'}
+            - {name: VIDEO_SUMMARY_IMAGE, value: 'ghcr.io/homeiac/video-summary-service@sha256:20f63b464897dc86ed479458754dd32e670cb746ee46b425fb390a87f5e04b6e'}
             - {name: VIDEO_SUMMARY_RECEIPTS, value: postgres}
             - {name: VIDEO_SUMMARY_IMMICH_SERVICE, value: immich_reader}
             - {name: PGSERVICEFILE, value: /private/pg_service.conf}
@@ -65,8 +65,9 @@ spec:
             readOnlyRootFilesystem: true
             capabilities: {drop: [ALL]}
           resources:
-            requests: {cpu: 500m, memory: 1Gi}
-            limits: {memory: 2Gi}
+            # Live VPA target: 1101m CPU and 1644423393 bytes of memory.
+            requests: {cpu: 1250m, memory: 2Gi}
+            limits: {memory: 3Gi}
           volumeMounts:
             - {name: private, mountPath: /private, readOnly: true}
       volumes:
