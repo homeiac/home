@@ -47,7 +47,11 @@ def line(claim: dict) -> str | None:
 
 def show_summary(item: dict) -> None:
     """Show the saved descriptions and the available evidence in reading order."""
-    print(f"# {item['filename']}\n\n{item['immich_url']}\n\n{item['summary'] or 'No saved narrative.'}")
+    publication=item.get('summary_publication',{})
+    missing=('Consolidated summary refresh pending.' if publication.get('status')=='pending'
+             else 'Summary inputs temporarily unavailable.' if publication.get('status')=='input_unavailable'
+             else 'No saved narrative.')
+    print(f"# {item['filename']}\n\n{item['immich_url']}\n\n{item['summary'] or missing}")
     for field in ('objects_setting','activity','audio_summary'):
         if (value:=line(item.get('identity_resolved',{}).get(field,item['original_summary'].get(field)))):
             print(f"- {field.replace('_',' ').capitalize()} — {value}")

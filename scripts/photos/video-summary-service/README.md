@@ -91,6 +91,34 @@ upstream Wikimedia indexing omission remains separate from lookup correctness.
 
 ### Rollout and rollback
 
+Consolidated summaries are published as immutable PostgreSQL revisions by the
+Kubernetes `video-summary-publisher` CronJob. Publication reuses retained evidence
+and the existing deterministic composer; it performs no model inference. A
+revision binds the exact current input fingerprint and composer source version,
+including whole-video/child results, face IDs/names/geometry, pose/action evidence,
+GPS and audio. Whole-video and chunk outputs are stored atomically. Changed
+evidence selects a different revision; reads never compose or write a replacement.
+Missing revisions are explicitly `pending`, and unavailable inputs are withheld.
+Current evidence is captured from pipeline and Immich reads, not a global
+cross-database transaction; the API applies only a publication matching that same
+captured object. Source/identity changes after capture are observed on the next read.
+
+For the publication migration, first merge the source and pinned publisher image
+through a PR while leaving the reader Deployment on its existing image. Run
+`provision_publications.py --pr MERGED_PR` to apply the exact reviewed schema and
+generate the isolated runtime writer identity inside Kubernetes. No existing
+credentials are rotated or saved locally. The publisher has INSERT/SELECT only
+on its derived schema; the API reader has SELECT only. Flux starts the CronJob
+with database/DNS-only access. Inspect its completed run counts, failures and
+duration, warm coverage and source-authority acceptance before a second PR changes
+the reader image. `verify_publication_reads.py --cases PRIVATE_CASES` proves real
+deployed reads succeed with composer, identity binder and publisher calls forbidden.
+
+The native CronJob owns scheduling/retries and forbids scheduled overlap; duplicate
+manual jobs are idempotent because revisions are INSERT-only with payload-conflict
+checks. A composer source change automatically produces a new composer version.
+Retained raw inference and upstream queues remain unchanged.
+
 1. Open a source PR and pass the service, identity, highlights and transport tests.
 2. Build the PR head using `.github/workflows/build-video-summary.yaml` with
    `workflow_dispatch`, or use the master build after merging the source PR.

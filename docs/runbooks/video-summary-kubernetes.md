@@ -11,6 +11,19 @@ gates. The pre-rollout six-case source-authority check passed. These are build a
 baseline receipts, not proof of live deployment or host retirement; those require
 the runtime checks below after Flux applies the merged digest.
 
+The PR #507 cutover completed on 2026-12-06 (America/Los_Angeles): Flux applied
+merge `592529762c74319a93d482c3a23409ce7d410a78`, the reader became ready on the
+pinned digest, all six independent source-authority cases passed, and the three
+named/action/audio cases passed. The PR-reviewed retirement script stopped and
+masked `video-summary.service` and `video-summary.socket` on Piglet and verified
+that `video-summary-receipts.timer` remained active. Private runtime receipts are
+retained in the workspace under `tmp/video-summary-single-k8s/`.
+
+That release still composed identity-aware prose at read time. The subsequent
+publication migration moves composition into a Kubernetes CronJob and stores
+immutable exact-input revisions; the reader image switches only after warming
+and live readback. See the service README for its staged PR-only rollout.
+
 Kubernetes is the only serving runtime. All source and image-digest updates go
 through a pull request, CI and Flux. The CLI defaults to the authenticated HTTPS
 API and has no host-socket fallback. The direct host installers are retired.

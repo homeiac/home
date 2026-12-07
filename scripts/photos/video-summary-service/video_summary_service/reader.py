@@ -298,11 +298,6 @@ def by_video(db, schema: str, filename_or_asset: str) -> list[dict]:
                 identities.setdefault(key,{'person_id':key,'name':observation['name'],
                                            'authority':'Immich','evidence':[]})['evidence'].append(observation)
         named_people = sorted(identities.values(),key=lambda item:item['name'].casefold())
-        names = ', '.join(dict.fromkeys(item['name'] for item in named_people))
-        summary = ' '.join(value for value in (
-            f'Recorded location (Immich): {label}.' if label else None,
-            description if description != 'unknown' else None,
-            f'People linked in Immich: {names}.' if names else None) if value) or None
         scopes = [scope,*(clip['scope'] for clip in clips)]
         actions = [claim for item in scopes for claim in claims(item,set(item['frame_indices']))]
         actors = [{'scope':item['id'],**actor} for item in scopes for actor in item.get('actors',[])]
@@ -332,7 +327,7 @@ def by_video(db, schema: str, filename_or_asset: str) -> list[dict]:
             'summary_receipt_sha256': receipt_sha256,
             'saved_at': updated,
             'immich_url': 'https://immich.app.home.panderosystems.com/photos/' + asset,
-            'summary': summary,
+            'summary': None,
             'recorded_location': recorded,
             'location_status': 'available' if recorded else (metadata or {}).get('location_status','not_attached'),
             'completed_gps_backfills': backfills,
@@ -364,7 +359,6 @@ def by_video(db, schema: str, filename_or_asset: str) -> list[dict]:
             'saved_context': context,
             'native_face_links': faces,
         })
-    consolidate(result)
     return result
 
 
@@ -383,6 +377,15 @@ def consolidate(results: list[dict]) -> None:
     """Present saved domains together with references to their full records."""
     for item in results:
         scope=item.get('saved_result',{}).get('scope',{})
+        # Publication owns prose assembly. API evidence reads never call here.
+        label=place_label(item.get('recorded_location'))
+        names=', '.join(dict.fromkeys(p['name'] for p in item.get('people',{}).get('named_people',[])))
+        description=scope.get('description',{}).get('value')
+        if description:
+            item['summary']=' '.join(part for part in (
+                f'Recorded location (Immich): {label}.' if label else None,
+                description if description!='unknown' else None,
+                f'People linked in Immich: {names}.' if names else None) if part) or None
         resolved=resolve_scope(item,scope)
         item['identity_resolved']=resolved
         description=scope.get('description',{}).get('value')

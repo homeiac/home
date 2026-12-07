@@ -108,13 +108,6 @@ def enrich(results: list[dict]) -> None:
                     'binding':'source_current_immich_keyframe' if sample else 'original_immich_asset'})
         item['people']['saved_name_snapshot'] = item['people']['named_people']
         item['people']['named_people'] = sorted(people.values(),key=lambda it:it['name'].casefold())
-        label = place_label(item['recorded_location'])
-        description = item['original_summary']['description']['value']
-        names = ', '.join(dict.fromkeys(p['name'] for p in item['people']['named_people']))
-        sentence = (f'Recorded location (Immich): {label}.' if label else None,
-                    description if description != 'unknown' else None,
-                    f'People linked in Immich: {names}.' if names else None)
-        item['summary'] = ' '.join(x for x in sentence if x) or None
 
 
 def gps_enrichment(db, results: list[dict]) -> None:
