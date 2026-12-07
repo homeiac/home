@@ -7,6 +7,7 @@ import hashlib
 from io import BytesIO
 import json
 import logging
+import math
 from pathlib import Path
 import shutil
 from typing import Callable
@@ -71,6 +72,48 @@ def read_local_media(request: dict) -> bytes:
     return raw
 
 
+def overlay_people(item: dict) -> list[dict]:
+    """Read named face geometry from current records, not a lossy people projection."""
+    context = item.get('immich_saved_context', {})
+    # Older local adapters carry only projected names. The Kubernetes reader
+    # always supplies a status and authoritative original/keyframe records.
+    if 'status' not in context:
+        return item['people']['named_people']
+    if context['status'] != 'available':
+        raise HighlightError('current_face_records_required')
+    links = {row['asset']: row for row in item['linked_keyframes']}
+    expected = {item['asset'], *links}
+    records = context.get('records', [])
+    if (len(records) != len(expected) or {row['asset'] for row in records} != expected
+            or context.get('requested_assets') != len(expected)
+            or context.get('returned_assets') != len(expected)):
+        raise HighlightError('incomplete_face_records')
+    frames = {row['sample']: row for row in item['native_frames']}
+    people = {}
+    for record in records:
+        link = links.get(record['asset'])
+        if record.get('sample') != link:
+            raise HighlightError('face_sample_binding_mismatch')
+        if link and link['sample_id'] not in frames:
+            raise HighlightError('face_sample_binding_mismatch')
+        for face in record['faces']:
+            if not face.get('name') or not face.get('person_id'):
+                continue
+            if link:
+                extent = frames[link['sample_id']]['metadata']['geometry']['output']
+                box = face.get('box')
+                if (face.get('image_size') != extent or not isinstance(box, list) or len(box) != 4
+                        or any(isinstance(v, bool) or not isinstance(v, (float, int)) or not math.isfinite(v) for v in box)
+                        or not (0 <= box[0] < box[2] <= extent[0] and 0 <= box[1] < box[3] <= extent[1])):
+                    raise HighlightError('face_geometry_mismatch')
+            person = people.setdefault(face['person_id'], {
+                'person_id': face['person_id'], 'name': face['name'], 'evidence': []})
+            person['evidence'].append({**face, 'asset': record['asset'],
+                'sample_id': link['sample_id'] if link else None,
+                'binding': 'source_current_immich_keyframe' if link else 'original_immich_asset'})
+    return sorted(people.values(), key=lambda person: person['name'].casefold())
+
+
 def normalize(item: dict, key: str, selection: dict, display_names: dict) -> dict:
     """Preserve exact sample geometry; names require exact linked keyframe faces."""
     if not item.get("completed_publications") or item.get("saved_preparation", {}).get("status") != "verified":
@@ -80,7 +123,7 @@ def normalize(item: dict, key: str, selection: dict, display_names: dict) -> dic
     if any(child["status"] != "complete" for child in item["saved_result"].get("child_revisions", [])):
         raise HighlightError("incomplete_child_summary")
     panels = {p["sample"]["id"]: p["observations"] for p in item["saved_preparation"]["panels"]}
-    people = item["people"]["named_people"]
+    people = overlay_people(item)
     frames = []
     for index, row in enumerate(sorted(item["native_frames"], key=lambda r: r["metadata"]["time"])):
         metadata = row["metadata"]

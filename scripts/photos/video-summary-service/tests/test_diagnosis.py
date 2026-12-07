@@ -22,11 +22,13 @@ def fixture():
     face = {k:v for k,v in person['evidence'][0].items() if k != 'binding'}
     face.pop('sample_id')
     face.update(person_id=person['person_id'], name=person['name'])
-    immich = [{'asset':item['asset'], 'location':{'latitude':None,'longitude':None,
+    link = {'asset':'frame-asset','sample_id':'s0'}
+    item['linked_keyframes'] = [link]
+    immich = [{'asset':item['asset'], 'sample':None, 'location':{'latitude':None,'longitude':None,
                'place':item['recorded_location']['place']}, 'faces':[]},
-              {'asset':'frame-asset','faces':[face]}]
+              {'asset':'frame-asset','sample':link,'faces':[face]}]
     item['recorded_location'].update(latitude=None,longitude=None)
-    item['immich_saved_context'].update(status='available',records=copy.deepcopy(immich))
+    item['immich_saved_context'].update(status='available',requested_assets=2,returned_assets=2,records=copy.deepcopy(immich))
     item['consolidated_summary'].update(location={'record':copy.deepcopy(item['recorded_location'])},
         audio={'segments':[]}, faces={'named_people':copy.deepcopy(item['people']['named_people'])},
         actions={'activity_candidates':0})
