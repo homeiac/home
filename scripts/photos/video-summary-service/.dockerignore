@@ -4,3 +4,5 @@
 !poetry.lock
 !video_summary_service
 !video_summary_service/*.py
+!video_summary_service/highlight_assets
+!video_summary_service/highlight_assets/*
