@@ -38,7 +38,7 @@ spec:
                   for section in list(config.sections()):
                       if section not in ('photo_pipeline','immich_reader'):
                           config.remove_section(section)
-                  text=io.StringIO();config.write(text)
+                  text=io.StringIO();config.write(text,space_around_delimiters=False)
                   services=text.getvalue()+Path('/writer/pg_service.conf').read_text()
                   passes=''.join(line+'\n' for line in Path('/reader/pgpass').read_text().splitlines() if line.split(':')[3]=='video_summary_reader')
                   passes+=Path('/writer/pgpass').read_text()
