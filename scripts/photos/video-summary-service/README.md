@@ -496,3 +496,37 @@ signals, existing indexes and a sanitized query plan. `compare_publication_reads
 plans. Outputs are private diagnostic artifacts. These probes perform no composition,
 model calls or publication writes. The optional `--settings default hash` compares
 planner settings within read-only transactions; it does not change server settings.
+
+## Composable people highlights
+
+Three independent API operations serve this workflow. No endpoint resolves names,
+selects videos and renders an artifact in one operation:
+
+1. `GET /v1/people?names=G,Nikhil` resolves exact, case-insensitive current Immich
+   labels. Ambiguous labels return all matches and are never guessed.
+2. `GET /v1/catalog?people=UUID,UUID&limit=3` intersects current named frame faces
+   with source-bound frame/video links. It validates existing saved summaries and
+   actual overlay geometry, then ranks a bounded candidate set by saved named
+   actions, event diversity and face coverage. It returns video IDs, selection
+   evidence, exclusions and parameters for the next API. Original-video face
+   membership alone cannot qualify a video for a face-box slideshow. An insufficient
+   result is explicit; the endpoint neither backfills nor composes summaries.
+3. `GET /v1/highlights?videos=UUID,UUID,UUID&format=html` remains the independent
+   exporter. It rereads current evidence and checks original media digests.
+
+The catalog enforces the existing per-file, total media and retained-frame export
+budgets. Candidate selection is bounded to 40 videos with one selection request at
+once. Results disclose truncation; they are not a complete-library recall claim.
+Selection uses the existing read-only database roles and never reads media bytes.
+The exporter alone reads media. Source changes between operations fail closed.
+
+The thin client only passes output from one API to the next:
+
+```sh
+VIDEO_SUMMARY_TOKEN_FILE=/path/to/existing/consumer-token \
+  scripts/photos/video-summary-service/people-highlight \
+  --people 'G,Nikhil' --count 3 --output /private/tmp/highlights/slideshow.html
+```
+
+The client performs no selection, ranking, inference or rendering locally. It
+refuses ambiguous person matches, fewer than the requested videos, and overwrites.

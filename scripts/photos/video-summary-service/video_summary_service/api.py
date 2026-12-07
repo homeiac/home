@@ -105,6 +105,22 @@ def dispatch(target: str) -> tuple[HTTPStatus, dict]:
             if not video:
                 return HTTPStatus.BAD_REQUEST, {"error": "invalid_video"}
             rows = query_video(video)
+        case "/v1/people" if set(params)=={'names'}:
+            from .people_catalog import resolve
+            try: rows=resolve(params['names'])
+            except ValueError: return HTTPStatus.BAD_REQUEST, {'error':'invalid_people_request'}
+        case "/v1/catalog" if 'people' in params:
+            from .people_catalog import person_ids, select, SELECTION_SLOT
+            if set(params)-{'people','limit'}:
+                return HTTPStatus.BAD_REQUEST, {'error':'invalid_people_catalog_request'}
+            try:
+                ids=person_ids(params['people']);limit=int(params.get('limit','3'))
+                if not 1<=limit<=6:raise ValueError()
+            except ValueError:return HTTPStatus.BAD_REQUEST, {'error':'invalid_people_catalog_request'}
+            if not SELECTION_SLOT.acquire(blocking=False):
+                return HTTPStatus.CONFLICT, {'error':'people_catalog_busy'}
+            try:return HTTPStatus.OK, select(ids,limit,query_video)
+            finally:SELECTION_SLOT.release()
         case "/v1/catalog" if (
             set(params) <= {"job", "match"} and params.get("job", "all") in {"all", "library", "backfill"}
         ):
@@ -127,7 +143,7 @@ def dispatch(target: str) -> tuple[HTTPStatus, dict]:
                 'categories':['search','diagnosis'],'diagnosis':{
                     'profile':query_registry.diagnosis.PROFILE,'checks':query_registry.diagnosis.CHECKS,
                     'endpoint':'/v1/diagnosis','compiler_schema':query_registry.DIAGNOSIS_SCHEMA}}
-        case "/healthz" | "/v1/videos" | "/v1/catalog" | "/v1/photos":
+        case "/healthz" | "/v1/videos" | "/v1/catalog" | "/v1/photos" | "/v1/people":
             return HTTPStatus.BAD_REQUEST, {"error": "invalid_request"}
         case _:
             return HTTPStatus.NOT_FOUND, {"error": "unknown_endpoint"}
