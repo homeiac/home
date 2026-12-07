@@ -15,6 +15,8 @@ spec:
         video-summary.home/credential-generation: '1'
     spec:
       automountServiceAccountToken: false
+      nodeSelector:
+        kubernetes.io/hostname: k3s-vm-pumped-piglet-gpu
       imagePullSecrets:
         - name: ghcr-credentials
       securityContext:
@@ -26,7 +28,7 @@ spec:
       initContainers:
         # libpq refuses group-readable passfiles; copy into a memory-only volume.
         - name: private-config
-          image: ghcr.io/homeiac/video-summary-service@sha256:20f63b464897dc86ed479458754dd32e670cb746ee46b425fb390a87f5e04b6e
+          image: ghcr.io/homeiac/video-summary-service@sha256:3ad3a6feb6f3460503a6baf42952ffb94defc3670d3008b77cd36165aa447629
           command: [python, -c]
           args:
             - |
@@ -51,7 +53,7 @@ spec:
             - {name: private, mountPath: /private}
       containers:
         - name: reader
-          image: ghcr.io/homeiac/video-summary-service@sha256:20f63b464897dc86ed479458754dd32e670cb746ee46b425fb390a87f5e04b6e
+          image: ghcr.io/homeiac/video-summary-service@sha256:3ad3a6feb6f3460503a6baf42952ffb94defc3670d3008b77cd36165aa447629
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
@@ -59,6 +61,7 @@ spec:
           env:
             - {name: VIDEO_SUMMARY_LISTEN, value: '0.0.0.0:8080'}
             - {name: VIDEO_SUMMARY_RECEIPTS, value: postgres}
+            - {name: VIDEO_SUMMARY_ENABLE_HIGHLIGHTS, value: '1'}
             - {name: VIDEO_SUMMARY_BONSAI_URL, value: 'http://photo-bonsai.immich-pilot.svc.cluster.local:8080/v1/chat/completions'}
             - {name: VIDEO_SUMMARY_IMMICH_API_URL, value: 'http://immich-server.immich-pilot.svc.cluster.local:2283/api'}
             - {name: VIDEO_SUMMARY_IMMICH_KEY_FILE, value: /private/immich-api-key}
@@ -79,10 +82,12 @@ spec:
             timeoutSeconds: 5
             failureThreshold: 6
           resources:
-            requests: {cpu: 100m, memory: 256Mi}
-            limits: {memory: 512Mi}
+            requests: {cpu: 500m, memory: 1Gi, ephemeral-storage: 256Mi}
+            limits: {memory: 2Gi, ephemeral-storage: 1Gi}
           volumeMounts:
             - {name: private, mountPath: /private, readOnly: true}
+            - {name: source-videos, mountPath: /local-3TB-backup/gphotos/library, readOnly: true}
+            - {name: highlight-temporary, mountPath: /tmp}
       volumes:
         - name: access
           secret:
@@ -90,3 +95,9 @@ spec:
             defaultMode: 0440
         - name: private
           emptyDir: {medium: Memory, sizeLimit: 1Mi}
+        - name: source-videos
+          hostPath:
+            path: /mnt/gphotos/library
+            type: Directory
+        - name: highlight-temporary
+          emptyDir: {sizeLimit: 512Mi}
