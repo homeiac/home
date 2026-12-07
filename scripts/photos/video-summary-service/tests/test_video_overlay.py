@@ -1,5 +1,6 @@
 """Original-only rendering preserves saved provenance and rejects changed media."""
 import hashlib
+import base64
 import json
 from pathlib import Path
 import shutil
@@ -47,6 +48,17 @@ class VideoOverlayTests(unittest.TestCase):
         item, _ = self.item()
         with tempfile.TemporaryDirectory() as folder, self.assertRaisesRegex(HighlightError, 'original_digest_mismatch'):
             overlay.render({'clips':[{'asset':ASSET}]}, Path(folder), lambda _: [item], lambda _: b'wrong')
+
+    def test_mov_uses_browser_media_type_without_changing_original(self):
+        item, raw = self.item()
+        item['source_version'] = json.dumps(['/external/gphotos/test.MOV',0,0])
+        with tempfile.TemporaryDirectory() as folder:
+            result = overlay.render({'clips':[{'asset':ASSET}]}, Path(folder), lambda _: [item], lambda _: raw)
+            html = Path(result['html']).read_text()
+            data = json.loads(html.split('window.SHOWCASE=',1)[1].split(';</script>',1)[0])
+            uri = data['clips'][0]['original']
+            self.assertTrue(uri.startswith('data:video/mp4;base64,'))
+            self.assertEqual(base64.b64decode(uri.split(',',1)[1]), raw)
 
     def test_saved_audio_segments_pass_through(self):
         item, raw = self.item()
