@@ -154,6 +154,14 @@ manual jobs are idempotent because revisions are INSERT-only with payload-confli
 checks. A composer source change automatically produces a new composer version.
 Retained raw inference and upstream queues remain unchanged.
 
+Each publication or saved read computes the full captured-input fingerprint once
+and reuses that key for its database checks; there is no cross-request fingerprint
+cache. Publisher `publication_stage_error` events identify the failing component
+and elapsed time of the enclosing capture/connection/publication operation without
+logging exception text, SQL parameters or video IDs. Composer source changes still
+require warming the new version before switching the reader, even for a pure
+fingerprinting optimization; no raw inference is repeated by that warmup.
+
 1. Open a source PR and pass the service, identity, highlights and transport tests.
 2. Build the PR head using `.github/workflows/build-video-summary.yaml` with
    `workflow_dispatch`, or use the master build after merging the source PR.
