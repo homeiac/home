@@ -15,3 +15,41 @@ spec:
         mode: 'Off'
       - containerName: reader
         controlledResources: [cpu, memory]
+---
+apiVersion: autoscaling.k8s.io/v1
+kind: VerticalPodAutoscaler
+metadata:
+  name: video-summary-publisher
+  namespace: video-summary
+spec:
+  targetRef: {apiVersion: batch/v1, kind: CronJob, name: video-summary-publisher}
+  recommenders:
+    - name: homelab-fleet
+  updatePolicy:
+    updateMode: 'Off'
+  resourcePolicy:
+    containerPolicies:
+      - containerName: private-config
+        mode: 'Off'
+      - containerName: publisher
+        controlledResources: [cpu, memory]
+        controlledValues: RequestsOnly
+---
+apiVersion: autoscaling.k8s.io/v1
+kind: VerticalPodAutoscaler
+metadata:
+  name: video-summary-coverage
+  namespace: video-summary
+spec:
+  targetRef: {apiVersion: batch/v1, kind: Job, name: video-summary-coverage-93ff8b3d}
+  recommenders:
+    - name: homelab-fleet
+  updatePolicy:
+    updateMode: 'Off'
+  resourcePolicy:
+    containerPolicies:
+      - containerName: private-reader-config
+        mode: 'Off'
+      - containerName: coverage
+        controlledResources: [cpu, memory]
+        controlledValues: RequestsOnly

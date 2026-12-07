@@ -1,0 +1,115 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: video-summary-coverage-93ff8b3d
+  namespace: video-summary
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 14400
+  template:
+    metadata:
+      labels: {app: video-summary-coverage}
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      imagePullSecrets:
+        - name: ghcr-credentials
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile: {type: RuntimeDefault}
+      initContainers:
+        - name: private-reader-config
+          image: ghcr.io/homeiac/video-summary-service@sha256:b953277c3d3fb9ae615cae041997871d0e10b84b200125cd5a92d73f85bc9414
+          command: [python, -c]
+          args:
+            - |
+              import configparser,io
+              from pathlib import Path
+              config=configparser.ConfigParser()
+              config.read('/reader/pg_service.conf')
+              for section in list(config.sections()):
+                  if section not in ('photo_pipeline','immich_reader'):
+                      config.remove_section(section)
+              for section in config.sections():
+                  if config[section].get('user') != 'video_summary_reader':
+                      raise ValueError('coverage_requires_reader_role')
+              text=io.StringIO();config.write(text,space_around_delimiters=False)
+              passes=''.join(line+'\n' for line in Path('/reader/pgpass').read_text().splitlines() if line.split(':')[3]=='video_summary_reader')
+              for name,value in (('pg_service.conf',text.getvalue()),('pgpass',passes)):
+                  path=Path('/private')/name;path.write_text(value);path.chmod(0o600)
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          resources:
+            requests: {cpu: 10m, memory: 24Mi}
+            limits: {memory: 64Mi}
+          volumeMounts:
+            - {name: reader, mountPath: /reader, readOnly: true}
+            - {name: private, mountPath: /private}
+      containers:
+        - name: coverage
+          image: ghcr.io/homeiac/video-summary-service@sha256:b953277c3d3fb9ae615cae041997871d0e10b84b200125cd5a92d73f85bc9414
+          command: [python, -m, video_summary_service.coverage]
+          env:
+            - {name: VIDEO_SUMMARY_IMAGE, value: 'ghcr.io/homeiac/video-summary-service@sha256:b953277c3d3fb9ae615cae041997871d0e10b84b200125cd5a92d73f85bc9414'}
+            - {name: VIDEO_SUMMARY_RECEIPTS, value: postgres}
+            - {name: VIDEO_SUMMARY_IMMICH_SERVICE, value: immich_reader}
+            - {name: PGSERVICEFILE, value: /private/pg_service.conf}
+            - {name: PGPASSFILE, value: /private/pgpass}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          resources:
+            requests: {cpu: 500m, memory: 1Gi}
+            limits: {memory: 2Gi}
+          volumeMounts:
+            - {name: private, mountPath: /private, readOnly: true}
+      volumes:
+        - name: reader
+          secret:
+            secretName: video-summary-access
+            defaultMode: 0440
+            items:
+              - {key: pg_service.conf, path: pg_service.conf}
+              - {key: pgpass, path: pgpass}
+        - name: private
+          emptyDir: {medium: Memory, sizeLimit: 1Mi}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: coverage-databases-only
+  namespace: video-summary
+spec:
+  podSelector:
+    matchLabels: {app: video-summary-coverage}
+  policyTypes: [Ingress, Egress]
+  ingress: []
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: kube-system}
+          podSelector:
+            matchLabels: {k8s-app: kube-dns}
+      ports:
+        - {protocol: UDP, port: 53}
+        - {protocol: TCP, port: 53}
+    - to:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: database}
+          podSelector:
+            matchLabels: {app.kubernetes.io/name: postgresql, app.kubernetes.io/instance: postgres}
+      ports:
+        - {protocol: TCP, port: 5432}
+    - to:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: immich-pilot}
+          podSelector:
+            matchLabels: {app: immich-postgres}
+      ports:
+        - {protocol: TCP, port: 5432}
