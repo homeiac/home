@@ -70,9 +70,9 @@ spec:
                 readOnlyRootFilesystem: true
                 capabilities: {drop: [ALL]}
               resources:
-                # Live VPA target: 977m CPU and 2281906618 bytes of memory.
-                requests: {cpu: '1', memory: 2304Mi}
-                limits: {memory: 3Gi}
+                # Live VPA target: 977m CPU and 2823238195 bytes of memory.
+                requests: {cpu: '1', memory: 3Gi}
+                limits: {memory: 4Gi}
               volumeMounts:
                 - {name: private, mountPath: /private, readOnly: true}
           volumes:
