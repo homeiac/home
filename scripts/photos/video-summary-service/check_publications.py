@@ -20,5 +20,5 @@ with read_database('8s') as db:
 '''
 subprocess.run(KUB+['exec','-i','-n','video-summary','deploy/video-summary','-c','reader','--','python','-'],input=code,text=True,check=True)
 for pod in pods:
-    if pod['status']['phase']=='Running':
-        subprocess.run(KUB+['logs','-n','video-summary',pod['metadata']['name'],'-c','publisher','--tail=4'],check=True)
+    if pod['status']['phase'] in ('Running','Failed'):
+        subprocess.run(KUB+['logs','-n','video-summary',pod['metadata']['name'],'-c','publisher','--tail=14'],check=True)
