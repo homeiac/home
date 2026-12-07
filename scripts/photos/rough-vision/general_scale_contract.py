@@ -115,6 +115,8 @@ but never fabricates an existing parent row for a fresh provider response.
         raise ValueError('one_scope_per_task')
     expected = inp['scopes'][0]['id']
     selected = [scope for scope in answer['scopes'] if scope['id'] == expected]
+    if len(selected) > 1 and all(scope == selected[0] for scope in selected):
+        selected = selected[:1]
     if len(selected) != 1:
         raise ValueError('complete_scope_set')
     # A summary may echo supplied child descriptions. Keep the original answer

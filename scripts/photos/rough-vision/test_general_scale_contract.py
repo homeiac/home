@@ -27,6 +27,18 @@ def unknown(scope: str) -> dict:
 
 
 class ScopeTests(unittest.TestCase):
+    def test_identical_owned_scope_duplicates_preserve_the_bound_result(self):
+        inp = scoped_input(packet(), 'clip-0')
+        single = unknown('clip-0')
+        repeated = {'scopes': single['scopes'] * 2}
+        policy = {'version':1,'mode':'finite_saved_result_reuse','new_model_calls':0,'specialists':[]}
+        result = prepare_result('test', inp, single, policy, {})
+        self.assertEqual(prepare_result('test', inp, repeated, policy, {}), result)
+        conflicting = copy.deepcopy(repeated)
+        conflicting['scopes'][1] = {**conflicting['scopes'][1], 'coverage_caveat': 'different'}
+        with self.assertRaisesRegex(ValueError, 'complete_scope_set'):
+            prepare_result('test', inp, conflicting, policy, {})
+
     def test_chunk_excludes_other_views_audio_and_preserves_source(self):
         parent = packet();before=copy.deepcopy(parent)
         child = scoped_input(parent,'clip-0')
@@ -129,7 +141,7 @@ class ScopeTests(unittest.TestCase):
         self.assertEqual(answer,original)
         self.assertEqual(result['scope_id'],'clip-0')
         self.assertEqual(len(result['chunks']),1)
-        answer['scopes'].append(copy.deepcopy(answer['scopes'][0]))
+        answer['scopes'].append({**answer['scopes'][0], 'coverage_caveat': 'conflicting copy'})
         with self.assertRaisesRegex(ValueError,'complete_scope_set'):
             prepare_result('operation',child,answer,policy,{})
 
