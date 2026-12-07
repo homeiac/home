@@ -21,6 +21,45 @@ narratives, transcripts, names and coordinates out of its report.
 
 ## Required results
 
+### Best-effort summaries and remaining backfill work
+
+Known people must be named in the saved consolidated narrative and slideshow,
+even when individually attributed actions are missing. Reuse verified named
+actions from both whole-video and exact linked chunk results. A generic whole-video
+description such as “two people” must not hide named face/action evidence already
+present in those results. Preserve the original anonymous wording as evidence,
+not as the primary story when named evidence is available. Presence in a video
+does not establish that people share a frame or that either performed an unbound
+action. Show missing individual action links separately.
+
+The API serves saved publications; the existing Kubernetes publisher composes
+these summaries once per exact input revision. This is a presentation/publication
+repair, not new inference. Regression tests must cover three or more people,
+actions available only in chunks, different actors across camera cuts, and a known
+person whose action cannot be bound. A names footer alone does not pass.
+
+| Observed gap | Responsible repair and acceptance |
+| --- | --- |
+| Named faces or bound chunk actions exist, but the displayed summary is generic | Service/publication repair: preserve names and every usable bound action in the saved narrative and actual HTML. Do not rerun face/action inference. |
+| Native face rectangle crosses an image edge, with the correct saved image extent | Renderer repair: clip the visible rectangle, retain original coordinates in authoritative evidence, and keep its exact face/person/sample IDs. Reject mismatched image sizes, non-finite/reversed boxes and boxes wholly outside the image. |
+| Legacy frame metadata omits geometry that an exact source-bound receipt retains | Reader repair: recover only missing fields using matching asset/version/binding/sample/hash/timestamp receipts. Never guess dimensions or overwrite conflicts. |
+| Face detection/recognition has missing current sample receipts | Face backfill: finish only missing current-source samples, retain terminal processing receipts, and distinguish complete processing from successful naming. |
+| A current named face and anonymous action exist, but no unambiguous actor relation is saved | Actor/action backfill: persist the native face/person-to-body/track relation and the exact supported action interval, evidence samples, confidence and withholding reason. Do not assign a group action to everyone present or propagate identity through ambiguous tracks. |
+| Saved action text has no typed OpenLABEL action/participant relation | Action publication backfill: use the existing ontology and stable vocabulary IDs, actor/object roles, interval and source/revision links; verify typed readback. Free-text display is best effort and does not certify OpenLABEL publication. |
+| Life stage, pose coverage or speaker attribution is absent | Inspect the corresponding producer receipt first. Record missing, pending, failed or withheld separately. Reuse retained frames/poses/transcripts; backfill only the absent stage. Do not infer life stage or a speaker from a named face. |
+| A repaired source input exists but its saved consolidated revision is stale | Run the existing optimistic, INSERT-only publication refresh; publish a new exact-input revision before serving it. No composition or producer work during a read. |
+
+Face-backfill completion is not life-stage/action completion. The diagnosis API
+and slideshow must expose that distinction. Keep per-video gaps and native IDs in
+private API/operator reports rather than committed fixtures. Backfill acceptance
+requires round-trip actor/action roles and source bindings, not merely a positive
+job completion count.
+
+This extends the existing [coverage findings](../reviews/video-evidence-coverage-research.md)
+and [video backfill dashboard](video-backfill-dashboard.md), using the
+[OpenLABEL participant contract](../plans/photo-memory-ontology-design.md) and
+[life-stage/action scaling gates](../plans/life-stage-action-scaling.md).
+
 The same lookup must return one `consolidated_summary` with separate location,
 faces, actions, and pose tracking sections. Each section reports availability
 and points to the saved evidence in the same response.

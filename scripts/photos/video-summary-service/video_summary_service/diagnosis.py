@@ -197,13 +197,20 @@ def classify(item: dict, authority: dict, checks: list[str], artifact: dict | No
                              if a.get('name') and a.get('activity', {}).get('identity_evidence')]
             compare('actions', 'summary_named_actor_actions', sorted(actor_actions), sorted(shown_actions),
                     'summary_composition', 'verified_actor_actions', 'saved_summary.actions.actors')
-        named_narrative=resolved.get('narrative',{})
-        if named_narrative.get('actor_actions'):
+        from .identity_narrative import video_narrative
+        checked_clips=[{**clip,'identity_resolved':resolve_scope(item,clip['scope'])} for clip in item.get('clips',[])]
+        named_narrative=video_narrative(resolved,checked_clips,item.get('people',{}).get('named_people',[]))
+        if named_narrative.get('identified_people') or named_narrative.get('actor_actions'):
             preserved=named_narrative['value'] in (merged.get('narrative') or '')
             add('people','summary_named_action_narrative','summary_composition','pass' if preserved else 'gap',
                 {'expected_sha256':digest(named_narrative['value']),
                  'named_actions':len(named_narrative['actor_actions'])},
-                'The displayed narrative must contain the verified actor/action sentences, even when other participants are unnamed or appear in different samples. Separate names and action fields do not satisfy this check.')
+                'The displayed narrative must name known people and contain verified whole-video and chunk actor/action sentences. Presence alone never assigns an action. Separate names and action fields do not satisfy this check.')
+        missing_actions=named_narrative.get('people_without_individually_bound_actions',[])
+        if missing_actions:
+            add('actions','individual_action_attribution_unverified','undetermined','unknown',
+                {'known_people_without_bound_actions':missing_actions},
+                'These identities are available, but no individually bound action was saved. Inspect actor/action producer receipts before distinguishing missing work from withholding; retain known names in the summary.')
         generic = len(item.get('activity_candidates', []))
         compare('actions', 'summary_action_coverage', generic,
                 merged.get('actions', {}).get('activity_candidates'), 'summary_composition',

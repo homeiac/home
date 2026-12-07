@@ -9,11 +9,9 @@ from test_identity_narrative import group_fixture
 
 def old_payload(source):
     old=copy.deepcopy(source)
-    with patch.object(identity_narrative,'actor_narrative',side_effect=lambda r:dict(r.get('description',{}))):
+    with patch.object(identity_narrative,'video_narrative',side_effect=lambda r,c,p:identity_narrative.actor_narrative(r)):
         reader.consolidate([old])
     payload=p.output(old)
-    payload['identity_resolved'].pop('narrative')
-    for clip in payload['clips']:clip['identity_resolved'].pop('narrative')
     return payload
 
 
@@ -49,6 +47,19 @@ class UpgradeTests(unittest.TestCase):
             changed=copy.deepcopy(source);changed['people']['named_people'][0]['name']='Changed'
             p.apply_saved(db,[changed]);self.assertEqual(changed['summary_publication']['status'],'pending')
         self.assertEqual(p.publish(db,source),'reused')
+
+    def test_upgrade_promotes_named_chunk_actions_when_whole_video_has_no_actors(self):
+        source=self.source()
+        source['saved_result']['scope']['actors']=[]
+        source['saved_result']['scope']['description']={'value':'Two people at an event.'}
+        old=old_payload(source)
+        self.assertIn('Two people',old['summary'])
+        upgraded=u.upgrade_payload(old)
+        self.assertNotIn('Two people',upgraded['summary'])
+        self.assertIn('Name00: Waving to the camera.',upgraded['summary'])
+        self.assertIn('Name01: Waving to the camera.',upgraded['summary'])
+        fresh=copy.deepcopy(source);reader.consolidate([fresh])
+        self.assertEqual(upgraded,p.output(fresh))
 
     def test_corruption_or_conflicting_payload_is_rejected(self):
         source=self.source();payload=old_payload(source);db=Database()

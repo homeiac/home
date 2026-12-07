@@ -9,10 +9,10 @@ import json
 from uuid import uuid4
 
 from . import publications
-from .identity_narrative import actor_narrative
+from .identity_narrative import actor_narrative, video_narrative
 from .reader import narrative_text
 
-FROM_COMPOSER='source-identity-summary-v1-33f12a4bc44ed45e932d5ac6fad2e619da7c1c4fc36ef01a4957cf2af3b7d80b'
+FROM_COMPOSER='source-identity-summary-v1-08f43a03b991edd4a1d60a59a082699a19e524d89a312935471fb83f0d5af26b'
 
 
 def upgrade_payload(payload: dict) -> dict:
@@ -23,6 +23,7 @@ def upgrade_payload(payload: dict) -> dict:
     for clip in result['clips']:
         scope=clip['identity_resolved'];scope['narrative']=actor_narrative(scope)
     summary=result['consolidated_summary']
+    resolved['narrative']=video_narrative(resolved,result['clips'],summary['faces']['named_people'])
     result['summary']=narrative_text(resolved,summary['location']['record'],
         summary['faces']['named_people'],result['user_context'],result['summary'])
     summary['narrative']=result['summary']

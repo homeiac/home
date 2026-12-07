@@ -56,7 +56,8 @@ class ClassificationTests(unittest.TestCase):
         report=findings(item,authority)
         self.assertEqual(report['summary_named_actor_actions']['verdict'],'pass')
         self.assertEqual(report['summary_named_action_narrative']['verdict'],'gap')
-        item['consolidated_summary']['narrative']=resolved['narrative']['value']
+        from video_summary_service.identity_narrative import video_narrative
+        item['consolidated_summary']['narrative']=video_narrative(resolved,[],item['people']['named_people'])['value']
         self.assertEqual(findings(item,authority)['summary_named_action_narrative']['verdict'],'pass')
 
     def test_verified_group_and_action_omissions_are_composition_gaps(self):

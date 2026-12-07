@@ -192,6 +192,9 @@ def select(ids: list[str], limit: int, lookup, cursor: str | None = None,
                 item=rows[0];component='highlight_projection';row=inspect(item,ids)
                 if row['saved_samples']>frame_budget or row['original_bytes']>byte_budget:
                     reason='combined_export_limit'
+                elif (row['saved_samples']>frame_budget//(limit-len(chosen))
+                        or row['original_bytes']>byte_budget//(limit-len(chosen))):
+                    reason='requested_collection_budget_share'
                 else:
                     row.pop('event_key',None);chosen.append(row)
                     frame_budget-=row['saved_samples'];byte_budget-=row['original_bytes']

@@ -6,6 +6,7 @@ remote media. Optional screenshots and the compact report are local only.
 import argparse
 import hashlib
 import json
+import re
 from pathlib import Path
 
 
@@ -116,6 +117,8 @@ def verify(path: Path, screenshot: Path | None = None, channel: str | None = Non
                 narrative = page.evaluate('(i)=>({matches:document.querySelector("#narrative").textContent===window.SHOWCASE.clips[i].narrative,namedActions:(window.SHOWCASE.clips[i].named_actions||[]).map(a=>a.value),text:document.querySelector("#narrative").textContent})',index)
                 assert narrative['matches'], 'Displayed narrative differs from saved summary'
                 assert all(value in narrative['text'] for value in narrative['namedActions']), 'Named actions are absent from displayed summary'
+                assert all(re.search(r'(?<!\w)'+re.escape(name)+r'(?!\w)',narrative['text']) for name in required_names or []), 'Required names are absent from visible story'
+                assert not re.match(r'(?i)^(?:two|three|a) (?:people|person)\b',narrative['text']), 'Visible story still substitutes generic people for saved identities'
                 asset=page.evaluate('(i)=>window.SHOWCASE.clips[i].asset',index)
                 expected=(expectations or {}).get(asset,{})
                 assert all(value in narrative['text'] for value in expected.get('required',[])), 'Expected named action missing from visible narrative'
@@ -127,6 +130,10 @@ def verify(path: Path, screenshot: Path | None = None, channel: str | None = Non
                     status_text+=f" · {backfill['completed_frames']}/{backfill['retained_frames']} frames complete · {backfill['remaining_frames']} remaining"
                 assert page.locator('#face-status').inner_text()==status_text, 'Face backfill status is not visibly preserved'
                 saved['face_backfill']=backfill
+                gaps=page.evaluate('(i)=>(window.SHOWCASE.clips[i].action_gaps||[]).map(p=>p.name)',index)
+                gap_text='No individually linked action is saved for '+', '.join(gaps)+'.' if gaps else ''
+                assert page.locator('#action-gaps').inner_text()==gap_text, 'Missing actor-action links are not visible'
+                saved['people_without_individually_bound_actions']=gaps
 
                 clip_names,clip_boxes=set(),0
                 samples=page.evaluate('(i)=>window.SHOWCASE.clips[i].frames.map(f=>({time:f.time,sample:f.sample,names:f.faces.map(face=>face.name)}))',index)

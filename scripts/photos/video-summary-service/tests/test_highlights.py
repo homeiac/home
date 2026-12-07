@@ -99,6 +99,24 @@ class EvidenceTests(unittest.TestCase):
         self.assertEqual(result['frames'][0]['faces'], [])
         self.assertEqual(result['people'], [])
 
+    def test_edge_crossing_native_face_is_clipped_and_keeps_its_identity(self):
+        item,_=self.authoritative_faces()
+        face=item['immich_saved_context']['records'][1]['faces'][0]
+        extent=face['image_size'];face['box']=[-5,-12,extent[0]+4,30]
+        original=copy.deepcopy(face)
+        people=h.overlay_people(item)
+        self.assertEqual(people[0]['evidence'][0]['box'],[0,0,extent[0],30])
+        self.assertEqual(people[0]['evidence'][0]['native_box'],original['box'])
+        clip=h.normalize(item,'scene',{}, {})
+        self.assertEqual(clip['frames'][0]['faces'][0]['name'],'Example')
+        self.assertEqual(face,original)
+
+    def test_off_image_nonfinite_reversed_and_wrong_size_faces_are_rejected(self):
+        for box in ([80,80,90,90],[30,10,10,30],[0,float('nan'),30,30],[0,0,float('inf'),30]):
+            item,_=self.authoritative_faces()
+            item['immich_saved_context']['records'][1]['faces'][0]['box']=box
+            with self.subTest(box=box),self.assertRaises(h.HighlightError):h.normalize(item,'scene',{}, {})
+
     def test_highlight_uses_saved_likely_rubbing_and_keeps_visual_claim(self):
         item,_=fixture()
         visual={'value':'Touching the statue','usable_confidence':.8}
