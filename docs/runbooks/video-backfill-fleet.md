@@ -167,3 +167,10 @@ python3 scripts/photos/rough-vision/find_approved_multichunk_gps_misses.py \
   --base "$GPS_RELEASE" --output "$PILOT_CANDIDATES"
 jq '.candidates[0] | {asset,run}' "$PILOT_CANDIDATES" > PRIVATE_CANDIDATE.json
 ```
+
+If a live incremental review was definitively rejected for the legacy
+`summary_impact` schema, run
+`repair_rejected_incremental_review.py --pilot PILOT --output REPAIR --activate`.
+The command checks signed worker receipt digests and the provider's exact
+schema rejection before fencing that claim. The corrected attempt uses the
+saved chunks and draft. Provider outcomes that cannot be proven remain held.

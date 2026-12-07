@@ -336,7 +336,7 @@ class GeneralQueue:
             FROM {SCHEMA}.rough_tasks t
             LEFT JOIN {SCHEMA}.model_results r ON r.run='general-'||t.id
                 AND r.model=%s AND r.window_id='video'
-            WHERE t.profile=%s AND t.asset=%s AND t.kind='general_video'
+            WHERE t.profile=%s AND t.asset=%s AND t.kind='general_video' AND t.status<>'superseded'
                 AND t.payload->>'summary_preparation_id'=%s
             ORDER BY t.queued DESC,t.id DESC LIMIT 1''',
             (DRAFT_MODELS['linked_generic_v1'], self.profile, asset, preparation_id)).fetchone()

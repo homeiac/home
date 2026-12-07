@@ -9,6 +9,7 @@ DRAFT_MODELS = {
 }
 TERMINAL = ('complete', 'failed', 'withheld')
 INITIAL_DRAFT_FRAMES = 4
+REVIEW_CONTRACT_VERSION = 2
 
 
 def comparison_values(scope: dict) -> set[str]:
@@ -68,9 +69,9 @@ def revision_schema(schema: dict) -> dict:
     schema['properties']['summary_impact'] = {
         'type': 'object', 'additionalProperties': False,
         'properties': {
-            'decision': {'enum': ['material', 'already_covered']},
-            'chunk_scopes': {'type': 'array', 'items': {'type': 'string'}, 'uniqueItems': True},
-            'reason': {'type': 'string', 'minLength': 1},
+            'decision': {'type': 'string', 'enum': ['material', 'already_covered']},
+            'chunk_scopes': {'type': 'array', 'items': {'type': 'string'}},
+            'reason': {'type': 'string'},
         },
         'required': ['decision', 'chunk_scopes', 'reason'],
     }
@@ -86,8 +87,11 @@ def impact_decision(answer: dict, revision: dict) -> dict:
         return {'decision': 'already_covered', 'reason': 'no new bound claims'}
     impact = answer['summary_impact']
     cited = set(impact['chunk_scopes'])
-    if not cited <= set(revision['candidate_scopes']) or (impact['decision'] == 'material' and not cited):
+    if (len(cited) != len(impact['chunk_scopes']) or not cited <= set(revision['candidate_scopes'])
+            or (impact['decision'] == 'material' and not cited)):
         raise ValueError('summary_impact_scope')
+    if not impact['reason'].strip():
+        raise ValueError('summary_impact_reason')
     if impact['decision'] == 'already_covered' and answer['scopes']:
         raise ValueError('coverage_review_must_not_rewrite_prose')
     return impact

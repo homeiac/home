@@ -47,9 +47,11 @@ class SummaryRevisionTests(unittest.TestCase):
         revision = plan_revision([later, earlier], previous)
         self.assertEqual(revision['mode'], 'review')
         self.assertEqual(revision['candidate_scopes'], ['clip-0'])
-        self.assertIn('summary_impact', revision_schema(schema())['required'])
+        output_schema = revision_schema(schema())
+        self.assertIn('summary_impact', output_schema['required'])
+        self.assertNotIn('uniqueItems', output_schema['properties']['summary_impact']['properties']['chunk_scopes'])
         with self.assertRaisesRegex(ValueError, 'summary_impact_scope'):
-            impact_decision({'summary_impact': {'decision': 'material', 'chunk_scopes': ['clip-1']}}, revision)
+            impact_decision({'summary_impact': {'decision': 'material', 'chunk_scopes': ['clip-1'], 'reason':'fixture'}}, revision)
         impact = {'decision':'material', 'chunk_scopes':['clip-0'], 'reason':'Corrects the outcome'}
         self.assertEqual(impact_decision({'summary_impact':impact}, revision), impact)
         covered = {'decision':'already_covered','chunk_scopes':[],'reason':'Same event'}

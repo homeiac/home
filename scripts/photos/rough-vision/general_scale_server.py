@@ -12,7 +12,7 @@ from enrichment_repository import Repository, SCHEMA, digest, encoded
 from enrichment_server import connect, load_saved
 from general_scale_contract import bind_indexed_frames, scoped_input, prepare_result
 from general_scale_queue import GeneralQueue
-from general_summary_revision import INITIAL_DRAFT_FRAMES, attach_revision, impact_decision, plan_revision
+from general_summary_revision import INITIAL_DRAFT_FRAMES, REVIEW_CONTRACT_VERSION, attach_revision, impact_decision, plan_revision
 from rollout_io import pin, seal
 
 
@@ -298,7 +298,8 @@ class Service:
             else:
                 inp = scoped_input(parent, 'video', children, incremental=True)
                 inp['summary_revision'] = revision
-                if candidate['previous']:
+                if revision['mode'] == 'review':
+                    inp['review_contract_version'] = REVIEW_CONTRACT_VERSION
                     inp['previous_summary'] = candidate['previous']['scope']
                 root = self.root/'summaries'/asset/digest(inp)
                 frame_root = Path(summary['frame_root']) if summary['frame_root'] else None
