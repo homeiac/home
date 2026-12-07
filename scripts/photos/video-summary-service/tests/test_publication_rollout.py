@@ -15,6 +15,15 @@ import roll_publication_job as operator
 
 
 class RolloutTests(unittest.TestCase):
+    def test_native_multiple_json_documents_and_lists(self):
+        cron = {'kind': 'CronJob', 'metadata': {'name': operator.CRON, 'namespace': 'video-summary'}}
+        policy = {'kind': 'NetworkPolicy'}
+        self.assertEqual(operator.rendered_cron(json.dumps(cron)+'\n'+json.dumps(policy)), cron)
+        self.assertEqual(operator.rendered_cron(json.dumps({'items': [cron, policy]})), cron)
+        for items in ([policy], [cron, cron]):
+            with self.assertRaisesRegex(ValueError, 'expected_one_reviewed_cronjob'):
+                operator.rendered_cron(json.dumps({'items': items}))
+
     def test_unmerged_pr_fails_before_any_native_action(self):
         with patch.object(operator.subprocess,'check_output',return_value=json.dumps({'state':'OPEN'})), \
              patch.object(operator.subprocess,'run') as native:

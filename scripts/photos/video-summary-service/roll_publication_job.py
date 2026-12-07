@@ -20,6 +20,22 @@ CRON = 'video-summary-publisher'
 IMAGE = r'ghcr\.io/homeiac/video-summary-service@sha256:[0-9a-f]{64}'
 
 
+def rendered_cron(text: str) -> dict:
+    """Read kubectl's separate JSON documents as well as a native List object."""
+    items = []
+    decoder = json.JSONDecoder()
+    while text.strip():
+        document, end = decoder.raw_decode(text.lstrip())
+        text = text.lstrip()[end:]
+        items.extend(document.get('items', [document]))
+    matches = [item for item in items if item.get('kind') == 'CronJob'
+               and item.get('metadata', {}).get('name') == CRON
+               and item['metadata'].get('namespace') == 'video-summary']
+    if len(matches) != 1:
+        raise ValueError('expected_one_reviewed_cronjob')
+    return matches[0]
+
+
 def merged_release(pr: int, expected: str) -> tuple[str, dict]:
     """Require the exact operator and replacement digest in a merged master PR."""
     state = json.loads(subprocess.check_output(['gh', 'pr', 'view', str(pr), '--repo',
@@ -35,10 +51,8 @@ def merged_release(pr: int, expected: str) -> tuple[str, dict]:
     manifest = subprocess.check_output(['git', 'show', revision + ':' + MANIFEST], cwd=ROOT, text=True)
     if manifest.count('image: ' + expected) != 2:
         raise ValueError('merged_publisher_image_mismatch')
-    parsed = json.loads(subprocess.check_output(KUB + ['create', '--dry-run=client',
+    cron = rendered_cron(subprocess.check_output(KUB + ['create', '--dry-run=client',
         '--validate=false', '-f', '-', '-o', 'json'], input=manifest, text=True))
-    cron = next(item for item in parsed.get('items', [parsed])
-                if item.get('kind') == 'CronJob' and item['metadata']['name'] == CRON)
     return revision, cron
 
 
