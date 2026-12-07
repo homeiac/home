@@ -76,8 +76,9 @@ spec:
             - name: PGDATA
               value: /var/lib/postgresql/data/pgdata
           resources:
+            # VectorChord rebuilds need to use available node memory and CPU.
+            # Keep scheduling requests without capping the database process.
             requests: {cpu: 250m, memory: 512Mi}
-            limits: {cpu: '2', memory: 2Gi}
           readinessProbe:
             exec:
               command: [pg_isready, -U, immich, -d, immich]
