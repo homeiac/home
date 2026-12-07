@@ -7,7 +7,7 @@ on:
       - scripts/photos/rough-vision/video-highlight
       - .github/workflows/build-video-summary.yaml
   push:
-    branches: [master, codex/video-summary-k8s]
+    branches: [master]
     paths:
       - scripts/photos/video-summary-service/**
       - .github/workflows/build-video-summary.yaml
