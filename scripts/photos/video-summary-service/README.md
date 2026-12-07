@@ -517,7 +517,10 @@ selects videos and renders an artifact in one operation:
 The catalog enforces the existing per-file, total media and retained-frame export
 budgets. Candidate selection is bounded to 40 videos with one selection request at
 once. Results disclose truncation; they are not a complete-library recall claim.
-Selection uses the existing read-only database roles and never reads media bytes.
+Selection also has a 60-second per-video inspection budget. A slow individual
+read is excluded explicitly without discarding other verified results. Discovery
+failures return a distinct component and error type. Selection uses the existing
+read-only database roles and never reads media bytes.
 The exporter alone reads media. Source changes between operations fail closed.
 
 The thin client only passes output from one API to the next:
