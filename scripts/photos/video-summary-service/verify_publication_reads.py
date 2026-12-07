@@ -6,11 +6,13 @@ import os
 from pathlib import Path
 import subprocess
 from provision_k8s import KUB
+from publication_operator import publisher_pod
 
 
 def main() -> None:
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--cases',required=True,type=Path)
+    parser.add_argument('--publisher',action='store_true',help='Verify the exact deployed publisher version before reader cutover')
     args=parser.parse_args();os.environ.setdefault('KUBECONFIG',str(Path.home()/'kubeconfig'))
     assets=[case['asset'] for case in json.loads(args.cases.read_bytes())]
     code='assets='+repr(assets)+'\n'+r'''
@@ -34,7 +36,12 @@ passed=bool(checks) and all(c['passed'] for c in checks) and not any(calls.value
 print(json.dumps({'passed':passed,'checks':checks,'forbidden_calls':calls},indent=2))
 raise SystemExit(0 if passed else 1)
 '''
-    subprocess.run(KUB+['exec','-i','-n','video-summary','deploy/video-summary','-c','reader','--','python','-'],input=code,text=True,check=True)
+    target,container='deploy/video-summary','reader'
+    if args.publisher:
+        cron=json.loads(subprocess.check_output(KUB+['get','cronjob','video-summary-publisher','-n','video-summary','-o','json']))
+        pods=json.loads(subprocess.check_output(KUB+['get','pods','-n','video-summary','-l','app=video-summary-publisher','-o','json']))['items']
+        target,_=publisher_pod(cron,pods);container='publisher'
+    subprocess.run(KUB+['exec','-i','-n','video-summary',target,'-c',container,'--','python','-'],input=code,text=True,check=True)
 
 
 if __name__=='__main__':main()

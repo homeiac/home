@@ -157,7 +157,10 @@ For a small selected refresh, `refresh_selected_publications.py --cases PRIVATE_
 passes 1–20 deduplicated UUIDs on stdin to the already deployed publisher CLI using
 one worker. It validates the actual named publisher container and immutable image;
 it neither installs code nor changes the inference queue. Preserve its final run
-receipt, then verify the saved reads. Runtime credentials stay inside Kubernetes.
+receipt, then verify the saved reads. Use `verify_publication_reads.py --publisher
+--cases PRIVATE_CASES` before reader cutover; it verifies the exact current publisher
+image and forbids composition, identity binding and writes during repeat reads.
+Runtime credentials stay inside Kubernetes.
 
 The native CronJob owns scheduling/retries and forbids scheduled overlap; duplicate
 manual jobs are idempotent because revisions are INSERT-only with payload-conflict
