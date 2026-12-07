@@ -13,6 +13,8 @@ function setScene(index) {
   video.src = c.original; video.load();
   text('title', c.title); text('place', c.location || 'No recorded location');
   text('date', c.date ? new Date(c.date).toLocaleDateString('en-US', {year:'numeric', month:'long', day:'numeric', timeZone:c.timezone}) : 'Date unavailable');
+  const backfill=c.face_backfill || {status:'unknown'};
+  text('face-status', 'Face backfill: '+backfill.status+(backfill.status==='unknown' ? '' : ` · ${backfill.completed_frames}/${backfill.retained_frames} frames complete · ${backfill.remaining_frames} remaining`));
   text('narrative', c.narrative); $('immich').href = c.url;
   $('people').replaceChildren(...c.people.map(name => {const e=document.createElement('span');e.className='tag';e.textContent=name;return e;}));
   text('audio-status', 'Saved audio: ' + (c.audio.status || 'unavailable').replaceAll('_',' '));

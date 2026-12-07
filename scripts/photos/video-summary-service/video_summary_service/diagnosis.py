@@ -87,23 +87,12 @@ def classify(item: dict, authority: dict, checks: list[str], artifact: dict | No
                                       ('actions', 'actions', 'native_action_results')):
             compare(check, target + '_read', rows(native[source]), rows(item.get(target, [])),
                     'service_read', 'postgres.' + source, 'api.' + target)
-        members = {frame['sample'] for frame in native['frames']}
-        receipts = {}
-        for frame in native['face_frames']:
-            sample = frame['sample_id']
-            if sample not in members or sample in receipts:
-                continue
-            evidence = frame['evidence']
-            detected = evidence.get('native', {}).get('state') == 'detected'
-            faces = evidence.get('native', {}).get('faces')
-            recognized = evidence.get('recognition', {}).get('complete') is True
-            assigned = isinstance(faces, list) and all(face.get('person_id') for face in faces)
-            receipts[sample] = detected and (recognized or assigned)
-        complete = sum(receipts.values())
+        from .face_status import processing_status
+        status=processing_status(native['frames'],native['face_frames'])
         add('faces', 'native_face_backlog', 'face_processing',
-            'pass' if members and complete == len(members) else 'pending' if members else 'unknown',
-            {'retained_frames': len(members), 'verified_frames': complete,
-             'remaining_frames': len(members) - complete},
+            {'complete':'pass','incomplete':'pending','unknown':'unknown'}[status['status']],
+            {'retained_frames':status['retained_frames'],'verified_frames':status['completed_frames'],
+             'remaining_frames':status['remaining_frames']},
             'Uses the dashboard detection/recognition completion rule. Completion does not prove a person match, life stage or action.')
 
     immich = authority.get('immich') if same_source else None

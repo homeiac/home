@@ -533,3 +533,22 @@ VIDEO_SUMMARY_TOKEN_FILE=/path/to/existing/consumer-token \
 
 The client performs no selection, ranking, inference or rendering locally. It
 refuses ambiguous person matches, fewer than the requested videos, and overwrites.
+
+
+### Face-backfill completion and people lookup index
+
+`/v1/videos`, the people-filtered catalog, and exported slideshows include
+`face_backfill`: `complete`, `incomplete`, or `unknown`, plus retained, completed,
+and remaining frame counts. This uses the same source-current detection and
+recognition receipt rule as the diagnoser/dashboard. Named face boxes alone do
+not establish completion. Processing completion does not guarantee that every
+face has a person assignment. Status is read metadata; it does not recompose or
+invalidate a saved narrative.
+
+People discovery uses native UUID equality and the online covering index in
+`kubernetes/people-catalog-indexes.sql`. After its PR is merged, install it with
+`provision_read_indexes.py --pr PR_NUMBER --people-catalog`. The operator checks
+its exact merged source/DDL, holds the existing session lock, builds concurrently,
+and verifies the native definition and readiness. Use
+`inspect_people_catalog.py --people UUID,UUID --analyze` to inspect sanitized
+plans, indexes and actual bounded read timings; it prints no media or credentials.

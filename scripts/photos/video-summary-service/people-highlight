@@ -28,7 +28,7 @@ def main() -> None:
     if len(selected)!=args.count:
         raise SystemExit(json.dumps({'error':'insufficient_verified_videos','requested':args.count,'available':len(selected)}))
     print(json.dumps({'selected':[{'asset':row['asset'],'date':row['date'],'people':row['people'],
-                                  'named_actions':row['named_actions']} for row in selected]}),flush=True)
+                                  'named_actions':row['named_actions'],'face_backfill':row['face_backfill']} for row in selected]}),flush=True)
     command=[sys.executable,str(Path(__file__).with_name('download_highlight.py'))]
     for row in selected:command+=['--asset',row['asset']]
     subprocess.run(command+['--output',str(args.output)],check=True)

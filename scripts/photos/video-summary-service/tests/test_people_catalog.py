@@ -138,3 +138,13 @@ class PeopleCatalogTests(unittest.TestCase):
         item['consolidated_summary']['narrative']='Two people stand. People linked in Immich: G, Nikhil.'
         with self.assertRaisesRegex(p.HighlightError,'requested_names_missing_from_saved_summary'):
             self.inspect(item)
+
+    def test_discovery_error_identifies_the_exact_boundary_without_private_details(self):
+        for component in ('current_face_assignments','retained_frame_candidates'):
+            with self.subTest(component=component):
+                with self.assertRaises(p.CatalogUnavailable) as caught:
+                    with p.discovery_step(component):
+                        raise p.psycopg.errors.QueryCanceled('private query text')
+                self.assertEqual(caught.exception.component,component)
+                self.assertEqual(caught.exception.error_type,'QueryCanceled')
+                self.assertNotIn('private',str(caught.exception))
