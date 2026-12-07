@@ -177,6 +177,24 @@ saved chunks and draft. Provider outcomes that cannot be proven remain held.
 
 ## Next-available retained-frame clients
 
+Immich v3.4.2 runs recognition serially. Its queue-wide recognition job waits
+for thumbnail generation and face detection to finish before per-face work can
+advance. If the native queue is blocked and faces are waiting, the optional
+recognition admission broker gives already-accepted jobs time to drain. It
+delays only requests that can upload a new frame, for up to 60 seconds, and
+allows requests through immediately if the queue observation is stale.
+
+Use `rollout_recognition_admission.py trial` to start the candidate broker and
+save its JSON output privately. The original broker and the Daft dispatcher keep
+running. Use `verify_recognition_admission.py --trial RECEIPT` to compare equal
+windows of committed, source-current frames after warmup. If the rate improves,
+save the proof and use `rollout_recognition_admission.py promote --proof PROOF`
+to carry the measured configuration into the permanent service. For an
+unfavorable trial, use `rollout_recognition_admission.py rollback` to send new
+calls back to the original broker while accepted calls finish. After either
+decision, `rollout_recognition_admission.py retire` removes the trial once its
+accepted connections have drained.
+
 The existing dispatcher still owns source attempts, saved frame receipts, and
 face-recognition completion. Its Daft batch subprocesses can hand bounded
 Immich calls to the next available client through a local Unix socket. The

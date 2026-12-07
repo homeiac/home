@@ -3,6 +3,8 @@
 The socket queues transient client calls only. The existing dispatcher owns
 source attempts, checkpoints, recognition and PostgreSQL publication.
 """
+from __future__ import annotations
+
 import argparse
 import asyncio
 from dataclasses import dataclass
@@ -83,9 +85,10 @@ class Work:
 
 
 class Fleet:
-    def __init__(self, slots: dict[str, int], execute=request):
+    def __init__(self, slots: dict[str, int], execute=request, admission: RecognitionAdmission | None = None):
         self.slots = slots
         self.execute = execute
+        self.admission = admission
         self.pending = asyncio.Queue(maxsize=16)
         self.completed = dict.fromkeys(slots, 0)
         self.errors = dict.fromkeys(slots, 0)
@@ -114,10 +117,14 @@ class Fleet:
             if payload == {'ping': True}:
                 response = {'ok': True, 'slots': self.slots, 'client_frames': self.completed,
                             'errors': self.errors, 'fun_target': ROUTES['fun-bedbug'][0]}
+                if self.admission is not None:
+                    response['recognition_admission'] = self.admission.status()
             else:
                 packets = payload['packets']
                 if not isinstance(packets, list) or not 1 <= len(packets) <= 12:
                     raise ValueError('face_fleet_batch_size')
+                if self.admission is not None and self.admission.creates_frames(packets):
+                    await self.admission.wait_for_upload()
                 result = asyncio.get_running_loop().create_future()
                 self.pending.put_nowait(Work(packets, result))
                 response = await result
@@ -144,6 +151,8 @@ class Fleet:
                 else:
                     raise ValueError('face_fleet_already_listening')
         async with asyncio.TaskGroup() as group:
+            if self.admission is not None:
+                group.create_task(self.admission.watch())
             if metrics is not None:
                 group.create_task(FunBedbugMetrics(metrics).report())
             for route, count in self.slots.items():
@@ -208,6 +217,8 @@ def main() -> None:
     parser.add_argument('--slots', required=True, help='JSON map of attested client route to request concurrency')
     parser.add_argument('--publish', type=Path, help='Atomically advertise the ready socket at this path')
     parser.add_argument('--metrics', type=Path, help='Textfile output for committed Fun-Bedbug saves')
+    parser.add_argument('--recognition-admission', action='store_true',
+                        help='Give native recognition a bounded opportunity to drain before new uploads')
     args = parser.parse_args()
     if args.publish and (args.publish.parent != SOCKET.parent or args.publish == SOCKET):
         parser.error('published socket must be a different entry inside the same private directory')
@@ -216,7 +227,11 @@ def main() -> None:
                                                         for n in slots.values()):
         parser.error('slots must name known routes with 1–4 concurrent calls each')
     os.umask(0o077)
-    asyncio.run(Fleet(slots).serve(args.publish, args.metrics))
+    admission = None
+    if args.recognition_admission:
+        from face_recognition_admission import RecognitionAdmission
+        admission = RecognitionAdmission(kubectl)
+    asyncio.run(Fleet(slots, admission=admission).serve(args.publish, args.metrics))
 
 
 if __name__ == '__main__':
