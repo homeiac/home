@@ -40,8 +40,8 @@ class PeopleEnrichmentTests(unittest.TestCase):
         for index, observation in enumerate(scope['people_enrichment']['observations']):
             self.assertEqual(observation['person_id'], f'person-{index + 1}')
             self.assertEqual(observation['life_stage'], ('adult', 'school_age')[index])
-            self.assertEqual(observation['activities'][0]['value'],
-                             answer['scopes'][0]['actors'][index]['activity']['value'])
+            self.assertEqual(observation['activity_refs'],
+                             [{'actor_track': f'T{index + 1}', 'field': 'activity'}])
             self.assertEqual(scope['actors'][index]['activity']['face_links'], [inp['face_links'][index]])
             self.assertEqual(observation['face_links'][0]['face_box'], inp['face_links'][index]['face_box'])
 
@@ -55,7 +55,7 @@ class PeopleEnrichmentTests(unittest.TestCase):
         self.assertEqual(first['missing_fields'], ['life_stage', 'person'])
         self.assertEqual(first['life_stage_status'], 'unknown')
         self.assertEqual(first['life_stage'], 'unknown')
-        self.assertTrue(first['activities'])
+        self.assertTrue(first['activity_refs'])
 
     def test_face_on_other_frame_sample_or_track_cannot_identify_action(self):
         for field, value in (('frame_index', 1), ('sample_id', 'different'),
@@ -76,7 +76,7 @@ class PeopleEnrichmentTests(unittest.TestCase):
                 answer['scopes'][0]['actors'][0]['activity']['evidence_frames'] = [7]
             first = project(answer, inp)['scopes'][0]['people_enrichment']['observations'][0]
             self.assertEqual(first['missing_fields'], ['action'])
-            self.assertEqual(first['activities'], [])
+            self.assertEqual(first['activity_refs'], [])
 
     def test_multiple_faces_in_one_body_withhold_person_link(self):
         inp, answer = example()

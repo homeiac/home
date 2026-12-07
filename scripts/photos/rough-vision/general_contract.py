@@ -78,7 +78,7 @@ def people_enrichment(scope: dict, panels: dict, actors: list[dict], face_links:
             person=next(iter(person_ids)) if unique else None
             stage=row.get('life_stage')
             stage_known=stage in KNOWN_LIFE_STAGES
-            activities=[a['activity'] for a in actors if a['track']==row['track'] and
+            activities=[{'actor_track':a['track'],'field':'activity'} for a in actors if a['track']==row['track'] and
                 a['activity']['usable_confidence'] is not None and not a['activity']['binding_errors'] and
                 any(e['observation']['id']==row['id'] and e['sample_id']==panel['sample']['id'] and
                     e['frame_index']==index for e in a['activity']['evidence'])]
@@ -92,7 +92,9 @@ def people_enrichment(scope: dict, panels: dict, actors: list[dict], face_links:
                 'geometry':panel['sample']['geometry'],'body_box':row.get('box'),
                 'face_links':links,'person_id':person,'life_stage':stage,
                 'life_stage_status':'saved' if stage_known else 'unknown' if stage is not None else 'missing',
-                'activities':activities,'status':'complete' if not missing else 'incomplete',
+                # Refer to the actor claim rather than copying its text: later
+                # review masks must not leave a second unmasked action claim.
+                'activity_refs':activities,'status':'complete' if not missing else 'incomplete',
                 'missing_fields':missing})
     return {'schema':'life-stage-person-action-v1','basis':'exact_saved_observations',
             'status':('not_applicable' if not occurrences else
