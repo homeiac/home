@@ -14,6 +14,10 @@ PROBE = '''
 import json,sys,types
 from unittest.mock import patch
 packet=json.load(sys.stdin)
+identity=types.ModuleType('video_summary_service.identity_narrative')
+identity.__package__='video_summary_service'
+sys.modules[identity.__name__]=identity
+exec(compile(packet['identity_source'],'identity-read-probe.py','exec'),identity.__dict__)
 module=types.ModuleType('video_summary_service.diagnosis')
 module.__package__='video_summary_service'
 sys.modules[module.__name__]=module
@@ -38,7 +42,8 @@ def main() -> None:
     if args.local_read_probe:
         os.environ.setdefault('KUBECONFIG',str(Path.home()/'kubeconfig'))
         packet={'asset':args.asset,'checks':list(CHECKS),'artifact':manifest,
-                'source':Path(__file__).with_name('video_summary_service').joinpath('diagnosis.py').read_text()}
+                'source':Path(__file__).with_name('video_summary_service').joinpath('diagnosis.py').read_text(),
+                'identity_source':Path(__file__).with_name('video_summary_service').joinpath('identity_narrative.py').read_text()}
         result=subprocess.run(KUB+['exec','-i','-n','video-summary','deploy/video-summary','-c','reader',
             '--','python','-c',PROBE],input=json.dumps(packet),capture_output=True,text=True,timeout=90)
         if result.returncode:

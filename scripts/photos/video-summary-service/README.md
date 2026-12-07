@@ -306,10 +306,18 @@ it, preserving source/version checks, missingness, access scope and refresh wate
 
 ## Named summaries, interaction evidence and audio
 
-Normal lookups resolve generic actor wording through current, same-frame Immich
-face/body evidence. `identity_resolved` retains exact binding evidence and the
+The publisher resolves generic actor wording through current, same-frame Immich
+face/body evidence and persists it before normal lookups. `identity_resolved` retains exact binding evidence and the
 original model wording. The overall narrative, actions and chunk descriptions
 use the resolved names. Conflicting names and ambiguous people remain unresolved.
+Counted or generic plural subjects can name groups of any size when every cited
+body has one identity and the same people are verified across all cited frames.
+Track IDs may change between samples; original-video membership alone is insufficient.
+Shared actions retain the verified group, while individual action fragments carry
+only their bound actor's name. `consolidated_summary.actions` includes the saved
+scene, actor and chunk claims instead of reporting no actions when only those
+rough-indexer claims exist. The diagnoser separately checks group narrative,
+shared-action and actor-action preservation under `summary_composition`.
 Saved statue-contact and measured-movement evidence is returned under
 `consolidated_summary.statue_interactions`; recall-oriented classifications say
 `likely_rubbing` and retain their thresholds and uncertainty.

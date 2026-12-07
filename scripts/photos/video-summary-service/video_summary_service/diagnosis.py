@@ -172,17 +172,40 @@ def classify(item: dict, authority: dict, checks: list[str], artifact: dict | No
         compare('people', 'summary_people', names, shown, 'summary_composition',
                 'api.people.named_people', 'saved_summary.faces.named_people')
         from .identity_narrative import resolve_scope
-        expected = resolve_scope(item, scope).get('actor_identities', {})
+        resolved = resolve_scope(item, scope)
+        expected = resolved.get('actor_identities', {})
         actual = item.get('identity_resolved', {}).get('actor_identities', {})
         identities = lambda value: sorted((track, person['person_id'], person['name'])
                                            for track, person in value.items())
         compare('people', 'summary_actor_identity', identities(expected), identities(actual),
                 'summary_composition', 'current_same_frame_face_body_links', 'saved_summary.actor_identities')
         description = item.get('identity_resolved', {}).get('description', {}).get('value', '')
-        if expected and isinstance(description,str) and re.match(r'(?i)^(?:a |the |two |three |\d+ )?(?:person|people|man|woman)\b', description):
+        group = resolved.get('description', {}).get('identity_group')
+        if group:
+            wanted = resolved['description']['value']
+            preserved = description == wanted and wanted in (merged.get('narrative') or '')
+            add('people', 'summary_named_group', 'summary_composition', 'pass' if preserved else 'gap',
+                {'people':group['people'],'evidence_frames':group['evidence_frames'],
+                 'expected_description_sha256':digest(wanted),'saved_description_sha256':digest(description)},
+                'Every cited body has an unambiguous same-frame face identity and the named group is unchanged across the cited frames. '
+                + ('The saved narrative preserves those names.' if preserved else 'The saved narrative omits the verified group names.'))
+        elif expected and isinstance(description,str) and re.match(r'(?i)^(?:a |the |two |three |\d+ )?(?:person|people|man|woman)\b', description):
             add('people', 'generic_narrative_with_named_actors', 'summary_composition', 'unknown',
                 {'named_actor_tracks': len(expected)},
                 'Named actor evidence exists but the description still starts generically. Verify the described subject/group in every cited frame before declaring a naming omission or rewriting it.')
+        action = resolved.get('activity', {})
+        if action.get('identity_group'):
+            compare('actions', 'summary_named_group_action', action.get('value'),
+                    merged.get('actions', {}).get('scene', {}).get('value'), 'summary_composition',
+                    'verified_group_action', 'saved_summary.actions.scene')
+        actor_actions = [(a['track'],a['name'],a['activity'].get('value')) for a in resolved.get('actors', [])
+                         if a.get('name') and a.get('activity', {}).get('identity_evidence')]
+        if actor_actions:
+            shown_actions = [(a['track'],a.get('name'),a.get('activity',{}).get('value'))
+                             for a in merged.get('actions', {}).get('actors', [])
+                             if a.get('name') and a.get('activity', {}).get('identity_evidence')]
+            compare('actions', 'summary_named_actor_actions', sorted(actor_actions), sorted(shown_actions),
+                    'summary_composition', 'verified_actor_actions', 'saved_summary.actions.actors')
         generic = len(item.get('activity_candidates', []))
         compare('actions', 'summary_action_coverage', generic,
                 merged.get('actions', {}).get('activity_candidates'), 'summary_composition',
