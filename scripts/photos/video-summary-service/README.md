@@ -519,6 +519,15 @@ budgets. Pages inspect at most the requested `limit` (1–6) with one selection 
 once. `total_count` counts matching face-identity candidates before saved-summary
 validation; `next_cursor` preserves the random order while advancing the page.
 `count_only=true` returns the count without reading any per-video saved summaries.
+
+Legacy imported frame rows can omit geometry even after native face processing
+finishes. The input reader recovers missing geometry, source hash, frame hash and
+time only from a unique current face receipt matching the video, source version,
+binding, sample ID, frame digest and exact timestamp. Conflicting values are never
+overwritten. Recovered rows carry `metadata_recovery` provenance; diagnosis checks
+them against independently read receipts. This changes the publication input key
+only for affected videos: the existing publisher then persists the corrected
+named summary. Complete modern rows keep their existing publication keys.
 Excluded page entries carry their reason and face-backfill status. Source changes
 between requests can change page membership; this is not a frozen catalog snapshot.
 Each page also has a 60-second inspection budget. A slow individual

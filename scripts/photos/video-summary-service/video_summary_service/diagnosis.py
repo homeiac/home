@@ -82,6 +82,8 @@ def classify(item: dict, authority: dict, checks: list[str], artifact: dict | No
                 {'authority_status': authority.get('native_status', 'not_checked')},
                 'Native authority is unavailable or its source differs; do not blame ingest or the reader.')
     else:
+        from .frame_metadata import recover
+        native={**native,'frames':recover(item,native['frames'],native['face_frames'])}
         for check, source, target in (('poses', 'frames', 'native_frames'),
                                       ('poses', 'observations', 'native_observations'),
                                       ('actions', 'actions', 'native_action_results')):
