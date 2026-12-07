@@ -174,3 +174,34 @@ If a live incremental review was definitively rejected for the legacy
 The command checks signed worker receipt digests and the provider's exact
 schema rejection before fencing that claim. The corrected attempt uses the
 saved chunks and draft. Provider outcomes that cannot be proven remain held.
+
+## Next-available retained-frame clients
+
+The existing dispatcher still owns source attempts, saved frame receipts, and
+face-recognition completion. Its Daft batch subprocesses can hand bounded
+Immich calls to the next available client through a local Unix socket. The
+broker queues client calls in memory. PostgreSQL and the existing dispatcher
+continue to own durable state.
+
+Use a private output directory for the rollout receipts. Stage the client pod
+with `face_capacity_resources.py create --stage client` and verify that it
+reaches Immich. Then run `rollout_available_face_clients.py stage` and
+`prepare` with `--output RECEIPTS`. Take the first and last baseline snapshots
+with `check_face_backfill.py` before running `activate`. The activation mounts
+only the entry point for newly started batch subprocesses. Its original bytes
+stay on disk, and the dispatcher PID and existing batch processes continue.
+
+After allowing prior in-flight batches to finish, collect two equally spaced
+trial snapshots. Run `verify_available_face_clients.py BASE_START BASE_END
+TRIAL_START TRIAL_END`. The verification checks matching scope, dispatcher PID,
+and slot limit, then confirms unique current-source commits on Fun-Bedbug
+from PostgreSQL. Compare total saved frames per minute across all routes.
+
+Promote only after the total rate improves and Fun-Bedbug contributes committed
+frames. Provision the permanent Fun-Bedbug bridge through Flux first. Then use
+`rollout_available_face_clients.py promote --output RECEIPTS --verification
+VERIFICATION.json`. New calls use the promoted broker while open connections
+can finish on the trial broker. The promoted exporter supplies the Fun-Bedbug
+line to the existing Grafana panel. The ETA continues to use the observed total
+rate. If the comparison fails, use `rollback --output RECEIPTS`; leave the
+trial broker and pod available for any in-flight calls before cleaning them up.

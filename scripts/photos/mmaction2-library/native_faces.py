@@ -79,8 +79,14 @@ def perform_native_face_pass(packet: dict, phase) -> str:
         # than one Node process per bridge per batch, create the parallelism.
         bridge_node = nodes[shard]
         def distributed_bridge(packets: list[dict]) -> list[dict]:
-            with phase('daft.dispatch_immich_client_batch', **{'face.bridge':bridge_node}):
-                return immich_frames.distribute_requests(packets,(bridge_node,))
+            with phase('daft.dispatch_immich_client_batch', **{'face.bridge':bridge_node}) as span:
+                from face_bridge_fleet import exchange
+                replies = exchange(packets)
+                if replies is None:
+                    return immich_frames.distribute_requests(packets,(bridge_node,))
+                if span is not None:
+                    span.set_attribute('face.bridge', replies[0]['bridge'])
+                return replies
         bridge = distributed_bridge if backfill else None
         result = immich_frames.synchronize(asset, prepared, folder, reuse_detection=backfill, phase=phase, bridge=bridge)
         if backfill:

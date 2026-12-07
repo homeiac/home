@@ -114,7 +114,7 @@ def main() -> None:
     photos = Path(__file__).resolve().parents[1]
     library = photos/'mmaction2-library'
     files = {name:(library/name).read_text() for name in
-             ('face_backfill.py','native_faces.py','source_inputs.py','face_recognition_jobs.py')}
+             ('face_backfill.py','native_faces.py','source_inputs.py','face_recognition_jobs.py','face_bridge_fleet.py')}
     files['rollout_telemetry.py'] = Path(__file__).with_name('rollout_telemetry.py').read_text()
     for name in ('immich_frames.py','mac_face_transport.py'):
         files['cricket/'+name] = (photos.parent/'knowledge-index/cricket'/name).read_text()
