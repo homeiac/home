@@ -11,12 +11,17 @@ QUERIES = {
     'matches': 'Find photos with named faces and actions explicitly linked to those individual face occurrences. Return counts of photos with faces, individually linked actions, and both; do not use scene captions or co-presence as action links.',
     'gaps': 'List potential photo backfill items where faces lack named identities or explicitly linked individual actions. Return counts by gap reason and a paginated candidate log. Do not enqueue or run backfill.',
 }
+VIDEO_QUERIES = {
+    'matches': 'Find videos with saved named people and explicit individually linked actions. Return video counts and a paginated list of original Immich video links.',
+    'gaps': 'List videos needing backfill for missing named people or missing individually linked saved actions. Return counts by gap reason and paginated original-video links; do not enqueue work.',
+}
 
 
 def main() -> None:
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output',type=Path,help='Optional private JSON receipt; never commit this data')
     parser.add_argument('--media',choices=['photos','videos'],default='photos')
+    parser.add_argument('--legacy-video-wording',action='store_true',help='Exercise queries previously cached under the original video profile')
     args=parser.parse_args()
     base=os.environ.get('VIDEO_SUMMARY_URL','https://video-summary.app.home.panderosystems.com').rstrip('/')
     if not base.startswith('https://'):
@@ -32,7 +37,10 @@ def main() -> None:
         return result
     receipt={}
     provider='video_actions' if args.media=='videos' else 'photo_actions'
-    queries={k:v.replace('photos','videos').replace('photo backfill','video backfill') for k,v in QUERIES.items()} if args.media=='videos' else QUERIES
+    queries=VIDEO_QUERIES if args.media=='videos' else QUERIES
+    if args.legacy_video_wording:
+        if args.media!='videos':parser.error('--legacy-video-wording requires --media videos')
+        queries={k:v.replace('photos','videos').replace('photo backfill','video backfill') for k,v in QUERIES.items()}
     for mode,query in queries.items():
         first=request('/v1/search',dict(query=query,limit=3))
         if first['status']!='supported' or first['provider']!=provider or first['params']['view']!=mode:
