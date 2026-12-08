@@ -24,7 +24,11 @@ try {
     const job=await detection.getJob('video-keyframe-detection-v1-'+id);
     if(!job || job.name!==JobName.AssetDetectFaces || job.data.id!==id ||
        job.attemptsStarted!==4 || !job.finishedOn ||
-       Date.now()-job.finishedOn<86400e3 || await job.getState()!=='completed') continue;
+       await job.getState()!=='completed') continue;
+    const key='video-keyframe-preview-recovery-v1-'+id;
+    const previewJob=await thumbnails.getJob(key);
+    if(hasPreview && Date.now()-job.finishedOn<86400e3 &&
+       !(previewJob && await previewJob.getState()==='completed')) continue;
     if(!hasPreview) counts.missing_previews++;
     else counts.stale_detections++;
     if(!options.apply || counts.retried+counts.previews_queued>=options.limit) continue;
@@ -32,8 +36,7 @@ try {
       await job.retry('completed');
       counts.retried++;
     }else{
-      const key='video-keyframe-preview-recovery-v1-'+id;
-      if(!await thumbnails.getJob(key)){
+      if(!previewJob){
         await thumbnails.add(JobName.AssetGenerateThumbnails,{id},{jobId:key,attempts:1,
           removeOnComplete:false,removeOnFail:false});
         counts.previews_queued++;
