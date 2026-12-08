@@ -5,12 +5,14 @@ receipt/observation as an optimistic compare-and-swap. A concurrent source chang
 cannot be promoted as current: the API independently matches source row versions.
 """
 import json
+import logging
 import time
 from .publisher import writer
 from .publications import COMPOSER_VERSION
 
 BATCH_SIZE = 4096
 PROJECTION_LOCK = 741902651
+LOGGER = logging.getLogger(__name__)
 
 FRAMES = r'''
 WITH changed AS MATERIALIZED (
@@ -92,14 +94,20 @@ def refresh_coverage(db, *, complete: bool) -> None:
     """Publish small coverage totals atomically; concurrent reads keep the old view."""
     with db.transaction():
         db.execute("SET LOCAL statement_timeout='15s'; SET LOCAL lock_timeout='1s'; SET LOCAL jit=off; SET LOCAL work_mem='16MB'; SET LOCAL max_parallel_workers_per_gather=0")
+        # Correlated sample/source equality is underestimated: avoid repeated scans.
+        db.execute('SET LOCAL enable_nestloop=off')
         observed=db.execute('SELECT clock_timestamp()').fetchone()[0]
         for name in ('face_coverage','frame_coverage','retained_coverage'):
             populated=db.execute("SELECT ispopulated FROM pg_matviews WHERE schemaname='video_action_queries' AND matviewname=%s",(name,)).fetchone()[0]
+            started=time.monotonic()
+            LOGGER.info(json.dumps(dict(event='coverage_refresh_started',view=name)))
             db.execute('REFRESH MATERIALIZED VIEW '+('CONCURRENTLY ' if populated else '')+'video_action_queries.'+name)
+            LOGGER.info(json.dumps(dict(event='coverage_refresh_finished',view=name,seconds=round(time.monotonic()-started,3))))
         db.execute("INSERT INTO video_action_queries.coverage_checkpoint VALUES(true,%s,%s) ON CONFLICT(singleton) DO UPDATE SET checked_at=excluded.checked_at,complete=excluded.complete",(observed,complete))
 
 
 def main() -> None:
+    logging.basicConfig(level=logging.INFO,format='%(message)s')
     started=time.monotonic()
     with writer() as db:
         if not db.execute('SELECT pg_try_advisory_lock(%s)',(PROJECTION_LOCK,)).fetchone()[0]:
