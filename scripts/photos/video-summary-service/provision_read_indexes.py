@@ -58,7 +58,7 @@ class PsqlSession:
 
 def install_indexes(db: PsqlSession, statements: list[str], names: list[str], revision: str, repair: bool, schema: str = 'household_video_action_evaluation') -> None:
     """Serialize this operator and revalidate native identity before repair."""
-    if schema not in ('household_video_action_evaluation','public'):raise ValueError('unexpected_index_schema')
+    if schema not in ('household_video_action_evaluation','household_video_index','public'):raise ValueError('unexpected_index_schema')
     if not db.execute('SELECT json_build_object(\'locked\',pg_try_advisory_lock(1359027910,510));')[0]['locked']:
         raise ValueError('index_operator_already_running')
     db.execute("SET lock_timeout='5min'; SET statement_timeout='15min';")

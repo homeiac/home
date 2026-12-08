@@ -651,3 +651,46 @@ to the next page; the API remains responsible for eligibility. It does not fetch
 or rank the whole result set. Example count request:
 `GET /v1/catalog?people=UUID,UUID&count_only=true`. To continue a page, pass its
 `next_cursor` as `cursor` with the same people and the desired `limit`.
+
+### Saved video face/action counts and candidate gaps
+
+The `video_actions` provider composes the saved video index with the existing
+query registry. It is independent of `photo_actions`. Ask `/v1/search`:
+
+- “Find videos with named faces and explicitly linked individual actions; return counts and a page.”
+- “List potential video face/action backfill gaps, counts by reason, and a page; do not run backfill.”
+- “Find videos with individually linked actions where face backfill is complete.”
+
+The registered plan has `view=matches|gaps`, `coverage=any|all`,
+`gap=all|face_backfill_incomplete|no_retained_faces|unnamed_face|missing_individual_action|saved_summary_missing|saved_action_link_unresolved|missing_openlabel_mapping`,
+and `face_backfill=any|complete|incomplete|unknown`. Use the returned query ID,
+revision, params and cursor with `/v1/query`. Unsupported person/date/place/action
+filters are not silently omitted.
+
+Counts describe distinct source-current committed videos. Action links must
+match every retained face/frame witness, including named companions. The service
+uses retained face assignments and separately read current Immich labels; it
+reports that boundary explicitly. It does not rerun recognition or infer actions
+from a shared scene. Free-text actor actions remain useful even when their
+OpenLABEL mapping is absent; that absence is exposed as a candidate backfill gap.
+
+`verify_photo_action_queries.py --media videos` verifies natural language,
+deterministic replay, counts, completion status and disjoint pages using only the
+HTTPS API. `--media photos` (the default) runs the same acceptance flow for photos.
+
+For the photo count path, `provision_action_query_indexes.py --pr MERGED_PR`
+installs the reviewed covering indexes online through Kubernetes and verifies
+native index definitions. It changes no native rows, credentials or queues.
+
+Video query facts are maintained by the separate `video-action-index` Kubernetes
+worker (every two minutes). It projects changed saved receipts with optimistic
+receipt/version comparisons; API reads verify those receipts still match. It
+neither calls models nor composes summaries. `query_index_pending` and
+`counts_complete=false` identify index lag separately from missing ingestion.
+Video cursors use live UUID keyset pagination; counts may advance between pages.
+
+After the source PR merges, `provision_video_action_index.py --pr MERGED_PR`
+installs the isolated derived schema, restricted grants and online native-header
+indexes. Promote `kubernetes/action-index-worker.yaml` to Flux only with the
+verified image digest built from that source. It already declares requests, VPA
+and database-only networking. No temporary media or local database copies are used.

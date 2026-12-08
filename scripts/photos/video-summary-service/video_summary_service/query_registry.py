@@ -14,13 +14,31 @@ from psycopg.types.json import Jsonb
 from . import native_search
 from .native_search import FIELDS, OPS
 from . import diagnosis
-from . import photo_actions
+from . import photo_actions, video_actions
 
-CONTRACT = 'immich-video-and-saved-photo-actions-v2'
+CONTRACT = 'immich-saved-photo-video-actions-v3'
 STATES = {'supported', 'best_effort', 'not_possible'}
 MODEL = 'bonsai-27b'
 PROMPT = """Translate the user's media search into a deterministic query.
-There are TWO independent search backends. For PHOTOS with saved face-linked actions,
+For VIDEOS with saved individually linked actions, face coverage counts or potential
+backfill gaps, use provider video_actions. It queries the saved VIDEO index directly.
+filter_json must be exactly {"view":"matches","coverage":"any","gap":"all","face_backfill":"any"}.
+Use view gaps for candidate backfill logs. Use coverage all to require every named person
+has an action, no unnamed retained faces, and completed face backfill. Gap can be all,
+face_backfill_incomplete, face_backfill_unknown, no_retained_faces, unnamed_face, missing_individual_action,
+saved_summary_missing, saved_action_link_unresolved, missing_openlabel_mapping, or query_index_pending.
+face_backfill can be any, complete, incomplete, unknown. This is a processing receipt,
+not proof of correct identity. Counts are distinct source-current committed videos.
+Assignments are saved backfill checkpoints, with current Immich person labels; they are
+not a fresh native face assignment check. Actions require all saved face/frame witnesses.
+Free-text saved actor actions are supported; missing OpenLABEL mappings remain visible gaps.
+semantic_query must be empty, status supported, limitations []. Name/date/place/action
+predicates are not supported by video_actions: never silently drop them.
+Example: "videos with faces and individually linked actions and counts" => video_actions,
+{"view":"matches","coverage":"any","gap":"all","face_backfill":"any"}.
+Example: "potential video face action backfill gaps, counts and a page" => video_actions,
+{"view":"gaps","coverage":"any","gap":"all","face_backfill":"any"}.
+The photo and video action providers are independent. For PHOTOS with saved face-linked actions,
 coverage counts, or potential backfill gaps, use provider photo_actions. It reads saved
 typed actor/recipient relations with live Immich names, source checks and face geometry.
 It always returns distinct-photo counts for faces, named faces, individually linked actions,
@@ -73,7 +91,7 @@ filter_json {"originalFileName":{"like":"EXAMPLE"}}, limitation: pose count is N
 SCHEMA = {'type':'object','additionalProperties':False,
  'required':['status','provider','filter_json','semantic_query','limitations','explanation'],
  'properties':{'status':{'type':'string','enum':sorted(STATES)},
- 'provider':{'type':'string','enum':['immich_metadata','immich_smart','photo_actions','none']},
+ 'provider':{'type':'string','enum':['immich_metadata','immich_smart','photo_actions','video_actions','none']},
  'filter_json':{'type':'string'},'semantic_query':{'type':'string'},
  'limitations':{'type':'array','items':{'type':'string'}},'explanation':{'type':'string'}}}
 
@@ -160,16 +178,17 @@ def validate_params(definition: dict, params: dict) -> dict:
 
 def validate_definition(value: dict) -> tuple[dict, dict]:
     if not isinstance(value,dict) or set(value)!=set(SCHEMA['required']):raise InvalidQuery('invalid_compiler_shape')
-    if value['status'] not in STATES or value['provider'] not in ('immich_metadata','immich_smart','photo_actions','none'):raise InvalidQuery('invalid_compiler_status')
+    if value['status'] not in STATES or value['provider'] not in ('immich_metadata','immich_smart','photo_actions','video_actions','none'):raise InvalidQuery('invalid_compiler_status')
     if not isinstance(value['explanation'],str) or not isinstance(value['limitations'],list) or any(not isinstance(x,str) for x in value['limitations']):raise InvalidQuery('invalid_compiler_explanation')
     if not isinstance(value['filter_json'],str) or len(value['filter_json'])>4096 or not isinstance(value['semantic_query'],str):raise InvalidQuery('invalid_filter_shape')
     filters=json.loads(value['filter_json'])
-    if value['provider']=='photo_actions':
-        photo_actions.options(filters)
+    if value['provider'] in ('photo_actions','video_actions'):
+        adapter=photo_actions if value['provider']=='photo_actions' else video_actions
+        adapter.options(filters)
         if value['status']!='supported' or value['semantic_query'] or value['limitations']:
             raise InvalidQuery('photo_actions_requires_exact_supported_plan')
-        return ({'provider':'photo_actions','profile':photo_actions.PROFILE,'status':'supported',
-                 'parameters':[{'name':k,'type':'string','description':k} for k in photo_actions.FILTERS],
+        return ({'provider':value['provider'],'profile':adapter.PROFILE,'status':'supported',
+                 'parameters':[{'name':k,'type':'string','description':k} for k in adapter.FILTERS],
                  'limitations':[],'explanation':value['explanation']},filters)
     params={};definitions=[]
     def parameter(value: Any, hint: str) -> str:
@@ -327,9 +346,10 @@ def execute(saved: dict, params: dict, limit: int = 25, cursor: str | None = Non
     elif category=='search':
         if artifact is not None:raise InvalidQuery('artifact_requires_diagnosis')
         if definition['status']!='not_possible':
-            if definition['provider']=='photo_actions':
-                if definition.get('profile')!=photo_actions.PROFILE:raise InvalidQuery('unsupported_photo_action_profile')
-                result=photo_actions.run(params,limit,cursor)
+            if definition['provider'] in ('photo_actions','video_actions'):
+                adapter=photo_actions if definition['provider']=='photo_actions' else video_actions
+                if definition.get('profile')!=adapter.PROFILE:raise InvalidQuery('unsupported_saved_action_profile')
+                result=adapter.run(params,limit,cursor)
             else:result=native_search.search(definition,params,limit,cursor)
     else:raise InvalidQuery('unknown_query_category')
     return {'api_version':1,'status':definition['status'],**result,
@@ -340,6 +360,7 @@ def execute(saved: dict, params: dict, limit: int = 25, cursor: str | None = Non
       'original_compilation_explanation':definition['explanation'],'provider':definition['provider'],
       'evidence_scope':('Current source-bound saved evidence and independently read authorities; no repairs.' if category=='diagnosis' else
           'Imported saved photo action evidence; current owner/library-scoped Immich photos, source metadata, visible face occurrences and current names.' if definition['provider']=='photo_actions' else
+          'Source-current committed video evidence; saved face assignment checkpoints and all-witness actor links, with separately read current person labels.' if definition['provider']=='video_actions' else
           'current account-visible, non-trashed Immich videos; saved enrichment availability is checked by /v1/videos')}
 
 

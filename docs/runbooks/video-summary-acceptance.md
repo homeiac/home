@@ -150,3 +150,49 @@ only by the reviewed importer; service credentials remain SELECT-only. Promotion
 uses compare-and-swap and immutable content digests. Serving stays on Kubernetes,
 with its existing requests and VPA. Verify both live queries and a second page
 after the image digest PR reaches Flux.
+
+## Saved video face/action query acceptance
+
+`video_actions` is a separate deterministic provider under `/v1/search` and
+`/v1/query`. It queries committed, source-matched video results and saved
+identity-resolved actor actions; the photo reader projection is not reused for
+videos. Natural language compiles to `view`, `coverage`, `gap`, and
+`face_backfill` parameters. Counts are distinct videos, never frame photos.
+
+Each action must have nonempty identity witnesses covering every cited action
+frame. All witnesses must match the same source-bound retained sample, frame
+hash, native face ID, track and retained person assignment. Named companion
+witnesses must match too. Changed assignments, incomplete witness sets and
+scene-only captions cannot qualify as individually linked actions. Current
+Immich labels are a separate reference read. The response explicitly identifies
+face assignments as retained backfill checkpoints, not freshly checked native
+assignments or independent identity verification. Original saved action text and
+its saved name remain distinguishable from the current label.
+
+Return counts for indexed videos, faces, named faces, explicit individual
+actions, their intersection, all named people covered, face-backfill processing
+status, matching videos, and overlapping gap reasons. Return only the requested
+keyset page. Cursor reuse must bind to the query plan and composer contract. Video paging is live keyset paging: counts can change as retained evidence is updated, while UUID ordering prevents duplicate page entries.
+Every result must expose `face_backfill.status` as complete, incomplete or unknown;
+completion does not guarantee correct names or exhaustive action coverage.
+
+Potential backfill gaps include absent summaries, absent retained faces, unnamed
+faces, missing individual actions, unresolved saved identity links, incomplete
+face processing and missing OpenLABEL mappings. Saved actor prose is useful
+best-effort evidence, but it does not establish a canonical OpenLABEL action or
+recipient relation. A future participant/action backfill must persist those
+mappings; the query service must not fabricate them or enqueue work during reads.
+
+API-only acceptance uses `verify_photo_action_queries.py --media videos`: compile
+both matching and gap queries, replay the registered definitions without model
+calls, compare counts, and verify a second disjoint page. The default invocation
+continues to exercise the independent photo provider.
+
+The standalone Kubernetes `video-action-index` worker incrementally projects saved
+frame, face and actor-action receipts into typed query facts. It composes with the
+publisher and never invokes it. Optimistic receipt/observation comparisons guard
+updates. Reads independently join native receipt headers, so stale projection rows
+are withheld. `query_index_pending` is a **service index freshness gap**, not missing
+ingestion. `counts_complete=false` discloses resulting lower-bound coverage counts;
+frame processing is unknown while its query facts lag. The worker has requests,
+VPA recommendations and database-only networking. No media cache is created.
