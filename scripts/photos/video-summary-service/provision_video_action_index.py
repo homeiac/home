@@ -35,6 +35,11 @@ def main() -> None:
         install_indexes(db,statements[:2],names[:2],revision,False,'public')
         install_indexes(db,statements[2:3],names[2:3],revision,False,'household_video_index')
         install_indexes(db,statements[3:],names[3:],revision,False,'video_action_queries')
+        # Initial bulk projection has no all-visible pages until vacuum runs.
+        # Covering indexes otherwise still fetch every wide heap row.
+        for table in ('frame_facts','face_facts','publication_actions'):
+            db.execute('VACUUM (ANALYZE) video_action_queries.'+table+';')
+            print(json.dumps(dict(derived_table=table,maintenance='vacuum_analyze',merged_revision=revision)),flush=True)
     finally:db.close()
 
 
