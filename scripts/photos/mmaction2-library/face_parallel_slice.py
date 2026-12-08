@@ -10,6 +10,8 @@ import time
 
 
 BATCH = 12
+INVENTORY_DIGEST = """SELECT md5(string_agg(asset || ':' || source_version || ':' || payload_digest,
+                                      ',' ORDER BY asset)) FROM household_video_index.partition_data"""
 
 
 def next_batch(indices, samples, pending, cooling):
@@ -47,6 +49,9 @@ def candidate(folder, config):
     with database() as db:
         db.execute('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY')
         db.execute("SET LOCAL statement_timeout='4s'")
+        inventory_digest = config.get('inventory_digest')
+        if inventory_digest and db.execute(INVENTORY_DIGEST).fetchone()[0] != inventory_digest:
+            return None
         current = db.execute('''SELECT p.source_version,b.binding_digest
             FROM household_video_index.partition_data p JOIN household_video_index.provenance_data b USING(asset)
             WHERE p.asset=%s''',(spec['asset'],)).fetchone()
@@ -89,7 +94,8 @@ def run(folder: Path, config: dict) -> None:
     """Leave the main receipt under the source owner's control."""
     entry = config['original']
     command = [sys.executable, entry]
-    if time.time() >= config['expires']:
+    expires = config['expires']
+    if expires is not None and time.time() >= expires:
         os.execv(sys.executable, [*command, str(folder)])
     try:
         extra = candidate(folder, config)

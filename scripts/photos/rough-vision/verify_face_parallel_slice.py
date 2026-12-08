@@ -10,7 +10,8 @@ from query_video_example import remote
 
 READ = r"""
 import collections,json,os,pathlib,subprocess,sys,time
-p=json.load(sys.stdin); now=time.time(); start=p['started']; finish=start+360
+p=json.load(sys.stdin); now=time.time(); start=p['started']; seconds=p.get('seconds',300)
+finish=start+60+seconds
 root=pathlib.Path('/var/lib/household-video/coordinator-v1/mmaction2-library/library/face-backfill/runs')
 paired=collections.Counter()
 for asset in p['assets']:
@@ -30,7 +31,7 @@ sys.path.insert(0,'/var/lib/household-video/coordinator-v1/pg-client/current')
 import psycopg
 os.environ['PGSERVICEFILE']='/etc/photo-enrichment/pg_service.conf'
 os.environ['PGPASSFILE']='/etc/photo-enrichment/pgpass'
-windows={'before':(start-300,start),'trial':(start+60,finish)}
+windows={'before':(start-seconds,start),'trial':(start+60,finish)}
 counts={};outcomes={}
 with psycopg.connect(service='photo_pipeline',connect_timeout=8) as db:
  db.execute('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY')
@@ -43,7 +44,8 @@ with psycopg.connect(service='photo_pipeline',connect_timeout=8) as db:
    JOIN household_video_index.partition_data p ON p.asset=r.asset AND p.source_version=r.source_sha256
    JOIN household_video_index.frame_data f ON f.asset=r.asset AND f.sample=r.sample_id
    WHERE r.complete AND r.observed>%s AND r.observed<=%s''',(p['assets'],left,right)).fetchone()
-  counts[name]={'all_frames_per_minute':total/5,'selected_frames_per_minute':cohort/5,'all_frames':total,'selected_frames':cohort}
+  counts[name]={'all_frames_per_minute':total*60/seconds,'selected_frames_per_minute':cohort*60/seconds,
+                'all_frames':total,'selected_frames':cohort}
   observed=collections.Counter()
   for asset in p['assets']:
    for folder in (root/asset).glob('*/*/*'):
@@ -61,7 +63,7 @@ with psycopg.connect(service='photo_pipeline',connect_timeout=8) as db:
 before,after=counts['before'],counts['trial']
 improved=bool(paired['extra_complete'] and after['selected_frames']>before['selected_frames']>0
               and after['all_frames']>before['all_frames']>0)
-print(json.dumps({'ready':True,'pid':pid,'seconds_per_window':300,'counts':counts,'pair_receipts':paired,
+print(json.dumps({'ready':True,'pid':pid,'seconds_per_window':seconds,'counts':counts,'pair_receipts':paired,
                   'retained_receipt_outcomes':outcomes,'speedup_observed':improved}))
 """
 
@@ -69,9 +71,10 @@ print(json.dumps({'ready':True,'pid':pid,'seconds_per_window':300,'counts':count
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('trial', type=Path)
+    parser.add_argument('--seconds', type=int, choices=(120, 180, 300), default=300)
     args = parser.parse_args()
     try:
-        result = remote('pumped-piglet', READ, json.loads(args.trial.read_bytes()))
+        result = remote('pumped-piglet', READ, {**json.loads(args.trial.read_bytes()), 'seconds': args.seconds})
     except subprocess.CalledProcessError as error:
         raise SystemExit(error.stderr.strip()[-850:]) from None
     print(json.dumps(result, indent=2))

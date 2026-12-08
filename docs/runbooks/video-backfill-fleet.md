@@ -214,6 +214,15 @@ to compare committed frames and retained batch outcomes across matched
 five-minute windows. `rollout_face_parallel_slice.py stop` restores the existing
 entrypoint and lets already admitted work finish.
 
+After a passing trial, `rollout_face_parallel_slice.py promote --trial RECEIPT
+--proof PROOF` makes the extra lane available to the largest remaining videos
+that fit the configured slot budget. The cohort and source inventory are bound
+at promotion. A changed inventory disables additional batches until the rollout
+is reviewed. The broker's existing systemd startup order restores the mounted
+entrypoint after a restart. Save the production receipt and run the verifier
+with `--seconds 180` for a shorter post-cutover comparison. The `stop` command
+also removes the startup hook for a promoted rollout.
+
 The existing dispatcher still owns source attempts, saved frame receipts, and
 face-recognition completion. Its Daft batch subprocesses can hand bounded
 Immich calls to the next available client through a local Unix socket. The
