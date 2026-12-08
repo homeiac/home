@@ -9,3 +9,4 @@ resources:
   - vpa.yaml
   - publisher.yaml
   - coverage.yaml
+  - action-index.yaml
