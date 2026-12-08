@@ -85,6 +85,27 @@ named prose and face boxes, and the gap remaining visible until the mapping is
 actually verified. Keep example assets, names and collection counts in private
 API receipts rather than this document.
 
+**Latest slideshow review (December 7, 2026).** API export and browser checks
+verified original-video playback, both requested face labels in every selected
+clip, saved action display, and visible face-processing status. A reviewed clip
+still had no individually linked actions despite complete face processing; retain
+that actor/action gap explicitly. The selected clips had no saved transcript
+segments, so transcript pass-through checks did not establish transcription
+coverage. Trace the audio producer receipt before classifying that absence.
+
+The review also exposed older generic companion wording alongside a corrected
+named version of the same action. This remains a service/publication defect:
+when exact actor, action and evidence links establish equivalence, prefer the
+verified companion-resolved form in the primary narrative and preserve the older
+wording only as provenance. Do not collapse distinct intervals or unsupported
+relations. Add a regression covering generic and corrected variants arriving
+from whole-video and linked chunk results; validate the persisted narrative and
+the actual HTML after refresh. Existing playback/name-presence checks alone do
+not establish that this defect is fixed. Neither successful export nor complete
+face processing clears this defect, missing actor links, identity-consistency
+uncertainty or the OpenLABEL gap above. Private verification receipts retain the
+specific examples; no producer backfill is dispatched by this review.
+
 **Open identity/life-stage gap (observed December 7, 2026).** A reviewed video
 passed face processing for 34/34 retained frames, while its 80 prepared body
 observations contained zero known life stages. The owner identified an incorrect
