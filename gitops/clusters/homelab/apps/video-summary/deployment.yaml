@@ -28,7 +28,7 @@ spec:
       initContainers:
         # libpq refuses group-readable passfiles; copy into a memory-only volume.
         - name: private-config
-          image: ghcr.io/homeiac/video-summary-service@sha256:b543e315b5b977932b08eb685da82ab9b8f25f0d479312d58496e13d0ab530d2
+          image: ghcr.io/homeiac/video-summary-service@sha256:5a9e016ac8df3eef498872b0c79c1c228a1d4b9b251d5728ed5602fb5e76a774
           command: [python, -c]
           args:
             - |
@@ -53,7 +53,7 @@ spec:
             - {name: private, mountPath: /private}
       containers:
         - name: reader
-          image: ghcr.io/homeiac/video-summary-service@sha256:b543e315b5b977932b08eb685da82ab9b8f25f0d479312d58496e13d0ab530d2
+          image: ghcr.io/homeiac/video-summary-service@sha256:5a9e016ac8df3eef498872b0c79c1c228a1d4b9b251d5728ed5602fb5e76a774
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
