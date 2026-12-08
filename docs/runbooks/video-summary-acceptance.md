@@ -56,7 +56,32 @@ name from video membership. Participant-role backfill must resolve those cases.
 | A current named face and anonymous action exist, but no unambiguous actor relation is saved | Actor/action backfill: persist the native face/person-to-body/track relation and the exact supported action interval, evidence samples, confidence and withholding reason. Do not assign a group action to everyone present or propagate identity through ambiguous tracks. |
 | Saved action text has no typed OpenLABEL action/participant relation | Action publication backfill: use the existing ontology and stable vocabulary IDs, actor/object roles, interval and source/revision links; verify typed readback. Free-text display is best effort and does not certify OpenLABEL publication. |
 | Life stage, pose coverage or speaker attribution is absent | Inspect the corresponding producer receipt first. Record missing, pending, failed or withheld separately. Reuse retained frames/poses/transcripts; backfill only the absent stage. Do not infer life stage or a speaker from a named face. |
+| An Immich person assignment conflicts with independently supported life stage and age at capture | Identity-consistency validation is an open gap in the video-summary service. Join the exact face/person occurrence, saved visual-stage evidence, confirmed birth date/year and supported capture/event date; preserve provenance and uncertainty. Flag an incompatible assignment for review, without automatically choosing another person. Distinguish an incorrect upstream assignment from a service that faithfully copies it but omits the consistency check. |
 | A repaired source input exists but its saved consolidated revision is stale | Run the existing optimistic, INSERT-only publication refresh; publish a new exact-input revision before serving it. No composition or producer work during a read. |
+
+**Open identity/life-stage gap (observed December 7, 2026).** A reviewed video
+passed face processing for 34/34 retained frames, while its 80 prepared body
+observations contained zero known life stages. The owner identified an incorrect
+Immich person assignment that the API and slideshow faithfully reproduced. The
+diagnoser's `native_person_assignment` pass established assignment presence, not
+identity correctness; `life_stage_producer_unverified` remained unknown. Zero
+known stages in the packet does not establish whether the producer failed, never
+ran, withheld a result, or produced evidence that was not linked.
+
+Backfill acceptance must trace the life-stage producer receipt and reuse existing
+evidence before scheduling missing work. Connect the existing
+[age/stage compatibility check](../../scripts/knowledge-index/memory-acceptance/caption_participants.py)
+and [capture-date age context](../../scripts/knowledge-index/cricket/age_context.py)
+through source-bound video occurrences, preserving birth-year age ranges, date
+conflicts and separate visual-stage uncertainty. An age derived from the assigned
+person's birthday is not independent evidence that the assignment is correct.
+Report assignment presence, identity consistency and producer completion
+separately. Missing evidence must be unknown; a supported mismatch must be an
+identity-consistency conflict, never a successful identity validation. A conflict
+does not identify the replacement person. Verify compatible, incompatible,
+missing/withheld-stage and uncertain-date cases, plus owner corrections surviving
+republication. Refresh affected saved summaries and highlights after a verified
+correction. This contract is required work, not a claim of deployed validation.
 
 Face-backfill completion is not life-stage/action completion. The diagnosis API
 and slideshow must expose that distinction. Keep per-video gaps and native IDs in
