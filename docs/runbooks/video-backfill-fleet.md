@@ -203,6 +203,17 @@ minutes and drains its active job. `measure_immich_detection_trial.py RECEIPT`
 checks that three detection jobs ran together and compares equal windows of
 source-current committed frames, excluding the first minute of the trial.
 
+`rollout_face_parallel_slice.py start` runs a 20-minute, reversible face
+backfill trial when at most ten videos still need frames. It admits one
+additional 12-frame batch for each of the two largest currently runnable
+videos. The existing source owner prevents concurrent admissions for the same
+video. The sibling receives an independent native receipt and range cooldown.
+The primary still follows the existing dispatcher policy for source holds.
+Save the private rollout receipt and use `verify_face_parallel_slice.py RECEIPT`
+to compare committed frames and retained batch outcomes across matched
+five-minute windows. `rollout_face_parallel_slice.py stop` restores the existing
+entrypoint and lets already admitted work finish.
+
 The existing dispatcher still owns source attempts, saved frame receipts, and
 face-recognition completion. Its Daft batch subprocesses can hand bounded
 Immich calls to the next available client through a local Unix socket. The
