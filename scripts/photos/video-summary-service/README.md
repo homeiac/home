@@ -662,13 +662,13 @@ query registry. It is independent of `photo_actions`. Ask `/v1/search`:
 - “Find videos with individually linked actions where face backfill is complete.”
 
 The registered plan has `view=matches|gaps`, `coverage=any|all`,
-`gap=all|face_backfill_incomplete|no_retained_faces|unnamed_face|missing_individual_action|saved_summary_missing|saved_action_link_unresolved|missing_openlabel_mapping`,
+`gap=all|query_index_pending|face_backfill_unknown|face_backfill_incomplete|no_retained_faces|unnamed_face|missing_individual_action|saved_summary_missing|saved_action_link_unresolved|missing_openlabel_mapping`,
 and `face_backfill=any|complete|incomplete|unknown`. Use the returned query ID,
 revision, params and cursor with `/v1/query`. Unsupported person/date/place/action
 filters are not silently omitted.
 
-Counts describe distinct source-current committed videos. Action links must
-match every retained face/frame witness, including named companions. The service
+Counts describe distinct source-current committed videos. Eligibility uses saved named-person coverage and explicit actor-action links in
+the current saved publication; it does not rescan frame detections during search. The service
 uses retained face assignments and separately read current Immich labels; it
 reports that boundary explicitly. It does not rerun recognition or infer actions
 from a shared scene. Free-text actor actions remain useful even when their
@@ -684,8 +684,14 @@ native index definitions. It changes no native rows, credentials or queues.
 
 Video query facts are maintained by the separate `video-action-index` Kubernetes
 worker (every two minutes). It projects changed saved receipts with optimistic
-receipt/version comparisons; API reads verify those receipts still match. It
-neither calls models nor composes summaries. `query_index_pending` and
+receipt/version comparisons and publishes small per-video/person coverage totals.
+API reads check current source bindings and current person labels, returning
+original video links. `evidence_as_of` identifies the saved projection checkpoint.
+A partial refresh or checkpoint older than ten minutes withholds matches as a
+service freshness gap, with unknown face-backfill status. The worker processes
+at most 4,096 changed rows per type per run, uses one database worker, limits
+statements to 15 seconds and publishes coverage atomically. It neither calls
+models nor composes summaries. `query_index_pending` and
 `counts_complete=false` identify index lag separately from missing ingestion.
 Video cursors use live UUID keyset pagination; counts may advance between pages.
 

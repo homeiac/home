@@ -9,11 +9,15 @@ import time
 from .publisher import writer
 from .publications import COMPOSER_VERSION
 
+BATCH_SIZE = 4096
+PROJECTION_LOCK = 741902651
+
 FRAMES = r'''
 WITH changed AS MATERIALIZED (
  SELECT r.asset,r.source_version,r.sample_id,r.receipt_sha256,r.observed,old.receipt_sha256 AS previous_receipt,old.observed AS previous_observed
  FROM public.household_video_native_face_frames r LEFT JOIN video_action_queries.frame_facts old USING(asset,source_version,sample_id)
  WHERE old.receipt_sha256 IS DISTINCT FROM r.receipt_sha256 OR old.observed IS DISTINCT FROM r.observed
+ ORDER BY r.asset,r.source_version LIMIT 4096
 )
 INSERT INTO video_action_queries.frame_facts AS target
 SELECT r.asset,r.source_version,r.sample_id,r.frame_asset,r.receipt_sha256,r.observed,
@@ -41,6 +45,7 @@ WITH changed AS MATERIALIZED (
  SELECT r.asset,r.source_version,r.face_id,r.frame_asset,r.receipt_sha256,r.observed,old.receipt_sha256 AS previous_receipt,old.observed AS previous_observed
  FROM public.household_video_native_faces r LEFT JOIN video_action_queries.face_facts old USING(asset,source_version,face_id,frame_asset)
  WHERE old.receipt_sha256 IS DISTINCT FROM r.receipt_sha256 OR old.observed IS DISTINCT FROM r.observed
+ ORDER BY r.asset,r.source_version LIMIT 4096
 )
 INSERT INTO video_action_queries.face_facts AS target
 SELECT r.asset,r.source_version,r.face_id,r.frame_asset,r.receipt_sha256,r.observed,
@@ -64,6 +69,7 @@ SELECT p.asset,p.composer_version,p.input_sha256,p.payload_sha256,
 FROM video_summary_publications.revisions p
 LEFT JOIN video_action_queries.publication_actions old USING(asset,composer_version,input_sha256)
 WHERE p.composer_version=%s AND old.asset IS NULL
+LIMIT 4096
 ON CONFLICT DO NOTHING
 '''
 
@@ -73,17 +79,36 @@ def refresh(db) -> dict:
     result={}
     for name,sql,params in [('frames',FRAMES,None),('faces',FACES,None),('publications',PUBLICATIONS,(COMPOSER_VERSION,))]:
         with db.transaction():
-            db.execute("SET LOCAL statement_timeout='5min'; SET LOCAL jit=off; SET LOCAL work_mem='64MB'")
+            db.execute("SET LOCAL statement_timeout='15s'; SET LOCAL lock_timeout='1s'; SET LOCAL jit=off; SET LOCAL work_mem='16MB'; SET LOCAL max_parallel_workers_per_gather=0")
             result[name]=db.execute(sql,params).rowcount
         if result[name]:
             table={'frames':'frame_facts','faces':'face_facts','publications':'publication_actions'}[name]
             db.execute('ANALYZE video_action_queries.'+table)
+    refresh_coverage(db,complete=all(n<BATCH_SIZE for n in result.values()))
     return result
+
+
+def refresh_coverage(db, *, complete: bool) -> None:
+    """Publish small coverage totals atomically; concurrent reads keep the old view."""
+    with db.transaction():
+        db.execute("SET LOCAL statement_timeout='15s'; SET LOCAL lock_timeout='1s'; SET LOCAL jit=off; SET LOCAL work_mem='16MB'; SET LOCAL max_parallel_workers_per_gather=0")
+        observed=db.execute('SELECT clock_timestamp()').fetchone()[0]
+        for name in ('face_coverage','frame_coverage','retained_coverage'):
+            populated=db.execute("SELECT ispopulated FROM pg_matviews WHERE schemaname='video_action_queries' AND matviewname=%s",(name,)).fetchone()[0]
+            db.execute('REFRESH MATERIALIZED VIEW '+('CONCURRENTLY ' if populated else '')+'video_action_queries.'+name)
+        db.execute("INSERT INTO video_action_queries.coverage_checkpoint VALUES(true,%s,%s) ON CONFLICT(singleton) DO UPDATE SET checked_at=excluded.checked_at,complete=excluded.complete",(observed,complete))
 
 
 def main() -> None:
     started=time.monotonic()
-    with writer() as db:counts=refresh(db)
+    with writer() as db:
+        if not db.execute('SELECT pg_try_advisory_lock(%s)',(PROJECTION_LOCK,)).fetchone()[0]:
+            print(json.dumps(dict(event='saved_action_index_busy')))
+            return
+        try:
+            counts=refresh(db)
+        finally:
+            db.execute('SELECT pg_advisory_unlock(%s)',(PROJECTION_LOCK,))
     print(json.dumps(dict(event='saved_action_index_refreshed',changed=counts,seconds=round(time.monotonic()-started,3),
                          model_calls=0,queue_writes=0)))
 
