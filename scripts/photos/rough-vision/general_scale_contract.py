@@ -3,6 +3,7 @@
 The server validates the prepared video packet once. Each request inherits an
 exact subset of it; raw model text never chooses code, owners, or dependencies.
 """
+from collections import Counter
 import copy
 from typing import Any
 
@@ -31,12 +32,20 @@ def bind_indexed_frames(prepared: dict, unindexed: set[str]) -> None:
         result['contexts'] = [replacements.get(key, key) for key in result['contexts']]
 
 
-def scoped_input(parent: dict, scope_id: str, children: list | None = None) -> dict:
+def scoped_input(parent: dict, scope_id: str, children: list | None = None, *,
+                 incremental: bool = False) -> dict:
     """Retain only supplied witnesses/actors/audio for one independently owned unit."""
     matches = [s for s in parent['scopes'] if s['id'] == scope_id]
     if len(matches) != 1:
         raise ValueError('scope_not_in_parent')
     scope = copy.deepcopy(matches[0])
+    audio_windows = [scope]
+    if incremental and scope_id == 'video' and children and any(c['status'] == 'pending' for c in children):
+        completed = {c['scope'] for c in children if c['status'] == 'complete'}
+        audio_windows = [chunk for chunk in parent['scopes'] if chunk['id'] in completed]
+        scope['frame_indices'] = sorted({index for chunk in audio_windows for index in chunk['frame_indices']})
+        scope['retained_frame_indices'] = sorted({index for chunk in audio_windows
+            for index in chunk.get('retained_frame_indices', chunk['frame_indices'])})
     frames = set(scope['frame_indices'])
     value = copy.deepcopy(parent)
     value['scopes'] = [scope]
@@ -45,9 +54,13 @@ def scoped_input(parent: dict, scope_id: str, children: list | None = None) -> d
         raise ValueError('missing_scope_witness')
     tracks = {r['track'] for p in value['panels'] for r in p['observations']}
     value['track_map'] = {k:v for k,v in value['track_map'].items() if k in tracks}
-    value['face_links'] = [f for f in value['face_links'] if f['frame_index'] in frames]
+    retained = set(scope.get('retained_frame_indices', scope['frame_indices']))
+    value['face_links'] = [f for f in value['face_links'] if f['frame_index'] in retained
+                           or (scope_id == 'video' and f.get('evidence_scope') in
+                               ('retained_frame', 'original_video'))]
     value['audio_segments'] = [s for s in value.get('audio_segments', [])
-                               if s['start'] <= scope['end'] and s['end'] >= scope['start']]
+                               if any(s['start'] <= window['end'] and s['end'] >= window['start']
+                                      for window in audio_windows)]
     # The worker renders this exact panel subset. Original whole-packet images
     # cannot be used as chunk images because they may contain other chunks.
     value['images'] = []
@@ -61,7 +74,8 @@ def scoped_input(parent: dict, scope_id: str, children: list | None = None) -> d
         for child in children:
             if any(child[k] != parent[k] for k in IDENTITY):
                 raise ValueError('summary_child_owner')
-            if child['status'] not in ('complete', 'failed', 'withheld'):
+            allowed = ('complete', 'failed', 'withheld', 'pending') if incremental else ('complete', 'failed', 'withheld')
+            if child['status'] not in allowed:
                 raise ValueError('summary_child_not_terminal')
             if child['status'] == 'complete' and (not child.get('run') or not child.get('result_digest')):
                 raise ValueError('summary_child_revision')
@@ -72,6 +86,22 @@ def scoped_input(parent: dict, scope_id: str, children: list | None = None) -> d
     elif children is not None:
         raise ValueError('chunk_cannot_select_dependencies')
     return value
+
+
+def bindable_scope(scope: dict, track_map: dict) -> tuple[dict, dict]:
+    """Withhold ambiguous actor entries without losing independent scene claims."""
+    counts = Counter(actor['track'] for actor in scope['actors'])
+    kept = []
+    withheld = Counter()
+    for actor in scope['actors']:
+        track = actor['track']
+        if track not in track_map:
+            withheld['unknown_track'] += 1
+        elif counts[track] > 1:
+            withheld['duplicate_actor'] += 1
+        else:
+            kept.append(actor)
+    return {**scope, 'actors': kept}, dict(withheld)
 
 
 def prepare_result(operation: str, inp: dict, answer: dict, policy: dict,
@@ -85,14 +115,19 @@ but never fabricates an existing parent row for a fresh provider response.
         raise ValueError('one_scope_per_task')
     expected = inp['scopes'][0]['id']
     selected = [scope for scope in answer['scopes'] if scope['id'] == expected]
+    if len(selected) > 1 and all(scope == selected[0] for scope in selected):
+        selected = selected[:1]
     if len(selected) != 1:
         raise ValueError('complete_scope_set')
     # A summary may echo supplied child descriptions. Keep the original answer
     # in its immutable request evidence, but publish only the owned scope.
-    raw = generic_project({'scopes':selected}, inp)
+    scope, actor_withholds = bindable_scope(selected[0], inp['track_map'])
+    raw = generic_project({'scopes':[scope]}, inp)
     raw['scope_selection'] = {'requested':expected,
         'ignored_response_scopes':[scope['id'] for scope in answer['scopes'] if scope['id'] != expected],
         'raw_answer_preserved':True}
+    if actor_withholds:
+        raw['scope_selection']['withheld_actor_entries'] = actor_withholds
     raw.update(scale=True, provider=provider)
     query = {'run':operation, 'source_current':True, 'usable_result':raw,
              'projection_sha256':digest(raw)}

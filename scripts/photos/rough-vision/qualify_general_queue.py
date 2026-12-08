@@ -10,7 +10,7 @@ from enrichment_repository import digest, encoded
 from rollout_io import seal
 
 FILES = ('enrichment_repository.py','enrichment_server.py','enrichment_keys.sql',
-         'test_enrichment_keys_pg.py','general_scale_queue.py','test_general_scale_pg.py',
+         'test_enrichment_keys_pg.py','general_scale_queue.py','general_summary_revision.py','test_general_scale_pg.py',
          'rollout_store.py','rollout_contract.py')
 
 

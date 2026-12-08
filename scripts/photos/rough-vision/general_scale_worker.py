@@ -22,6 +22,17 @@ from rollout_io import pin, seal
 
 def execute(plan_path: str) -> str:
     plan=json.loads(Path(plan_path).read_bytes());root=Path(plan['output'])
+    if plan['kind']=='general_backfill':
+        client=session(plan['config'],plan['release']);client.response_timeout=180
+        identity=plan['profile'].startswith('general-identity-backfill-')
+        clock=GeneralScaleTelemetry(root/'telemetry',plan['profile'],plan['physical_host'],
+                                    'Daft / identity catch-up' if identity else 'Daft / GPS backfill intake')
+        try:
+            with clock.span('Attach saved Immich identities' if identity else 'Check GPS and prepare backfill chunks'):
+                result=client.call('backfill_step',owner=plan['owner'],claim_id=plan['claim_id'],trace_context=clock.carrier())['result']
+            seal(root/'outcome.json',encoded(result))
+            return json.dumps(result)
+        finally:clock.flush()
     if plan.get('recover_only') and not (root/'provider'/'result.json').is_file():
         raise ValueError('saved_provider_result_required')
     client=session(plan['config'],plan['release'])
@@ -38,9 +49,20 @@ def execute(plan_path: str) -> str:
             if not task['current_attempt']:
                 return json.dumps({'status':'held','reason':'replaced_attempt','task':task['id']})
             if task['status']=='complete':
-                return json.dumps({'status':'recovered_completion','receipt':task['attempt_receipt']['publication']})
+                return json.dumps({'status':'recovered_completion','asset':task['asset'],'task':task['id'],
+                                   'receipt':task['attempt_receipt']['publication']})
             seal(root/'task.json',encoded({k:v for k,v in task.items() if k not in
                 ('replayed_claim','status','deadline','attempt_receipt')}))
+            if (task['payload'].get('summary_revision') or {}).get('mode') == 'carry':
+                with clock.span('Save coverage without a prose rewrite'):
+                    result = client.call('finish_coverage', task=task, host=plan['physical_host'],
+                                         trace_context=clock.carrier())['result']
+                seal(root/'publication.json', encoded(result))
+                outcome = {'status':'complete','publication':result,'task':task['id'],
+                           'asset':task['asset'],'physical_host':plan['physical_host'],
+                           'engine':'Daft','provider_seconds':0}
+                seal(root/'outcome.json', encoded(outcome))
+                return json.dumps(outcome)
             with clock.span('Read prepared evidence views'):
                 packet=client.call('packet',task=task,trace_context=clock.carrier())['result']
                 attempt=root/'provider'
@@ -88,6 +110,10 @@ def execute(plan_path: str) -> str:
 
 def main() -> None:
     parser=argparse.ArgumentParser();parser.add_argument('plan',type=Path);args=parser.parse_args()
+    if json.loads(args.plan.read_bytes()).get('backfill_manifest'):
+        from run_video_backfill import main as backfill
+        backfill(args.plan)
+        return
     # This is framework retry, not a hand-written retry/backoff loop. The fixed
     # plan/claim IDs above make re-execution safe at the external-effect boundary.
     @daft.func(return_dtype=daft.DataType.string(),max_retries=2,on_error='raise',use_process=False)
@@ -99,6 +125,37 @@ def main() -> None:
 
     try:
         plan = json.loads(args.plan.read_bytes())
+        if plan.get('refresh_asset'):
+            root=Path(plan['output']);root.mkdir(parents=True,exist_ok=True)
+            refresh_lock=(root/'refresh.lock').open('a')
+            fcntl.flock(refresh_lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+            client=session(plan['config'],plan['release'])
+            client.response_timeout=180
+            if (root/'refresh-complete.json').exists():
+                receipt=json.loads((root/'refresh-complete.json').read_bytes())
+                client.call('read',operation_id='general-'+receipt['summary_task'])
+                print(json.dumps({'status':'already_complete','new_model_calls':0}),flush=True)
+                return
+            admission=client.call('refresh_native',asset=plan['refresh_asset'],refresh_id=plan['refresh_id'])['result']
+            seal(root/'admission.json',encoded(admission))
+            results=[]
+            for tid in admission['preparation']['child_ids']:
+                path=root/tid/'plan.json'
+                seal(path,encoded({**plan,'kind':'general_chunk','task_id':tid,'claim_id':tid,'output':str(root/tid)}))
+                result=run_plan(path);results.append(result)
+                print(json.dumps(result),flush=True)
+                if result['status'] not in ('complete','recovered_completion'):
+                    raise RuntimeError('refresh_chunk_incomplete')
+            joined=client.call('join',asset=plan['refresh_asset'],final_only=True)['result']
+            if joined is None:raise ValueError('refresh_children_not_terminal')
+            tid=joined['task'];path=root/tid/'plan.json'
+            seal(path,encoded({**plan,'kind':'general_video','task_id':tid,'claim_id':tid,'output':str(root/tid)}))
+            result=run_plan(path);results.append(result)
+            if result['status'] not in ('complete','recovered_completion'):
+                raise RuntimeError('refresh_video_incomplete')
+            seal(root/'refresh-complete.json',encoded({'asset':plan['refresh_asset'],'results':results,'summary_task':tid}))
+            print(json.dumps({'status':'refresh_complete','chunks':len(results)-1,'summary_task':tid}),flush=True)
+            return
         max_tasks = plan.get('drain_max_tasks', 1)
         if max_tasks is not None and (not isinstance(max_tasks, int) or max_tasks < 1):
             raise ValueError('positive_task_limit_required')
@@ -112,6 +169,10 @@ def main() -> None:
             lock_root.mkdir(parents=True, exist_ok=True)
             lock = (lock_root / (digest([plan['profile'], plan['owner']]) + '.lock')).open('a')
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        if plan.get('backfill_fleet'):
+            from run_backfill_fleet import main as fleet
+            fleet(args.plan)
+            return
         if plan.get('intake_only'):
             while True:
                 try:
@@ -163,17 +224,23 @@ def main() -> None:
                     time.sleep(15)
                     continue
                 break
-            if result['status'] != 'complete':
+            if result['status'] not in ('complete','recovered_completion'):
                 continue
             client = session(plan['config'], plan['release'])
-            joined = client.call('join', asset=result['asset'])['result']
-            if joined is not None:
-                # The summary has its own durable task and Daft retry boundary.
-                summary = attempt_root / 'summary-plan.json'
-                seal(summary, encoded({**plan, 'kind': 'general_video',
-                                      'output': str(attempt_root / 'summary'),
-                                      'claim_id': str(uuid4())}))
-                print(json.dumps(run_plan(summary)), flush=True)
+            asset = result['asset']
+            for summary_number in count():
+                joined = client.call('join', asset=asset)['result']
+                if joined is None:
+                    break
+                # Each summary revision has a separate durable task and Daft retry boundary.
+                summary_root = attempt_root / f'summary-{summary_number}'
+                summary = summary_root / 'plan.json'
+                seal(summary, encoded({**plan, 'kind': 'general_video', 'task_id': joined['task'],
+                                      'output': str(summary_root), 'claim_id': joined['task']}))
+                revision = run_plan(summary)
+                print(json.dumps(revision), flush=True)
+                if revision['status'] not in ('complete', 'recovered_completion') or joined.get('final', True):
+                    break
     finally:
         close_sessions()
 

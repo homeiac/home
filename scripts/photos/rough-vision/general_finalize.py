@@ -1,7 +1,7 @@
 """Freeze additive saved context and final request; preserve earlier input packets."""
 import argparse,json,shutil,time
 from pathlib import Path
-from general_contract import schema,PROMPT
+from general_contract import schema,PROMPT,BACKGROUND_KEYS
 from rollout_contract import encoded
 from rollout_io import seal,pin
 
@@ -21,7 +21,7 @@ if __name__=='__main__':
   seal(out/'context.json',ctxpath.read_bytes());seal(out/'native-input.json',(source/'input.json').read_bytes());seal(out/'prior-input.json',(old/'input.json').read_bytes())
   seal(out/'prepare.py',(old/'prepare.py').read_bytes());seal(out/'binding.py',Path(__file__).with_name('general_contract.py').read_bytes());seal(out/'input.json',encoded(inp));seal(out/'schema.json',encoded(schema()))
   context={k:inp[k] for k in ('asset','scopes','previous_ingest','coverage','audio_segments')};context['observations']=[{'frame':v['frame_index'],'tracks':[r['track'] for r in v['observations']]} for v in inp['panels']]
-  context['background_context']={k:ctx.get(k) for k in ('saved_immich','saved_reconciliations','saved_luna_captions','user_context')}
+  context['background_context']={k:ctx.get(k) for k in BACKGROUND_KEYS}
   context['background_context_policy']='Use to interpret context, but keep supplied facts separate from visual/audio discoveries. A user-provided guide role is already retained; do not claim to discover it visually or inflate model confidence by treating copied context as independent evidence. Imported names are unlocalized, never automatic track identities.'
   seal(out/'prompt.txt',(PROMPT+'\nScope metadata: '+json.dumps(context,sort_keys=True)).encode())
   seal(out/'finalize.py',Path(__file__).read_bytes())

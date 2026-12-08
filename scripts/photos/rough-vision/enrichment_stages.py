@@ -76,7 +76,7 @@ def gather(inp: dict, query: dict) -> dict:
             ('previous_reconciliations',ctx.get('saved_reconciliations',[]),'prior derived results; not independent corroboration'),
             ('previous_luna_captions',ctx.get('saved_luna_captions',[]),'prior derived captions'),
             ('human_context',ctx.get('user_context'),'user supplied; no model confidence'),
-            ('native_face_links',inp['face_links'],'same-frame candidate links; not confirmed identities'),
+            ('native_face_links',inp['face_links'],'Immich person assignments scoped to the original video or retained frames; body links are same-frame candidates'),
             ('person_tracks',inp['track_map'],'video-local tracks; fragmentation/overlap retained'),
             ('saved_frames',inp['panels'],'exact retained sample hashes and timestamps'),
             ('saved_specialists',inp['specialist_enrichment'],'separate source-bound specialist layer')]

@@ -12,6 +12,7 @@ from enrichment_repository import Repository, SCHEMA, digest, encoded
 from enrichment_server import connect, load_saved
 from general_scale_contract import bind_indexed_frames, scoped_input, prepare_result
 from general_scale_queue import GeneralQueue
+from general_summary_revision import INITIAL_DRAFT_FRAMES, REVIEW_CONTRACT_VERSION, attach_revision, impact_decision, plan_revision
 from rollout_io import pin, seal
 
 
@@ -22,6 +23,80 @@ class Service:
         self.root=Path(config['state_root'])
         self.repo=Repository(db,clock.tracer)
         self.queue=GeneralQueue(db,self.profile,self.repo)
+
+    def backfill_step(self, owner: str, claim_id: str) -> dict:
+        """Use the existing SKIP LOCKED queue for one repeatable GPS intake stage."""
+        task=self.queue.claim(owner,'general_backfill',claim_id,1200)
+        if task is None:return {'status':'no_eligible_work'}
+        if not task['current_attempt']:return {'status':'held','reason':'replaced_attempt'}
+        if task['status']=='complete':return task['attempt_receipt']['backfill']
+        try:
+            if task['scope']=='identity-backfill':
+                from identity_backfill import publish
+                with self.db.transaction():
+                    self.queue.owned(task)
+                    result=publish(self.db,self.repo,task)
+                    return self.queue.finish_backfill(task,result)
+            context=self.location_preflight(task['asset'])
+            if not context['eligible'] and context['availability']['recorded_location']=='read_error':
+                raise ValueError('location_metadata_read_error')
+            if context['eligible']:
+                admission=self.refresh_native(task['asset'],self.profile)
+                result={'asset':task['asset'],'status':'prepared',
+                        'child_ids':admission['preparation']['child_ids']}
+            else:
+                result={'asset':task['asset'],'status':'skipped_no_saved_location'}
+            return self.queue.finish_backfill(task,result)
+        except Exception as exc:
+            self.queue.report_error(task,type(exc).__name__,self.clock.carrier())
+            raise
+
+    def location_preflight(self, asset: str) -> dict:
+        """Check existing context for an explicitly allowed backfill source."""
+        if asset not in self.config.get('refresh_assets',[]):raise ValueError('explicit_refresh_asset_required')
+        sys.path.append(str(Path(self.config['native_store']).parent))
+        import rollout_store as native
+        from general_native_packet import saved_context
+        _,snapshot=native.native();jobs,_=snapshot();job=next(j for j in jobs if j['asset']==asset)
+        with self.db.transaction():
+            self.db.execute('SET TRANSACTION READ ONLY')
+            expected=self.config.get('refresh_bindings',{}).get(asset)
+            current=self.db.execute('SELECT n.source_version,b.binding_digest FROM household_video_index.partition_data n JOIN household_video_index.provenance_data b USING(asset) WHERE n.asset=%s',(asset,)).fetchone()
+            if expected and list(current or ())!=expected:raise ValueError('backfill_source_changed')
+            _,context,_=saved_context({**job,'samples':[]},self.db)
+        return {'asset':asset,'availability':context['availability'],
+                'eligible':bool(context['saved_locations'] or context['saved_gps_enrichment'])}
+
+    def refresh_native(self, asset: str, request_id: str) -> dict:
+        """Freeze one explicitly allowed refresh; retries retain its exact context."""
+        if asset not in self.config.get('refresh_assets', []) or not request_id:
+            raise ValueError('explicit_refresh_asset_required')
+        authority=self.config['native_store']
+        sys.path.append(str(Path(authority).parent))
+        import rollout_store as native
+        from general_native_packet import build
+        path=self.root/'refreshes'/digest([asset,request_id])/'parent.json'
+        lock=int(digest([self.profile,asset,request_id])[:15],16)
+        if not self.db.execute('SELECT pg_try_advisory_lock(%s)',(lock,)).fetchone()[0]:
+            raise ValueError('refresh_in_progress')
+        try:
+            expected=self.config.get('refresh_bindings',{}).get(asset)
+            if expected:
+                current=self.db.execute('SELECT n.source_version,b.binding_digest FROM household_video_index.partition_data n JOIN household_video_index.provenance_data b USING(asset) WHERE n.asset=%s',(asset,)).fetchone()
+                if list(current or ())!=expected:raise ValueError('backfill_source_changed')
+            if path.exists():
+                parent=json.loads(path.read_bytes())
+            else:
+                _,snapshot=native.native();jobs,stages=snapshot()
+                job=next(j for j in jobs if j['asset']==asset)
+                with self.db.transaction():
+                    self.db.execute('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY')
+                    spec=native.source_spec(job,stages.get((asset,job['source_version']),[]),self.profile,self.db)
+                    parent=build(self.db,spec)
+                seal(path,encoded(parent))
+            return self.admit_parent(parent,None,None)
+        finally:
+            self.db.execute('SELECT pg_advisory_unlock(%s)',(lock,))
 
     def admit_saved(self, asset: str) -> dict:
         """Reuse a previously validated packet; recheck exact current DB ownership."""
@@ -157,11 +232,18 @@ class Service:
                     view=render(inp,host,root/'scopes'/digest(scope),remote_pages=remote_pages)
                 chunks.append({'scope':scope['id'],'payload':{**view,'parent':payload['parent'],
                     'frame_root':frame_root,'trace_context':source_carrier}})
-        result=self.queue.prepared(claim,digest(parent),chunks,{'parent':payload['parent'],'frame_root':frame_root})
+        summary = {'parent':payload['parent'], 'frame_root':frame_root}
+        if self.config.get('incremental_summaries'):
+            eligible = {index for scope in parent['scopes'] if scope['id'] != 'video'
+                        for index in scope['frame_indices']}
+            summary['draft_min_frames'] = min(INITIAL_DRAFT_FRAMES, len(eligible))
+        result=self.queue.prepared(claim,digest(parent),chunks,summary)
         return {'asset':asset,'preparation':result,'reuse':origin,
                 'new_extraction_calls':0}
 
-    def join(self, asset: str) -> dict | None:
+    def join(self, asset: str, *, final_only: bool = False) -> dict | None:
+        if self.config.get('incremental_summaries'):
+            return self.join_incremental(asset, final_only=final_only)
         from general_scale_views import render
         joined=self.queue.terminal_children(asset)
         if joined is None:return None
@@ -178,6 +260,85 @@ class Service:
         with self.db.transaction():
             tid=self.queue.task(asset,'general_video','video',payload)
         return {'task':tid,'children':len(children),'input_digest':view['input_digest']}
+
+    def summary_candidate(self, asset: str) -> dict | None:
+        """Read exact chunk membership and the last draft under the campaign row lock."""
+        if not self.queue.lock_summary_source(asset):
+            return None
+        joined = self.queue.terminal_children(asset, include_pending=True)
+        if joined is None:
+            return None
+        prep = joined['preparation']
+        preparation_id = digest([prep['parent_digest'], prep['child_ids']])
+        blocked, previous = self.queue.prior_summary(asset, preparation_id)
+        if blocked:
+            return None
+        revision = plan_revision(joined['children'], previous,
+                                 minimum_frames=prep['summary'].get('draft_min_frames', INITIAL_DRAFT_FRAMES))
+        if revision is None:
+            return None
+        return {**joined, 'preparation_id': preparation_id, 'revision': revision, 'previous': previous}
+
+    def join_incremental(self, asset: str, *, final_only: bool = False) -> dict | None:
+        """Seal a snapshot outside the lock, then enqueue only if it is still current."""
+        from general_scale_views import render
+        while True:
+            with self.db.transaction():
+                candidate = self.summary_candidate(asset)
+            if candidate is None or (final_only and not candidate['revision']['final']):
+                return None
+            summary = candidate['preparation']['summary']
+            parent = json.loads(Path(summary['parent']).read_bytes())
+            children, revision = candidate['children'], candidate['revision']
+            if digest(parent) != candidate['preparation']['parent_digest']:
+                raise ValueError('summary_parent_digest')
+            if revision['mode'] == 'carry':
+                view = {key: parent[key] for key in ('asset', 'source_version', 'source_sha256', 'binding_digest')}
+                view.update(scope_id='video', input_digest=digest([candidate['preparation_id'], revision]))
+            else:
+                inp = scoped_input(parent, 'video', children, incremental=True)
+                inp['summary_revision'] = revision
+                if revision['mode'] == 'review':
+                    inp['review_contract_version'] = REVIEW_CONTRACT_VERSION
+                    inp['previous_summary'] = candidate['previous']['scope']
+                root = self.root/'summaries'/asset/digest(inp)
+                frame_root = Path(summary['frame_root']) if summary['frame_root'] else None
+                view = render(inp, frame_root, root)
+            carrier_path = Path(summary['parent']).parent/'source-trace.json'
+            payload = {**view, 'children': children, 'parent': summary['parent'],
+                       'summary_preparation_id': candidate['preparation_id'], 'summary_revision': revision,
+                       'trace_context': json.loads(carrier_path.read_bytes())}
+            with self.db.transaction():
+                current = self.summary_candidate(asset)
+                if current != candidate:
+                    if current is None:
+                        return None
+                    continue
+                tid = self.queue.task(asset, 'general_video', 'video', payload)
+            return {'task': tid, 'children': len(children), 'final': revision['final'],
+                    'mode': revision['mode'], 'input_digest': view['input_digest']}
+
+    def reconcile_summary(self) -> dict | None:
+        """Recover a terminal join when no worker carried its last chunk notification."""
+        if self.config.get('incremental_summaries'):
+            for asset in self.queue.terminal_summary_sources():
+                joined = self.join_incremental(asset, final_only=True)
+                if joined:
+                    return joined
+        return None
+
+    def finish_coverage(self, task: dict, host: str) -> dict:
+        """Save unchanged prose with current coverage without starting a model."""
+        with self.db.transaction():
+            row = self.queue.owned(task, allow_held=True, allow_complete=True)
+            revision = row[3].get('summary_revision')
+            if not revision or revision['mode'] != 'carry':
+                raise ValueError('coverage_revision_required')
+            if row[4] == 'complete':
+                return row[6]['publication']
+            prepared = self.queue.carry_summary(task, row[3], model_calls=0)
+            attach_revision(prepared, row[3]['children'], revision, impact_decision({}, revision))
+            return self.queue.finish(task, prepared, row[3]['input_digest'], host=host)
 
     def ready_work(self) -> dict:
         """Read available work and count current leases for the intake buffer."""
@@ -239,10 +400,15 @@ class Service:
             raise ValueError('provider_answer_binding')
         answer=json.loads(request['answer_bytes'])
         import jsonschema
-        from general_contract import schema
-        jsonschema.validate(answer,schema())
+        jsonschema.validate(answer, json.loads((Path(row[1]['root'])/'schema.json').read_bytes()))
         evidence=self.root/'answers'/task['id']/digest(request)
         seal(evidence/'request.json',encoded(request))
+        revision = row[1].get('summary_revision')
+        impact = impact_decision(answer, revision) if revision else None
+        if impact and impact['decision'] == 'already_covered':
+            prepared = self.queue.carry_summary(task, row[1], model_calls=1)
+            attach_revision(prepared, row[1]['children'], revision, impact)
+            return self.queue.finish(task, prepared, request['provider_request_digest'])
         with self.clock.span('Bind description and decide extra details'):
             prepared=prepare_result('general-'+task['id'],inp,answer,self.config['policy'],provider,row[1].get('children'))
             samples = {p['sample']['id'] for p in inp['panels']}
@@ -262,6 +428,8 @@ class Service:
             if not missing <= samples:
                 raise ValueError('frame_index_decision_source')
             bind_indexed_frames(prepared, missing)
+            if revision:
+                attach_revision(prepared, row[1]['children'], revision, impact)
         with self.clock.span('Save chunk or video summary'):
             return self.queue.finish(task,prepared,request['provider_request_digest'])
 
@@ -285,6 +453,9 @@ def main() -> None:
                 request=json.loads(line);op=request['op']
                 with clock.span('General coordinator '+op,carrier=request.get('trace_context')) as span:
                     if op=='admit_saved':result=service.admit_saved(request['asset'])
+                    elif op=='refresh_native':result=service.refresh_native(request['asset'],request['refresh_id'])
+                    elif op=='location_preflight':result=service.location_preflight(request['asset'])
+                    elif op=='backfill_step':result=service.backfill_step(request['owner'],request['claim_id'])
                     elif op=='admit_native':result=service.admit_native(request.get('asset'), request.get('lane'))
                     elif op=='ready_work':result=service.ready_work()
                     elif op=='claim':result=service.queue.claim(request['owner'],request['kind'],request['claim_id'],request['lease_seconds'],task_id=request.get('task_id'))
@@ -292,7 +463,9 @@ def main() -> None:
                     elif op=='renew':result=service.queue.renew(request['task'],request['lease_seconds'])
                     elif op=='provider_start':result=service.provider_start(request)
                     elif op=='finish':result=service.finish(request)
-                    elif op=='join':result=service.join(request['asset'])
+                    elif op=='join':result=service.join(request['asset'],final_only=request.get('final_only',False))
+                    elif op=='reconcile_summary':result=service.reconcile_summary()
+                    elif op=='finish_coverage':result=service.finish_coverage(request['task'],request['host'])
                     elif op=='read':result=service.repo.read(request['operation_id'])
                     elif op=='expire':result=service.queue.expire()
                     elif op=='report_error':result=service.queue.report_error(request['task'],request['error_type'],request.get('trace_context',{}))

@@ -1,0 +1,228 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: video-backfill-dashboard
+  namespace: monitoring
+  labels:
+    grafana_dashboard: '1'
+  annotations:
+    grafana_folder: Homelab
+data:
+  video-gps-face-backfill.json: '{"links": [{"title": "Video library overview", "type": "link", "url": "/d/household-video-daft"}],
+    "panels": [{"collapsed": false, "gridPos": {"h": 1, "w": 24, "x": 0, "y": 0}, "id": 1, "panels": [], "title": "Executive
+    summary \u00b7 GPS description backfill", "type": "row"}, {"datasource": {"type": "prometheus", "uid": "prometheus"},
+    "description": "Combined Mac + Piglet ETA: pending and in-progress candidates divided by the trailing 15-minute resolution
+    pace across the entire backfill. Each source-current whole-video refresh or confirmed GPS skip counts once, regardless
+    of which hosts processed its chunks. Backend ETAs are never averaged. Held videos are excluded and remain in Needs review
+    and Videos remaining. Assumes a similar future input mix; requires five resolutions and five minutes of history. Stale
+    data or no recent progress withholds the estimate.", "fieldConfig": {"defaults": {"color": {"fixedColor": "blue", "mode":
+    "fixed"}, "custom": {"axisCenteredZero": false, "drawStyle": "line", "fillOpacity": 8, "lineInterpolation": "linear",
+    "lineWidth": 2, "showPoints": "never", "spanNulls": false}, "decimals": 0, "displayName": "${__field.labels.reason}",
+    "noValue": "Unavailable", "unit": "s"}, "overrides": []}, "gridPos": {"h": 4, "w": 4, "x": 0, "y": 1}, "id": 2, "options":
+    {"colorMode": "value", "graphMode": "none", "reduceOptions": {"calcs": ["lastNotNull"], "values": false}, "textMode":
+    "value_and_name"}, "targets": [{"expr": "max by(reason) (video_backfill_eta_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",profile=~\"$profile\"})
+    and on() ((max(video_backfill_observed_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",profile=~\"$profile\"}))
+    > time()-120 and (max(video_backfill_observed_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",profile=~\"$profile\"}))
+    <= time()+5 and max(video_backfill_up{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",profile=~\"$profile\"})
+    == 1)", "instant": true, "legendFormat": "", "range": false, "refId": "A"}], "title": "Backfill ETA", "type": "stat"},
+    {"datasource": {"type": "prometheus", "uid": "prometheus"}, "description": "Frozen authorized completed-video candidates.
+    Incomplete and unprocessed library videos are excluded.", "fieldConfig": {"defaults": {"color": {"fixedColor": "blue",
+    "mode": "fixed"}, "custom": {"axisCenteredZero": false, "drawStyle": "line", "fillOpacity": 8, "lineInterpolation": "linear",
+    "lineWidth": 2, "showPoints": "never", "spanNulls": false}, "decimals": 0, "noValue": "Unknown", "unit": "short"}, "overrides":
+    []}, "gridPos": {"h": 4, "w": 4, "x": 4, "y": 1}, "id": 3, "options": {"colorMode": "value", "graphMode": "none", "reduceOptions":
+    {"calcs": ["lastNotNull"], "values": false}}, "targets": [{"expr": "sum(video_backfill_scope{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",profile=~\"$profile\"})
+    and on() ((max(video_backfill_observed_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",profile=~\"$profile\"}))
+    > time()-120 and (max(video_backfill_observed_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",profile=~\"$profile\"}))
+    <= time()+5 and max(video_backfill_up{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",profile=~\"$profile\"})
+    == 1)", "instant": true, "legendFormat": "", "range": false, "refId": "A"}], "title": "Videos in scope", "type": "stat"},
+    {"datasource": {"type": "prometheus", "uid": "prometheus"}, "description": "Source-current whole-video results committed
+    to PostgreSQL, after their exact chunk descriptions. Replays do not add credit.", "fieldConfig": {"defaults": {"color":
+    {"fixedColor": "blue", "mode": "fixed"}, "custom": {"axisCenteredZero": false, "drawStyle": "line", "fillOpacity": 8,
+    "lineInterpolation": "linear", "lineWidth": 2, "showPoints": "never", "spanNulls": false}, "decimals": 0, "noValue": "Unknown",
+    "unit": "short"}, "overrides": []}, "gridPos": {"h": 4, "w": 4, "x": 8, "y": 1}, "id": 4, "options": {"colorMode": "value",
+    "graphMode": "none", "reduceOptions": {"calcs": ["lastNotNull"], "values": false}}, "targets": [{"expr": "sum(video_backfill_videos{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",profile=~\"$profile\",state=\"refreshed\"})
+    and on() ((max(video_backfill_observed_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",profile=~\"$profile\"}))
+    > time()-120 and (max(video_backfill_observed_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",profile=~\"$profile\"}))
+    <= time()+5 and max(video_backfill_up{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",profile=~\"$profile\"})
+    == 1)", "instant": true, "legendFormat": "", "range": false, "refId": "A"}], "title": "Whole videos refreshed", "type":
+    "stat"}, {"datasource": {"type": "prometheus", "uid": "prometheus"}, "description": "Successful preflight found no useful
+    saved location context. These are resolved candidates, not refreshed descriptions.", "fieldConfig": {"defaults": {"color":
+    {"fixedColor": "blue", "mode": "fixed"}, "custom": {"axisCenteredZero": false, "drawStyle": "line", "fillOpacity": 8,
+    "lineInterpolation": "linear", "lineWidth": 2, "showPoints": "never", "spanNulls": false}, "decimals": 0, "noValue": "Unknown",
+    "unit": "short"}, "overrides": []}, "gridPos": {"h": 4, "w": 4, "x": 12, "y": 1}, "id": 5, "options": {"colorMode": "value",
+    "graphMode": "none", "reduceOptions": {"calcs": ["lastNotNull"], "values": false}}, "targets": [{"expr": "sum(video_backfill_videos{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",profile=~\"$profile\",state=\"skipped\"})
+    and on() ((max(video_backfill_observed_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",profile=~\"$profile\"}))
+    > time()-120 and (max(video_backfill_observed_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",profile=~\"$profile\"}))
+    <= time()+5 and max(video_backfill_up{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",profile=~\"$profile\"})
+    == 1)", "instant": true, "legendFormat": "", "range": false, "refId": "A"}], "title": "Skipped \u00b7 no location", "type":
+    "stat"}, {"datasource": {"type": "prometheus", "uid": "prometheus"}, "description": "All unresolved candidates, including
+    review rows. Pending eligibility has not yet been determined.", "fieldConfig": {"defaults": {"color": {"fixedColor": "blue",
+    "mode": "fixed"}, "custom": {"axisCenteredZero": false, "drawStyle": "line", "fillOpacity": 8, "lineInterpolation": "linear",
+    "lineWidth": 2, "showPoints": "never", "spanNulls": false}, "decimals": 0, "noValue": "Unknown", "unit": "short"}, "overrides":
+    []}, "gridPos": {"h": 4, "w": 4, "x": 16, "y": 1}, "id": 6, "options": {"colorMode": "value", "graphMode": "none", "reduceOptions":
+    {"calcs": ["lastNotNull"], "values": false}}, "targets": [{"expr": "sum(video_backfill_videos{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",profile=~\"$profile\",state=~\"pending|in_progress|needs_review\"})
+    and on() ((max(video_backfill_observed_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",profile=~\"$profile\"}))
+    > time()-120 and (max(video_backfill_observed_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",profile=~\"$profile\"}))
+    <= time()+5 and max(video_backfill_up{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",profile=~\"$profile\"})
+    == 1)", "instant": true, "legendFormat": "", "range": false, "refId": "A"}], "title": "Videos remaining", "type": "stat"},
+    {"datasource": {"type": "prometheus", "uid": "prometheus"}, "description": "Read errors, held/failed/expired tasks, changed
+    sources or unverified completion receipts.", "fieldConfig": {"defaults": {"color": {"fixedColor": "blue", "mode": "fixed"},
+    "custom": {"axisCenteredZero": false, "drawStyle": "line", "fillOpacity": 8, "lineInterpolation": "linear", "lineWidth":
+    2, "showPoints": "never", "spanNulls": false}, "decimals": 0, "noValue": "Unknown", "unit": "short"}, "overrides": []},
+    "gridPos": {"h": 4, "w": 4, "x": 20, "y": 1}, "id": 7, "options": {"colorMode": "value", "graphMode": "none", "reduceOptions":
+    {"calcs": ["lastNotNull"], "values": false}}, "targets": [{"expr": "sum(video_backfill_videos{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",profile=~\"$profile\",state=\"needs_review\"})
+    and on() ((max(video_backfill_observed_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",profile=~\"$profile\"}))
+    > time()-120 and (max(video_backfill_observed_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",profile=~\"$profile\"}))
+    <= time()+5 and max(video_backfill_up{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",profile=~\"$profile\"})
+    == 1)", "instant": true, "legendFormat": "", "range": false, "refId": "A"}], "title": "Needs review", "type": "stat"},
+    {"datasource": {"type": "prometheus", "uid": "prometheus"}, "description": "Actual execution host from committed task
+    receipts; unknown remains unknown. Each source-current whole-video summary counts once. Rate is commits in the trailing
+    15 minutes divided by 15. Skips, chunks and face repairs are excluded. Provider inference runs remotely; this is not local
+    GPU throughput.", "fieldConfig": {"defaults": {"color": {"mode": "palette-classic"}, "custom": {"axisCenteredZero": false,
+    "drawStyle": "line", "fillOpacity": 8, "lineInterpolation": "linear", "lineWidth": 2, "showPoints": "never", "spanNulls":
+    false}, "decimals": 2, "noValue": "Unknown", "unit": "suffix: videos/min"}, "overrides": []}, "gridPos": {"h": 8, "w":
+    12, "x": 0, "y": 5}, "id": 8, "options": {"legend": {"calcs": ["lastNotNull", "max"], "displayMode": "table", "placement":
+    "bottom"}, "tooltip": {"mode": "multi"}}, "targets": [{"expr": "sum by(backend) (video_backfill_saved_per_minute{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",profile=~\"$profile\",stage=\"general_video\"})
+    and on() ((max(video_backfill_observed_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",profile=~\"$profile\"}))
+    > time()-120 and (max(video_backfill_observed_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",profile=~\"$profile\"}))
+    <= time()+5 and max(video_backfill_up{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",profile=~\"$profile\"})
+    == 1)", "instant": false, "legendFormat": "{{backend}} \u00b7 coordinator", "range": true, "refId": "A"}], "title": "Results
+    saved per minute by backend \u00b7 videos", "type": "timeseries"}, {"datasource": {"type": "prometheus", "uid": "prometheus"},
+    "description": "Actual execution host from committed task receipts; unknown remains unknown. Each source-current whole-video
+    summary counts once. Rate is commits in the trailing 15 minutes divided by 15. Skips, chunks and face repairs are excluded.
+    Provider inference runs remotely; this is not local GPU throughput.", "fieldConfig": {"defaults": {"color": {"mode": "palette-classic"},
+    "custom": {"axisCenteredZero": false, "drawStyle": "line", "fillOpacity": 8, "lineInterpolation": "linear", "lineWidth":
+    2, "showPoints": "never", "spanNulls": false}, "decimals": 0, "noValue": "Unknown", "unit": "suffix: videos"}, "overrides":
+    [{"matcher": {"id": "byName", "options": "All backends \u00b7 unique videos"}, "properties": [{"id": "custom.lineWidth",
+    "value": 3}]}]}, "gridPos": {"h": 8, "w": 12, "x": 12, "y": 5}, "id": 9, "options": {"legend": {"calcs": ["lastNotNull",
+    "max"], "displayMode": "table", "placement": "bottom"}, "tooltip": {"mode": "multi"}}, "targets": [{"expr": "sum by(backend)
+    (video_backfill_saved{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",profile=~\"$profile\",stage=\"general_video\"})
+    and on() ((max(video_backfill_observed_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",profile=~\"$profile\"}))
+    > time()-120 and (max(video_backfill_observed_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",profile=~\"$profile\"}))
+    <= time()+5 and max(video_backfill_up{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",profile=~\"$profile\"})
+    == 1)", "instant": false, "legendFormat": "{{backend}} \u00b7 coordinator", "range": true, "refId": "A"}, {"expr": "sum(video_backfill_videos{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",profile=~\"$profile\",state=\"refreshed\"})
+    and on() ((max(video_backfill_observed_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",profile=~\"$profile\"}))
+    > time()-120 and (max(video_backfill_observed_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",profile=~\"$profile\"}))
+    <= time()+5 and max(video_backfill_up{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",profile=~\"$profile\"})
+    == 1)", "instant": false, "legendFormat": "All backends \u00b7 unique videos", "range": true, "refId": "B"}], "title":
+    "Results saved by backend", "type": "timeseries"}, {"datasource": {"type": "prometheus", "uid": "prometheus"}, "description":
+    "Distinct source-current chunk publications, measured over 15 minutes. Chunk and video counts are never added.", "fieldConfig":
+    {"defaults": {"color": {"mode": "palette-classic"}, "custom": {"axisCenteredZero": false, "drawStyle": "line", "fillOpacity":
+    8, "lineInterpolation": "linear", "lineWidth": 2, "showPoints": "never", "spanNulls": false}, "decimals": 2, "noValue":
+    "Unknown", "unit": "suffix: chunks/min"}, "overrides": []}, "gridPos": {"h": 7, "w": 12, "x": 0, "y": 13}, "id": 10, "options":
+    {"legend": {"calcs": ["lastNotNull", "max"], "displayMode": "table", "placement": "bottom"}, "tooltip": {"mode": "multi"}},
+    "targets": [{"expr": "sum by(backend) (video_backfill_saved_per_minute{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",profile=~\"$profile\",stage=\"general_chunk\"})
+    and on() ((max(video_backfill_observed_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",profile=~\"$profile\"}))
+    > time()-120 and (max(video_backfill_observed_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",profile=~\"$profile\"}))
+    <= time()+5 and max(video_backfill_up{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",profile=~\"$profile\"})
+    == 1)", "instant": false, "legendFormat": "{{backend}} \u00b7 coordinator", "range": true, "refId": "A"}], "title": "Chunk
+    descriptions saved per minute by backend", "type": "timeseries"}, {"datasource": {"type": "prometheus", "uid": "prometheus"},
+    "description": "Unexpired durable task claims, not CPU/GPU occupancy or proof that a process is alive.", "fieldConfig":
+    {"defaults": {"color": {"mode": "palette-classic"}, "custom": {"axisCenteredZero": false, "drawStyle": "line", "fillOpacity":
+    8, "lineInterpolation": "linear", "lineWidth": 2, "showPoints": "never", "spanNulls": false}, "decimals": 0, "noValue":
+    "Unknown", "unit": "short"}, "overrides": []}, "gridPos": {"h": 7, "w": 12, "x": 12, "y": 13}, "id": 11, "options": {"legend":
+    {"calcs": ["lastNotNull", "max"], "displayMode": "table", "placement": "bottom"}, "tooltip": {"mode": "multi"}}, "targets":
+    [{"expr": "sum by(backend,stage) (video_backfill_active_claims{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",profile=~\"$profile\"})
+    and on() ((max(video_backfill_observed_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",profile=~\"$profile\"}))
+    > time()-120 and (max(video_backfill_observed_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",profile=~\"$profile\"}))
+    <= time()+5 and max(video_backfill_up{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",profile=~\"$profile\"})
+    == 1)", "instant": false, "legendFormat": "{{backend}} \u00b7 {{stage}}", "range": true, "refId": "A"}], "title": "Active
+    task claims by backend and stage", "type": "timeseries"}, {"collapsed": false, "gridPos": {"h": 1, "w": 24, "x": 0, "y":
+    20}, "id": 12, "panels": [], "title": "Native face repair \u00b7 separate scope", "type": "row"}, {"datasource": {"type":
+    "prometheus", "uid": "prometheus"}, "description": "Videos with archived analysis keyframes in the authorized manifest.",
+    "fieldConfig": {"defaults": {"color": {"fixedColor": "blue", "mode": "fixed"}, "custom": {"axisCenteredZero": false, "drawStyle":
+    "line", "fillOpacity": 8, "lineInterpolation": "linear", "lineWidth": 2, "showPoints": "never", "spanNulls": false}, "decimals":
+    0, "noValue": "Unknown", "unit": "short"}, "overrides": []}, "gridPos": {"h": 4, "w": 4, "x": 0, "y": 21}, "id": 13, "options":
+    {"colorMode": "value", "graphMode": "none", "reduceOptions": {"calcs": ["lastNotNull"], "values": false}}, "targets":
+    [{"expr": "sum(video_backfill_face_scope_videos{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",profile=~\"$profile\"})
+    and on() ((max(video_backfill_observed_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",profile=~\"$profile\"}))
+    > time()-120 and (max(video_backfill_observed_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",profile=~\"$profile\"}))
+    <= time()+5 and max(video_backfill_up{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",profile=~\"$profile\"})
+    == 1)", "instant": true, "legendFormat": "", "range": false, "refId": "A"}], "title": "Face videos in scope", "type":
+    "stat"}, {"datasource": {"type": "prometheus", "uid": "prometheus"}, "description": "Only the archived keyframe IDs selected
+    in the manifest.", "fieldConfig": {"defaults": {"color": {"fixedColor": "blue", "mode": "fixed"}, "custom": {"axisCenteredZero":
+    false, "drawStyle": "line", "fillOpacity": 8, "lineInterpolation": "linear", "lineWidth": 2, "showPoints": "never", "spanNulls":
+    false}, "decimals": 0, "noValue": "Unknown", "unit": "short"}, "overrides": []}, "gridPos": {"h": 4, "w": 4, "x": 4, "y":
+    21}, "id": 14, "options": {"colorMode": "value", "graphMode": "none", "reduceOptions": {"calcs": ["lastNotNull"], "values":
+    false}}, "targets": [{"expr": "sum(video_backfill_face_scope_frames{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",profile=~\"$profile\"})
+    and on() ((max(video_backfill_observed_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",profile=~\"$profile\"}))
+    > time()-120 and (max(video_backfill_observed_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",profile=~\"$profile\"}))
+    <= time()+5 and max(video_backfill_up{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",profile=~\"$profile\"})
+    == 1)", "instant": true, "legendFormat": "", "range": false, "refId": "A"}], "title": "Keyframes in scope", "type": "stat"},
+    {"datasource": {"type": "prometheus", "uid": "prometheus"}, "description": "Last verified repair receipt has timeline
+    visibility. This permits native grouping; it does not guarantee recognition.", "fieldConfig": {"defaults": {"color": {"fixedColor":
+    "blue", "mode": "fixed"}, "custom": {"axisCenteredZero": false, "drawStyle": "line", "fillOpacity": 8, "lineInterpolation":
+    "linear", "lineWidth": 2, "showPoints": "never", "spanNulls": false}, "decimals": 0, "noValue": "Unknown", "unit": "short"},
+    "overrides": []}, "gridPos": {"h": 4, "w": 4, "x": 8, "y": 21}, "id": 15, "options": {"colorMode": "value", "graphMode":
+    "none", "reduceOptions": {"calcs": ["lastNotNull"], "values": false}}, "targets": [{"expr": "sum(video_backfill_face_repaired_frames{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",profile=~\"$profile\"})
+    and on() ((max(video_backfill_observed_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",profile=~\"$profile\"}))
+    > time()-120 and (max(video_backfill_observed_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",profile=~\"$profile\"}))
+    <= time()+5 and max(video_backfill_up{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",profile=~\"$profile\"})
+    == 1)", "instant": true, "legendFormat": "", "range": false, "refId": "A"}], "title": "Keyframes made eligible", "type":
+    "stat"}, {"datasource": {"type": "prometheus", "uid": "prometheus"}, "description": "Videos with native recognition job
+    submission receipts; not a terminal recognition-job count.", "fieldConfig": {"defaults": {"color": {"fixedColor": "blue",
+    "mode": "fixed"}, "custom": {"axisCenteredZero": false, "drawStyle": "line", "fillOpacity": 8, "lineInterpolation": "linear",
+    "lineWidth": 2, "showPoints": "never", "spanNulls": false}, "decimals": 0, "noValue": "Unknown", "unit": "short"}, "overrides":
+    []}, "gridPos": {"h": 4, "w": 4, "x": 12, "y": 21}, "id": 16, "options": {"colorMode": "value", "graphMode": "none", "reduceOptions":
+    {"calcs": ["lastNotNull"], "values": false}}, "targets": [{"expr": "sum(video_backfill_face_submitted_videos{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",profile=~\"$profile\"})
+    and on() ((max(video_backfill_observed_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",profile=~\"$profile\"}))
+    > time()-120 and (max(video_backfill_observed_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",profile=~\"$profile\"}))
+    <= time()+5 and max(video_backfill_up{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",profile=~\"$profile\"})
+    == 1)", "instant": true, "legendFormat": "", "range": false, "refId": "A"}], "title": "Recognition submitted", "type":
+    "stat"}, {"datasource": {"type": "prometheus", "uid": "prometheus"}, "description": "Videos with a saved synchronization
+    receipt for real Immich detection/person UUIDs. Unresolved identities remain null.", "fieldConfig": {"defaults": {"color":
+    {"fixedColor": "blue", "mode": "fixed"}, "custom": {"axisCenteredZero": false, "drawStyle": "line", "fillOpacity": 8,
+    "lineInterpolation": "linear", "lineWidth": 2, "showPoints": "never", "spanNulls": false}, "decimals": 0, "noValue": "Unknown",
+    "unit": "short"}, "overrides": []}, "gridPos": {"h": 4, "w": 4, "x": 16, "y": 21}, "id": 17, "options": {"colorMode":
+    "value", "graphMode": "none", "reduceOptions": {"calcs": ["lastNotNull"], "values": false}}, "targets": [{"expr": "sum(video_backfill_face_synced_videos{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",profile=~\"$profile\"})
+    and on() ((max(video_backfill_observed_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",profile=~\"$profile\"}))
+    > time()-120 and (max(video_backfill_observed_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",profile=~\"$profile\"}))
+    <= time()+5 and max(video_backfill_up{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",profile=~\"$profile\"})
+    == 1)", "instant": true, "legendFormat": "", "range": false, "refId": "A"}], "title": "Identity links synced", "type":
+    "stat"}, {"datasource": {"type": "prometheus", "uid": "prometheus"}, "description": "Freshness of this read-only observer;
+    values older than two minutes are withheld.", "fieldConfig": {"defaults": {"color": {"fixedColor": "blue", "mode": "fixed"},
+    "custom": {"axisCenteredZero": false, "drawStyle": "line", "fillOpacity": 8, "lineInterpolation": "linear", "lineWidth":
+    2, "showPoints": "never", "spanNulls": false}, "decimals": 0, "noValue": "Unknown", "unit": "s"}, "overrides": []}, "gridPos":
+    {"h": 4, "w": 4, "x": 20, "y": 21}, "id": 18, "options": {"colorMode": "value", "graphMode": "none", "reduceOptions":
+    {"calcs": ["lastNotNull"], "values": false}}, "targets": [{"expr": "time()-max(video_backfill_observed_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",profile=~\"$profile\"})",
+    "instant": true, "legendFormat": "", "range": false, "refId": "A"}], "title": "Observation age", "type": "stat"}, {"datasource":
+    {"type": "prometheus", "uid": "prometheus"}, "description": "", "fieldConfig": {"defaults": {"color": {"mode": "palette-classic"},
+    "custom": {"axisCenteredZero": false, "drawStyle": "line", "fillOpacity": 8, "lineInterpolation": "linear", "lineWidth":
+    2, "showPoints": "never", "spanNulls": false}, "decimals": 0, "noValue": "Unknown", "unit": "suffix: videos"}, "overrides":
+    []}, "gridPos": {"h": 7, "w": 12, "x": 0, "y": 25}, "id": 19, "options": {"legend": {"calcs": ["lastNotNull", "max"],
+    "displayMode": "table", "placement": "bottom"}, "tooltip": {"mode": "multi"}}, "targets": [{"expr": "sum by(state) (video_backfill_videos{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",profile=~\"$profile\"})
+    and on() ((max(video_backfill_observed_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",profile=~\"$profile\"}))
+    > time()-120 and (max(video_backfill_observed_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",profile=~\"$profile\"}))
+    <= time()+5 and max(video_backfill_up{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",profile=~\"$profile\"})
+    == 1)", "instant": false, "legendFormat": "{{state}}", "range": true, "refId": "A"}], "title": "Backfill disposition over
+    time", "type": "timeseries"}, {"datasource": {"type": "prometheus", "uid": "prometheus"}, "description": "Includes saved
+    summaries/chunks and successful skip receipts. An old value after all work is resolved does not mean failure.", "fieldConfig":
+    {"defaults": {"color": {"mode": "palette-classic"}, "custom": {"axisCenteredZero": false, "drawStyle": "line", "fillOpacity":
+    8, "lineInterpolation": "linear", "lineWidth": 2, "showPoints": "never", "spanNulls": false}, "decimals": 0, "noValue":
+    "Unknown", "unit": "s"}, "overrides": []}, "gridPos": {"h": 7, "w": 12, "x": 12, "y": 25}, "id": 20, "options": {"legend":
+    {"calcs": ["lastNotNull", "max"], "displayMode": "table", "placement": "bottom"}, "tooltip": {"mode": "multi"}}, "targets":
+    [{"expr": "time()-max(video_backfill_last_progress_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",profile=~\"$profile\"})
+    and on() ((max(video_backfill_observed_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",profile=~\"$profile\"}))
+    > time()-120 and (max(video_backfill_observed_timestamp_seconds{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",profile=~\"$profile\"}))
+    <= time()+5 and max(video_backfill_up{job=\"proxmox-node-exporter\",instance=\"pumped-piglet\",profile=~\"$profile\"})
+    == 1)", "instant": false, "legendFormat": "Progress age", "range": true, "refId": "A"}], "title": "Time since durable
+    progress", "type": "timeseries"}, {"gridPos": {"h": 5, "w": 24, "x": 0, "y": 32}, "id": 21, "options": {"content": "**Distributed
+    Daft backfill:** PostgreSQL GPS preflight queue \u2192 Still-Fawn evidence pages \u2192 independently claimed Mac/Piglet
+    chunk descriptions \u2192 exact per-video join \u2192 whole-video summary. **Face repair:** verify retained keyframes
+    \u2192 timeline eligibility \u2192 native Immich recognition \u2192 synchronize real identity links. Daft executes each
+    stage and retries the same claim ID. PostgreSQL SKIP LOCKED claims, leases and atomic saves protect ownership across hosts.
+    Saved provider replies are recovered without launching the model again; unknown outcomes are held. No media extraction
+    is repeated. Old descriptions are preserved.\n\n**ETA uses recent candidate-resolution pace:** pending and in-progress
+    candidates divided by unique verified refreshes plus confirmed skips per second over the last 15 minutes. Held videos
+    stay visible in Needs review and Videos remaining, but do not hide the runnable-queue estimate. Their repair time is not
+    estimated. It assumes a similar future mix of eligible videos and skips; larger or harder remaining videos can change
+    the estimate. The top card remains visible with the reason when an estimate is unavailable. Skipped videos and refreshed
+    videos remain separate. Backend lines identify actual coordinator hosts, not the external model provider\u2019s GPU. Registered
+    fleet backends and observed task hosts appear. Zero output is not proof of a healthy worker; active claims are leases,
+    not process occupancy. Graphs accumulate from observer installation; prior publications are included in the starting total.\n\n[Pipeline
+    and execution traces](/d/household-video-daft) \u00b7 [Queue health and alerts](/d/video-enrichment-health)", "mode":
+    "markdown"}, "title": "Scope, execution and completion", "type": "text"}], "refresh": "30s", "schemaVersion": 39, "tags":
+    ["video", "backfill", "Daft"], "templating": {"list": [{"datasource": {"type": "prometheus", "uid": "prometheus"}, "includeAll":
+    false, "label": "Backfill run", "multi": false, "name": "profile", "options": [], "query": {"query": "label_values(video_backfill_scope,
+    profile)", "refId": "profiles"}, "refresh": 1, "type": "query"}]}, "time": {"from": "now-3h", "to": "now"}, "timezone":
+    "browser", "title": "Video GPS and face backfill", "uid": "video-gps-face-backfill", "version": 4}'

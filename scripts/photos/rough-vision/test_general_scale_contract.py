@@ -27,6 +27,18 @@ def unknown(scope: str) -> dict:
 
 
 class ScopeTests(unittest.TestCase):
+    def test_identical_owned_scope_duplicates_preserve_the_bound_result(self):
+        inp = scoped_input(packet(), 'clip-0')
+        single = unknown('clip-0')
+        repeated = {'scopes': single['scopes'] * 2}
+        policy = {'version':1,'mode':'finite_saved_result_reuse','new_model_calls':0,'specialists':[]}
+        result = prepare_result('test', inp, single, policy, {})
+        self.assertEqual(prepare_result('test', inp, repeated, policy, {}), result)
+        conflicting = copy.deepcopy(repeated)
+        conflicting['scopes'][1] = {**conflicting['scopes'][1], 'coverage_caveat': 'different'}
+        with self.assertRaisesRegex(ValueError, 'complete_scope_set'):
+            prepare_result('test', inp, conflicting, policy, {})
+
     def test_chunk_excludes_other_views_audio_and_preserves_source(self):
         parent = packet();before=copy.deepcopy(parent)
         child = scoped_input(parent,'clip-0')
@@ -46,6 +58,19 @@ class ScopeTests(unittest.TestCase):
                         [children[0],{**children[1],'status':'complete'}]):
             with self.assertRaises(ValueError):scoped_input(parent,'video',changed)
 
+    def test_face_evidence_does_not_require_body_match_or_cross_the_scope(self):
+        parent = packet()
+        parent['scopes'][1]['retained_frame_indices'] = [0, 2]
+        original = {'face_id':'original','frame_index':None,'evidence_scope':'original_video'}
+        retained = {'face_id':'retained','frame_index':2,'evidence_scope':'retained_frame',
+                    'observation_id':None,'track':None}
+        other = {'face_id':'other','frame_index':1,'evidence_scope':'retained_frame'}
+        parent['face_links'] = [original, retained, other]
+        self.assertEqual(scoped_input(parent,'clip-0')['face_links'], [retained])
+        children = [{**{k:parent[k] for k in ('asset','source_version','source_sha256','binding_digest')},
+                     'scope':f'clip-{i}','status':'failed','reason':'fixture'} for i in range(2)]
+        self.assertEqual(scoped_input(parent,'video',children)['face_links'], parent['face_links'])
+
     def test_fresh_result_has_no_fake_legacy_parent(self):
         child=scoped_input(packet(),'clip-0')
         policy={'version':1,'mode':'finite_saved_result_reuse','new_model_calls':0,'specialists':[]}
@@ -56,6 +81,26 @@ class ScopeTests(unittest.TestCase):
         self.assertEqual(result['new_model_calls'],1)
         self.assertEqual(result['chunks'][0]['extent_kind'],'sample_point')
         self.assertEqual(result['scope_id'],'clip-0')
+
+    def test_unsupported_actor_cannot_reject_independent_scene_claims(self):
+        child = scoped_input(packet(), 'clip-0')
+        child['track_map'] = {'T1': 'track-a'}
+        response = unknown('clip-0')
+        claim = response['scopes'][0]['description']
+        def actor(track):
+            return {'track': track, 'roles': [], **{
+                key: copy.deepcopy(claim) for key in ('appearance', 'activity', 'face_visibility')}}
+        response['scopes'][0]['actors'] = [actor('T1'), actor('T99')]
+        original = copy.deepcopy(response)
+        policy = {'version':1,'mode':'finite_saved_result_reuse','new_model_calls':0,'specialists':[]}
+        result = prepare_result('operation', child, response, policy, {})
+        self.assertEqual(response, original)
+        scoped = result['results'][0]['value']['scope']
+        self.assertEqual([record['track'] for record in scoped['actors']], ['T1'])
+        self.assertEqual(scoped['description']['value'], claim['value'])
+        response['scopes'][0]['actors'].append(actor('T1'))
+        result = prepare_result('operation', child, response, policy, {})
+        self.assertEqual(result['results'][0]['value']['scope']['actors'], [])
 
     def test_other_scope_answer_is_rejected(self):
         child=scoped_input(packet(),'clip-0')
@@ -96,7 +141,7 @@ class ScopeTests(unittest.TestCase):
         self.assertEqual(answer,original)
         self.assertEqual(result['scope_id'],'clip-0')
         self.assertEqual(len(result['chunks']),1)
-        answer['scopes'].append(copy.deepcopy(answer['scopes'][0]))
+        answer['scopes'].append({**answer['scopes'][0], 'coverage_caveat': 'conflicting copy'})
         with self.assertRaisesRegex(ValueError,'complete_scope_set'):
             prepare_result('operation',child,answer,policy,{})
 

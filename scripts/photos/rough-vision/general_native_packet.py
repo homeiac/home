@@ -1,5 +1,6 @@
 """Build a rough packet from native evidence, without extracting media again."""
 from collections import defaultdict
+from functools import partial
 import json
 from pathlib import Path
 import sqlite3
@@ -38,12 +39,12 @@ def saved_mac_preparation(db, spec: dict) -> dict | None:
     return {'evidence': value, 'digest': evidence['preparation']}
 
 
-def saved_context(spec: dict) -> tuple[dict, dict, list]:
+def saved_context(spec: dict, connection, *, include_original_faces: bool = False) -> tuple[dict, dict, list]:
     """Match saved caption and audio jobs using the existing hint-only rule."""
     path, _, size, *_ = json.loads(spec['source_version'])
     suffix = path.removeprefix('/external/gphotos/')
     ledger = Path('/local-3TB-backup/photo-enrichment/audio-story/ledger.sqlite3')
-    captions, audio, segments = [], [], []
+    captions, audio, segments, matched_paths = [], [], [], []
     if ledger.is_file():
         with sqlite3.connect(ledger.as_uri() + '?mode=ro', uri=True) as db:
             db.row_factory = sqlite3.Row
@@ -56,6 +57,7 @@ def saved_context(spec: dict) -> tuple[dict, dict, list]:
                 paths = [value['path'], *json.loads(value['aliases'] or '[]')]
                 if not any(p and (p == suffix or p.endswith('/' + suffix)) for p in paths):
                     continue
+                matched_paths.extend(paths)
                 captions.append({k: value[k] for k in ('id','visual_summary','visual_source','visual_hash')})
                 audio.append({k: value[k] for k in ('id','audio_state','audio_hash','language')})
                 if value['audio_state'] == 'speech':
@@ -66,11 +68,14 @@ def saved_context(spec: dict) -> tuple[dict, dict, list]:
                                          'speaker_track': None})
     previous = {'captions': captions, 'binding': 'path_alias_and_size_only',
                 'keyframes': {'reused_retained_samples': len(spec['samples'])}}
-    context = {'asset': spec['asset'], 'saved_audio': audio, 'saved_immich': [],
-               'saved_locations': [], 'saved_reconciliations': [], 'saved_luna_captions': [],
+    from general_location_context import load, read_asset_location
+    location=load(connection,spec,matched_paths,metadata_reader=partial(
+        read_asset_location,include_original_faces=include_original_faces))
+    context = {'asset': spec['asset'], 'saved_audio': audio, **location,
+               'saved_reconciliations': [], 'saved_luna_captions': [],
                'user_context': None, 'binding': 'saved audio matched by path or alias and size',
-               'availability': {'audio': 'matched' if audio else 'no_matching_saved_audio',
-                                'other_external_context': 'not_loaded_by_native_adapter'}}
+               'availability': {**location['availability'],
+                                'audio': 'matched' if audio else 'no_matching_saved_audio'}}
     return previous, context, segments
 
 
@@ -124,12 +129,21 @@ def build(db, spec: dict) -> dict:
                    'frame_indices':clip['witnesses'],'retained_frame_indices':clip['frame_indices'],
                    'kind':'baseline_chunk'} for clip in clips)
     selected = [panels[i] for i in witnesses]
-    selected_by_sample = {panel['sample']['id']: panel for panel in selected}
+    panels_by_sample = {panel['sample']['id']: panel for panel in panels}
+    identities={}
+    if db.execute("SELECT to_regclass('public.household_video_native_face_identity_current') IS NOT NULL").fetchone()[0]:
+        identities={str(face):(str(person) if person else None,revision) for face,person,revision in db.execute(
+            'SELECT face_id,person_id,identity_digest FROM household_video_native_face_identity_current WHERE asset=%s AND source_version=%s',
+            (asset,version)).fetchall()}
     faces = []
     for face, receipt, observed in db.execute('''
         SELECT evidence,receipt_sha256,observed FROM household_video_native_faces
         WHERE asset=%s AND source_version=%s ORDER BY face_id''', (asset,version)).fetchall():
-        panel = selected_by_sample.get(face['sample_id'])
+        person_revision=identities.get(face['face_id'])
+        if person_revision is not None:
+            face={**face,'person_id':person_revision[0],
+                  'identity_status':'native_person_reference' if person_revision[0] else 'unresolved'}
+        panel = panels_by_sample.get(face['sample_id'])
         if panel is None:
             continue
         sample = panel['sample']
@@ -142,25 +156,34 @@ def build(db, spec: dict) -> dict:
             continue
         matches = [row for row in panel['observations'] if
                    row['box'][0] <= l < r <= row['box'][2] and row['box'][1] <= t < b <= row['box'][3]]
-        if len(matches) == 1:
-            actor = matches[0]
-            faces.append({'observation_id':actor['id'],'track':actor['track'],'frame_index':panel['frame_index'],
-                          'sample_id':face['sample_id'],'face_id':face['face_id'],'person_id':face['person_id'],
-                          'frame_asset':face['frame_asset'],'native_receipt_sha256':receipt,
-                          'native_observed':observed,'association':'candidate_unique_same_frame_containment',
-                          'association_confidence':None,'identity_confidence':None,
-                          'native_identity_state':face['identity_status']})
+        actor = matches[0] if len(matches) == 1 and panel['frame_index'] in witnesses else None
+        faces.append({'observation_id':actor['id'] if actor else None,
+                      'track':actor['track'] if actor else None,'frame_index':panel['frame_index'],
+                      'sample_id':face['sample_id'],'face_id':face['face_id'],'person_id':face['person_id'],
+                      'frame_asset':face['frame_asset'],'native_receipt_sha256':receipt,
+                      'native_observed':observed,'evidence_scope':'retained_frame',
+                      'association':'candidate_unique_same_frame_containment' if actor else 'none',
+                      'native_identity_revision':person_revision[1] if person_revision else None,
+                      'association_confidence':None,'identity_confidence':None,
+                      'native_identity_state':face['identity_status']})
     specialist = [row[0] for row in db.execute('''
         SELECT to_jsonb(r) FROM household_video_action_evaluation.current_rough_visibility r
         WHERE asset=%s AND source_sha256=%s AND binding_digest=%s''',
         (asset,spec['source_sha256'],spec['binding_digest'])).fetchall()]
-    previous, context, segments = saved_context(spec)
+    previous, context, segments = saved_context(spec, db, include_original_faces=True)
+    original_faces = context.pop('original_faces', None)
+    context['availability']['original_face_links'] = (
+        'available' if original_faces else 'no_person_assignments' if original_faces == [] else 'read_error')
+    for face in original_faces or []:
+        faces.append({**face,'frame_asset':None,'original_asset':asset,'frame_index':None,
+                      'observation_id':None,'track':None,'evidence_scope':'original_video',
+                      'association':'none','native_identity_state':'native_person_reference'})
     return {**identity, 'native_input_sha256':digest(spec), 'scopes':scopes,'panels':selected,
             'images':[], 'track_map':{v:k for k,v in track_map.items()},
             'tracking':{'method':('reused_committed_mac_preparation' if preparation else
                                   'reused_current_action_observations' if saved else 'single_frame_only'),
                         'digest':saved['digest'] if saved else None,'no_new_pose_calls':True},
-            'face_links':faces, 'face_link_policy':'Native IDs, unique containment in the same retained frame only.',
+            'face_links':faces, 'face_link_policy':'Immich person assignments are scoped to their original asset or retained frame. Body association requires unique same-frame containment.',
             'previous_ingest':previous, 'context':context, 'audio_segments':segments,
             'specialist_enrichment':{'mode':'additive_reuse','results':{'reviewed_current':specialist},
                                      'no_generic_overwrite':True},

@@ -27,6 +27,15 @@ Do not rerun activation against an active destination. `resume_activation.py` is
 for a preserved, failed preflight with a verified old-host stop fence. It rejects
 unrelated configuration drift and active destination writers.
 
+After relocation, `clean_migrated_mac_payloads.py` audits retired Mac staging
+files. On the Mac, start with `--group remote-dispatch --server-first
+--minimum-kib 512 --limit-mib 2048 --receipt /private/tmp/mac-payload-audit.jsonl`.
+Use `--apply` with a fresh receipt path to reclaim the verified files. The
+command requires the Mac retirement marker and Piglet activation marker and
+compares the size and SHA-256 of each file against the copy at the same path on
+Piglet. Keep the receipt local. The command leaves databases, job receipts and
+files without a matching copy in place.
+
 The source `/etc/household-video/coordinator-relocated` condition prevents its
 services from restarting after transfer. Source model processes are never sent
 signals. Existing claims and completed chunks transfer unchanged. The destination
