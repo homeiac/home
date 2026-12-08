@@ -12,7 +12,7 @@ from . import publications
 from .identity_narrative import actor_narrative, video_narrative
 from .reader import narrative_text
 
-FROM_COMPOSER='source-identity-summary-v1-08f43a03b991edd4a1d60a59a082699a19e524d89a312935471fb83f0d5af26b'
+FROM_COMPOSER='source-identity-summary-v1-356b0d98bee9c76dfad7ce916b5b92f61d95c15660137e55beb5a5e10d4f2375'
 
 
 def upgrade_payload(payload: dict) -> dict:

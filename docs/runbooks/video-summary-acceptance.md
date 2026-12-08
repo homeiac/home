@@ -38,6 +38,15 @@ repair, not new inference. Regression tests must cover three or more people,
 actions available only in chunks, different actors across camera cuts, and a known
 person whose action cannot be bound. A names footer alone does not pass.
 
+This includes references inside actions, not just their leading subject: “Name00:
+standing beside the other person” is a service composition gap when the same two
+uniquely named bodies are verified in every cited action frame. The diagnosis API
+must flag `summary_companion_identity` until the saved narrative names that
+companion. Preserve the original action and the companion's exact evidence links.
+If multiple companions are possible, evidence is missing, or people occur in
+different shots, report `companion_identity_unverified`; do not choose another
+name from video membership. Participant-role backfill must resolve those cases.
+
 | Observed gap | Responsible repair and acceptance |
 | --- | --- |
 | Named faces or bound chunk actions exist, but the displayed summary is generic | Service/publication repair: preserve names and every usable bound action in the saved narrative and actual HTML. Do not rerun face/action inference. |

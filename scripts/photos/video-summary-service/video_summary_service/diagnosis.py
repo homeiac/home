@@ -200,6 +200,23 @@ def classify(item: dict, authority: dict, checks: list[str], artifact: dict | No
         from .identity_narrative import video_narrative
         checked_clips=[{**clip,'identity_resolved':resolve_scope(item,clip['scope'])} for clip in item.get('clips',[])]
         named_narrative=video_narrative(resolved,checked_clips,item.get('people',{}).get('named_people',[]))
+        companion_actions=[a for a in named_narrative.get('actor_actions',[]) if a.get('companion_identity')]
+        if companion_actions:
+            text=merged.get('narrative') or ''
+            preserved=all(a['value'] in text and a['original_value'] not in text for a in companion_actions)
+            add('actions','summary_companion_identity','summary_composition','pass' if preserved else 'gap',
+                {'resolvable_references':len(companion_actions),
+                 'expected_actions_sha256':digest([a['value'] for a in companion_actions])},
+                'An action still refers to the other person even though the same two uniquely named bodies '
+                'are verified in every cited action frame.' if not preserved else
+                'Spatial companion references use the uniquely supported name and retain the original claim as evidence.')
+        from .identity_narrative import COMPANION
+        unresolved=[a for a in named_narrative.get('actor_actions',[]) if COMPANION.search(a['value'])]
+        if unresolved:
+            add('actions','companion_identity_unverified','undetermined','unknown',
+                {'unresolved_references':len(unresolved)},
+                'The saved action mentions another person but its participant cannot be uniquely bound in every cited frame. '
+                'Inspect participant-role evidence; video-level names alone cannot resolve this reference.')
         if named_narrative.get('identified_people') or named_narrative.get('actor_actions'):
             preserved=named_narrative['value'] in (merged.get('narrative') or '')
             add('people','summary_named_action_narrative','summary_composition','pass' if preserved else 'gap',

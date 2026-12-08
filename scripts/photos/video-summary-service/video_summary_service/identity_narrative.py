@@ -7,6 +7,48 @@ GROUP_NUMBERS = dict(zip(('two','three','four','five','six','seven','eight','nin
     'eleven','twelve','thirteen','fourteen','fifteen','sixteen','seventeen','eighteen','nineteen','twenty'), range(2,21)))
 GROUP_SUBJECT = re.compile(r'^(?:The )?(?:(?P<count>'+ '|'.join(GROUP_NUMBERS)
     +r'|[0-9]+) )?(?:people|persons|men|women)\b(?!-)', re.I)
+COMPANION = re.compile(r'\b(beside|next to|alongside) the other person\b', re.I)
+
+
+def named_companion(action: dict, resolved: dict) -> dict:
+    """Resolve a spatial companion only from an exact, fully named two-body group.
+
+    The actor and companion must be the same two people in every action frame.
+    Video membership, another clip, or a third possible participant cannot bind
+    this reference. Keep the original action and companion evidence auditable.
+    """
+    if not COMPANION.search(action['value']):return action
+    frames=set(action['evidence_frames'])
+    for field in ('description','activity'):
+        claim=resolved.get(field,{})
+        group=claim.get('identity_group',{})
+        people=group.get('people',[])
+        if (group.get('method')!='same_named_group_in_every_cited_frame'
+            or len(people)!=2 or claim.get('binding_errors')
+            or ('usable_confidence' in claim and claim['usable_confidence'] is None)
+            or not frames or not frames<=set(group.get('evidence_frames',[]))):continue
+        identities={p['person_id']:p['name'] for p in people}
+        if len(identities)!=2 or identities.get(action['person_id'])!=action['name']:continue
+        companion=next(p for p in people if p['person_id']!=action['person_id'])
+        if not companion['name'].strip():continue
+        links=[e for e in claim.get('identity_evidence',[]) if e['frame_index'] in frames]
+        valid=True
+        for frame in frames:
+            bound=[e for e in links if e['frame_index']==frame]
+            actor=[e for e in action['identity_evidence'] if e['frame_index']==frame]
+            if (len({e['track'] for e in bound})!=2
+                or {(e['person_id'],e['name']) for e in bound}!=set(identities.items())
+                or any(len({e['person_id'] for e in bound if e['track']==t})!=1 for t in {e['track'] for e in bound})
+                or not actor or any(e not in bound for e in actor)
+                or len({(e['sample_id'],e['frame_sha256']) for e in bound})!=1):
+                valid=False;break
+        if not valid:continue
+        return {**action,'value':COMPANION.sub(lambda m:m[1]+' '+companion['name'],action['value']),
+                'original_value':action['value'],'companion_identity':{
+                    **companion,'method':'only_other_named_body_in_every_action_frame',
+                    'evidence_frames':action['evidence_frames'],
+                    'identity_evidence':[e for e in links if e['person_id']==companion['person_id']]}}
+    return action
 
 
 def scope_links(item: dict, scope: dict) -> tuple[list[dict], dict]:
@@ -104,9 +146,9 @@ def actor_narrative(resolved: dict) -> dict:
         key=(next(iter(people)),value['value'])
         if key in seen:continue
         seen.add(key)
-        actions.append({'person_id':key[0],'name':actor['name'],'track':actor['track'],
+        actions.append(named_companion({'person_id':key[0],'name':actor['name'],'track':actor['track'],
                         'value':value['value'],'evidence_frames':value['evidence_frames'],
-                        'identity_evidence':evidence})
+                        'identity_evidence':evidence},resolved))
     description=resolved.get('description',{})
     if not actions:return dict(description)
     actions.sort(key=lambda a:(min(a['evidence_frames']),a['name'].casefold(),a['track']))

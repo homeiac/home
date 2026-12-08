@@ -49,6 +49,48 @@ def group_fixture(size=3, subject='Three people'):
 
 
 class IdentityNarrativeTests(unittest.TestCase):
+    def test_companion_names_are_resolved_in_both_directions_without_changing_raw_actions(self):
+        item,scope=group_fixture(2,'Two people')
+        for actor in scope['actors']:
+            actor['activity']['value']='Standing beside the other person and posing toward the camera.'
+        before=copy.deepcopy(scope)
+        result=resolve_scope(item,scope)
+        actions=result['narrative']['actor_actions']
+        self.assertEqual({a['value'] for a in actions},{
+            'Name00: Standing beside Name01 and posing toward the camera.',
+            'Name01: Standing beside Name00 and posing toward the camera.'})
+        self.assertNotIn('other person',result['narrative']['value'])
+        for action in actions:
+            self.assertIn('other person',action['original_value'])
+            self.assertNotEqual(action['person_id'],action['companion_identity']['person_id'])
+            self.assertEqual(action['evidence_frames'],action['companion_identity']['evidence_frames'])
+        self.assertEqual(scope,before)
+        self.assertTrue(all('other person' in a['activity']['value'] for a in result['actors']))
+
+    def test_companion_reference_requires_complete_matching_frame_evidence(self):
+        from video_summary_service.identity_narrative import actor_narrative
+        for case in ('third_person','missing_name','uncited_frame','different_sample','conflict','withheld','no_group','other_clip'):
+            item,scope=group_fixture(3 if case=='third_person' else 2,
+                                     'Three people' if case=='third_person' else 'Two people')
+            for actor in scope['actors']:
+                actor['activity']['value']='Standing beside the other person.'
+            if case=='missing_name':item['people']['named_people'].pop()
+            result=resolve_scope(item,scope)
+            for field in ('description','activity'):
+                claim=result[field]
+                if case=='uncited_frame':claim['identity_group']['evidence_frames']=[]
+                elif case=='different_sample':
+                    for e in claim['identity_evidence']:
+                        if e['person_id']=='p1':e['sample_id']='wrong'
+                elif case=='conflict':claim['identity_evidence'].append({**claim['identity_evidence'][0],'person_id':'conflict'})
+                elif case=='withheld':claim['usable_confidence']=None
+                elif case=='no_group':claim.pop('identity_group',None)
+                elif case=='other_clip':claim['identity_group']['evidence_frames']=[12,13]
+            with self.subTest(case=case):
+                actions=actor_narrative(result)['actor_actions']
+                self.assertTrue(actions)
+                self.assertTrue(all('other person' in a['value'] and 'companion_identity' not in a for a in actions))
+
     def test_partly_named_group_keeps_each_verified_actor_action_in_narrative(self):
         item,scope=group_fixture()
         item['people']['named_people'].pop()

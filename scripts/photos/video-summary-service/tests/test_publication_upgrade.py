@@ -16,6 +16,21 @@ def old_payload(source):
 
 
 class UpgradeTests(unittest.TestCase):
+    def test_saved_companion_upgrade_matches_fresh_composition(self):
+        source=item();group,scope=group_fixture(2,'Two people');source.update(group)
+        for actor in scope['actors']:actor['activity']['value']='Standing beside the other person.'
+        source['saved_preparation']['status']='verified';source['saved_result']={'scope':scope}
+        source['clips']=[{'run':'child','window':'chunk','receipt_sha256':'receipt','scope':{**copy.deepcopy(scope),'id':'chunk'}}]
+        with patch.object(identity_narrative,'named_companion',side_effect=lambda action,scope:action):
+            old=copy.deepcopy(source);reader.consolidate([old]);old=p.output(old)
+        self.assertIn('other person',old['summary'])
+        upgraded=u.upgrade_payload(old)
+        self.assertIn('Name00: Standing beside Name01.',upgraded['summary'])
+        self.assertIn('Name01: Standing beside Name00.',upgraded['summary'])
+        self.assertNotIn('other person',upgraded['summary'])
+        fresh=copy.deepcopy(source);reader.consolidate([fresh])
+        self.assertEqual(upgraded,p.output(fresh))
+
     def source(self):
         source=item();group,scope=group_fixture()
         group['people']['named_people'].pop();source.update(group)
