@@ -10,6 +10,8 @@ Batch boundaries are fixed to the retained-frame manifest. On retry, the dispatc
 
 ## Measure saves at the end of the pipeline
 
-We changed the batch admission layer while the existing dispatcher kept running. Across matched two-minute windows, source-current saves went from 24 frames to 81, or from 12 to 40.5 frames per minute. The test verified that the extra batches produced native receipts and that the dispatcher stayed up. The observed rate is specific to this part of the backfill. It depends on how many batches are runnable and how quickly Immich serves them.
+We changed the batch admission layer while the existing dispatcher kept running. Across matched two-minute windows, source-current saves went from 24 frames to 81, or from 12 to 40.5 frames per minute. When more videos became runnable, we redistributed the extra slots across three of them. In a separate pair of matched windows, saves rose from 66 to 77 frames per minute. Both checks verified that the extra batches produced native receipts. The rate depends on how many batches are runnable and how quickly Immich serves them.
 
 The run also exposed a backlog with a different cause. Some old Immich detection jobs were marked complete in the queue while the corresponding assets had no native detection marker. We replayed a small set through Immich's native queue and verified that the markers appeared. The normal backfill then picked up recognition and verification. A dashboard can show steady progress on runnable frames while held frames still need attention. Keeping those counts visible makes the estimate easier to interpret.
+
+The rollout and verification steps are in the [backfill fleet runbook](../runbooks/video-backfill-fleet.md).
