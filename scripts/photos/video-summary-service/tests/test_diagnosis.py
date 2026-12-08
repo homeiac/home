@@ -44,6 +44,33 @@ def findings(item, authority, artifact=None):
 
 
 class ClassificationTests(unittest.TestCase):
+    def test_known_companion_is_a_composition_gap_even_when_names_and_actions_are_preserved(self):
+        from test_identity_narrative import group_fixture
+        from video_summary_service.identity_narrative import resolve_scope,video_narrative
+        item,authority=fixture();group,scope=group_fixture(2,'Two people')
+        for actor in scope['actors']:actor['activity']['value']='Standing beside the other person.'
+        item.update(group);item['saved_result']['scope']=scope
+        resolved=resolve_scope(item,scope);item['identity_resolved']=resolved
+        item['clips']=[]
+        item['consolidated_summary']['actions']['actors']=resolved['actors']
+        item['consolidated_summary']['narrative']=' '.join(a['activity']['value'] for a in resolved['actors'])
+        report=findings(item,authority)
+        self.assertEqual(report['summary_named_actor_actions']['verdict'],'pass')
+        self.assertEqual(report['summary_companion_identity']['verdict'],'gap')
+        self.assertEqual(report['summary_companion_identity']['layer'],'summary_composition')
+        item['consolidated_summary']['narrative']=video_narrative(resolved,[],item['people']['named_people'])['value']
+        self.assertEqual(findings(item,authority)['summary_companion_identity']['verdict'],'pass')
+
+    def test_ambiguous_companion_is_unknown_not_ingest_failure(self):
+        from test_identity_narrative import group_fixture
+        item,authority=fixture();group,scope=group_fixture()
+        for actor in scope['actors']:actor['activity']['value']='Standing beside the other person.'
+        item.update(group);item['saved_result']['scope']=scope;item['clips']=[]
+        report=findings(item,authority)
+        self.assertNotIn('summary_companion_identity',report)
+        self.assertEqual(report['companion_identity_unverified']['verdict'],'unknown')
+        self.assertEqual(report['companion_identity_unverified']['layer'],'undetermined')
+
     def test_names_and_actions_in_parallel_fields_do_not_pass_narrative_check(self):
         from test_identity_narrative import group_fixture
         from video_summary_service.identity_narrative import resolve_scope
