@@ -14,4 +14,6 @@ We changed the batch admission layer while the existing dispatcher kept running.
 
 The run also exposed a backlog with a different cause. Some old Immich detection jobs were marked complete in the queue while the corresponding assets had no native detection marker. We replayed a small set through Immich's native queue and verified that the markers appeared. The normal backfill then picked up recognition and verification. A dashboard can show steady progress on runnable frames while held frames still need attention. Keeping those counts visible makes the estimate easier to interpret.
 
+The run finished with all 320,943 retained frames in scope verified and zero held. A separate PostgreSQL check confirmed that every retained frame on the last two videos had a current completion receipt.
+
 The rollout and verification steps are in the [backfill fleet runbook](../runbooks/video-backfill-fleet.md).
