@@ -30,19 +30,24 @@ ALTER TABLE video_action_queries.face_facts OWNER TO video_summary_composer;
 ALTER TABLE video_action_queries.publication_actions OWNER TO video_summary_composer;
 
 -- Small per-video/person coverage. API requests need video links, not frame rows.
+-- Replace the old frame-join definition once; repeat provisioning preserves data.
+DO $$ BEGIN
+ IF EXISTS (SELECT 1 FROM pg_matviews WHERE schemaname='video_action_queries'
+   AND matviewname='face_coverage' AND definition LIKE '%frame_facts%') THEN
+  DROP MATERIALIZED VIEW video_action_queries.face_coverage;
+ END IF;
+END $$;
 CREATE MATERIALIZED VIEW IF NOT EXISTS video_action_queries.face_coverage AS
- SELECT f.asset,f.source_version,f.source_sha256,r.binding_digest,
+ SELECT f.asset,f.source_version,f.source_sha256,b.binding_digest,
  coalesce(CASE WHEN i.face_id IS NOT NULL THEN i.person_id::text ELSE f.person_id END,'') AS person_id,
  count(*)::int AS face_count,max(greatest(f.observed,i.observed)) AS observed
  FROM video_action_queries.face_facts f
- JOIN video_action_queries.frame_facts r ON (r.asset,r.source_version,r.sample_id,r.frame_asset)=
- (f.asset,f.source_version,f.sample_id,f.frame_asset)
+ JOIN household_video_index.partition_data p ON p.asset=f.asset AND p.source_version=f.source_sha256
+ JOIN household_video_index.provenance_data b ON b.asset=f.asset
  LEFT JOIN public.household_video_native_face_identity_current i ON
  (i.asset,i.source_version,i.face_id,i.frame_asset)=(f.asset,f.source_version,f.face_id,f.frame_asset)
- WHERE f.geometry_status='in_bounds' AND f.source_sha256=r.source_sha256
- AND f.frame_sha256=r.frame_digest AND f.image_size=r.extent
- AND r.record_sample=r.sample_id AND r.sample_source=r.source_sha256
- GROUP BY f.asset,f.source_version,f.source_sha256,r.binding_digest,
+ WHERE f.geometry_status='in_bounds'
+ GROUP BY f.asset,f.source_version,f.source_sha256,b.binding_digest,
  coalesce(CASE WHEN i.face_id IS NOT NULL THEN i.person_id::text ELSE f.person_id END,'') WITH NO DATA;
 CREATE UNIQUE INDEX IF NOT EXISTS action_face_coverage_key ON video_action_queries.face_coverage
  (asset,source_version,source_sha256,binding_digest,person_id);
@@ -69,5 +74,5 @@ ALTER MATERIALIZED VIEW video_action_queries.retained_coverage OWNER TO video_su
 ALTER TABLE video_action_queries.coverage_checkpoint OWNER TO video_summary_composer;
 GRANT SELECT ON ALL TABLES IN SCHEMA video_action_queries TO video_summary_reader,video_summary_composer;
 GRANT USAGE ON SCHEMA household_video_index TO video_summary_composer;
-GRANT SELECT ON household_video_index.frames,household_video_index.partition_data,
+GRANT SELECT ON household_video_index.frames,household_video_index.partition_data,household_video_index.provenance_data,
  public.household_video_native_face_identity_current TO video_summary_composer;
