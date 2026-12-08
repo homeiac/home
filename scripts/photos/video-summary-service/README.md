@@ -44,6 +44,67 @@ the Immich web app.
 
 ## Extend and deploy
 
+### Saved photo faces, actions and backfill candidates
+
+`POST /v1/search` also accepts natural-language requests such as “Find photos with
+named faces and explicitly linked individual actions, with counts” or “List
+potential photo backfill gaps with counts by reason.” The registered `photo_actions`
+provider replays through `POST /v1/query` with `view=matches|gaps`,
+`coverage=any|all` and an optional fixed gap reason. Counts accompany every page.
+`any` requires at least one named face with an explicit action; `all` requires
+every visible face to be named and linked. The response separates these counts.
+
+The provider reuses `action-residual-reader-v1` assertions from the photo reader,
+including its corrections, actor and recipient roles and withholding rules. It
+does not reinterpret captions, assign an action to everyone in a photo, or run
+media inference. This particular saved query index is SQLite; the older general gallery
+uses DuckDB/Parquet. The API's derived query tables are PostgreSQL.
+
+Counts and keyset pages run in one read-only native Immich transaction. Source
+reference checksum and available modified-time/size fields, owner/library scope,
+visibility, exact face IDs and boxes, current names and same-photo target roles
+are checked before an action qualifies. Renames are live. A changed target makes
+the entire action unresolved. No media or credentials are copied to serve a query.
+The isolated `photo_action_queries` schema contains only derived saved evidence;
+the service has SELECT only. Native Immich tables are never modified.
+
+`saved_scope_photos` is the imported photo-reader inventory, not the entire Immich
+library. `current_visible_photos` is its currently authorized, available subset.
+Counts are distinct photos. Gap reasons overlap. `no_native_faces` means unknown
+face coverage, not that a photo contains people or requires inference.
+`face_action_coverage_complete` concerns the returned face/action checks only;
+it is not a producer completion receipt or proof that an identity is correct.
+The response reports its saved evidence cutoff, source profile and immutable
+snapshot. Canonical OpenLABEL publication and original byte rehashing are not
+asserted by this reader projection.
+
+After the source PR is merged, compose the existing producer's read-side sync
+with the reusable importer:
+
+```sh
+python import_photo_actions.py --pr SOURCE_PR \
+  --root PRIVATE_PHOTO_READER_ROOT --index PRIVATE_ACTION_INDEX \
+  --projector EXISTING_ACTION_RESIDUAL_INDEX_SCRIPT \
+  --planner-code EXISTING_FROZEN_PLANNER
+```
+
+The importer validates the exact merged operator/schema/provider, preserves the
+source planner's routed correction rules, and atomically appends normalized,
+indexed rows with a compare-and-swap head update. Replaying identical evidence is
+idempotent. No source jobs or queues change. New producer evidence and corrections
+reach this API on the next sync/import; requests never silently rebuild the index.
+Kubernetes is the only API runtime. Existing resource requests and VPA remain in
+force. Deploy the verified image digest through the normal manifest PR/Flux path.
+
+`verify_photo_action_queries.py` executes both natural-language requests, checks
+counts, replays their registered definitions without model calls and verifies a
+second non-overlapping page. It reports first-call and replay timing separately.
+Use `--output PRIVATE_PATH` only for an explicitly retained private receipt.
+
+`run_postgres_tests.py` runs the service suite with a disposable PostgreSQL fixture
+and removes its database files afterward. Tests cover counts, paging, exact actor
+and target joins, scope revocations, identity updates, stale evidence and geometry.
+
 This is a standalone Poetry project. Keep source and version checks in
 `video_summary_service/reader.py`, Immich joins in `immich.py`, and
 transport in `api.py`. Extend `/v1` additively and update the independent
