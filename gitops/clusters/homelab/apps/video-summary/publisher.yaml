@@ -27,7 +27,7 @@ spec:
             seccompProfile: {type: RuntimeDefault}
           initContainers:
             - name: private-config
-              image: ghcr.io/homeiac/video-summary-service@sha256:bf39eec8c338a96d8ed5478d335d8365aa5d52c455187b573f93fc13e4fade5f
+              image: ghcr.io/homeiac/video-summary-service@sha256:b543e315b5b977932b08eb685da82ab9b8f25f0d479312d58496e13d0ab530d2
               command: [python, -c]
               args:
                 - |
@@ -57,7 +57,7 @@ spec:
                 - {name: private, mountPath: /private}
           containers:
             - name: publisher
-              image: ghcr.io/homeiac/video-summary-service@sha256:bf39eec8c338a96d8ed5478d335d8365aa5d52c455187b573f93fc13e4fade5f
+              image: ghcr.io/homeiac/video-summary-service@sha256:b543e315b5b977932b08eb685da82ab9b8f25f0d479312d58496e13d0ab530d2
               command: [python, -m, video_summary_service.publisher]
               args: [--workers, '4']
               env:
