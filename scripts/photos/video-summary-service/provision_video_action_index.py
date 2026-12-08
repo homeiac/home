@@ -27,13 +27,14 @@ def main() -> None:
     os.environ.setdefault('KUBECONFIG',str(Path.home()/'kubeconfig'))
     database('database','postgres-postgresql-0','postgres','photo_enrichment','BEGIN;\n'+ddl.read_text()+'\nCOMMIT;')
     statements=[s.strip() for s in re.sub(r'--[^\n]*','',indexes.read_text()).split(';') if s.strip()]
-    names=['summary_action_frame_receipt','summary_action_face_receipt','summary_action_retained_frame']
-    if len(statements)!=3 or any(not s.startswith('CREATE INDEX CONCURRENTLY IF NOT EXISTS '+n+'\n') for s,n in zip(statements,names)):
+    names=['summary_action_frame_receipt','summary_action_face_receipt','summary_action_retained_frame','summary_action_projected_frame_receipt','summary_action_projected_face_receipt']
+    if len(statements)!=5 or any(not s.startswith('CREATE INDEX CONCURRENTLY IF NOT EXISTS '+n+'\n') for s,n in zip(statements,names)):
         raise ValueError('unexpected_index_definition')
     db=PsqlSession(KUB+['exec','-i','-n','database','postgres-postgresql-0','--','psql','-XqAt','-v','ON_ERROR_STOP=1','-U','postgres','-d','photo_enrichment'])
     try:
         install_indexes(db,statements[:2],names[:2],revision,False,'public')
-        install_indexes(db,statements[2:],names[2:],revision,False,'household_video_index')
+        install_indexes(db,statements[2:3],names[2:3],revision,False,'household_video_index')
+        install_indexes(db,statements[3:],names[3:],revision,False,'video_action_queries')
     finally:db.close()
 
 
