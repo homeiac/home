@@ -25,26 +25,33 @@ release=pathlib.Path(re.search(r'/usr/bin/python3 (\S+)/face_backfill.py ',execu
 target=release/'native_faces.py'
 sha=lambda path:hashlib.sha256(path.read_bytes()).hexdigest()
 drop=pathlib.Path('/etc/systemd/system/household-face-available-clients-live.service.d/40-tail-parallel.conf')
-if p['action'] in ('start','promote'):
+if p['action'] in ('start','promote','finish'):
     previous=json.loads(config.read_bytes()) if config.exists() else {}
-    promoting=p['action']=='promote'
+    finishing=p['action']=='finish'
+    promoting=p['action'] in ('promote','finish')
     layered=bool(previous and not previous.get('stopped'))
     if layered and not promoting:raise ValueError('parallel_trial_already_exists')
     original=target.read_bytes()
     if promoting:
-        proof,trial=p['proof'],p['trial']
-        if (previous.get('promoted') or previous.get('started')!=trial['started'] or
+        if finishing:
+            if not (previous.get('promoted') and layered and drop.is_file()):
+                raise ValueError('existing_promoted_parallel_rollout_required')
+            if str(pathlib.Path(previous['original']).parent/'boot.py') not in drop.read_text():
+                raise ValueError('unexpected_parallel_boot_hook')
+        else:
+            proof,trial=p['proof'],p['trial']
+            if (previous.get('promoted') or previous.get('started')!=trial['started'] or
                 previous.get('assets')!=trial['assets'] or proof['pid']!=pid or
                 not proof['speedup_observed'] or proof['seconds_per_window']!=300 or
                 not proof['pair_receipts']['extra_complete']):
-            raise ValueError('verified_parallel_trial_required')
+                raise ValueError('verified_parallel_trial_required')
         if layered:
             if sha(target)!=previous['entry_sha256']:raise ValueError('unexpected_trial_entrypoint')
             original=pathlib.Path(previous['original']).read_bytes().split(b'\n',2)[2]
             if hashlib.sha256(original).hexdigest()!=previous['original_sha256']:
                 raise ValueError('saved_face_bridge_shim_changed')
         call('systemctl','is-active','household-face-available-clients-live.service')
-        if drop.exists():raise ValueError('parallel_boot_hook_already_exists')
+        if drop.exists() and not finishing:raise ValueError('parallel_boot_hook_already_exists')
     if b'runpy.run_path(' not in original or subprocess.run(['mountpoint','-q',str(target)]).returncode:
         raise ValueError('expected_running_face_bridge_shim')
     sys.path.insert(0,str(release))
@@ -69,6 +76,18 @@ if p['action'] in ('start','promote'):
     if extra_slots<(1 if promoting else 2):raise ValueError('insufficient_existing_dispatch_slot_headroom')
     candidates=[str(asset) for asset,count in rows if count>=72 and
                 (promoting or not (library/'held'/str(asset)).exists())][:(extra_slots if promoting else 2)]
+    extra_by_asset={}
+    if finishing:
+        long_sources={str(asset):count for asset,count in rows if count>12}
+        ready={asset:count for asset,count in long_sources.items() if not (library/'held'/asset).exists()}
+        eligible=ready or long_sources
+        for _ in range(extra_slots):
+            usable=[asset for asset,count in eligible.items()
+                    if count>12*(1+extra_by_asset.get(asset,0))]
+            if not usable:break
+            asset=max(usable,key=lambda key:eligible[key]/(1+extra_by_asset.get(key,0)))
+            extra_by_asset[asset]=extra_by_asset.get(asset,0)+1
+        candidates=list(extra_by_asset)
     if len(candidates)<(1 if promoting else 2):raise ValueError('available_long_sources_required')
     run=stage/str(time.time_ns())
     run.mkdir(mode=0o700,parents=True)
@@ -85,7 +104,8 @@ if p['action'] in ('start','promote'):
     record={'assets':candidates,'started':started,'expires':None if promoting else started+1200,'pid':pid,
             'original':str(legacy),'original_sha256':hashlib.sha256(original).hexdigest(),
             'entry_sha256':sha(layer),'target':str(target),'promoted':promoting,
-            'inventory_digest':inventory if promoting else None,'pending_videos':len(rows),'slots':slots}
+            'inventory_digest':inventory if promoting else None,'pending_videos':len(rows),'slots':slots,
+            'extra_by_asset':extra_by_asset}
     run_config.write_text(json.dumps(record))
     if layered:
         call('umount',str(target))
@@ -102,7 +122,9 @@ if p['action'] in ('start','promote'):
             f'    subprocess.run(["mount","--bind",{str(layer)!r},str(target)],check=True)\n')
         compile(boot.read_text(),str(boot),'exec')
         drop.parent.mkdir(mode=0o755,parents=True,exist_ok=True)
-        with drop.open('x') as stream:stream.write(f'[Service]\nExecStartPost=/usr/bin/python3 {boot}\n')
+        next_drop=drop.with_suffix('.next')
+        next_drop.write_text(f'[Service]\nExecStartPost=/usr/bin/python3 {boot}\n')
+        next_drop.replace(drop)
         call('systemctl','daemon-reload')
         call('/usr/bin/python3',str(boot))
 elif p['action']=='stop':
@@ -124,12 +146,12 @@ print(json.dumps(record))
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action', choices=('start', 'promote', 'status', 'stop'))
+    parser.add_argument('action', choices=('start', 'promote', 'finish', 'status', 'stop'))
     parser.add_argument('--trial', type=Path)
     parser.add_argument('--proof', type=Path)
     args = parser.parse_args()
     packet = {'action': args.action}
-    if args.action in ('start', 'promote'):
+    if args.action in ('start', 'promote', 'finish'):
         packet['module'] = (Path(__file__).resolve().parents[1] /
                             'mmaction2-library' / 'face_parallel_slice.py').read_text()
     if args.action == 'promote':

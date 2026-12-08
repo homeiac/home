@@ -223,6 +223,13 @@ entrypoint after a restart. Save the production receipt and run the verifier
 with `--seconds 180` for a shorter post-cutover comparison. The `stop` command
 also removes the startup hook for a promoted rollout.
 
+Run `rollout_face_parallel_slice.py finish` after promotion when only a few
+videos remain. It reserves one slot per unfinished video, including held
+videos, and assigns spare slots to long videos in disjoint native batches of
+up to 12 frames each. Save the receipt privately and use the same verifier.
+Rerun `finish` as videos complete or leave cooldown to redistribute the spare
+slots. The dispatcher keeps running through each update.
+
 The existing dispatcher still owns source attempts, saved frame receipts, and
 face-recognition completion. Its Daft batch subprocesses can hand bounded
 Immich calls to the next available client through a local Unix socket. The
