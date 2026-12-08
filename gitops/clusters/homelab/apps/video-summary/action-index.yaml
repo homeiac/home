@@ -1,0 +1,123 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: video-action-index
+  namespace: video-summary
+spec:
+  schedule: '*/2 * * * *'
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 900
+      template:
+        metadata:
+          labels: {app: video-action-index}
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          imagePullSecrets:
+            - name: ghcr-credentials
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10001
+            runAsGroup: 10001
+            fsGroup: 10001
+            seccompProfile: {type: RuntimeDefault}
+          initContainers:
+            - name: private-config
+              image: ghcr.io/homeiac/video-summary-service@sha256:bf39eec8c338a96d8ed5478d335d8365aa5d52c455187b573f93fc13e4fade5f
+              command: [python, -c]
+              args:
+                - |
+                  import configparser
+                  from pathlib import Path
+                  config=configparser.ConfigParser()
+                  config.read('/writer/pg_service.conf')
+                  if config.sections()!=['summary_publisher'] or config['summary_publisher']['user']!='video_summary_composer':
+                      raise ValueError('dedicated_projection_writer_required')
+                  for name in ('pg_service.conf','pgpass'):
+                      path=Path('/private')/name
+                      path.write_text((Path('/writer')/name).read_text())
+                      path.chmod(0o600)
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities: {drop: [ALL]}
+              resources:
+                requests: {cpu: 10m, memory: 24Mi}
+                limits: {memory: 64Mi}
+              volumeMounts:
+                - {name: writer, mountPath: /writer, readOnly: true}
+                - {name: private, mountPath: /private}
+          containers:
+            - name: indexer
+              image: ghcr.io/homeiac/video-summary-service@sha256:bf39eec8c338a96d8ed5478d335d8365aa5d52c455187b573f93fc13e4fade5f
+              command: [python, -m, video_summary_service.action_index]
+              env:
+                - {name: PGSERVICEFILE, value: /private/pg_service.conf}
+                - {name: PGPASSFILE, value: /private/pgpass}
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities: {drop: [ALL]}
+              resources:
+                requests: {cpu: 100m, memory: 128Mi}
+                limits: {memory: 256Mi}
+              volumeMounts:
+                - {name: private, mountPath: /private, readOnly: true}
+          volumes:
+            - name: writer
+              secret:
+                secretName: video-summary-publication-access
+                defaultMode: 0440
+            - name: private
+              emptyDir: {medium: Memory, sizeLimit: 1Mi}
+---
+apiVersion: autoscaling.k8s.io/v1
+kind: VerticalPodAutoscaler
+metadata:
+  name: video-action-index
+  namespace: video-summary
+spec:
+  targetRef: {apiVersion: batch/v1, kind: CronJob, name: video-action-index}
+  recommenders:
+    - name: homelab-fleet
+  updatePolicy:
+    updateMode: 'Off'
+  resourcePolicy:
+    containerPolicies:
+      - containerName: private-config
+        mode: 'Off'
+      - containerName: indexer
+        controlledResources: [cpu, memory]
+        controlledValues: RequestsOnly
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: action-index-database-only
+  namespace: video-summary
+spec:
+  podSelector:
+    matchLabels: {app: video-action-index}
+  policyTypes: [Ingress, Egress]
+  ingress: []
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: kube-system}
+          podSelector:
+            matchLabels: {k8s-app: kube-dns}
+      ports:
+        - {protocol: UDP, port: 53}
+        - {protocol: TCP, port: 53}
+    - to:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: database}
+          podSelector:
+            matchLabels: {app.kubernetes.io/name: postgresql, app.kubernetes.io/instance: postgres}
+      ports:
+        - {protocol: TCP, port: 5432}
