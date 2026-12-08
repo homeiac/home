@@ -238,6 +238,14 @@ before assigning more work. The normal release already includes this scheduler.
 For the next planned dispatcher release, retire any active compatibility layer
 with `rollout_face_parallel_slice.py stop` before changing the release path.
 
+Use `retry_stale_face_backfill_jobs.py` to inspect source-current holds when
+Immich's detection queue reports completion without a matching asset marker.
+`--apply` requeues up to 12 verified candidates using Immich's native jobs.
+It requests preview generation when a candidate has no preview. The next run
+can retry detection once the preview exists. A legacy source cooldown can
+end early when every pending detection in its batch has a native marker.
+The regular dispatcher still verifies face recognition and saves the results.
+
 The existing dispatcher still owns source attempts, saved frame receipts, and
 face-recognition completion. Its Daft batch subprocesses can hand bounded
 Immich calls to the next available client through a local Unix socket. The
