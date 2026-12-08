@@ -57,7 +57,7 @@ class SQLTest(unittest.TestCase):
           CREATE TABLE public.household_video_native_face_identity_current(asset text,source_version text,face_id uuid,frame_asset uuid,person_id uuid,observed float);
         ''')
         schema=(Path(__file__).resolve().parents[1]/'kubernetes/video-action-index.sql').read_text()
-        self.db.execute(re.sub(r'(GRANT|ALTER TABLE)[^;]+;', '', schema))
+        self.db.execute(re.sub(r'(GRANT|ALTER TABLE|ALTER MATERIALIZED VIEW)[^;]+;', '', schema))
         self.names=[dict(person_id=uid(100),name='Actor'),dict(person_id=uid(101),name='Companion')]
         self.version=json.dumps(['/synthetic/video.mp4','2026-01-01T00:00:00Z',123,'checksum'])
         self.claims={}
@@ -102,9 +102,9 @@ class SQLTest(unittest.TestCase):
         self.assertEqual(r['results'][0]['face_backfill']['status'],'complete')
         self.assertEqual(self.query({**PLAN,'face_backfill':'incomplete'})['counts']['matching_videos'],0)
 
-    def test_exact_face_identity_hash_and_all_witnesses_required(self):
+    def test_saved_person_assignment_and_explicit_link_method_required(self):
         self.db.execute('UPDATE household_video_native_face_identity_current SET person_id=%s WHERE asset=%s',(uid(101),uid(1)))
-        self.claims[2][0]['identity_evidence'].append(dict(self.claims[2][0]['identity_evidence'][0],frame_sha256='wrong'))
+        self.claims[2][0]['identity_evidence'].append(dict(self.claims[2][0]['identity_evidence'][0],method='unlinked'))
         r=self.query();self.assertEqual(r['counts']['matching_videos'],0)
         self.assertEqual(r['gap_counts']['saved_action_link_unresolved'],2)
 
@@ -130,7 +130,50 @@ class SQLTest(unittest.TestCase):
         self.assertEqual(c['results'][0]['actions'][0]['name'],'Renamed actor')
         self.assertEqual(c['results'][0]['actions'][0]['saved_name'],'Actor')
         self.names=[]
-        self.assertEqual(self.query()['counts']['matching_videos'],0)
+        unnamed=self.query()['counts']
+        self.assertEqual(unnamed['matching_videos'],0)
+        self.assertEqual(unnamed['videos_with_individually_linked_actions'],2)
+        self.assertEqual(unnamed['videos_with_named_faces_and_actions'],0)
+
+    def test_expired_or_partial_projection_is_service_gap_not_ingestion(self):
+        self.query()
+        self.db.execute("UPDATE video_action_queries.coverage_checkpoint SET checked_at=now()-interval '11 minutes'")
+        result=self.query({**PLAN,'view':'gaps'},refresh=False)
+        self.assertFalse(result['counts_complete'])
+        self.assertEqual(result['gap_counts'],{'query_index_pending':5})
+        self.assertEqual(result['results'][0]['face_backfill']['status'],'unknown')
+        self.assertEqual(self.query(refresh=False)['counts']['matching_videos'],0)
+        self.db.execute('UPDATE video_action_queries.coverage_checkpoint SET checked_at=now(),complete=false')
+        self.assertFalse(self.query(refresh=False)['counts_complete'])
+
+    def test_query_returns_video_links_without_reading_frame_tables(self):
+        result=self.query()
+        # Existing per-video aggregates suffice even when frame tables are unavailable.
+        self.db.execute('ALTER TABLE household_video_native_face_frames RENAME TO hidden_frames')
+        self.db.execute('ALTER TABLE video_action_queries.face_facts RENAME TO hidden_faces')
+        again=self.query(refresh=False)
+        self.assertEqual(again['counts'],result['counts'])
+        self.assertTrue(all(r['immich_url'].endswith('/photos/'+r['asset']) for r in again['results']))
+        self.assertNotIn('frame_asset',json.dumps(again))
+
+    def test_refresh_failure_keeps_previous_coverage_checkpoint(self):
+        self.query()
+        before=self.db.execute('SELECT checked_at FROM video_action_queries.coverage_checkpoint').fetchone()
+        with patch.object(action_index,'refresh_coverage',side_effect=RuntimeError('fixture')):
+            with self.assertRaises(RuntimeError):action_index.refresh(self.db)
+        self.assertEqual(self.db.execute('SELECT checked_at FROM video_action_queries.coverage_checkpoint').fetchone(),before)
+
+    def test_changed_rows_are_batched_and_partial_checkpoint_is_explicit(self):
+        self.db.execute("""INSERT INTO household_video_native_face_frames
+          SELECT asset,source_version,'bulk-'||n,frame_asset,receipt_sha256,evidence,observed
+          FROM household_video_native_face_frames CROSS JOIN generate_series(1,4100) n
+          WHERE asset=%s""",(uid(1),))
+        first=action_index.refresh(self.db)
+        self.assertEqual(first['frames'],4096)
+        self.assertFalse(self.db.execute('SELECT complete FROM video_action_queries.coverage_checkpoint').fetchone()[0])
+        second=action_index.refresh(self.db)
+        self.assertEqual(second['frames'],8)
+        self.assertTrue(self.db.execute('SELECT complete FROM video_action_queries.coverage_checkpoint').fetchone()[0])
 
     def test_query_index_lag_is_explicit_and_worker_is_idempotent(self):
         first=self.query()
@@ -138,9 +181,10 @@ class SQLTest(unittest.TestCase):
         self.assertEqual(action_index.refresh(self.db),dict(frames=0,faces=0,publications=0))
         self.db.execute("UPDATE household_video_native_face_frames SET observed=2,receipt_sha256='receipt-2' WHERE asset=%s",(uid(1),))
         lag=self.query(refresh=False)
-        self.assertFalse(lag['counts_complete'])
-        self.assertEqual(lag['gap_counts']['query_index_pending'],1)
-        self.assertEqual(lag['counts']['matching_videos'],1)
+        self.assertTrue(lag['counts_complete'])
+        self.assertEqual(lag['counts']['matching_videos'],2)
+        self.assertIsNotNone(lag['evidence_as_of'])
+        # Discovery reads the disclosed saved checkpoint, not raw frame changes.
         ready=self.query()
         self.assertTrue(ready['counts_complete'])
         self.assertEqual(ready['counts']['matching_videos'],2)

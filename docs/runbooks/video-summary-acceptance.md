@@ -159,15 +159,17 @@ identity-resolved actor actions; the photo reader projection is not reused for
 videos. Natural language compiles to `view`, `coverage`, `gap`, and
 `face_backfill` parameters. Counts are distinct videos, never frame photos.
 
-Each action must have nonempty identity witnesses covering every cited action
-frame. All witnesses must match the same source-bound retained sample, frame
-hash, native face ID, track and retained person assignment. Named companion
-witnesses must match too. Changed assignments, incomplete witness sets and
-scene-only captions cannot qualify as individually linked actions. Current
-Immich labels are a separate reference read. The response explicitly identifies
-face assignments as retained backfill checkpoints, not freshly checked native
-assignments or independent identity verification. Original saved action text and
-its saved name remain distinguishable from the current label.
+Search answers which original videos have saved names and individually linked
+actions. It must use the saved per-video/person coverage and published actor-action
+links, without expanding or joining retained frame rows on each request. Each
+qualifying action has an explicit actor UUID, nonempty saved identity evidence,
+and a supported link method covering its cited frames. Named companions must
+also be present in saved person coverage. Scene-only captions never qualify.
+Detailed face-coordinate and frame-witness diagnosis remains separate from this
+discovery query. Source bindings and current Immich labels are checked at read
+time; identity/action evidence is the disclosed saved checkpoint, not a fresh
+recognition pass. Original saved action text and its saved name remain
+distinguishable from the current label. Results link to the original videos.
 
 Return counts for indexed videos, faces, named faces, explicit individual
 actions, their intersection, all named people covered, face-backfill processing
@@ -191,8 +193,12 @@ continues to exercise the independent photo provider.
 The standalone Kubernetes `video-action-index` worker incrementally projects saved
 frame, face and actor-action receipts into typed query facts. It composes with the
 publisher and never invokes it. Optimistic receipt/observation comparisons guard
-updates. Reads independently join native receipt headers, so stale projection rows
-are withheld. `query_index_pending` is a **service index freshness gap**, not missing
-ingestion. `counts_complete=false` discloses resulting lower-bound coverage counts;
-frame processing is unknown while its query facts lag. The worker has requests,
-VPA recommendations and database-only networking. No media cache is created.
+updates. Per-video/person coverage is published atomically and exposed with
+`evidence_as_of`. `query_index_pending` is a **service index freshness gap**, not
+missing ingestion: partial refreshes and checkpoints older than ten minutes
+withhold matching results and report unknown face processing. Counts remain
+explicitly snapshot counts with `counts_complete=false` during lag. The worker
+limits each changed-row batch to 4,096 rows, each statement to 15 seconds, and
+uses no parallel database workers. A database advisory lock and CronJob Forbid
+prevent overlapping refreshes. Requests, VPA and database-only networking remain
+configured. No media cache is created.
