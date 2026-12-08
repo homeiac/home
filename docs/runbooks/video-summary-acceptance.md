@@ -59,6 +59,32 @@ name from video membership. Participant-role backfill must resolve those cases.
 | An Immich person assignment conflicts with independently supported life stage and age at capture | Identity-consistency validation is an open gap in the video-summary service. Join the exact face/person occurrence, saved visual-stage evidence, confirmed birth date/year and supported capture/event date; preserve provenance and uncertainty. Flag an incompatible assignment for review, without automatically choosing another person. Distinguish an incorrect upstream assignment from a service that faithfully copies it but omits the consistency check. |
 | A repaired source input exists but its saved consolidated revision is stale | Run the existing optimistic, INSERT-only publication refresh; publish a new exact-input revision before serving it. No composition or producer work during a read. |
 
+**Open OpenLABEL publication gap (observed December 7, 2026).** The saved-video
+query can return a named person, an explicit individually linked action and
+complete face-backfill receipts while still reporting `missing_openlabel_mapping`.
+These are usable best-effort slideshow inputs, not complete typed action enrichment.
+Face completion and a successful slideshow export must not clear this gap.
+
+The participant/action publication backfill owns the repair. First check whether
+an exact source-bound typed relation already exists: reuse and link it if present,
+and classify an omitted existing relation as a service/publication problem. If it
+is absent, reuse the saved actor/action evidence to persist the existing ontology's
+stable action code, actor and supported recipient/object roles, interval, and exact
+source and revision links. Do not infer an individual action from co-presence,
+assign a recipient without evidence, or invent a code for unsupported prose;
+retain explicit unknown/withheld reasons instead. Missing typed publication alone
+is not a reason to rerun face detection or media inference.
+
+Find candidates through the natural-language query endpoint (for example, “List
+video backfill gaps for missing OpenLABEL mappings, with counts and pagination”).
+The deterministic video-action query uses `view=gaps`, `gap=missing_openlabel_mapping`,
+`coverage=any` and `face_backfill=any`; results link to original videos. Querying
+only reports potential work and never dispatches a backfill. Acceptance requires
+source-current typed round-trip readback for every required participant, preserved
+named prose and face boxes, and the gap remaining visible until the mapping is
+actually verified. Keep example assets, names and collection counts in private
+API receipts rather than this document.
+
 **Open identity/life-stage gap (observed December 7, 2026).** A reviewed video
 passed face processing for 34/34 retained frames, while its 80 prepared body
 observations contained zero known life stages. The owner identified an incorrect
