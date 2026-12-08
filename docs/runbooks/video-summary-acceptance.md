@@ -128,3 +128,25 @@ Use a named-person case from each face-link path, a location-and-transcript
 case, a completed identity-backfill case, and a case with missing optional
 data. Include a case with nonempty specialist evidence when certifying that
 path. Results apply to the cases exercised.
+# Saved photo action query acceptance
+
+The additive `photo_actions` search provider must compile natural language into
+a typed registered plan and replay it without model calls. Matches require an
+explicit saved action-to-face occurrence link and a current named native face;
+mere co-presence, descriptions, unmatched targets and stale geometry cannot count.
+Every participant in a multi-target action must pass its native binding check.
+
+Return distinct-photo counts for visible imported scope, faces, named faces,
+individually linked actions, their named intersection and complete face/action
+coverage. Return a bounded ordered page and snapshot/plan-bound cursor. Backfill
+candidate queries return overlapping reason counts and paginated photo evidence;
+they never enqueue work or turn absent evidence into negative action labels.
+
+Source cutoff and imported scope must be visible. The checkpoint comes from the
+existing corrected photo reader projection, not a new inference pass. Live names,
+visibility, reference versions and face boxes are read from native Immich in the
+same transaction as counts and selection. The isolated derived schema is updated
+only by the reviewed importer; service credentials remain SELECT-only. Promotion
+uses compare-and-swap and immutable content digests. Serving stays on Kubernetes,
+with its existing requests and VPA. Verify both live queries and a second page
+after the image digest PR reaches Flux.
