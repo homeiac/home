@@ -13,6 +13,7 @@ from provision_read_indexes import PsqlSession,install_indexes
 def main() -> None:
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--pr',type=int,required=True)
+    parser.add_argument('--repair-invalid',action='store_true',help='Repair only an idle invalid build with the exact reviewed definition')
     args=parser.parse_args()
     root=HERE.parents[2]
     path=HERE/'kubernetes/photo-action-read-indexes.sql'
@@ -29,7 +30,7 @@ def main() -> None:
         raise ValueError('unexpected_index_definition')
     os.environ.setdefault('KUBECONFIG',str(Path.home()/'kubeconfig'))
     db=PsqlSession(KUB+['exec','-i','-n','immich-pilot','deploy/immich-postgres','--','psql','-XqAt','-v','ON_ERROR_STOP=1','-U','immich','-d','immich'])
-    try:install_indexes(db,statements,names,revision,False,'public')
+    try:install_indexes(db,statements,names,revision,args.repair_invalid,'public')
     finally:db.close()
 
 
