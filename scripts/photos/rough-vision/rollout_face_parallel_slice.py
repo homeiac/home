@@ -26,6 +26,8 @@ target=release/'native_faces.py'
 sha=lambda path:hashlib.sha256(path.read_bytes()).hexdigest()
 drop=pathlib.Path('/etc/systemd/system/household-face-available-clients-live.service.d/40-tail-parallel.conf')
 if p['action'] in ('start','promote','finish'):
+    if b'def batch_lanes(' in (release/'face_backfill.py').read_bytes():
+        raise ValueError('dispatcher_already_schedules_parallel_batches')
     previous=json.loads(config.read_bytes()) if config.exists() else {}
     finishing=p['action']=='finish'
     promoting=p['action'] in ('promote','finish')

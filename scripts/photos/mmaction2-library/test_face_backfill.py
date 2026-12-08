@@ -13,6 +13,31 @@ def test_full_batch_order_keeps_a_short_lane_and_visits_every_source_once():
     assert list(queue_assets(rows,False)) == [row[0] for row in rows[:-1]]
 
 
+def test_tail_uses_spare_slots_without_taking_slots_from_other_sources():
+    from face_backfill import batch_lanes
+
+    pending = {'long': 2400, 'held': 1900, 'short': 8}
+    assert batch_lanes(pending, {}, 8, {'held'}) == {'long': 6, 'held': 1, 'short': 1}
+    assert batch_lanes(pending, {'long': 6}, 8, set()) == {'held': 1, 'short': 1}
+    assert batch_lanes(pending, {}, 3, set()) == {'long': 1, 'held': 1, 'short': 1}
+    assert batch_lanes(pending, {}, 8, set()) == {'long': 4, 'held': 3, 'short': 1}
+
+
+def test_batches_skip_completed_and_cooling_ranges_without_stalling_the_video(tmp_path):
+    import os
+    from face_backfill import select_batches
+
+    (tmp_path/'12.json').write_text('{"state":"pending"}')
+    os.utime(tmp_path/'12.json', (600, 600))
+    samples = [{'id': str(i)} for i in range(52)]
+    remaining = {str(i): (None, i < 12) for i in range(52)}
+    selected, _ = select_batches(samples, remaining, tmp_path, 1000, 2)
+    assert selected == [(24, list(range(24,36))), (36, list(range(36,48)))]
+    waiting = {str(i): (None, i != 14) for i in range(52)}
+    assert select_batches(samples, waiting, tmp_path, 1000, 2) == ([], 1500)
+    assert select_batches(samples, waiting, tmp_path, 1500, 2) == ([(12, [14])], None)
+
+
 def test_dispatches_while_observer_blocks_and_survives_its_failure(tmp_path,monkeypatch):
     from threading import Event,Thread
     import face_backfill

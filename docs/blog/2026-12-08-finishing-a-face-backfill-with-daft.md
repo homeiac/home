@@ -1,0 +1,15 @@
+# Finishing a Face Backfill with Daft
+
+Late in a video face backfill, one long video still had thousands of retained frames to process. The dispatcher had 12 batch slots, but its one-batch-per-video policy gave that video only one slot. Other unfinished videos were on retry cooldown. Grafana showed more than two hours of runnable work at the recent save rate.
+
+## Give the long video more than one batch
+
+The dispatcher still owns one attempt per video. Within that attempt, it can now start several Daft subprocesses over disjoint ranges of up to 12 retained frames. Each batch has its own receipt and publishes its results as soon as Immich has provided the required evidence. The dispatcher reserves a slot for each unfinished video when capacity permits. It uses spare capacity for videos that are ready to run and accounts for batches still in flight before starting more. Future runs make this allocation automatically.
+
+Batch boundaries are fixed to the retained-frame manifest. On retry, the dispatcher reads the current source and its saved evidence, skips verified frames, and reuses native frame identities. A batch that is still waiting on Immich goes on cooldown independently. The same video can keep making progress in other ranges.
+
+## Measure saves at the end of the pipeline
+
+We changed the batch admission layer while the existing dispatcher kept running. Across matched two-minute windows, source-current saves went from 24 frames to 81, or from 12 to 40.5 frames per minute. The test verified that the extra batches produced native receipts and that the dispatcher stayed up. The observed rate is specific to this part of the backfill. It depends on how many batches are runnable and how quickly Immich serves them.
+
+The run also exposed a backlog with a different cause. Some old Immich detection jobs were marked complete in the queue while the corresponding assets had no native detection marker. Those frames remained unverified. A dashboard can show steady progress on runnable frames while held frames still need attention. Keeping those counts visible makes the estimate easier to interpret.

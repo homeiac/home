@@ -224,11 +224,19 @@ with `--seconds 180` for a shorter post-cutover comparison. The `stop` command
 also removes the startup hook for a promoted rollout.
 
 Run `rollout_face_parallel_slice.py finish` after promotion when only a few
-videos remain. It reserves one slot per unfinished video, including held
-videos, and assigns spare slots to long videos in disjoint native batches of
-up to 12 frames each. Save the receipt privately and use the same verifier.
-Rerun `finish` as videos complete or leave cooldown to redistribute the spare
-slots. The dispatcher keeps running through each update.
+videos remain on an older running dispatcher. Save the receipt privately and
+use the same verifier. Rerun `finish` as videos complete or leave cooldown to
+redistribute the spare slots without restarting that dispatcher.
+
+New dispatcher releases schedule these batches automatically with the configured
+`FACE_CLIENT_SLOTS`. They reserve one slot per unfinished video when capacity
+permits, then assign spare slots to runnable videos in disjoint groups of up to
+12 frames. A range waiting on Immich has its own cooldown. Other ranges remain
+runnable. Once all remaining ranges for a video are cooling, the source wakes
+at the earliest range retry. The dispatcher counts in-flight reservations
+before assigning more work. The normal release already includes this scheduler.
+For the next planned dispatcher release, retire any active compatibility layer
+with `rollout_face_parallel_slice.py stop` before changing the release path.
 
 The existing dispatcher still owns source attempts, saved frame receipts, and
 face-recognition completion. Its Daft batch subprocesses can hand bounded

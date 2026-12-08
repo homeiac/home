@@ -1,5 +1,6 @@
 """Drain source-current retained frames through the existing Daft/Immich face service."""
 from concurrent.futures import FIRST_COMPLETED, Future, ThreadPoolExecutor, wait
+from contextlib import ExitStack
 import fcntl
 import hashlib
 from itertools import chain
@@ -180,8 +181,28 @@ def observe(root: Path, inventory: int, slots: int = 1, active: int = 0) -> list
     return rows
 
 
-def process(root: Path, job: dict, stages: list[dict]) -> str:
-    """Resume bounded batches using source-bound PostgreSQL and Immich receipts."""
+def select_batches(samples, by_sample, cooldowns, now, lanes):
+    """Select disjoint aligned ranges and report whether any frames remain."""
+    selected = []
+    retry_at = None
+    for offset in range(0, len(samples), BATCH):
+        indices = [i for i in range(offset, min(offset+BATCH,len(samples)))
+                   if samples[i]['id'] in by_sample and not by_sample[samples[i]['id']][1]]
+        if not indices:
+            continue
+        cooldown = cooldowns/f'{offset}.json'
+        if retry_allowed(cooldown, now):
+            selected.append((offset, indices))
+            if len(selected) == lanes:
+                break
+        else:
+            ready = cooldown.stat().st_mtime + 900
+            retry_at = ready if retry_at is None else min(retry_at, ready)
+    return selected, retry_at
+
+
+def process(root: Path, job: dict, stages: list[dict], lanes: int = 1) -> tuple[str, float | None]:
+    """Resume disjoint batches using source-bound PostgreSQL and Immich receipts."""
     source_key = hashlib.sha256(job['source_version'].encode()).hexdigest()[:16]
     receipt = prepare_source(job, stages, root/'inputs', 'native-face-backfill-v1', stage_frames=False)
     spec = json.loads((Path(receipt['directory'])/'input.json').read_bytes())
@@ -200,13 +221,16 @@ def process(root: Path, job: dict, stages: list[dict]) -> str:
     for _,sample,_,evidence,complete in existing:
         if members.get(sample) == evidence.get('sample',{}).get('sha256') and sample in members:
             by_sample[sample] = (evidence,complete)
-    for offset in range(0, len(samples), BATCH):
-        indices = [i for i in range(offset, min(offset+BATCH,len(samples)))
-                   if samples[i]['id'] in by_sample and not by_sample[samples[i]['id']][1]]
-        if not indices:
-            continue
+    run_root = root/'runs'/job['asset']/source_key/spec['binding_digest']
+    cooldowns = run_root/'parallel-cooldowns'
+    selected, retry_at = select_batches(samples, by_sample, cooldowns, time.time(), lanes)
+    if not selected:
+        return ('pending', retry_at) if retry_at is not None else ('source_complete', None)
+    cooldowns.mkdir(parents=True, exist_ok=True, mode=0o700)
+    batches = []
+    for offset, indices in selected:
         selection = hashlib.sha256(json.dumps(indices).encode()).hexdigest()[:16]
-        folder = root/'runs'/job['asset']/source_key/spec['binding_digest']/selection
+        folder = run_root/selection
         folder.mkdir(parents=True, exist_ok=True, mode=0o700)
         registry = folder/'faces'/(job['asset']+'.json')
         if not registry.exists():
@@ -217,14 +241,33 @@ def process(root: Path, job: dict, stages: list[dict]) -> str:
                 durable(registry, {'asset':job['asset'], 'owner':job['owner'],
                                    'fingerprint':job['source_version'], 'frames':seed})
         durable(folder/'packet.json', {'input_receipt':receipt, 'indices':indices})
-        with (folder/'run.log').open('a') as log:
-            subprocess.run(['/var/lib/household-video-daft/venv/bin/python',
-                            str(Path(__file__).with_name('native_faces.py')), str(folder)],
-                           check=True, stdout=log, stderr=subprocess.STDOUT,
-                           env={**os.environ, 'DAFT_RUNNER':'native', 'PYTHONPATH':str(OTEL_SITE)})
-        value = json.loads((folder/'native-faces.json').read_bytes())
-        return 'saved' if value['native_progress']['complete'] else 'pending'
-    return 'source_complete'
+        batches.append((folder, cooldowns/f'{offset}.json'))
+    run_batches(batches)
+    return 'attempted', None
+
+
+def run_batches(batches: list[tuple[Path, Path]]) -> None:
+    """Keep the source owned until each admitted Daft subprocess exits."""
+    command = ['/var/lib/household-video-daft/venv/bin/python',
+               str(Path(__file__).with_name('native_faces.py'))]
+    env = {**os.environ, 'DAFT_RUNNER':'native', 'PYTHONPATH':str(OTEL_SITE)}
+    with ExitStack() as stack:
+        active = []
+        for folder, cooldown in batches:
+            log = stack.enter_context((folder/'run.log').open('a'))
+            worker = stack.enter_context(subprocess.Popen([*command, str(folder)],
+                stdout=log, stderr=subprocess.STDOUT, env=env))
+            active.append((worker, folder, cooldown))
+        for worker, folder, cooldown in active:
+            if worker.wait() == 0:
+                value = json.loads((folder/'native-faces.json').read_bytes())
+                if value['native_progress']['complete']:
+                    cooldown.unlink(missing_ok=True)
+                    continue
+                state = 'pending'
+            else:
+                state = 'failed'
+            durable(cooldown, {'state':state,'observed':time.time()})
 
 
 def retry_allowed(hold: Path, now: float) -> bool:
@@ -240,6 +283,8 @@ def retry_allowed(hold: Path, now: float) -> bool:
         return False
     if not isinstance(prior,dict) or 'state' not in prior:
         return False
+    if prior['state']=='native_jobs_pending_or_failed' and isinstance(prior.get('retry_at'), (int,float)):
+        return now >= prior['retry_at']
     retry_seconds = 120 if prior['state'] in ('QueryCanceled','OperationalError','ConnectionTimeout','PoolTimeout') else 900
     if elapsed >= retry_seconds:
         return True
@@ -250,17 +295,17 @@ def retry_allowed(hold: Path, now: float) -> bool:
     return stale_detection or stale_membership
 
 
-def attempt(root: Path, asset: str, job: dict | None, stages: list[dict]) -> bool:
-    """Run exactly one batch for one source using its existing durable receipt."""
+def attempt(root: Path, asset: str, job: dict | None, stages: list[dict], lanes: int = 1) -> bool:
+    """Run assigned batches for one source using their existing durable receipts."""
     hold = root/'held'/asset
     hold.unlink(missing_ok=True)
     try:
         if not job or job['state'] not in ('complete','reused'):
             raise ValueError('native_source_not_ready')
-        outcome = process(root,job,stages)
+        outcome, retry_at = process(root,job,stages,lanes)
         if outcome == 'pending':
             durable(hold, {'state':'native_jobs_pending_or_failed','observed':time.time(),
-                           'detection_retry_policy':'native_terminal_v2'})
+                           'detection_retry_policy':'native_terminal_v2', 'retry_at':retry_at})
         return outcome == 'source_complete'
     except Exception as error:
         # Preserve a retry for this source without cancelling unrelated sources.
@@ -320,9 +365,25 @@ def completed_report(report: Future, fallback: list[tuple] | None) -> list[tuple
         return fallback
 
 
+def batch_lanes(remaining: dict[str, int], running: dict[str, int], slots: int,
+                held: set[str]) -> dict[str, int]:
+    """Reserve a lane for every unfinished source before distributing spare lanes."""
+    waiting = {asset: count for asset, count in remaining.items() if asset not in running}
+    lanes = dict.fromkeys(waiting, 1)
+    spare = slots - sum(running.values()) - len(waiting)
+    for _ in range(spare):
+        eligible = [asset for asset, count in waiting.items()
+                    if asset not in held and count > BATCH * lanes[asset]]
+        if not eligible:
+            break
+        asset = max(eligible, key=lambda key: waiting[key] / lanes[key])
+        lanes[asset] += 1
+    return lanes
+
+
 def dispatch(root: Path, slots: int, full_batches: bool, stopping: Event) -> None:
     """Run reporting independently. Each worker still verifies its source in PG."""
-    active: dict[Future, str] = {}
+    active: dict[Future, tuple[str, int]] = {}
     report = None
     rows = None
     jobs = {}
@@ -336,7 +397,7 @@ def dispatch(root: Path, slots: int, full_batches: bool, stopping: Event) -> Non
             for future in tuple(active):
                 if not future.done():
                     continue
-                asset = active.pop(future)
+                asset, _ = active.pop(future)
                 try:
                     if future.result():
                         job = jobs.get(asset)
@@ -369,22 +430,30 @@ def dispatch(root: Path, slots: int, full_batches: bool, stopping: Event) -> Non
                 report = None
                 next_report = now+OBSERVER_INTERVAL
             if report is None and now >= next_report and jobs:
-                report = reporter.submit(observe,root,len(jobs),slots,len(active))
+                report = reporter.submit(observe,root,len(jobs),slots,sum(lanes for _, lanes in active.values()))
 
-            busy = set(active.values())
-            while len(active) < slots and not stopping.is_set():
+            running = dict(active.values())
+            free = slots - sum(running.values())
+            remaining = {row[0]: row[1]-row[2] for row in rows or () if row[1]>row[2]}
+            held = set()
+            if len(remaining) < slots:
+                held = {asset for asset in remaining if not retry_allowed(root/'held'/asset,time.time())}
+            plan = batch_lanes(remaining, running, slots, held)
+            while free and not stopping.is_set():
                 asset = next(candidates,None)
                 if asset is None:
                     break
                 job = jobs.get(asset)
-                if asset in busy or not job or not retry_allowed(root/'held'/asset,time.time()):
+                if asset in running or not job or not retry_allowed(root/'held'/asset,time.time()):
                     continue
                 cached = no_work_until.get(asset)
                 if cached and cached[0] == job['source_version'] and cached[1] > now:
                     continue
+                lanes = min(plan.get(asset, 1), free)
                 active[pool.submit(attempt,root,asset,job,
-                                   stages.get((asset,job['source_version']),[]))] = asset
-                busy.add(asset)
+                                   stages.get((asset,job['source_version']),[]),lanes)] = (asset, lanes)
+                running[asset] = lanes
+                free -= lanes
             if active:
                 wait(active,timeout=1,return_when=FIRST_COMPLETED)
             else:
