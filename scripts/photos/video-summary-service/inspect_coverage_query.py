@@ -18,7 +18,7 @@ def main() -> None:
     source_sql=None
     if args.local_definition:
         ddl=(Path(__file__).parent/'kubernetes/video-action-index.sql').read_text()
-        source_sql=re.search(r'CREATE MATERIALIZED VIEW(?: IF NOT EXISTS)? video_action_queries\.'+args.view+r' AS\s+(.*?) WITH NO DATA;',ddl,re.S)[1]
+        source_sql=re.search(r'CREATE MATERIALIZED VIEW(?: IF NOT EXISTS)? video_action_queries\.'+args.view+r' AS\s+(.*?) WITH (?:NO )?DATA;',ddl,re.S)[1]
     code='source_sql='+repr(source_sql)+'\nview='+repr(args.view)+'\nhash_joins='+repr(args.hash_joins)+'\nanalyze='+repr(args.analyze)+'\n'+r'''
 import json
 from video_summary_service.api import read_database

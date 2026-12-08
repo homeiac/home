@@ -76,7 +76,8 @@ class SQLTest(unittest.TestCase):
           CREATE TABLE household_video_action_evaluation.enrichment_runs(video_id text,version_id text,run text,committed_at float);
           CREATE TABLE household_video_action_evaluation.model_results(run text,model text,window_id text,receipt_sha256 text);
           CREATE TABLE household_video_action_evaluation.rough_tasks(id text,asset text,status text,kind text,profile text);
-          CREATE TABLE household_video_index.partition_data(asset text,source_version text);
+          CREATE TABLE household_video_index.partition_data(asset text,source_version text,samples int);
+          CREATE VIEW household_video_index.partitions AS SELECT * FROM household_video_index.partition_data;
           CREATE TABLE household_video_index.provenance_data(asset text,binding_digest text);
           CREATE TABLE household_video_index.frames(asset text,sample text,frame_digest text,pts bigint,time_base text,origin_pts bigint);
           CREATE TABLE video_summary_publications.revisions(asset text,composer_version text,input_sha256 text,published_at float,source_sha256 text,binding_digest text,run text,summary_receipt_sha256 text,payload jsonb,payload_sha256 text);
@@ -97,7 +98,7 @@ class SQLTest(unittest.TestCase):
             self.db.execute("INSERT INTO household_video_action_evaluation.enrichment_runs VALUES(%s,'v',%s,1)",(asset,run))
             self.db.execute("INSERT INTO household_video_action_evaluation.model_results VALUES(%s,'linked_generic_v1','video','receipt')",(run,))
             self.db.execute("INSERT INTO household_video_action_evaluation.rough_tasks VALUES(%s,%s,'complete','general_video','general-daft-library-v1')",(str(n),asset))
-            self.db.execute("INSERT INTO household_video_index.partition_data VALUES(%s,'sha')",(asset,))
+            self.db.execute("INSERT INTO household_video_index.partition_data VALUES(%s,'sha',%s)",(asset,1 if n<5 else 0))
             self.db.execute("INSERT INTO household_video_index.provenance_data VALUES(%s,'binding')",(asset,))
             if n<5:
                 self.db.execute("INSERT INTO household_video_index.frames VALUES(%s,'sample','frame-sha',0,'1/30',0)",(asset,))
@@ -191,6 +192,14 @@ class SQLTest(unittest.TestCase):
         self.assertEqual(again['counts'],result['counts'])
         self.assertTrue(all(r['immich_url'].endswith('/photos/'+r['asset']) for r in again['results']))
         self.assertNotIn('frame_asset',json.dumps(again))
+
+    def test_completion_uses_saved_catalog_totals_without_frame_scan(self):
+        self.query()
+        self.db.execute('ALTER TABLE household_video_index.frames RENAME TO archived_frame_rows')
+        self.db.execute('UPDATE household_video_index.partition_data SET samples=2 WHERE asset=%s',(uid(1),))
+        result=self.query()
+        self.assertEqual(result['counts']['videos_face_backfill_incomplete'],2)
+        self.assertEqual(result['counts']['matching_videos'],2)
 
     def test_refresh_failure_keeps_previous_coverage_checkpoint(self):
         self.query()
