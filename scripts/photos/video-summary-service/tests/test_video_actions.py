@@ -5,6 +5,8 @@ import re
 from pathlib import Path
 import os
 import unittest
+from contextlib import contextmanager
+from types import SimpleNamespace
 from unittest.mock import patch
 import psycopg
 from psycopg.types.json import Jsonb
@@ -15,6 +17,32 @@ PLAN=dict(view='matches',coverage='any',gap='all',face_backfill='any')
 
 
 class PlanTest(unittest.TestCase):
+    def test_provider_upgrade_recompiles_cached_natural_language_binding(self):
+        bindings={}
+        class Database:
+            def execute(self,sql,params=None):
+                if 'INSERT INTO video_summary_queries.bindings' in sql:
+                    bindings[params[0]]=(params[2],params[3],PLAN)
+                row=bindings.get(params[0]) if 'SELECT query_id::text,revision,params' in sql else None
+                return SimpleNamespace(fetchone=lambda:row)
+        @contextmanager
+        def connection(write=False):
+            yield Database()
+        def compiled(text):
+            return dict(profile=v.PROFILE,status='supported',provider='video_actions'),PLAN
+        def definition(query_id,revision):
+            return dict(query_id=query_id,revision=revision,definition=compiled('')[0])
+        with patch.object(q,'connection',connection),patch.object(q,'get_definition',definition),patch.object(q,'compile_query',side_effect=compiled) as model:
+            first=q.register('saved named video actions')
+            replay=q.register('saved named video actions')
+            self.assertFalse(first['reused']);self.assertTrue(replay['reused'])
+            self.assertEqual(model.call_count,1)
+            with patch.object(v,'PROFILE',v.PROFILE+'-next'):
+                upgraded=q.register('saved named video actions')
+            self.assertFalse(upgraded['reused'])
+            self.assertNotEqual(first['query_id'],upgraded['query_id'])
+            self.assertEqual(model.call_count,2)
+
     def test_video_provider_compiles_and_replays_without_model_or_photo_provider(self):
         definition,params=q.validate_definition(dict(status='supported',provider='video_actions',filter_json=json.dumps(PLAN),semantic_query='',limitations=[],explanation='Saved video actions'))
         with patch.object(v,'run',return_value={'results':[]}) as run,patch.object(q,'compile_query') as model:

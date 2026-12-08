@@ -17,7 +17,7 @@ from .native_search import FIELDS, OPS
 from . import diagnosis
 from . import photo_actions, video_actions
 
-CONTRACT = 'immich-saved-photo-video-actions-v3'
+CONTRACT = 'immich-saved-photo-video-actions-v4'
 STATES = {'supported', 'best_effort', 'not_possible'}
 MODEL = 'bonsai-27b'
 ACTION_QUERY_SLOT = threading.BoundedSemaphore(1)
@@ -32,7 +32,8 @@ saved_summary_missing, saved_action_link_unresolved, missing_openlabel_mapping, 
 face_backfill can be any, complete, incomplete, unknown. This is a processing receipt,
 not proof of correct identity. Counts are distinct source-current committed videos.
 Assignments are saved backfill checkpoints, with current Immich person labels; they are
-not a fresh native face assignment check. Actions require all saved face/frame witnesses.
+not a fresh native face assignment check. Actions use explicit saved actor identity links;
+discovery does not perform per-frame diagnosis.
 Free-text saved actor actions are supported; missing OpenLABEL mappings remain visible gaps.
 semantic_query must be empty, status supported, limitations []. Name/date/place/action
 predicates are not supported by video_actions: never silently drop them.
@@ -297,7 +298,7 @@ def register(text: str, query_id: str | None = None, expected_revision: int | No
              category: str = 'search') -> dict:
     if category not in ('search','diagnosis'):raise InvalidQuery('unknown_query_category')
     text=query_text(text)
-    contract=DIAGNOSIS_COMPILER_CONTRACT if category=='diagnosis' else CONTRACT
+    contract=DIAGNOSIS_COMPILER_CONTRACT if category=='diagnosis' else ':'.join((CONTRACT,photo_actions.PROFILE,video_actions.PROFILE))
     key=hashlib.sha256((contract+'\0'+text).encode()).hexdigest()
     if query_id is None:
         with connection() as db:
@@ -365,7 +366,7 @@ def execute(saved: dict, params: dict, limit: int = 25, cursor: str | None = Non
       'original_compilation_explanation':definition['explanation'],'provider':definition['provider'],
       'evidence_scope':('Current source-bound saved evidence and independently read authorities; no repairs.' if category=='diagnosis' else
           'Imported saved photo action evidence; current owner/library-scoped Immich photos, source metadata, visible face occurrences and current names.' if definition['provider']=='photo_actions' else
-          'Source-current committed video evidence; saved face assignment checkpoints and all-witness actor links, with separately read current person labels.' if definition['provider']=='video_actions' else
+          'Source-current committed videos; saved face assignment coverage and explicit published actor links, with separately read current person labels.' if definition['provider']=='video_actions' else
           'current account-visible, non-trashed Immich videos; saved enrichment availability is checked by /v1/videos')}
 
 
