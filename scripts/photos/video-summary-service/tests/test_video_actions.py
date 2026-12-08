@@ -116,11 +116,19 @@ class SQLTest(unittest.TestCase):
 
     def test_receipt_source_and_completed_task_are_required(self):
         self.db.execute("UPDATE household_video_native_face_frames SET observed=2,evidence=jsonb_set(evidence,'{binding_digest}','\"changed\"') WHERE asset=%s",(uid(1),))
-        r=self.query();self.assertEqual(r['counts']['matching_videos'],1)
+        # Frame completion validation is separate from saved named-person/action presence.
+        r=self.query();self.assertEqual(r['counts']['matching_videos'],2)
         self.assertEqual(r['counts']['videos_face_backfill_incomplete'],2)
         self.db.execute("UPDATE household_video_action_evaluation.rough_tasks SET status='pending' WHERE asset=%s",(uid(2),))
         self.assertEqual(self.query()['counts']['indexed_videos'],4)
-        self.assertEqual(self.query()['counts']['matching_videos'],0)
+        self.assertEqual(self.query()['counts']['matching_videos'],1)
+
+    def test_saved_face_presence_still_requires_current_video_source(self):
+        self.query()
+        self.db.execute("UPDATE household_video_index.partition_data SET source_version='changed' WHERE asset=%s",(uid(1),))
+        result=self.query()
+        self.assertEqual(result['counts']['indexed_videos'],4)
+        self.assertEqual(result['counts']['matching_videos'],1)
 
     def test_counts_and_disjoint_pages_and_reference_name_change(self):
         a=self.query(limit=1);b=self.query(after=a['results'][0]['asset'],limit=1)
@@ -195,6 +203,7 @@ class SQLTest(unittest.TestCase):
         self.query()
         self.db.execute('CREATE ROLE video_summary_reader; CREATE ROLE video_summary_composer')
         self.db.execute((Path(__file__).resolve().parents[1]/'kubernetes/video-action-index.sql').read_text())
+        self.assertTrue(self.db.execute("SELECT ispopulated FROM pg_matviews WHERE schemaname='video_action_queries' AND matviewname='face_coverage'").fetchone()[0])
         flags=self.db.execute("""SELECT
           has_table_privilege('video_summary_reader','video_action_queries.frame_facts','SELECT'),
           has_table_privilege('video_summary_reader','video_action_queries.frame_facts','INSERT'),
