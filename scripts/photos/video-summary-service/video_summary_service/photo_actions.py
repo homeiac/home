@@ -90,17 +90,17 @@ WITH saved AS MATERIALIZED (
  WHERE f."deletedAt" IS NULL AND f."isVisible"
  AND (f."personGroupId" IS NULL OR p."personGroupId" IS NOT NULL)
 ), action_links AS MATERIALIZED (
- SELECT DISTINCT f.asset,f.id AS face,a.id,a.code,a.verb,a.target,a.role,
+ SELECT f.asset,f.id AS face,a.id,a.code,a.verb,a.target,a.role,
    t.name AS target_name,t.person_id AS target_person_id,
    (NOT a.unresolved AND (a.target IS NULL OR (t.id IS NOT NULL AND t.geometry_current))) AS link_valid
  FROM faces f JOIN scoped s ON s.asset=f.asset
  JOIN photo_action_queries.actions a ON a.snapshot=%(generation)s AND a.asset=f.asset AND a.face=f.id
  LEFT JOIN faces t ON t.asset=f.asset AND t.id=a.target
  WHERE s.source_current AND s.state!='stale' AND s.media='Photo' AND f.geometry_current
-), actions AS MATERIALIZED (
- SELECT *,bool_and(link_valid) OVER(PARTITION BY asset,face,id) AS explicit FROM action_links
+), action_validity AS MATERIALIZED (
+ SELECT asset,face,id,bool_and(link_valid) AS explicit FROM action_links GROUP BY asset,face,id
 ), action_coverage AS MATERIALIZED (
- SELECT asset,face,bool_or(explicit) AS linked,bool_or(NOT explicit) AS unresolved FROM actions GROUP BY asset,face
+ SELECT asset,face,bool_or(explicit) AS linked,bool_or(NOT explicit) AS unresolved FROM action_validity GROUP BY asset,face
 ), coverage AS MATERIALIZED (
  SELECT s.asset,s.filename,s.date,s.source_current,s.state,s.reason,s.media,
  count(f.id)::int AS faces,count(f.id) FILTER(WHERE f.name IS NOT NULL)::int AS named_faces,
@@ -127,6 +127,9 @@ WITH saved AS MATERIALIZED (
  ELSE named_linked_faces>0 AND (%(coverage)s='any' OR (named_linked_faces=faces AND cardinality(gaps)=0)) END
 ), page AS MATERIALIZED (
  SELECT * FROM selected WHERE %(after)s::uuid IS NULL OR asset>%(after)s::uuid ORDER BY asset LIMIT %(limit)s
+), actions AS MATERIALIZED (
+ SELECT DISTINCT a.*,v.explicit FROM action_links a JOIN page p ON p.asset=a.asset
+ JOIN action_validity v ON (v.asset,v.face,v.id)=(a.asset,a.face,a.id)
 )
 SELECT jsonb_build_object(
  'counts',jsonb_build_object(
@@ -164,6 +167,7 @@ def run(plan: dict, limit: int, cursor: str | None = None) -> dict:
         db.execute('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY')
         db.execute('SET LOCAL jit=off')
         db.execute('SET LOCAL enable_nestloop=off')
+        db.execute("SET LOCAL work_mem='64MB'")
         generation,manifest=snapshot(db)
         after = read_cursor(cursor, generation, plan)
         result = db.execute(SQL, dict(generation=generation, owner=manifest['owner'], library=manifest['library'],
