@@ -7,6 +7,7 @@ import json
 import math
 import os
 import re
+import threading
 import urllib.request
 from uuid import UUID, uuid4
 import psycopg
@@ -19,6 +20,7 @@ from . import photo_actions, video_actions
 CONTRACT = 'immich-saved-photo-video-actions-v3'
 STATES = {'supported', 'best_effort', 'not_possible'}
 MODEL = 'bonsai-27b'
+ACTION_QUERY_SLOT = threading.BoundedSemaphore(1)
 PROMPT = """Translate the user's media search into a deterministic query.
 For VIDEOS with saved individually linked actions, face coverage counts or potential
 backfill gaps, use provider video_actions. It queries the saved VIDEO index directly.
@@ -349,7 +351,10 @@ def execute(saved: dict, params: dict, limit: int = 25, cursor: str | None = Non
             if definition['provider'] in ('photo_actions','video_actions'):
                 adapter=photo_actions if definition['provider']=='photo_actions' else video_actions
                 if definition.get('profile')!=adapter.PROFILE:raise InvalidQuery('unsupported_saved_action_profile')
-                result=adapter.run(params,limit,cursor)
+                if not ACTION_QUERY_SLOT.acquire(blocking=False):
+                    raise psycopg.OperationalError('saved_action_query_busy')
+                try:result=adapter.run(params,limit,cursor)
+                finally:ACTION_QUERY_SLOT.release()
             else:result=native_search.search(definition,params,limit,cursor)
     else:raise InvalidQuery('unknown_query_category')
     return {'api_version':1,'status':definition['status'],**result,

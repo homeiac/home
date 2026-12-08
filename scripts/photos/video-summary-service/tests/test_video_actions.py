@@ -24,6 +24,17 @@ class PlanTest(unittest.TestCase):
         for bad in ({**PLAN,'name':'invented'},{**PLAN,'face_backfill':'done'},{**PLAN,'gap':'unnamed_face'}):
             with self.assertRaises(ValueError):v.options(bad)
 
+    def test_count_requests_are_bounded_and_release_slot_after_failure(self):
+        definition,params=q.validate_definition(dict(status='supported',provider='video_actions',filter_json=json.dumps(PLAN),semantic_query='',limitations=[],explanation='Saved actions'))
+        saved=dict(query_id=uid(1),revision=1,definition=definition)
+        with q.ACTION_QUERY_SLOT,patch.object(v,'run') as run:
+            with self.assertRaises(psycopg.OperationalError):q.execute(saved,params,3)
+            run.assert_not_called()
+        with patch.object(v,'run',side_effect=psycopg.OperationalError('fixture')):
+            with self.assertRaises(psycopg.OperationalError):q.execute(saved,params,3)
+        with patch.object(v,'run',return_value={'results':[]}):
+            self.assertEqual(q.execute(saved,params,3)['provider'],'video_actions')
+
 
 @unittest.skipUnless(os.environ.get('PHOTO_ACTION_TEST_DSN'),'PostgreSQL fixture DSN required')
 class SQLTest(unittest.TestCase):
@@ -135,6 +146,21 @@ class SQLTest(unittest.TestCase):
         self.assertEqual(ready['counts']['matching_videos'],2)
         prior=self.db.execute('SELECT previous_receipt,previous_observed FROM video_action_queries.frame_facts WHERE asset=%s',(uid(1),)).fetchone()
         self.assertEqual(prior[1],1)
+
+    def test_migration_keeps_api_read_only_and_writer_off_native_mutations(self):
+        self.query()
+        self.db.execute('CREATE ROLE video_summary_reader; CREATE ROLE video_summary_composer')
+        self.db.execute((Path(__file__).resolve().parents[1]/'kubernetes/video-action-index.sql').read_text())
+        flags=self.db.execute("""SELECT
+          has_table_privilege('video_summary_reader','video_action_queries.frame_facts','SELECT'),
+          has_table_privilege('video_summary_reader','video_action_queries.frame_facts','INSERT'),
+          has_table_privilege('video_summary_composer','video_action_queries.frame_facts','UPDATE'),
+          has_table_privilege('video_summary_composer','household_video_native_faces','UPDATE')""").fetchone()
+        self.assertEqual(flags,(True,False,True,False))
+        # The existing publication migration supplies these read permissions.
+        self.db.execute('GRANT USAGE ON SCHEMA video_summary_publications TO video_summary_composer; GRANT SELECT ON video_summary_publications.revisions TO video_summary_composer')
+        self.db.execute('SET LOCAL ROLE video_summary_composer')
+        self.assertEqual(action_index.refresh(self.db),dict(frames=0,faces=0,publications=0))
 
 
 if __name__=='__main__':unittest.main()

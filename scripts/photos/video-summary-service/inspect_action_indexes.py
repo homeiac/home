@@ -13,7 +13,7 @@ def main() -> None:
     FROM pg_stat_progress_create_index i;
     SELECT json_build_object('index',c.relname,'valid',i.indisvalid,'ready',i.indisready,'bytes',pg_relation_size(c.oid))
     FROM pg_index i JOIN pg_class c ON c.oid=i.indexrelid WHERE c.relname LIKE 'summary_photo_%' OR c.relname LIKE 'summary_action_%';
-    SELECT json_build_object('pid',pid,'state',state,'application',application_name,'role',usename,'transaction_seconds',extract(epoch FROM now()-xact_start),'photo_query',query LIKE '%photo_action_queries%')
+    SELECT json_build_object('pid',pid,'state',state,'application',application_name,'role',usename,'transaction_seconds',extract(epoch FROM now()-xact_start),'query_kind',substring(ltrim(query) FROM '^[A-Za-z]+'),'wait_type',wait_event_type,'wait',wait_event,'photo_query',query LIKE '%photo_action_queries%')
     FROM pg_stat_activity WHERE backend_xmin IS NOT NULL AND xact_start<now()-interval '5 minutes';
     ROLLBACK;"""
     for target in [('immich-pilot','deploy/immich-postgres','immich','immich'),('database','postgres-postgresql-0','postgres','photo_enrichment')]:
